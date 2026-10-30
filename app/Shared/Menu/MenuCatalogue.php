@@ -193,6 +193,18 @@ final class MenuCatalogue
                 permission: 'claims.view',
                 parent: 'operations',
             ),
+            // Réceptions de colis (conception mobile) : créées par l'import,
+            // constatées par les dépôts.
+            new MenuEntry(
+                code: 'receptions',
+                labelKey: 'nav.receptions',
+                icon: 'PackageCheck',
+                section: MenuSection::OPERATIONS,
+                position: 36,
+                route: '/receptions',
+                permission: 'receptions.view',
+                parent: 'operations',
+            ),
             // Une seule entree pour tous les referentiels de type : celui
             // qu'un organisme ajoute y apparait sans qu'on touche au catalogue.
             new MenuEntry(
@@ -210,8 +222,9 @@ final class MenuCatalogue
             // physiquement celui du transporteur mais reste separe par client :
             // les entrees suivent les entites du modele, et rien d'autre — la
             // sixieme, les demandes de correction du portail client, depuis la
-            // Phase 5b. Ni receptions, ni inventaires, ni zones, ni entrepots,
-            // ni lots : ces tables n'existent pas.
+            // Phase 5b. Ni inventaires, ni zones, ni entrepots,
+            // ni lots : ces tables n'existent pas (les réceptions de colis
+            // sont sous Exploitation).
             new MenuEntry(
                 code: 'stock',
                 labelKey: 'nav.stock',

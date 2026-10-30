@@ -5,6 +5,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RolePermission;
 use App\Modules\Identity\Services\PlatformAccess;
 use App\Shared\Enums\RoleScope;
+use Database\Seeders\RoleSeeder;
 
 beforeEach(function (): void {
     $this->seed();
@@ -57,6 +58,8 @@ describe('transporter registration', function (): void {
         $organizational = Permission::internal()->whereNotIn('code', PlatformAccess::PLATFORM_PERMISSIONS)->count();
         $customerRoles = RolePermission::whereIn('role_id', Role::where('scope', RoleScope::CUSTOMER->value)->pluck('id'))->count();
         $providerRoles = RolePermission::whereIn('role_id', Role::where('scope', RoleScope::PROVIDER->value)->pluck('id'))->count();
+        // Le rôle agent de dépôt (réceptions) de l'organisation semée.
+        $depotAgents = RolePermission::whereIn('role_id', Role::where('code', RoleSeeder::DEPOT_AGENT_CODE)->pluck('id'))->count();
 
         $this->assertDatabaseCount(
             'role_permissions',
@@ -64,6 +67,7 @@ describe('transporter registration', function (): void {
             + $organizational * 2           // rôle admin de l'organisation semée et de la nouvelle
             + $customerRoles                // rôles du portail client des deux organisations
             + $providerRoles                // rôles du portail fournisseur des deux organisations
+            + $depotAgents                  // rôle agent de dépôt
         );
 
         $registeredRole = Role::where('organization_id', $organizationId)->firstOrFail();

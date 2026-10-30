@@ -247,6 +247,13 @@ class PermissionSeeder extends Seeder
         ['code' => 'provider_settlement_lines.update', 'name' => 'Modifier une ligne de décompte', 'module' => 'provider_settlement_lines', 'action' => 'update'],
         ['code' => 'provider_settlement_lines.delete', 'name' => 'Supprimer une ligne de décompte', 'module' => 'provider_settlement_lines', 'action' => 'delete'],
 
+        // Réceptions (conception mobile) : le constat est séparé de la clôture,
+        // qui fige la réception ; le rattachement des agents se gère à part.
+        ['code' => 'receptions.view', 'name' => 'Voir les réceptions', 'module' => 'receptions', 'action' => 'view'],
+        ['code' => 'receptions.check', 'name' => 'Constater les colis d’une réception', 'module' => 'receptions', 'action' => 'check'],
+        ['code' => 'receptions.close', 'name' => 'Clôturer ou rouvrir une réception', 'module' => 'receptions', 'action' => 'close'],
+        ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
+
         ['code' => 'stock_items.view', 'name' => 'Voir les articles de stock', 'module' => 'stock_items', 'action' => 'view'],
         ['code' => 'stock_items.create', 'name' => 'Créer un article de stock', 'module' => 'stock_items', 'action' => 'create'],
         ['code' => 'stock_items.update', 'name' => 'Modifier un article de stock', 'module' => 'stock_items', 'action' => 'update'],

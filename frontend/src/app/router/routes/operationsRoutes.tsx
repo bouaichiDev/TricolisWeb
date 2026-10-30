@@ -3,6 +3,8 @@ import { Route } from 'react-router-dom'
 import { guarded } from './guarded'
 import { TypeListPage } from '@/modules/types/pages/TypeListPage'
 import { ClaimListPage } from '@/modules/claims/pages/ClaimListPage'
+import { ReceptionDetailPage } from '@/modules/receptions/pages/ReceptionDetailPage'
+import { ReceptionListPage } from '@/modules/receptions/pages/ReceptionListPage'
 import { ServiceCreatePage } from '@/modules/services/pages/ServiceCreatePage'
 import { ServiceDetailPage } from '@/modules/services/pages/ServiceDetailPage'
 import { ServiceEditPage } from '@/modules/services/pages/ServiceEditPage'
@@ -69,6 +71,17 @@ export const operationsRoutes = [
     key="claims"
     path="/claims"
     element={guarded('claims.view', <ClaimListPage />, { organizationOnly: true })}
+  />,
+
+  <Route
+    key="receptions"
+    path="/receptions"
+    element={guarded('receptions.view', <ReceptionListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="reception-detail"
+    path="/receptions/:id"
+    element={guarded('receptions.view', <ReceptionDetailPage />, { organizationOnly: true })}
   />,
 
   <Route

@@ -147,6 +147,7 @@
     "operations": "Exploitation",
     "orders": "Commandes",
     "catalogs": "Catalogues",
+    "receptions": "Réceptions",
     "claims": "Réclamations",
     "stock": "Stock",
     "stockLocations": "Emplacements",
@@ -1255,6 +1256,82 @@
       "ruleHint": "Message produit par une règle automatique.",
       "openRules": "Voir les règles",
       "system": "Système"
+    }
+  },
+  "receptions": {
+    "title": "Réceptions",
+    "description": "Les réceptions attendues dans vos dépôts, créées par l’import des commandes : constatez chaque colis.",
+    "search": "Rechercher une réception",
+    "empty": "Aucune réception attendue.",
+    "fields": {
+      "number": "Réception",
+      "customer": "Client",
+      "depot": "Dépôt",
+      "progress": "Constatés",
+      "status": "Statut",
+      "closedAt": "Clôturée le"
+    },
+    "sections": {
+      "progress": "Progression",
+      "packages": "Colis attendus"
+    },
+    "scan": {
+      "label": "Code-barres du colis",
+      "placeholder": "Scannez ou saisissez puis Entrée"
+    },
+    "presence": {
+      "expected": "Attendu",
+      "received": "Reçu",
+      "missing": "Manquant"
+    },
+    "condition": {
+      "unknown": "Non constaté",
+      "intact": "Intact",
+      "damaged": "Endommagé"
+    },
+    "packages": {
+      "barcode": "Code-barres",
+      "order": "Commande",
+      "presence": "Présence",
+      "condition": "État",
+      "comment": "Commentaire",
+      "checkedAt": "Constaté",
+      "check": "Constater",
+      "empty": "Aucun colis dans cette réception."
+    },
+    "check": {
+      "title": "Constater le colis {{barcode}}",
+      "description": "Un colis endommagé peut être reçu : décrivez le dommage.",
+      "intact": "Reçu intact",
+      "damaged": "Endommagé",
+      "missing": "Manquant",
+      "comment": "Commentaire"
+    },
+    "close": {
+      "action": "Clôturer",
+      "title": "Clôturer la réception",
+      "complete": "Tous les colis ont été constatés. La clôture fige les constats ; ce n’est pas une entrée en stock.",
+      "partial": "{{count}} colis n’ont pas été constatés : la réception sera clôturée partiellement.",
+      "confirm": "Clôturer",
+      "confirmPartial": "Clôturer partiellement"
+    },
+    "reopen": {
+      "action": "Rouvrir",
+      "title": "Rouvrir la réception",
+      "description": "Pour corriger un constat. Le motif est enregistré dans l’historique.",
+      "reason": "Motif"
+    },
+    "toast": {
+      "checked": "Colis constaté.",
+      "conflict": "Un autre agent a déjà constaté ce colis : la liste est rechargée."
+    },
+    "depotUsers": {
+      "title": "Agents du dépôt",
+      "description": "Les membres rattachés à ce dépôt y voient et constatent les réceptions.",
+      "add": "Rattacher",
+      "member": "Membre",
+      "remove": "Retirer",
+      "empty": "Aucun agent rattaché."
     }
   },
   "claims": {

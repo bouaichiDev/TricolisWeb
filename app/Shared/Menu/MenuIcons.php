@@ -54,6 +54,7 @@ final class MenuIcons
         'MessageSquareWarning',
         'Network',
         'Package',
+        'PackageCheck',
         'Phone',
         'PieChart',
         'Plug',

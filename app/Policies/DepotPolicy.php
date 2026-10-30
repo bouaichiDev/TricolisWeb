@@ -33,4 +33,10 @@ class DepotPolicy extends BaseOrganizationPolicy
     {
         return $this->hasPermission($user, $depot->agency->organization_id, 'depots.delete');
     }
+
+    /** Rattacher ou retirer les agents d'un dépôt. */
+    public function manageUsers(User $user, Depot $depot): bool
+    {
+        return $this->hasPermission($user, $depot->agency->organization_id, 'depot_users.manage');
+    }
 }

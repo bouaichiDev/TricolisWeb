@@ -50,6 +50,8 @@ final class PermissionMenuMap
         'order_services' => MenuSection::OPERATIONS,
         'services' => MenuSection::OPERATIONS,
         'packages' => MenuSection::OPERATIONS,
+        'receptions' => MenuSection::OPERATIONS,
+        'depot_users' => MenuSection::RESOURCES,
         'tours' => MenuSection::OPERATIONS,
         'tour_stops' => MenuSection::OPERATIONS,
         'tour_stop_services' => MenuSection::OPERATIONS,

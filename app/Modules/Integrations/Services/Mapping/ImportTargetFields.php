@@ -27,6 +27,7 @@ final class ImportTargetFields
         'order' => [
             ['orderDate', 'required', 'date'],
             ['externalReference', 'conditional', 'clé d’idempotence, max 255'],
+            ['receptionNumber', 'optional', 'réception du dépôt, par client, max 64'],
             ['customerReference', 'optional', 'max 255'],
             ['orderType', 'optional', 'max 64'],
             ['groupCode', 'optional', 'max 255'],

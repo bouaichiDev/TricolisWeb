@@ -12,6 +12,7 @@ use App\Modules\Orders\Actions\ReplaceOrderContent;
 use App\Modules\Orders\DTOs\CreateOrderData;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\OrderContentEngagement;
+use App\Modules\Receptions\Actions\LinkOrderToReception;
 use App\Modules\Statuses\Services\StatusMachine;
 use App\Shared\Database\MorphMap;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ final readonly class ImportedOrderWriter
         private ReplaceOrderContent $replace,
         private StatusMachine $statuses,
         private OrderContentEngagement $engagement,
+        private LinkOrderToReception $receptions,
     ) {}
 
     /**
@@ -54,12 +56,15 @@ final readonly class ImportedOrderWriter
         return DB::transaction(function () use ($run, $payload, $index): Order {
             $full = $this->prepare($run, $payload, $index);
 
-            return $this->orders->execute(
+            $order = $this->orders->execute(
                 CreateOrderData::fromArray($full),
                 $run->organizationId,
                 $run->actor,
                 $run->request,
             );
+            $this->receptions->execute($order, $payload['receptionNumber'] ?? null, $index);
+
+            return $order;
         });
     }
 
@@ -80,6 +85,7 @@ final readonly class ImportedOrderWriter
                 ]]);
             }
 
+            $this->receptions->guardReplaceable($locked, $index);
             $full = $this->prepare($run, $payload, $index);
             $header = array_intersect_key(
                 CreateOrderData::fromArray($full)->attributes,
@@ -87,7 +93,7 @@ final readonly class ImportedOrderWriter
             );
             $header['order_date'] ??= $locked->order_date;
 
-            return $this->replace->execute(
+            $order = $this->replace->execute(
                 $locked,
                 $header,
                 $full['lines'] ?? [],
@@ -96,6 +102,9 @@ final readonly class ImportedOrderWriter
                 $run->actor,
                 $run->request?->ip(),
             );
+            $this->receptions->execute($order, $payload['receptionNumber'] ?? null, $index);
+
+            return $order;
         });
     }
 

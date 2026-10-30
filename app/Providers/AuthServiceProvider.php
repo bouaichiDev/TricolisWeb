@@ -45,6 +45,7 @@ use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
+use App\Modules\Receptions\Models\Reception;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Modules\Stock\Models\StockBalance;
@@ -98,6 +99,7 @@ use App\Policies\ProofOfDeliveryPolicy;
 use App\Policies\ProviderPolicy;
 use App\Policies\ProviderSettlementLinePolicy;
 use App\Policies\ProviderSettlementPolicy;
+use App\Policies\ReceptionPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\ServicePolicy;
 use App\Policies\StatusPolicy;
@@ -159,6 +161,7 @@ class AuthServiceProvider extends ServiceProvider
         TrackingEvent::class => TrackingEventPolicy::class,
         ProofOfDelivery::class => ProofOfDeliveryPolicy::class,
         Claim::class => ClaimPolicy::class,
+        Reception::class => ReceptionPolicy::class,
         Invoice::class => InvoicePolicy::class,
         PriceList::class => PriceListPolicy::class,
         PricingVariable::class => PricingVariablePolicy::class,

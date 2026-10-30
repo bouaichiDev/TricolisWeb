@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\Customers\CustomerPortalUserController;
 use App\Http\Controllers\Api\V1\Customers\CustomerSiteController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardWidgetController;
+use App\Http\Controllers\Api\V1\Depots\DepotUserController;
 use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentLinkController;
 use App\Http\Controllers\Api\V1\Drivers\DriverController;
@@ -86,6 +87,8 @@ use App\Http\Controllers\Api\V1\Providers\ProviderPortalUserController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementLineController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\SettleableServiceController;
+use App\Http\Controllers\Api\V1\Receptions\ReceptionController;
+use App\Http\Controllers\Api\V1\Receptions\ReceptionPackageController;
 use App\Http\Controllers\Api\V1\Statuses\StatusController;
 use App\Http\Controllers\Api\V1\Statuses\StatusDefaultController;
 use App\Http\Controllers\Api\V1\Statuses\StatusPropagationController;
@@ -253,6 +256,18 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::delete('subscription', [SubscriptionController::class, 'destroy'])->name('subscription.destroy');
         Route::apiResource('agencies', AgencyController::class)->except(['create', 'edit']);
         Route::apiResource('agencies.depots', DepotController::class)->except(['create', 'edit']);
+        Route::get('depots/{depot}/users', [DepotUserController::class, 'index'])->name('depots.users.index');
+        Route::post('depots/{depot}/users', [DepotUserController::class, 'store'])->name('depots.users.store');
+        Route::delete('depots/{depot}/users/{depotUser}', [DepotUserController::class, 'destroy'])->name('depots.users.destroy');
+
+        // Réceptions (conception mobile) : créées par l'import, constatées ici.
+        Route::get('receptions', [ReceptionController::class, 'index'])->name('receptions.index');
+        Route::get('receptions/{reception}', [ReceptionController::class, 'show'])->name('receptions.show');
+        Route::post('receptions/{reception}/close', [ReceptionController::class, 'close'])->name('receptions.close');
+        Route::post('receptions/{reception}/reopen', [ReceptionController::class, 'reopen'])->name('receptions.reopen');
+        Route::get('receptions/{reception}/packages', [ReceptionPackageController::class, 'index'])->name('receptions.packages.index');
+        Route::post('receptions/{reception}/packages/check', [ReceptionPackageController::class, 'check'])->name('receptions.packages.check');
+        Route::post('receptions/{reception}/packages/{receptionPackage}/photos', [ReceptionPackageController::class, 'photo'])->name('receptions.packages.photos');
         Route::patch('customers/{customer}/status', [CustomerController::class, 'updateStatus'])->name('customers.status');
         // Le portail du client : le transporteur y invite le premier compte.
         Route::get('customers/{customer}/portal-users', [CustomerPortalUserController::class, 'index'])->name('customers.portal-users.index');

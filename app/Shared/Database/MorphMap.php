@@ -52,6 +52,9 @@ use App\Modules\ProviderPortal\Models\ProviderUserInvitation;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
+use App\Modules\Receptions\Models\DepotUser;
+use App\Modules\Receptions\Models\Reception;
+use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Modules\Stock\Models\StockBalance;
@@ -207,6 +210,12 @@ final class MorphMap
 
     public const string STOCK_ADJUSTMENT_REQUEST = 'stock_adjustment_request';
 
+    public const string RECEPTION = 'reception';
+
+    public const string RECEPTION_PACKAGE = 'reception_package';
+
+    public const string DEPOT_USER = 'depot_user';
+
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
      *
@@ -279,6 +288,9 @@ final class MorphMap
             self::CUSTOMER_USER_INVITATION => CustomerUserInvitation::class,
             self::PROVIDER_USER => ProviderUser::class,
             self::PROVIDER_USER_INVITATION => ProviderUserInvitation::class,
+            self::RECEPTION => Reception::class,
+            self::RECEPTION_PACKAGE => ReceptionPackage::class,
+            self::DEPOT_USER => DepotUser::class,
             self::PUBLIC_TRACKING_LINK => PublicTrackingLink::class,
             self::STOCK_ADJUSTMENT_REQUEST => StockAdjustmentRequest::class,
         ]);

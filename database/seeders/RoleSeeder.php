@@ -45,6 +45,11 @@ class RoleSeeder extends Seeder
     /** Code du role porte par les comptes de chauffeur. */
     public const string DRIVER_CODE = 'driver';
 
+    public const string DEPOT_AGENT_CODE = 'DEPOT_AGENT';
+
+    /** L'agent de dépôt voit et constate les réceptions de ses dépôts ; clôturer reste à l'encadrement. */
+    private const array DEPOT_AGENT_PERMISSIONS = ['receptions.view', 'receptions.check'];
+
     private function seedPlatformRole(): void
     {
         $role = Role::firstOrCreate(
@@ -97,6 +102,12 @@ class RoleSeeder extends Seeder
                     'status' => 'active',
                 ]
             );
+
+            $depotAgent = Role::firstOrCreate(
+                ['organization_id' => $organization->id, 'code' => self::DEPOT_AGENT_CODE],
+                ['name' => 'Agent de dépôt', 'scope' => RoleScope::ORGANIZATION->value, 'is_system' => true, 'status' => 'active'],
+            );
+            $this->syncPermissions($depotAgent, Permission::whereIn('code', self::DEPOT_AGENT_PERMISSIONS)->pluck('id')->all());
         });
     }
 

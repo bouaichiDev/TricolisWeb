@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Receptions\Actions;
+
+use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Receptions\DTOs\CheckReceptionPackageData;
+use App\Modules\Receptions\Enums\ReceptionCondition;
+use App\Modules\Receptions\Enums\ReceptionPresence;
+use App\Modules\Receptions\Exceptions\ReceptionConflict;
+use App\Modules\Receptions\Models\Reception;
+use App\Modules\Receptions\Models\ReceptionPackage;
+use App\Shared\Support\AuditContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Constate un colis **déjà lié** à la réception : présent ou manquant, intact
+ * ou endommagé. Ne crée jamais de colis, de commande ni de lien : un code qui
+ * n'est pas dans la réception est refusé, sans dire à qui il appartient.
+ *
+ * La réception (déjà verrouillée par l'appelant) puis le lien sont relus sous
+ * verrou. Une version périmée lève un conflit ; le même constat rejoué ne
+ * réécrit rien. Le premier constat fait passer la réception « en cours ».
+ */
+final readonly class CheckReceptionPackage
+{
+    public const array CLOSED = ['closed', 'partial'];
+
+    public function __construct(private WriteAuditLog $audit) {}
+
+    public function execute(Reception $reception, CheckReceptionPackageData $data, AuditContext $context): ReceptionPackage
+    {
+        return DB::transaction(function () use ($reception, $data, $context): ReceptionPackage {
+            if (in_array($reception->status, self::CLOSED, true)) {
+                $this->fail('status', 'Cette réception est clôturée : rouvrez-la pour corriger un constat.');
+            }
+
+            $this->guardCoherence($data);
+            $link = $this->link($reception, $data);
+
+            if ($data->expectedVersion !== null && $data->expectedVersion !== $link->version) {
+                throw new ReceptionConflict($link);
+            }
+
+            if ($link->status === 'checked' && $link->presence === $data->presence && $link->condition === $data->condition && $link->comment === $data->comment) {
+                return $link;
+            }
+
+            $before = $link->only(['presence', 'condition', 'comment', 'status']);
+            $link->forceFill([
+                'presence' => $data->presence, 'condition' => $data->condition, 'comment' => $data->comment, 'status' => 'checked',
+                'checked_by' => $context->user?->id, 'checked_at' => now(), 'version' => $link->version + 1,
+            ])->save();
+
+            if ($reception->status === 'expected') {
+                $reception->forceFill(['status' => 'in_progress', 'version' => $reception->version + 1])->save();
+            }
+
+            $this->audit->execute($context->organizationId, $context->user, 'reception_package.checked', $link, $before, $link->only(['presence', 'condition', 'comment', 'status']), null, $context->ipAddress);
+
+            return $link;
+        });
+    }
+
+    private function guardCoherence(CheckReceptionPackageData $data): void
+    {
+        if ($data->presence === ReceptionPresence::EXPECTED) {
+            $this->fail('presence', 'Indiquez si le colis est reçu ou manquant.');
+        }
+
+        if ($data->presence === ReceptionPresence::MISSING && $data->condition !== ReceptionCondition::UNKNOWN) {
+            $this->fail('condition', 'Un colis manquant n’a pas d’état constaté.');
+        }
+
+        if ($data->presence === ReceptionPresence::RECEIVED && $data->condition === ReceptionCondition::UNKNOWN) {
+            $this->fail('condition', 'Indiquez si le colis reçu est intact ou endommagé.');
+        }
+
+        if ($data->condition === ReceptionCondition::DAMAGED && $data->comment === null) {
+            $this->fail('comment', 'Décrivez le dommage constaté.');
+        }
+    }
+
+    private function link(Reception $reception, CheckReceptionPackageData $data): ReceptionPackage
+    {
+        $query = ReceptionPackage::where('reception_id', $reception->id);
+        $query = $data->receptionPackageId !== null
+            ? $query->whereKey($data->receptionPackageId)
+            : $query->whereHas('package', static fn ($package) => $package->where('barcode', (string) $data->packageBarcode));
+
+        return $query->lockForUpdate()->first()
+            ?? $this->fail('packageBarcode', 'Ce colis n’appartient pas à cette réception.');
+    }
+
+    private function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => [$message]]);
+    }
+}

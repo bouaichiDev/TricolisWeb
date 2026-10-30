@@ -1,0 +1,63 @@
+import { useRouter } from 'expo-router'
+import { StyleSheet, Text } from 'react-native'
+
+import type { Space } from '@/auth/types'
+import { fr } from '@/i18n/fr'
+import { useSession, useSync } from '@/runtime/AppProvider'
+import { Banner, Button, font, Screen, usePalette } from '@/ui'
+
+/**
+ * Accueil d'un espace (dépôt ou tournée). Les écrans métier arrivent aux
+ * phases suivantes ; celui-ci montre ce que la session ouvre et l'état de la
+ * synchronisation.
+ */
+export function HomeScreen({ space }: { space: Space }) {
+  const { state, session } = useSession()
+  const { snapshot } = useSync()
+  const router = useRouter()
+  const palette = usePalette()
+
+  if (state.status !== 'signedIn') return null
+  const { profile } = state
+  const other: Space = space === 'depot' ? 'driver' : 'depot'
+  const name = [profile.user.firstName, profile.user.lastName].filter(Boolean).join(' ') || profile.user.email
+
+  return (
+    <Screen
+      title={space === 'depot' ? fr.home.depotTitle : fr.home.driverTitle}
+      subtitle={`${fr.home.hello(name)} · ${profile.organization.name ?? ''}`}
+      footer={
+        <>
+          {profile.spaces.includes(other) ? (
+            <Button label={other === 'driver' ? fr.home.switchToDriver : fr.home.switchToDepot} variant="secondary" onPress={() => router.replace(`/${other}`)} />
+          ) : null}
+          <Button label={fr.common.logout} variant="secondary" onPress={() => { void session.logout() }} testID="logout" />
+        </>
+      }
+    >
+      {space === 'depot' ? (
+        <>
+          <Text style={[styles.heading, { color: palette.text }]}>{fr.home.depots}</Text>
+          {profile.depots.length === 0 ? <Text style={{ color: palette.muted }}>{fr.home.noDepot}</Text> : null}
+          {profile.depots.map((depot) => (
+            <Text key={depot.id} style={[styles.item, { color: palette.text }]}>{depot.code ? `${depot.code} — ${depot.name}` : depot.name}</Text>
+          ))}
+        </>
+      ) : (
+        <Text style={[styles.item, { color: palette.text }]}>{profile.driver ? fr.home.driver(profile.driver.name) : ''}</Text>
+      )}
+      <Banner tone="info" message={fr.home.comingSoon} />
+      <Button
+        label={`${fr.home.openSync} · ${fr.sync.counts.pending} ${snapshot.counts.pending}`}
+        variant="secondary"
+        onPress={() => router.push('/sync')}
+        testID="open-sync"
+      />
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  heading: { fontSize: font.heading, fontWeight: '600' },
+  item: { fontSize: font.body },
+})

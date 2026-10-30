@@ -1,0 +1,81 @@
+import type { Db } from './db'
+import type { EntityRows, Referentials } from './transport'
+
+/** Clés du protocole → types du cache, et champ du parent à effacer en cascade. */
+const TYPES: Record<string, { type: string; parent?: string }> = {
+  receptions: { type: 'reception' },
+  receptionPackages: { type: 'reception_package', parent: 'receptionId' },
+}
+
+type Row = { id: string } & Record<string, unknown>
+
+/**
+ * Le cache des entités du périmètre : ce que l'application affiche hors
+ * ligne. Le serveur reste la vérité : une entité y entre par le
+ * téléchargement ou les changements, et en sort par une tombstone — avec ses
+ * enfants (une réception emporte ses colis).
+ */
+export class EntityCache {
+  constructor(private readonly db: Db) {}
+
+  async put(tx: Db | undefined, type: string, row: Row, scope: string, parentId: string | null = null): Promise<void> {
+    await (tx ?? this.db).run(
+      `INSERT INTO entities (type, id, scope, parent_id, data) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (type, id) DO UPDATE SET scope = excluded.scope, parent_id = excluded.parent_id, data = excluded.data`,
+      [type, row.id, scope, parentId, JSON.stringify(row)],
+    )
+  }
+
+  async get<T extends Row = Row>(type: string, id: string): Promise<T | null> {
+    const row = await this.db.first<{ data: string }>('SELECT data FROM entities WHERE type = ? AND id = ?', [type, id])
+    return row === null ? null : (JSON.parse(row.data) as T)
+  }
+
+  async list<T extends Row = Row>(type: string, parentId?: string): Promise<T[]> {
+    const rows = parentId === undefined
+      ? await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? ORDER BY id', [type])
+      : await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? AND parent_id = ? ORDER BY id', [type, parentId])
+    return rows.map((row) => JSON.parse(row.data) as T)
+  }
+
+  async applyRows(tx: Db, rows: EntityRows, scope: string): Promise<number> {
+    let count = 0
+    for (const [key, entries] of Object.entries(rows)) {
+      const definition = TYPES[key]
+      if (definition === undefined) continue
+      for (const entry of entries) {
+        const parent = definition.parent === undefined ? null : (entry[definition.parent] as string | undefined) ?? null
+        await this.put(tx, definition.type, entry, scope, parent)
+        count++
+      }
+    }
+    return count
+  }
+
+  async remove(tx: Db, type: string, id: string): Promise<void> {
+    await tx.run('DELETE FROM entities WHERE parent_id = ?', [id])
+    await tx.run('DELETE FROM entities WHERE type = ? AND id = ?', [type, id])
+  }
+
+  /** Efface tout un périmètre (refusé par le serveur, ou changement de compte). */
+  async dropScope(tx: Db, scope: string): Promise<void> {
+    await tx.run('DELETE FROM entities WHERE scope = ?', [scope])
+    await tx.run('DELETE FROM sync_state WHERE scope = ?', [scope])
+  }
+
+  /** Efface tout le cache et les curseurs (un autre compte sur l'appareil). */
+  async clear(tx: Db): Promise<void> {
+    await tx.run('DELETE FROM entities')
+    await tx.run('DELETE FROM sync_state')
+    await tx.run('DELETE FROM referentials')
+  }
+
+  async saveReferential(tx: Db, referentials: Referentials): Promise<void> {
+    await tx.run('INSERT INTO referentials (key, data) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET data = excluded.data', ['all', JSON.stringify(referentials)])
+  }
+
+  async referential(): Promise<Referentials | null> {
+    const row = await this.db.first<{ data: string }>("SELECT data FROM referentials WHERE key = 'all'")
+    return row === null ? null : (JSON.parse(row.data) as Referentials)
+  }
+}

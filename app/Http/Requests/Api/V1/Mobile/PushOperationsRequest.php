@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Api\V1\Mobile;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+/**
+ * Un lot d'opérations du protocole mobile (version 1, 200 opérations au
+ * plus). La forme est validée ici ; le sens, par chaque gestionnaire.
+ */
+class PushOperationsRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public function rules(): array
+    {
+        $max = (int) config('mobile.sync.max_operations', 200);
+
+        return [
+            'protocol' => ['required', 'integer', 'in:'.config('mobile.protocol', 1)],
+            'operations' => ['required', 'array', 'min:1', "max:{$max}"],
+            'operations.*.operationId' => ['required', 'uuid', 'distinct'],
+            'operations.*.type' => ['required', 'string', 'max:64'],
+            'operations.*.target' => ['nullable', 'array'],
+            'operations.*.target.type' => ['nullable', 'string', 'max:64'],
+            'operations.*.target.id' => ['nullable', 'string', 'max:26'],
+            'operations.*.payload' => ['nullable', 'array'],
+            'operations.*.dependsOn' => ['nullable', 'array', 'max:20'],
+            'operations.*.dependsOn.*' => ['uuid'],
+            'operations.*.occurredAtDevice' => ['nullable', 'date'],
+            'operations.*.entityVersion' => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+}

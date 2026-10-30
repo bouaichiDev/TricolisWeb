@@ -46,9 +46,12 @@ class ReceptionPackageController extends Controller
 
     public function check(CheckReceptionPackageRequest $request, string $reception, CheckReceptionPackage $check): JsonResponse
     {
+        // Autoriser avant de verrouiller : qui ne peut que consulter ne prend
+        // aucun verrou sur la réception.
+        $this->authorize('check', $this->find($request, $reception));
+
         $link = DB::transaction(function () use ($request, $reception, $check): ReceptionPackage {
             $model = $this->find($request, $reception, lock: true);
-            $this->authorize('check', $model);
 
             return $check->execute($model, CheckReceptionPackageData::fromArray($request->validated()), $this->auditContext($request, $model->organization_id));
         });

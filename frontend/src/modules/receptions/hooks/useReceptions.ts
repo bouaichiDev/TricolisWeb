@@ -61,16 +61,19 @@ export function useCheckPackage(id: string) {
   })
 }
 
+/** Un refus du serveur (422, 409) s'affiche : il ne doit jamais passer inaperçu. */
+const showError = (error: Error) => toast.error(error.message)
+
 export function useCloseReception(id: string) {
   const refresh = useRefresh(id)
 
-  return useMutation({ mutationFn: (partial: boolean) => receptionsApi.close(id, partial), onSettled: refresh })
+  return useMutation({ mutationFn: (partial: boolean) => receptionsApi.close(id, partial), onError: showError, onSettled: refresh })
 }
 
 export function useReopenReception(id: string) {
   const refresh = useRefresh(id)
 
-  return useMutation({ mutationFn: (reason: string) => receptionsApi.reopen(id, reason), onSettled: refresh })
+  return useMutation({ mutationFn: (reason: string) => receptionsApi.reopen(id, reason), onError: showError, onSettled: refresh })
 }
 
 export function useDepotUsers(depotId: string) {
@@ -82,7 +85,7 @@ export function useDepotUserMutations(depotId: string) {
   const refresh = () => client.invalidateQueries({ queryKey: receptionKeys.depotUsers(depotId) })
 
   return {
-    add: useMutation({ mutationFn: (memberId: string) => depotUsersApi.add(depotId, memberId), onSettled: refresh }),
-    remove: useMutation({ mutationFn: (id: string) => depotUsersApi.remove(depotId, id), onSettled: refresh }),
+    add: useMutation({ mutationFn: (memberId: string) => depotUsersApi.add(depotId, memberId), onError: showError, onSettled: refresh }),
+    remove: useMutation({ mutationFn: (id: string) => depotUsersApi.remove(depotId, id), onError: showError, onSettled: refresh }),
   }
 }

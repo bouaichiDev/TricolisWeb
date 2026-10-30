@@ -12,6 +12,7 @@ use App\Modules\Orders\DTOs\CreatePackageData;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\OrderContentEngagement;
 use App\Modules\Planning\Actions\GeocodeMissingAddresses;
+use App\Modules\Receptions\Services\ReceptionMembership;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -35,6 +36,7 @@ final readonly class ReplaceOrderContent
         private RecalculateOrderTotals $totals,
         private GeocodeMissingAddresses $geocode,
         private WriteAuditLog $audit,
+        private ReceptionMembership $receptions,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final readonly class ReplaceOrderContent
                 throw new RuntimeException('Le contenu de cette commande est engagé : il ne peut plus être réécrit.');
             }
 
+            $receptions = $this->receptions->holdForReplacement($order);
             $before = $this->snapshot($order);
 
             $order->orderServices()->delete();
@@ -64,6 +67,7 @@ final readonly class ReplaceOrderContent
             $createdPackages = $this->packages->execute($order, array_map(CreatePackageData::fromArray(...), $packages), $createdLines);
             $createdServices = $this->services->execute($order, array_map(CreateOrderServiceData::fromArray(...), $services), $createdPackages);
 
+            $this->receptions->relink($order, $receptions);
             $this->totals->execute($order);
             $this->geocode->execute(collect($createdServices)->pluck('address_id')->all(), $order->organization_id);
 

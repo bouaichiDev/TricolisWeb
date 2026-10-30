@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  *   construite dessus ne serait pas prévenue ;
  * - **engagée** : un élément de la commande est référencé ailleurs — tournée
  *   (même passée), facture, règlement fournisseur, colis affecté à une
- *   période, stock réservé. Réécrire son contenu casserait ces liens, que la
+ *   période, stock réservé, colis constaté en réception ou réception
+ *   clôturée. Réécrire son contenu casserait ces liens, que la
  *   base protège d'ailleurs par des clés `restrict`.
  *
  * Aucune liste de statuts ici : le statut reste l'affaire du `StatusMachine`.
@@ -63,6 +64,12 @@ final class OrderContentEngagement
             ->union(DB::table('tour_period_assignments')
                 ->join('packages', 'packages.id', '=', 'tour_period_assignments.package_id')
                 ->whereIn('packages.order_id', $orderIds)
+                ->select('packages.order_id'))
+            ->union(DB::table('reception_packages')
+                ->join('packages', 'packages.id', '=', 'reception_packages.package_id')
+                ->join('receptions', 'receptions.id', '=', 'reception_packages.reception_id')
+                ->whereIn('packages.order_id', $orderIds)
+                ->where(static fn ($engaged) => $engaged->where('reception_packages.status', 'checked')->orWhereIn('receptions.status', ['closed', 'partial']))
                 ->select('packages.order_id'))
             ->union(DB::table('stock_reservations')
                 ->join('order_lines', 'order_lines.id', '=', 'stock_reservations.order_line_id')

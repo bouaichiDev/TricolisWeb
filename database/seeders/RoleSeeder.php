@@ -48,7 +48,10 @@ class RoleSeeder extends Seeder
     public const string DEPOT_AGENT_CODE = 'DEPOT_AGENT';
 
     /** L'agent de dépôt voit et constate les réceptions de ses dépôts ; clôturer reste à l'encadrement. */
-    private const array DEPOT_AGENT_PERMISSIONS = ['receptions.view', 'receptions.check'];
+    private const array DEPOT_AGENT_PERMISSIONS = ['receptions.view', 'receptions.check', 'mobile.depot.access'];
+
+    /** Le chauffeur n'ouvre rien au back-office : seulement l'espace chauffeur de l'application. */
+    private const array DRIVER_PERMISSIONS = ['mobile.driver.access'];
 
     private function seedPlatformRole(): void
     {
@@ -93,7 +96,7 @@ class RoleSeeder extends Seeder
             // chauffeur, et **n'ouvre rien** dans le back-office. Le chauffeur
             // travaille sur le terminal mobile ; lui donner des permissions ici
             // reviendrait a ouvrir des ecrans qu'il n'a pas a voir.
-            Role::firstOrCreate(
+            $driverRole = Role::firstOrCreate(
                 ['organization_id' => $organization->id, 'code' => self::DRIVER_CODE],
                 [
                     'name' => 'Chauffeur',
@@ -102,6 +105,8 @@ class RoleSeeder extends Seeder
                     'status' => 'active',
                 ]
             );
+
+            $this->syncPermissions($driverRole, Permission::whereIn('code', self::DRIVER_PERMISSIONS)->pluck('id')->all());
 
             $depotAgent = Role::firstOrCreate(
                 ['organization_id' => $organization->id, 'code' => self::DEPOT_AGENT_CODE],

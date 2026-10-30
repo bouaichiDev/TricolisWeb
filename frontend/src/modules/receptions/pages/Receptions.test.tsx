@@ -97,3 +97,15 @@ describe('réceptions', () => {
     expect(await screen.findByText(/1 colis n’ont pas été constatés/)).toBeInTheDocument()
   })
 })
+
+describe('scan à la douchette', () => {
+  it('garde le focus pendant qu’un constat part, pour enchaîner les scans', async () => {
+    renderDetail(['receptions.view', 'receptions.check'])
+    const input = await screen.findByLabelText('Code-barres du colis')
+
+    await userEvent.type(input, 'B-2{Enter}')
+
+    expect(input).not.toBeDisabled()
+    expect(input).toHaveFocus()
+  })
+})

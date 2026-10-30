@@ -21,14 +21,13 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Queries\OrderListQuery;
 use App\Modules\Orders\Services\OrderScopeGuard;
+use App\Modules\Receptions\Services\ReceptionMembership;
 use App\Shared\Http\Responses\ApiResponse;
 use App\Shared\Support\InputMapper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/**
- * Commandes de transport.
- */
+/** Commandes de transport. */
 class OrderController extends Controller
 {
     use ResolvesOrderScope;
@@ -189,7 +188,7 @@ class OrderController extends Controller
         $organizationId = $this->guardOrder($order);
         $this->authorize('delete', $order);
 
-        if (! $order->allowsContentChanges()) {
+        if (! $order->allowsContentChanges() || app(ReceptionMembership::class)->blocksDeletion($order)) {
             return ApiResponse::error('Une commande engagée ne se supprime pas : annulez-la.', 409);
         }
 

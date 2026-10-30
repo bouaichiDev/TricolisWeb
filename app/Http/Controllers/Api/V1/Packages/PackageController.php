@@ -15,6 +15,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Services\PackageRelationResolver;
 use App\Modules\Packages\Services\PackageTreeBuilder;
+use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Shared\Http\Requests\ListRequest;
 use App\Shared\Http\Responses\ApiResponse;
 use App\Shared\Support\InputMapper;
@@ -173,6 +174,11 @@ class PackageController extends Controller
 
         if ($package->children()->exists()) {
             return ApiResponse::error('Impossible de supprimer un colis contenant d’autres colis.', 409);
+        }
+
+        // Un colis attendu en réception emporterait son lien (et son constat).
+        if (ReceptionPackage::where('package_id', $package->id)->exists()) {
+            return ApiResponse::error('Ce colis est attendu dans une réception : il ne se supprime pas.', 409);
         }
 
         $this->audit($request, $organizationId, 'deleted', $package, $package->toArray(), null);

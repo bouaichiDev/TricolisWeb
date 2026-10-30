@@ -25,10 +25,10 @@ beforeEach(function (): void {
     $this->membership->roles()->attach(Role::where('organization_id', $this->org->id)->where('code', RoleSeeder::DEPOT_AGENT_CODE)->value('id'), ['id' => (string) str()->ulid()]);
 });
 
-it('donne au rôle agent de dépôt la consultation et le constat, rien d’autre', function (): void {
+it('donne au rôle agent de dépôt la consultation, le constat et l’application, rien d’autre', function (): void {
     $codes = Role::where('organization_id', $this->org->id)->where('code', RoleSeeder::DEPOT_AGENT_CODE)->firstOrFail()->permissions()->pluck('code')->sort()->values()->all();
 
-    expect($codes)->toBe(['receptions.check', 'receptions.view']);
+    expect($codes)->toBe(['mobile.depot.access', 'receptions.check', 'receptions.view']);
 });
 
 it('rattache un agent à deux dépôts et le borne à eux', function (): void {

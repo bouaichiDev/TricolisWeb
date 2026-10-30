@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Receptions;
 use App\Http\Controllers\Api\V1\Concerns\BuildsAuditContext;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Receptions\ListReceptionRequest;
+use App\Http\Requests\Api\V1\Receptions\ReceptionDecisionRequest;
 use App\Http\Resources\Api\V1\Receptions\ReceptionResource;
 use App\Modules\Receptions\Actions\CloseReception;
 use App\Modules\Receptions\Actions\ReopenReception;
@@ -42,7 +43,7 @@ class ReceptionController extends Controller
         return ApiResponse::ok(new ReceptionResource($this->fresh($this->find($request, $reception)->id)));
     }
 
-    public function close(Request $request, string $reception, CloseReception $close): JsonResponse
+    public function close(ReceptionDecisionRequest $request, string $reception, CloseReception $close): JsonResponse
     {
         $model = $this->find($request, $reception);
         $this->authorize('close', $model);
@@ -51,11 +52,11 @@ class ReceptionController extends Controller
         return ApiResponse::ok(new ReceptionResource($this->fresh($model->id)));
     }
 
-    public function reopen(Request $request, string $reception, ReopenReception $reopen): JsonResponse
+    public function reopen(ReceptionDecisionRequest $request, string $reception, ReopenReception $reopen): JsonResponse
     {
         $model = $this->find($request, $reception);
         $this->authorize('close', $model);
-        $reopen->execute($model, (string) $request->input('reason', ''), $this->auditContext($request, $model->organization_id));
+        $reopen->execute($model, (string) $request->validated('reason'), $this->auditContext($request, $model->organization_id));
 
         return ApiResponse::ok(new ReceptionResource($this->fresh($model->id)));
     }

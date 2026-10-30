@@ -9,17 +9,20 @@ use App\Modules\Documents\Console\PurgeDeletedDocuments;
 use App\Modules\Exports\Services\OrderStatusExportTrigger;
 use App\Modules\Identity\Services\PasswordResetUrl;
 use App\Modules\Integrations\Services\CustomerApiContext;
+use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Orders\Events\OrderCreated;
 use App\Modules\Orders\Events\OrderStatusChanged;
 use App\Modules\ProviderPortal\Services\CurrentProviderContext;
 use App\Modules\ProviderPortal\Services\ProviderStatusLabels;
 use App\Modules\Statuses\Services\DefaultStatuses;
+use App\Modules\Statuses\Services\StatusLabels;
 use App\Modules\Statuses\Services\StatusPropagator;
 use App\OpenApi\AddOrganizationHeader;
 use App\OpenApi\DocumentExternalPerimeter;
 use App\OpenApi\DocumentStandardErrors;
 use App\Shared\Database\MorphMap;
 use App\Shared\Health\CheckApplicationHealth;
+use App\Shared\Http\RateLimits\MobileRateLimits;
 use App\Shared\Http\RateLimits\PortalRateLimits;
 use App\Shared\Organizations\CurrentOrganizationContext;
 use Dedoc\Scramble\Scramble;
@@ -48,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         // `provider.portal`, relu par tout ce qui suit.
         $this->app->scoped(CurrentProviderContext::class);
         $this->app->scoped(ProviderStatusLabels::class);
+        // Application mobile : un contexte par requête, partagé du middleware au contrôleur.
+        $this->app->scoped(CurrentMobileContext::class);
+        $this->app->scoped(StatusLabels::class);
         // Libellés de statuts du portail : le référentiel est lu une fois par
         // requête, pas une fois par commande de la liste.
         $this->app->scoped(CustomerStatusLabels::class);
@@ -109,6 +115,7 @@ class AppServiceProvider extends ServiceProvider
         });
         // Périmètre externe (portail, lien public, API par clé) : Phase 7.
         PortalRateLimits::register();
+        MobileRateLimits::register();
 
         Scramble::configure()->withOperationTransformers([
             AddOrganizationHeader::class,

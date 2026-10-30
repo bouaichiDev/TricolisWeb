@@ -1,0 +1,33 @@
+# Parcours de bout en bout de la phase 1 : connexion d'un agent de dépôt,
+# arrivée dans l'espace Dépôt, synchronisation manuelle, déconnexion.
+# Préalables : API locale (php artisan serve --host=0.0.0.0), compte de démo
+# `depot.agent@demo.test` / `password` (seeder de démo mobile, phase 10),
+# build de développement installé (npx expo run:android), puis
+# `maestro test e2e/`. Exécution reportée à la phase 10 (Ruling du registre).
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Connexion"
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- assertVisible: "Dépôt"
+- tapOn:
+    id: "open-sync"
+- assertVisible: "Synchronisation"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 20000
+- assertVisible: "En attente"
+- back
+- tapOn:
+    id: "logout"
+- assertVisible: "Connexion"

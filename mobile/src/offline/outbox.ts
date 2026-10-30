@@ -1,0 +1,105 @@
+import type { Db } from './db'
+import type { OutgoingOperation, PushResult } from './transport'
+import { newOperationId } from './ids'
+
+export type OutboxStatus = 'pending' | 'accepted' | 'rejected' | 'conflict'
+
+export interface NewOperation {
+  type: string
+  target?: { type: string; id: string } | null
+  payload: Record<string, unknown>
+  dependsOn?: string[]
+  entityVersion?: number | null
+}
+
+export interface JournalEntry {
+  operationId: string
+  type: string
+  status: OutboxStatus
+  occurredAt: string
+  message: string | null
+}
+
+interface OutboxRow {
+  operation_id: string
+  type: string
+  target_type: string | null
+  target_id: string | null
+  payload: string
+  depends_on: string
+  entity_version: number | null
+  occurred_at: string
+}
+
+/**
+ * Les opérations écrites hors ligne, dans l'ordre où elles ont été faites.
+ *
+ * Une opération reste `pending` jusqu'à ce que le serveur l'ait acceptée,
+ * rejetée ou mise en conflit ; elle n'est jamais « confirmée » localement.
+ * Écrite dans la même transaction que la modification locale qu'elle porte.
+ */
+export class Outbox {
+  constructor(private readonly db: Db, private readonly now: () => Date = () => new Date()) {}
+
+  /** `tx` : la transaction de la modification locale ; sinon la base. */
+  async enqueue(tx: Db | undefined, operation: NewOperation): Promise<string> {
+    const id = newOperationId()
+    const at = this.now().toISOString()
+    await (tx ?? this.db).run(
+      `INSERT INTO outbox (operation_id, type, target_type, target_id, payload, depends_on, entity_version, occurred_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, operation.type, operation.target?.type ?? null, operation.target?.id ?? null, JSON.stringify(operation.payload),
+        JSON.stringify(operation.dependsOn ?? []), operation.entityVersion ?? null, at, at],
+    )
+    return id
+  }
+
+  async nextBatch(limit: number): Promise<OutgoingOperation[]> {
+    const rows = await this.db.all<OutboxRow>("SELECT * FROM outbox WHERE status = 'pending' ORDER BY seq LIMIT ?", [limit])
+
+    return rows.map((row) => ({
+      operationId: row.operation_id,
+      type: row.type,
+      target: row.target_type !== null && row.target_id !== null ? { type: row.target_type, id: row.target_id } : null,
+      payload: JSON.parse(row.payload) as Record<string, unknown>,
+      dependsOn: JSON.parse(row.depends_on) as string[],
+      occurredAtDevice: row.occurred_at,
+      entityVersion: row.entity_version,
+    }))
+  }
+
+  /** Enregistre la réponse du serveur ; `retry` laisse l'opération en attente. */
+  async record(results: PushResult[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      for (const result of results) {
+        const status = result.result === 'retry' ? 'pending' : result.result
+        await tx.run('UPDATE outbox SET status = ?, result = ?, attempts = attempts + 1, updated_at = ? WHERE operation_id = ?',
+          [status, JSON.stringify(result), this.now().toISOString(), result.operationId])
+      }
+    })
+  }
+
+  async counts(): Promise<Record<OutboxStatus, number>> {
+    const rows = await this.db.all<{ status: OutboxStatus; total: number }>('SELECT status, COUNT(*) AS total FROM outbox GROUP BY status')
+    const counts: Record<OutboxStatus, number> = { pending: 0, accepted: 0, rejected: 0, conflict: 0 }
+    rows.forEach((row) => { counts[row.status] = row.total })
+    return counts
+  }
+
+  /** Le journal : les dernières opérations, les plus récentes d'abord. */
+  async journal(limit = 50): Promise<JournalEntry[]> {
+    const rows = await this.db.all<{ operation_id: string; type: string; status: OutboxStatus; occurred_at: string; result: string | null }>(
+      'SELECT operation_id, type, status, occurred_at, result FROM outbox ORDER BY seq DESC LIMIT ?', [limit])
+
+    return rows.map((row) => {
+      const result = row.result === null ? null : (JSON.parse(row.result) as PushResult)
+      return { operationId: row.operation_id, type: row.type, status: row.status, occurredAt: row.occurred_at, message: result?.message ?? null }
+    })
+  }
+
+  /** Purge contrôlée : seulement les opérations acceptées, après la rétention. */
+  async purgeAccepted(olderThanDays = 7): Promise<number> {
+    const limit = new Date(this.now().getTime() - olderThanDays * 86_400_000).toISOString()
+    return (await this.db.run("DELETE FROM outbox WHERE status = 'accepted' AND updated_at < ?", [limit])).changes
+  }
+}

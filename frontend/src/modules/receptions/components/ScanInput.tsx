@@ -6,23 +6,28 @@ import { Label } from '@/shared/components/ui/label'
 
 interface ScanInputProps {
   onScan: (barcode: string) => void
-  disabled?: boolean
+  /** Un constat part : le scan suivant attend, sans que le champ perde le focus. */
+  busy?: boolean
 }
 
 /**
  * Saisie d'un code-barres : douchette (clavier) ou frappe, validée par Entrée.
- * Le même code rescanné aussitôt est ignoré : une douchette qui « rebondit »
- * n'envoie pas deux constats.
+ *
+ * Le champ n'est jamais désactivé : un champ désactivé perd le focus, et les
+ * frappes de la douchette suivante partiraient dans le vide. Le même code
+ * rescanné aussitôt est ignoré : une douchette qui « rebondit » n'envoie pas
+ * deux constats.
  */
-export function ScanInput({ onScan, disabled = false }: ScanInputProps) {
+export function ScanInput({ onScan, busy = false }: ScanInputProps) {
   const { t } = useTranslation()
   const [value, setValue] = useState('')
   const last = useRef<{ code: string; at: number } | null>(null)
 
   const submit = () => {
     const code = value.trim()
-    setValue('')
 
+    if (busy) return
+    setValue('')
     if (code === '') return
     if (last.current !== null && last.current.code === code && Date.now() - last.current.at < 1500) return
 
@@ -36,8 +41,9 @@ export function ScanInput({ onScan, disabled = false }: ScanInputProps) {
       <Input
         id="reception-scan"
         value={value}
-        disabled={disabled}
+        autoFocus
         autoComplete="off"
+        aria-busy={busy}
         placeholder={t('receptions.scan.placeholder')}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {

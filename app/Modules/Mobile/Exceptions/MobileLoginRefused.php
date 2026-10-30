@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Mobile\Exceptions;
+
+use Illuminate\Http\JsonResponse;
+use RuntimeException;
+
+/**
+ * Un refus de connexion mobile lisible par l'application : un code stable,
+ * un message neutre, et, pour un compte à plusieurs organisations, la liste
+ * dans laquelle choisir.
+ */
+final class MobileLoginRefused extends RuntimeException
+{
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    private function __construct(public readonly string $reason, private readonly int $status, string $message, private readonly array $extra = [])
+    {
+        parent::__construct($message);
+    }
+
+    public static function denied(): self
+    {
+        return new self('mobile_access_denied', 403, 'Ce compte n’a pas accès à l’application.');
+    }
+
+    /**
+     * @param  list<array{id: string, name: string}>  $organizations
+     */
+    public static function chooseOrganization(array $organizations): self
+    {
+        return new self('organization_selection_required', 409, 'Choisissez l’organisation pour laquelle vous travaillez.', ['organizations' => $organizations]);
+    }
+
+    public function render(): JsonResponse
+    {
+        return response()->json(['message' => $this->getMessage(), 'code' => $this->reason, ...$this->extra], $this->status);
+    }
+}

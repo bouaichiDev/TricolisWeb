@@ -253,6 +253,9 @@ class PermissionSeeder extends Seeder
         ['code' => 'receptions.check', 'name' => 'Constater les colis d’une réception', 'module' => 'receptions', 'action' => 'check'],
         ['code' => 'receptions.close', 'name' => 'Clôturer ou rouvrir une réception', 'module' => 'receptions', 'action' => 'close'],
         ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
+        // Application mobile : chaque permission ouvre un espace.
+        ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],
+        ['code' => 'mobile.driver.access', 'name' => 'Utiliser l’application mobile (chauffeur)', 'module' => 'mobile', 'action' => 'driver_access'],
 
         ['code' => 'stock_items.view', 'name' => 'Voir les articles de stock', 'module' => 'stock_items', 'action' => 'view'],
         ['code' => 'stock_items.create', 'name' => 'Créer un article de stock', 'module' => 'stock_items', 'action' => 'create'],

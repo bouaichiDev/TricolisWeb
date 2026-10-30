@@ -7,6 +7,7 @@ namespace App\Modules\Receptions\Actions;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
+use App\Modules\Receptions\Services\ReceptionMembership;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -32,15 +33,15 @@ final readonly class LinkOrderToReception
             return null;
         }
 
-        $reception = Reception::where('organization_id', $order->organization_id)
-            ->where('customer_id', $order->customer_id)
-            ->where('external_number', $number)
-            ->lockForUpdate()
-            ->first()
-            ?? Reception::create([
-                'organization_id' => $order->organization_id, 'customer_id' => $order->customer_id, 'depot_id' => $order->depot_id,
-                'external_number' => $number, 'status' => 'expected',
-            ]);
+        $this->guardSameNumber($order, $number, $index);
+
+        // Lecture simple puis création tolérante : deux imports concurrents du
+        // même numéro se rejoignent sur l'index unique, sans verrou tenu le
+        // temps d'un fichier entier.
+        $reception = Reception::createOrFirst(
+            ['organization_id' => $order->organization_id, 'customer_id' => $order->customer_id, 'external_number' => $number],
+            ['depot_id' => $order->depot_id, 'status' => 'expected'],
+        );
 
         if ($reception->depot_id !== $order->depot_id) {
             $this->fail($index, "La réception {$number} est attendue dans un autre dépôt.");
@@ -59,16 +60,22 @@ final readonly class LinkOrderToReception
 
     /**
      * Le ré-import remplace les colis : refusé dès qu'un colis de la commande a
-     * été constaté, pour ne jamais effacer un constat en silence.
+     * été constaté ou qu'une de ses réceptions est clôturée (verrous dans
+     * l'ordre du constat, voir `ReceptionMembership`).
      */
     public function guardReplaceable(Order $order, int $index): void
     {
-        $checked = ReceptionPackage::whereIn('package_id', $order->packages()->select('id'))->where('status', 'checked')->exists();
+        app(ReceptionMembership::class)->holdForReplacement($order, "orders.{$index}.externalReference");
+    }
 
-        if ($checked) {
-            throw ValidationException::withMessages(["orders.{$index}.externalReference" => [
-                "La commande {$order->order_number} a des colis déjà constatés en réception : la mise à jour est refusée.",
-            ]]);
+    /** Une commande déjà annoncée dans une réception n'en change pas par ré-import. */
+    private function guardSameNumber(Order $order, string $number, int $index): void
+    {
+        $current = Reception::whereHas('packages', static fn ($links) => $links->whereIn('package_id', $order->packages()->select('id')))
+            ->where('external_number', '!=', $number)->value('external_number');
+
+        if ($current !== null) {
+            $this->fail($index, "Cette commande est annoncée dans la réception {$current} : son numéro de réception ne change pas par import.");
         }
     }
 

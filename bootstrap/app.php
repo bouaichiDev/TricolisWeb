@@ -7,6 +7,7 @@ use App\Console\Commands\RepairSiteAddressLinks;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\AuthenticateCustomerApiKey;
 use App\Http\Middleware\EnsureCustomerPortalContext;
+use App\Http\Middleware\EnsureMobileContext;
 use App\Http\Middleware\EnsureOrganizationContext;
 use App\Http\Middleware\EnsureProviderPortalContext;
 use App\Http\Middleware\RejectCustomerPortalToken;
@@ -40,6 +41,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api/v1/provider')
                 ->name('provider.')
                 ->group(base_path('routes/provider.php'));
+
+            // L'application mobile (Dépôt, Chauffeur) : jeton à capacité `mobile`.
+            Route::middleware('api')
+                ->prefix('api/v1/mobile')
+                ->name('mobile.')
+                ->group(base_path('routes/mobile.php'));
 
             // L'API publique (lien de suivi) : sans authentification, debit dedie.
             Route::middleware('api')
@@ -78,6 +85,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // fournisseur courant, puis permission `provider.*`.
             'provider.portal' => EnsureProviderPortalContext::class,
             'provider.permission' => RequireProviderPermission::class,
+            // L'application mobile : jeton mobile, appareil, appartenance, permission.
+            'mobile.context' => EnsureMobileContext::class,
             // Et la reciproque : l'interne refuse les jetons des portails.
             'internal.token' => RejectCustomerPortalToken::class,
         ]);

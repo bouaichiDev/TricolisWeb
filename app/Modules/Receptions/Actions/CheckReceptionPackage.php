@@ -21,8 +21,8 @@ use Illuminate\Validation\ValidationException;
  * n'est pas dans la réception est refusé, sans dire à qui il appartient.
  *
  * La réception (déjà verrouillée par l'appelant) puis le lien sont relus sous
- * verrou. Une version périmée lève un conflit ; le même constat rejoué ne
- * réécrit rien. Le premier constat fait passer la réception « en cours ».
+ * verrou. Une version périmée — ou un scan sans version sur un colis déjà
+ * constaté autrement — lève un conflit ; le même constat rejoué ne réécrit rien. Le premier constat fait passer la réception « en cours ».
  */
 final readonly class CheckReceptionPackage
 {
@@ -40,12 +40,17 @@ final readonly class CheckReceptionPackage
             $this->guardCoherence($data);
             $link = $this->link($reception, $data);
 
-            if ($data->expectedVersion !== null && $data->expectedVersion !== $link->version) {
-                throw new ReceptionConflict($link);
-            }
-
+            // Le même constat rejoué (double envoi, reprise après coupure) ne
+            // réécrit rien, quelle que soit la version qu'il portait.
             if ($link->status === 'checked' && $link->presence === $data->presence && $link->condition === $data->condition && $link->comment === $data->comment) {
                 return $link;
+            }
+
+            // Version périmée, ou scan sans version sur un colis déjà constaté
+            // autrement : conflit, jamais d'écrasement. Corriger un constat se
+            // fait en connaissance de cause, avec la version vue.
+            if ($data->expectedVersion !== null ? $data->expectedVersion !== $link->version : $link->status === 'checked') {
+                throw new ReceptionConflict($link);
             }
 
             $before = $link->only(['presence', 'condition', 'comment', 'status']);

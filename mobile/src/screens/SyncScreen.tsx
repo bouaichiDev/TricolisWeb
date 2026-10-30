@@ -1,0 +1,61 @@
+import { useEffect } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+
+import { fr } from '@/i18n/fr'
+import type { OutboxStatus } from '@/offline/outbox'
+import { useSync } from '@/runtime/AppProvider'
+import { Banner, Button, font, radius, Screen, spacing, usePalette } from '@/ui'
+
+const SHOWN: OutboxStatus[] = ['pending', 'conflict', 'rejected', 'accepted']
+
+/** L'état de la synchronisation : compteurs, erreurs, journal, bouton. */
+export function SyncScreen() {
+  const { snapshot, runner } = useSync()
+  const palette = usePalette()
+
+  useEffect(() => { void runner.refresh() }, [runner])
+
+  const error = snapshot.lastReport?.error ?? null
+  const status = snapshot.running
+    ? fr.sync.running
+    : snapshot.lastSyncAt === null ? fr.sync.never : fr.sync.lastSync(new Date(snapshot.lastSyncAt).toLocaleString('fr-FR'))
+
+  return (
+    <Screen
+      title={fr.sync.title}
+      subtitle={status}
+      footer={<Button label={fr.sync.syncNow} busy={snapshot.running} onPress={() => { void runner.sync() }} testID="sync-now" />}
+    >
+      {error !== null && error !== 'auth' && error !== 'revoked' ? <Banner tone="warning" message={fr.sync.errors[error]} testID="sync-error" /> : null}
+      {snapshot.retryInMs !== null ? <Text style={{ color: palette.muted }}>{fr.sync.retryIn(Math.round(snapshot.retryInMs / 1000))}</Text> : null}
+
+      <View style={styles.counts}>
+        {SHOWN.map((key) => (
+          <View key={key} style={[styles.count, { backgroundColor: palette.surface, borderColor: palette.border }]} testID={`count-${key}`}>
+            <Text style={[styles.value, { color: palette.text }]}>{snapshot.counts[key]}</Text>
+            <Text style={{ color: palette.muted }}>{fr.sync.counts[key]}</Text>
+          </View>
+        ))}
+      </View>
+      {snapshot.counts.conflict > 0 ? <Banner tone="warning" message={fr.sync.conflictsHint} /> : null}
+
+      <Text style={[styles.heading, { color: palette.text }]}>{fr.sync.journal}</Text>
+      {snapshot.journal.length === 0 ? <Text style={{ color: palette.muted }}>{fr.sync.emptyJournal}</Text> : null}
+      {snapshot.journal.map((entry) => (
+        <View key={entry.operationId} style={[styles.entry, { borderColor: palette.border }]}>
+          <Text style={{ color: palette.text }}>{`${entry.type} · ${fr.sync.statuses[entry.status]}`}</Text>
+          <Text style={{ color: palette.muted }}>{new Date(entry.occurredAt).toLocaleString('fr-FR')}</Text>
+          {entry.message ? <Text style={{ color: palette.muted }}>{entry.message}</Text> : null}
+        </View>
+      ))}
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  counts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  count: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: spacing.md },
+  value: { fontSize: font.title, fontWeight: '700' },
+  heading: { fontSize: font.heading, fontWeight: '600' },
+  entry: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.sm, gap: 2 },
+})

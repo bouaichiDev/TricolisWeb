@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Mobile\Services;
+
+use App\Modules\Drivers\Models\Driver;
+use App\Modules\Identity\Models\User;
+use App\Modules\Mobile\Models\MobileDevice;
+use App\Modules\Organizations\Models\OrganizationUser;
+use App\Modules\Receptions\Services\DepotAccess;
+use LogicException;
+
+/**
+ * Le contexte d'une requête mobile, posé par `mobile.context` : compte,
+ * appartenance, appareil, permissions. Dépôts et fiche chauffeur sont lus
+ * côté serveur, jamais reçus de l'application.
+ */
+final class CurrentMobileContext
+{
+    private ?OrganizationUser $membership = null;
+
+    private ?MobileDevice $device = null;
+
+    /** @var list<string> */
+    private array $permissions = [];
+
+    /** @var list<string>|null */
+    private ?array $depotIds = null;
+
+    private Driver|false|null $driver = null;
+
+    public function __construct(private readonly DepotAccess $depots) {}
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    public function set(OrganizationUser $membership, MobileDevice $device, array $permissions): void
+    {
+        $this->membership = $membership;
+        $this->device = $device;
+        $this->permissions = $permissions;
+        $this->depotIds = null;
+        $this->driver = null;
+    }
+
+    public function user(): User
+    {
+        return $this->membership()->user;
+    }
+
+    public function organizationId(): string
+    {
+        return $this->membership()->organization_id;
+    }
+
+    public function membership(): OrganizationUser
+    {
+        return $this->membership ?? throw new LogicException('Contexte mobile non résolu.');
+    }
+
+    public function device(): MobileDevice
+    {
+        return $this->device ?? throw new LogicException('Contexte mobile non résolu.');
+    }
+
+    public function can(string $permission): bool
+    {
+        return in_array($permission, $this->permissions, true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function depotIds(): array
+    {
+        if (! $this->can(MobileAccess::DEPOT)) {
+            return [];
+        }
+
+        return $this->depotIds ??= $this->depots->depotIdsFor($this->user(), $this->organizationId());
+    }
+
+    public function driver(): ?Driver
+    {
+        if (! $this->can(MobileAccess::DRIVER)) {
+            return null;
+        }
+
+        if ($this->driver === null) {
+            $this->driver = Driver::where('organization_id', $this->organizationId())->where('user_id', $this->user()->id)->first() ?? false;
+        }
+
+        return $this->driver === false ? null : $this->driver;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function spaces(): array
+    {
+        return array_values(array_filter([
+            $this->depotIds() !== [] ? 'depot' : null,
+            $this->driver() !== null ? 'driver' : null,
+        ]));
+    }
+}

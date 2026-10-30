@@ -36,7 +36,9 @@ class ReceptionStatusSeeder extends Seeder
 
     /** @var array<string, list<string>> */
     private const array RECEPTION_LIFECYCLE = [
-        'expected' => ['in_progress'],
+        // Une réception peut se clôturer sans constat : partielle (rien
+        // n'est arrivé) ou complète (aucun colis attendu).
+        'expected' => ['in_progress', 'partial', 'closed'],
         'in_progress' => ['partial', 'closed'],
         'partial' => ['in_progress'],
         'closed' => ['in_progress'],

@@ -1,0 +1,72 @@
+import type { AuthApi } from '@/auth/authApi'
+import { Session } from '@/auth/session'
+import type { LoginOutcome, Profile } from '@/auth/types'
+import type { JournalEntry, OutboxStatus } from '@/offline/outbox'
+import type { SyncReport } from '@/offline/syncEngine'
+import type { AppServices } from '@/runtime/services'
+import { SyncRunner } from '@/sync/syncRunner'
+
+export const profile = (patch: Partial<Profile> = {}): Profile => ({
+  user: { id: 'U1', firstName: 'Sara', lastName: 'Agent', email: 'sara@test' },
+  organization: { id: 'O1', name: 'Tricolis Démo' },
+  device: { id: 'D1' },
+  spaces: ['depot'],
+  depots: [{ id: 'DEP1', name: 'Paris Nord', code: 'PAR' }],
+  driver: null,
+  permissions: ['mobile.depot.access'],
+  ...patch,
+})
+
+interface FakeOptions {
+  outcomes?: LoginOutcome[]
+  pending?: number
+  counts?: Partial<Record<OutboxStatus, number>>
+  journal?: JournalEntry[]
+  reports?: SyncReport[]
+}
+
+/** Services de test : vraie session et vrai déclencheur, dépendances en mémoire. */
+export function fakeServices(options: FakeOptions = {}) {
+  const outcomes = [...(options.outcomes ?? [])]
+  const reports = [...(options.reports ?? [])]
+  const logins: unknown[] = []
+  let cached: Profile | null = null
+  const secrets = new Map<string, string>()
+
+  const api: AuthApi = {
+    login: async (credentials) => { logins.push(credentials); return outcomes.shift() ?? { kind: 'offline' } },
+    me: async () => 'offline',
+    logout: async () => undefined,
+  }
+
+  const session = new Session({
+    api,
+    secrets: { get: async (k) => secrets.get(k) ?? null, set: async (k, v) => { secrets.set(k, v) }, remove: async (k) => { secrets.delete(k) } },
+    local: {
+      pendingCount: async () => options.pending ?? 0,
+      profile: async () => cached,
+      saveProfile: async (p) => { cached = p },
+      resetCache: async () => undefined,
+    },
+    device: async () => ({ deviceUid: 'device-uid-1', deviceName: 'Test', platform: 'android', appVersion: '1.0.0' }),
+  })
+
+  const syncCalls: number[] = []
+  const runner = new SyncRunner({
+    engine: {
+      run: async () => {
+        syncCalls.push(Date.now())
+        return reports.shift() ?? { pushed: 0, accepted: 0, rejected: 0, conflicts: 0, retried: 0, pulled: 0, error: null }
+      },
+    },
+    outbox: {
+      counts: async () => ({ pending: 0, accepted: 0, rejected: 0, conflict: 0, ...options.counts }),
+      journal: async () => options.journal ?? [],
+    },
+    onSessionEnd: (reason) => { void session.end(reason) },
+    schedule: () => () => undefined,
+  })
+
+  const services: AppServices = { session, runner }
+  return { services, session, runner, logins, syncCalls }
+}

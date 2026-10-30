@@ -94,3 +94,13 @@ it('refuse un numéro de réception trop long', function (): void {
         ->and($summary->outcomes[0]->errors)->toHaveKey('orders.0.receptionNumber')
         ->and(Reception::count())->toBe(0);
 });
+
+it('refuse qu’un ré-import déplace une commande vers une autre réception', function (): void {
+    ($this->import)('ikea', CustomerIntegrations::xmlFile(($this->order)('IK-1', '45879', ['B-1'])));
+
+    $summary = ($this->import)('ikea', CustomerIntegrations::xmlFile(($this->order)('IK-1', '99999', ['B-1'])), 'update');
+
+    expect($summary->outcomes[0]->status)->toBe(ImportOutcome::INVALID)
+        ->and($summary->outcomes[0]->errors)->toHaveKey('orders.0.receptionNumber')
+        ->and(Reception::pluck('external_number')->all())->toBe(['45879']);
+});

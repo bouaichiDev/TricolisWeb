@@ -255,8 +255,9 @@ describe('chauffeur du transporteur et compte', function (): void {
             'role_id' => $role->id,
         ]);
 
-        // Le role du chauffeur n'ouvre rien dans le back-office.
-        expect($role->permissions()->count())->toBe(0);
+        // Le role du chauffeur n'ouvre rien dans le back-office : sa seule
+        // permission ouvre l'espace chauffeur de l'application mobile.
+        expect($role->permissions()->pluck('code')->all())->toBe(['mobile.driver.access']);
     });
 
     it('refuses an email already used by another account', function (): void {

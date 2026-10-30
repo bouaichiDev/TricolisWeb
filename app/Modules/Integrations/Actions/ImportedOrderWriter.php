@@ -77,6 +77,8 @@ final readonly class ImportedOrderWriter
     {
         return DB::transaction(function () use ($run, $existing, $payload, $index): Order {
             $locked = Order::whereKey($existing->id)->lockForUpdate()->firstOrFail();
+            // D'abord les réceptions : leur refus dit pourquoi (colis constatés).
+            $this->receptions->guardReplaceable($locked, $index);
 
             if (! $this->statuses->allowsContentChanges(MorphMap::ORDER, $locked->status?->value)
                 || $this->engagement->engaged([$locked->id]) !== []) {
@@ -85,7 +87,6 @@ final readonly class ImportedOrderWriter
                 ]]);
             }
 
-            $this->receptions->guardReplaceable($locked, $index);
             $full = $this->prepare($run, $payload, $index);
             $header = array_intersect_key(
                 CreateOrderData::fromArray($full)->attributes,

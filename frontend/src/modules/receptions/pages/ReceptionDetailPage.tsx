@@ -72,7 +72,7 @@ export function ReceptionDetailPage() {
       <SectionCard title={t('receptions.sections.packages')}>
         <div className="flex flex-col gap-4">
           {canCheck && !closed ? (
-            <ScanInput disabled={check.isPending} onScan={(barcode) => check.mutate({ packageBarcode: barcode, presence: 'received', condition: 'intact' })} />
+            <ScanInput busy={check.isPending} onScan={(barcode) => check.mutate({ packageBarcode: barcode, presence: 'received', condition: 'intact' })} />
           ) : null}
           <ReceptionPackagesTable
             rows={packages.data ?? []}

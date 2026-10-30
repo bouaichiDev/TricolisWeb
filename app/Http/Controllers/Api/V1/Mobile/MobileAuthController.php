@@ -8,11 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Mobile\MobileLoginRequest;
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Mobile\Actions\LoginMobileUser;
+use App\Modules\Mobile\Exceptions\MobileLoginRefused;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Services\MobileAccess;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Connexion, profil et déconnexion de l'application mobile.
@@ -23,6 +25,13 @@ class MobileAuthController extends Controller
     {
         $session = $login->execute($request, $request->validated());
         $context->set($session['membership'], $session['device'], $access->permissionsFor($session['membership']));
+
+        // Ni dépôt ni tournée : rien à ouvrir, aucun jeton ne reste.
+        if ($context->spaces() === []) {
+            PersonalAccessToken::findToken($session['token'])?->delete();
+
+            throw MobileLoginRefused::nothingAssigned();
+        }
 
         return ApiResponse::ok(['token' => $session['token'], ...$this->profile($context)]);
     }
@@ -58,7 +67,7 @@ class MobileAuthController extends Controller
                 ->map(static fn (Depot $depot): array => ['id' => $depot->id, 'name' => $depot->name, 'code' => $depot->code])->values(),
             'driver' => $driver === null ? null : ['id' => $driver->id, 'name' => $driver->name, 'code' => $driver->code],
             'permissions' => array_values(array_filter(
-                [MobileAccess::DEPOT, MobileAccess::DRIVER, 'receptions.view', 'receptions.check'],
+                [MobileAccess::DEPOT, MobileAccess::DRIVER, 'receptions.view', 'receptions.check', 'receptions.close'],
                 static fn (string $code): bool => $context->can($code),
             )),
         ];

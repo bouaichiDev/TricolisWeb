@@ -6,6 +6,8 @@ namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Mobile\Models\MobileOperation;
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,16 +18,21 @@ use Throwable;
 /**
  * Applique un lot d'opérations d'un appareil, dans l'ordre reçu.
  *
- * - Un `operationId` déjà enregistré pour ce compte rend sa réponse, sans
- *   rien réécrire ; pour un autre compte : `operation_id_taken`.
- * - Une dépendance non acceptée rejette l'opération (`dependency_failed`).
+ * - Un `operationId` déjà enregistré pour ce compte et cette organisation
+ *   rend sa réponse, sans rien réécrire ; sinon : `operation_id_taken`.
+ * - Une dépendance rejetée rejette l'opération (`dependency_failed`) ; une
+ *   dépendance encore inconnue (envoi précédent en `retry`) donne `retry`.
  * - Chaque opération a sa transaction : l'écriture métier et son entrée au
  *   journal sont validées ensemble, ou pas du tout.
- * - Refus métier (validation, introuvable) : rejet définitif, enregistré.
+ * - Refus métier (validation, introuvable, interdit) : rejet définitif, enregistré.
  *   Panne imprévue : `retry`, **non** enregistrée — l'appareil renverra.
+ * - Après un `retry`, le reste du lot répond `retry` sans être appliqué :
+ *   l'ordre de l'appareil est tenu.
  */
 final readonly class ApplyOperations
 {
+    private const string RETRY = 'retry';
+
     public function __construct(private OperationRegistry $registry) {}
 
     /**
@@ -36,10 +43,14 @@ final readonly class ApplyOperations
     {
         $accepted = [];
         $results = [];
+        $held = false;
 
         foreach ($operations as $operation) {
-            $response = $this->one($operation, $context, $accepted);
+            $response = $held
+                ? self::retry((string) $operation['operationId'], 'held', 'Une opération précédente doit d’abord passer.')
+                : $this->one($operation, $context, $accepted);
             $accepted[$operation['operationId']] = $response['result'] === OperationResult::ACCEPTED;
+            $held = $held || $response['result'] === self::RETRY;
             $results[] = $response;
         }
 
@@ -57,34 +68,43 @@ final readonly class ApplyOperations
         $known = MobileOperation::where('operation_id', $id)->first();
 
         if ($known !== null) {
-            return $known->user_id === $context->user()->id
-                ? OperationResult::canonical((array) $known->response)
-                : OperationResult::rejected('operation_id_taken', 'Cet identifiant d’opération est déjà utilisé.')->toResponse($id);
+            return $this->replay($known, $id, $context);
         }
 
         try {
-            return DB::transaction(fn (): array => $this->record($operation, $context, $this->resolve($operation, $context, $accepted)));
+            return DB::transaction(function () use ($operation, $context, $accepted): array {
+                $resolved = $this->resolve($operation, $context, $accepted);
+
+                return $resolved instanceof OperationResult ? $this->record($operation, $context, $resolved) : $resolved;
+            });
         } catch (UniqueConstraintViolationException) {
             // Le même envoi est arrivé deux fois en même temps : l'autre a gagné.
-            return OperationResult::canonical((array) MobileOperation::where('operation_id', $id)->value('response'));
+            $winner = MobileOperation::where('operation_id', $id)->first();
+
+            return $winner === null ? self::retry($id, 'server_error', 'Réessayez plus tard.') : $this->replay($winner, $id, $context);
         } catch (Throwable $exception) {
             report($exception);
 
-            return ['operationId' => $id, 'result' => 'retry', 'code' => 'server_error', 'message' => 'Réessayez plus tard.'];
+            return self::retry($id, 'server_error', 'Réessayez plus tard.');
         }
     }
 
     /**
      * @param  array<string, mixed>  $operation
      * @param  array<string, bool>  $accepted
+     * @return OperationResult|array<string, mixed> un résultat à enregistrer, ou un `retry` qui ne l'est pas
      */
-    private function resolve(array $operation, CurrentMobileContext $context, array $accepted): OperationResult
+    private function resolve(array $operation, CurrentMobileContext $context, array $accepted): OperationResult|array
     {
         foreach ((array) ($operation['dependsOn'] ?? []) as $dependency) {
-            $ok = $accepted[$dependency] ?? MobileOperation::where('operation_id', $dependency)
-                ->where('user_id', $context->user()->id)->where('result', OperationResult::ACCEPTED)->exists();
+            $outcome = $accepted[$dependency] ?? MobileOperation::where('operation_id', $dependency)->where('user_id', $context->user()->id)
+                ->where('organization_id', $context->organizationId())->value('result');
 
-            if (! $ok) {
+            if ($outcome === null) {
+                return self::retry((string) $operation['operationId'], 'dependency_pending', 'Une opération dont celle-ci dépend n’est pas encore arrivée.');
+            }
+
+            if ($outcome !== true && $outcome !== OperationResult::ACCEPTED) {
                 return OperationResult::rejected('dependency_failed', 'Une opération dont celle-ci dépend n’a pas été acceptée.');
             }
         }
@@ -101,7 +121,24 @@ final readonly class ApplyOperations
             return OperationResult::rejected('invalid', $exception->getMessage(), $exception->errors());
         } catch (HttpExceptionInterface $exception) {
             return OperationResult::rejected($exception->getStatusCode() === 404 ? 'not_found' : 'forbidden', $exception->getMessage() ?: 'Refusé.');
+        } catch (ModelNotFoundException) {
+            return OperationResult::rejected('not_found', 'Introuvable.');
+        } catch (AuthorizationException) {
+            return OperationResult::rejected('forbidden', 'Refusé.');
         }
+    }
+
+    /**
+     * Rejeu d'une opération déjà enregistrée : la réponse d'origine, au seul
+     * compte qui l'a envoyée, dans la même organisation.
+     *
+     * @return array<string, mixed>
+     */
+    private function replay(MobileOperation $known, string $id, CurrentMobileContext $context): array
+    {
+        return $known->user_id === $context->user()->id && $known->organization_id === $context->organizationId()
+            ? OperationResult::canonical((array) $known->response)
+            : OperationResult::rejected('operation_id_taken', 'Cet identifiant d’opération est déjà utilisé.')->toResponse($id);
     }
 
     /**
@@ -116,10 +153,26 @@ final readonly class ApplyOperations
             'operation_id' => $operation['operationId'], 'device_id' => $context->device()->id, 'user_id' => $context->user()->id,
             'organization_id' => $context->organizationId(), 'type' => $operation['type'],
             'target_type' => $operation['target']['type'] ?? null, 'target_id' => $operation['target']['id'] ?? null,
-            'occurred_at_device' => isset($operation['occurredAtDevice']) ? Carbon::parse($operation['occurredAtDevice']) : null,
+            'occurred_at_device' => self::deviceTime($operation['occurredAtDevice'] ?? null),
             'received_at' => now(), 'result' => $result->result, 'response' => $response, 'entity_version' => $result->version,
         ]);
 
         return $response;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function retry(string $id, string $code, string $message): array
+    {
+        return ['operationId' => $id, 'result' => self::RETRY, 'code' => $code, 'message' => $message];
+    }
+
+    /** L'heure de l'appareil, si elle est plausible : une horloge déréglée ne fait pas échouer l'envoi. */
+    private static function deviceTime(mixed $value): ?Carbon
+    {
+        $at = is_string($value) ? Carbon::parse($value) : null;
+
+        return $at !== null && $at->isAfter('2020-01-01') && $at->isBefore(now()->addDay()) ? $at : null;
     }
 }

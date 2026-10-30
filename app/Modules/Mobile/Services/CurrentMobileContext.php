@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Receptions\Services\DepotAccess;
+use App\Shared\Support\AuditContext;
 use LogicException;
 
 /**
@@ -62,6 +63,12 @@ final class CurrentMobileContext
     public function device(): MobileDevice
     {
         return $this->device ?? throw new LogicException('Contexte mobile non résolu.');
+    }
+
+    /** Qui agit, pour l'audit des Actions métier appliquées depuis l'appareil. */
+    public function auditContext(): AuditContext
+    {
+        return new AuditContext($this->organizationId(), $this->user(), request()->ip());
     }
 
     public function can(string $permission): bool

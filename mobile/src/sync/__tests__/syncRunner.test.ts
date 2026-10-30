@@ -8,12 +8,12 @@ import { SyncRunner } from '../syncRunner'
 const report = (patch: Partial<SyncReport> = {}): SyncReport =>
   ({ pushed: 0, accepted: 0, rejected: 0, conflicts: 0, retried: 0, pulled: 0, error: null, ...patch })
 
-function setup(reports: SyncReport[]) {
+function setup(reports: SyncReport[], run: () => Promise<SyncReport> = async () => reports.shift() ?? report()) {
   const scheduled: number[] = []
   const ended: string[] = []
   const runner = new SyncRunner({
-    engine: { run: async () => reports.shift() ?? report() },
-    outbox: { counts: async () => ({ pending: 2, accepted: 5, rejected: 0, conflict: 1 }), journal: async () => [] },
+    engine: { run },
+    outbox: { counts: async () => ({ pending: 2, accepted: 5, rejected: 0, conflict: 1, resolved: 0 }), journal: async () => [] },
     onSessionEnd: (reason) => ended.push(reason),
     schedule: (_work, ms) => { scheduled.push(ms); return () => undefined },
   })
@@ -26,7 +26,7 @@ describe('déclenchement de la synchronisation', () => {
 
     await runner.sync()
 
-    expect(runner.snapshot.counts).toEqual({ pending: 2, accepted: 5, rejected: 0, conflict: 1 })
+    expect(runner.snapshot.counts).toEqual({ pending: 2, accepted: 5, rejected: 0, conflict: 1, resolved: 0 })
     expect(runner.snapshot.lastSyncAt).not.toBeNull()
   })
 
@@ -72,5 +72,15 @@ describe('déclenchement de la synchronisation', () => {
     await runner.sync()
 
     expect(ended).toEqual(['expired'])
+  })
+
+  it('une panne imprévue du moteur ne bloque pas l’écran : nouvelle tentative programmée', async () => {
+    const { runner, scheduled } = setup([], async () => { throw new SyntaxError('HTML') })
+
+    await runner.sync()
+
+    expect(runner.snapshot.running).toBe(false)
+    expect(runner.snapshot.lastReport?.error).toBe('network')
+    expect(scheduled).toEqual([2000])
   })
 })

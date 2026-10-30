@@ -31,6 +31,8 @@ describe('transport HTTP du protocole', () => {
     ['périmètre refusé', json(403, { message: 'non' }), 'scope'],
     ['panne serveur', json(503, {}), 'server'],
     ['réseau coupé', new TypeError('Network request failed'), 'network'],
+    ['demande refusée', json(422, { message: 'non' }), 'invalid'],
+    ['portail captif', new Response('<html>Wi-Fi</html>', { status: 200 }), 'network'],
   ])('classe un échec : %s', async (_label, response, kind) => {
     const { sync } = transport(response as Response | Error)
 

@@ -44,8 +44,12 @@ class SyncController extends Controller
         ]);
     }
 
-    /** Ce qui a changé dans le périmètre depuis `since`, et ce qui en est sorti. */
-    public function changes(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, DepotFeed $depots): JsonResponse
+    /**
+     * Ce qui a changé dans le périmètre depuis `since`, avec les référentiels
+     * du moment (quelques dizaines de lignes) : un statut ajouté côté serveur
+     * arrive sans nouveau téléchargement initial.
+     */
+    public function changes(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, Referentials $referentials, DepotFeed $depots): JsonResponse
     {
         $scope = $scopes->resolve((string) $request->query('scope', ''), $context);
         $since = SyncCursor::decode((string) $request->query('since', ''));
@@ -54,7 +58,7 @@ class SyncController extends Controller
             ? $depots->changes($context->organizationId(), $scope['depotId'], $since)
             : ['upserts' => ['receptions' => [], 'receptionPackages' => []], 'tombstones' => []];
 
-        return response()->json(['protocol' => (int) config('mobile.protocol', 1), ...$changes, 'cursor' => $cursor]);
+        return response()->json(['protocol' => (int) config('mobile.protocol', 1), 'referentials' => $referentials->all(), ...$changes, 'cursor' => $cursor]);
     }
 
     /** Un média hors ligne, dédoublonné par empreinte : 201 à la création, 200 au renvoi. */

@@ -33,14 +33,12 @@ final class MobileAccess
     {
         $membership->loadMissing('roles.permissions');
 
-        if ($membership->is_owner) {
-            return [self::DEPOT, self::DRIVER];
-        }
-
-        return $membership->roles
+        $codes = $membership->roles
             ->filter(static fn ($role): bool => $role->status === 'active' || $role->status === null)
-            ->flatMap(static fn ($role) => $role->permissions->pluck('code'))
-            ->unique()->values()->all();
+            ->flatMap(static fn ($role) => $role->permissions->pluck('code'));
+
+        // Le propriétaire ouvre toujours l'application ; le reste lui vient de ses rôles, comme au back-office.
+        return $codes->merge($membership->is_owner ? [self::DEPOT, self::DRIVER] : [])->unique()->values()->all();
     }
 
     public function isOpen(OrganizationUser $membership): bool

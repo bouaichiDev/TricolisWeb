@@ -1,29 +1,22 @@
 import * as SQLite from 'expo-sqlite'
 
-import type { Db, SqlValue } from './db'
+import type { Db } from './db'
+import { serialDb } from './serialDb'
 
-type Executor = Pick<SQLite.SQLiteDatabase, 'execAsync' | 'runAsync' | 'getAllAsync' | 'getFirstAsync'>
-
-function wrap(executor: Executor, root: SQLite.SQLiteDatabase): Db {
-  return {
-    exec: (sql) => executor.execAsync(sql),
-    run: async (sql, params: SqlValue[] = []) => ({ changes: (await executor.runAsync(sql, params)).changes }),
-    all: <T>(sql: string, params: SqlValue[] = []) => executor.getAllAsync<T>(sql, params),
-    first: <T>(sql: string, params: SqlValue[] = []) => executor.getFirstAsync<T>(sql, params),
-    // Exclusive : une requête lancée ailleurs pendant la transaction n'y entre pas.
-    transaction: <T>(work: (tx: Db) => Promise<T>) => {
-      let result: T
-      return root.withExclusiveTransactionAsync(async (txn) => {
-        result = await work(wrap(txn, root))
-      }).then(() => result)
-    },
-  }
-}
-
-/** Ouvre la base de l'application (fichier privé), en journal WAL. */
+/**
+ * Ouvre la base de l'application (fichier privé), en journal WAL, sur une
+ * seule connexion dont tous les appels passent par une même file
+ * (`serialDb`). `busy_timeout` couvre en plus tout accès concurrent venu
+ * d'ailleurs (tâche de fond, outil de débogage).
+ */
 export async function openAppDb(name = 'tricolis.db'): Promise<Db> {
   const database = await SQLite.openDatabaseAsync(name)
-  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
 
-  return wrap(database, database)
+  return serialDb({
+    exec: (sql) => database.execAsync(sql),
+    run: async (sql, params) => ({ changes: (await database.runAsync(sql, params)).changes }),
+    all: (sql, params) => database.getAllAsync(sql, params),
+    first: (sql, params) => database.getFirstAsync(sql, params),
+  })
 }

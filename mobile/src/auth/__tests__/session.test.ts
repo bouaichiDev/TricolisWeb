@@ -31,7 +31,7 @@ function setup(outcomes: LoginOutcome[], options: { pending?: number; cached?: P
       pendingCount: async () => options.pending ?? 0,
       profile: async () => store.profile,
       saveProfile: async (p) => { store.profile = p },
-      resetCache: async () => { store.reset++ },
+      resetForAccount: async () => { store.reset++ },
     },
     device: async () => ({ deviceUid: 'device-uid-1', deviceName: 'Test', platform: 'android', appVersion: '1.0.0' }),
   })
@@ -114,5 +114,33 @@ describe('session mobile', () => {
     await session.login({ email: 'sara@test', password: 'faux' })
 
     expect(session.current).toMatchObject({ status: 'signedOut', error: 'Adresse e-mail ou mot de passe incorrect.' })
+  })
+
+  it('traite le même compte dans une autre organisation comme un autre compte', async () => {
+    const other = { ...profile('U1'), organization: { id: 'O2', name: 'Autre' } }
+    const { session, store } = setup([{ kind: 'ok', token: 't2', profile: other }], { pending: 1, cached: profile('U1') })
+
+    await session.login({ email: 'sara@test', password: 'password' })
+
+    expect(session.current).toMatchObject({ status: 'signedOut', notice: 'other-account' })
+    expect(store.reset).toBe(0)
+  })
+
+  it('ferme une session sans dépôt ni tournée', async () => {
+    const { session, secrets } = setup([], { cached: profile(), token: 't1', me: profile('U1', []) })
+
+    await session.restore()
+
+    expect(session.current).toMatchObject({ status: 'signedOut', notice: 'unassigned' })
+    expect(secrets.has('mobile.token')).toBe(false)
+  })
+
+  it('ne reste pas bloquée au démarrage si le stockage échoue', async () => {
+    const { session, secrets } = setup([], { token: 't1' })
+    secrets.get = () => { throw new Error('Keystore indisponible') }
+
+    await session.restore()
+
+    expect(session.current.status).toBe('signedOut')
   })
 })

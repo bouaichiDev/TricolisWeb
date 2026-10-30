@@ -4,6 +4,8 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Shared\Enums\UserStatus;
+use Database\Seeders\RoleSeeder;
+use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Support\MobileUsers;
 use Tests\Support\ProviderPortal;
 
@@ -77,4 +79,12 @@ it('révoque le jeton à la déconnexion', function (): void {
     $this->withHeaders($headers)->postJson('/api/v1/mobile/auth/logout')->assertNoContent();
     app('auth')->forgetGuards();
     $this->withHeaders($headers)->getJson('/api/v1/mobile/auth/me')->assertUnauthorized();
+});
+
+it('refuse un compte à qui aucun dépôt ni aucune tournée n’est affecté, sans laisser de jeton', function (): void {
+    MobileUsers::member(authOrganization(), RoleSeeder::DEPOT_AGENT_CODE, 'seul@depot.test');
+
+    MobileUsers::login($this, 'seul@depot.test')->assertForbidden()->assertJsonPath('code', 'mobile_nothing_assigned');
+
+    expect(PersonalAccessToken::where('tokenable_id', User::where('email', 'seul@depot.test')->value('id'))->count())->toBe(0);
 });

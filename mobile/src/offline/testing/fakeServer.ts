@@ -13,13 +13,23 @@ export class FakeServer implements SyncTransport {
   entities: EntityRows = {}
   tombstones: { type: string; id: string }[] = []
   pushCalls = 0
-  failNext: 'network' | 'lose-response' | 'auth' | 'revoked' | null = null
+  failNext: 'network' | 'lose-response' | 'auth' | 'revoked' | 'invalid' | null = null
   conflictFor = new Set<string>()
+  /** Un lot qui contient l'une de ces opérations est refusé en bloc (422). */
+  invalidFor = new Set<string>()
+  settings: Record<string, unknown> = {}
+  /** Médias reçus, par empreinte ; `failMedia` coupe le réseau à l'envoi d'un média. */
+  readonly media = new Map<string, string>()
+  failMedia = false
+  operationsSeenWithoutMedia: string[] = []
   private clock = 0
 
   async push(operations: OutgoingOperation[]): Promise<PushResult[]> {
     this.pushCalls++
     this.fail('network', 'auth', 'revoked')
+    if (operations.some((op) => this.invalidFor.has(op.operationId))) throw new TransportError('invalid', 'HTTP 422')
+    operations.filter((op) => typeof op.payload.mediaSha256 === 'string' && !this.media.has(op.payload.mediaSha256))
+      .forEach((op) => this.operationsSeenWithoutMedia.push(op.operationId))
     const accepted = new Set<string>()
     const results = operations.map((op) => {
       const known = this.journal.get(op.operationId)
@@ -46,20 +56,30 @@ export class FakeServer implements SyncTransport {
     return results
   }
 
+  async uploadMedia(upload: { sha256: string }): Promise<{ documentId: string }> {
+    if (this.failMedia) throw new TransportError('network', 'coupure pendant l’envoi')
+    if (!this.media.has(upload.sha256)) this.media.set(upload.sha256, `DOC-${this.media.size + 1}`)
+    return { documentId: this.media.get(upload.sha256) as string }
+  }
+
   async bootstrap(_scope: string, _after?: string | null): Promise<BootstrapPage> {
     this.fail('network', 'auth', 'revoked')
     return {
-      referentials: { statuses: [{ source: 'reception', code: 'expected', label: 'Attendue', position: 10, requiresReason: false }], transitions: [], settings: {} },
+      referentials: this.referentials(),
       entities: this.entities, complete: true, next: null, cursor: this.tick(),
     }
   }
 
   async changes(_scope: string, _since: string): Promise<ChangesPage> {
-    this.fail('network', 'auth', 'revoked')
-    const page = { upserts: this.entities, tombstones: this.tombstones, cursor: this.tick() }
+    this.fail('network', 'auth', 'revoked', 'invalid')
+    const page = { referentials: this.referentials(), upserts: this.entities, tombstones: this.tombstones, cursor: this.tick() }
     this.entities = {}
     this.tombstones = []
     return page
+  }
+
+  private referentials() {
+    return { statuses: [{ source: 'reception', code: 'expected', label: 'Attendue', position: 10, requiresReason: false }], transitions: [], settings: this.settings }
   }
 
   private tick(): string {
@@ -67,7 +87,7 @@ export class FakeServer implements SyncTransport {
     return `cursor-${this.clock}`
   }
 
-  private fail(...kinds: ('network' | 'auth' | 'revoked')[]): void {
+  private fail(...kinds: ('network' | 'auth' | 'revoked' | 'invalid')[]): void {
     const kind = this.failNext
     if (kind !== null && kind !== 'lose-response' && kinds.includes(kind)) {
       this.failNext = null

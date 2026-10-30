@@ -41,7 +41,29 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   `http://10.0.2.2:8000`, l'hôte vu par l'émulateur). Vérifier : `npm run lint && npm run typecheck && npm test`.
 - **E2E** : `mobile/e2e/login-and-sync.yaml` (Maestro), exécuté à la phase 10.
 
+## Phase 2 — réceptions au dépôt (application)
+
+- **Opérations** : `reception.package.check` (constat, version vue → conflit si elle a changé),
+  `reception.package.photo` (photo envoyée avant par `sync/media`, rattachée par empreinte, même auteur, dépend du
+  constat), `reception.close` (`receptions.close`, partielle seulement si demandée, version de la réception).
+- **Flux** : changements limités au dépôt demandé, sans tombstone ni mention des autres dépôts ; une réception renvoyée
+  porte toujours la liste complète de ses colis ; ce qu'un import écrit est re-daté à sa validation ; les référentiels
+  accompagnent chaque page de changements (`settings.receptionWindowDays`).
+- **Application** : liste (recherche `IKEA-45879`, `ikea 45879`), détail (progression, douchette ou caméra, fiche de
+  constat avec commentaire obligatoire pour un dommage et photo, carte de conflit avec les deux valeurs, clôture). Rien
+  n'est confirmé localement : l'écran recouvre l'état serveur des constats en attente.
+- **Base locale** : une seule connexion, une seule file (`serialDb`). Médias envoyés avant les opérations ; fichier
+  disparu → opération rejetée sur l'appareil ; 20 refus temporaires → abandon visible au journal.
+- **E2E** : `mobile/e2e/depot-reception.yaml` (Maestro), exécuté à la phase 10.
+
 ## Décisions ouvertes
+
+- Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
+  (un constat simultané attend) ; des transactions par commande changeraient la sémantique de l'import.
+- Appareil partagé : des opérations en attente d'un compte révoqué bloquent la connexion des autres comptes ; il faut
+  une issue côté responsable.
+- Index unique des médias mobiles (`documents`) : modification d'une table existante, à valider.
+- Rétention des photos et des médias non rattachés : `BLOCKED_COMPLIANCE_DECISION`.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

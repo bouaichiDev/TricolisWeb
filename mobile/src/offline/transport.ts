@@ -41,14 +41,28 @@ export interface BootstrapPage {
   cursor: string
 }
 
+/**
+ * Une réception présente dans `upserts` (ou une page de téléchargement)
+ * arrive toujours avec la liste complète de ses colis : ceux du cache qui n'y
+ * sont plus sont retirés. Les référentiels accompagnent chaque page.
+ */
 export interface ChangesPage {
+  referentials?: Referentials | null
   upserts: EntityRows
   tombstones: { type: string; id: string }[]
   cursor: string
 }
 
+export interface MediaUpload {
+  sha256: string
+  path: string
+  operationId: string
+}
+
 export interface SyncTransport {
   push(operations: OutgoingOperation[]): Promise<PushResult[]>
+  /** Envoie un média ; le renvoi du même fichier rend le même document. */
+  uploadMedia(media: MediaUpload): Promise<{ documentId: string }>
   bootstrap(scope: string, after?: string | null): Promise<BootstrapPage>
   changes(scope: string, since: string): Promise<ChangesPage>
 }
@@ -56,9 +70,11 @@ export interface SyncTransport {
 /**
  * Pourquoi le serveur n'a pas répondu : réseau (on réessaie plus tard), jeton
  * expiré (`auth`) ou accès fermé (`revoked`) — dans ces deux cas l'outbox est
- * gardée, rien n'est perdu —, périmètre refusé (`scope`), panne serveur.
+ * gardée, rien n'est perdu —, périmètre refusé (`scope`), panne serveur, ou
+ * demande refusée telle quelle (`invalid` : la renvoyer à l'identique
+ * échouerait toujours).
  */
-export type TransportFailure = 'network' | 'auth' | 'revoked' | 'scope' | 'server'
+export type TransportFailure = 'network' | 'auth' | 'revoked' | 'scope' | 'server' | 'invalid'
 
 export class TransportError extends Error {
   constructor(public readonly kind: TransportFailure, message: string = kind) {

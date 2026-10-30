@@ -42,6 +42,7 @@ final class Referentials
                     'from' => $codes[$transition->from_status_id], 'to' => $codes[$transition->to_status_id],
                 ])->values()->all(),
             'settings' => [
+                'receptionWindowDays' => DepotFeed::RECENT_DAYS,
                 'breaks' => [
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),
                     'durationMinutes' => (int) config('mobile.breaks.duration_minutes', 45),

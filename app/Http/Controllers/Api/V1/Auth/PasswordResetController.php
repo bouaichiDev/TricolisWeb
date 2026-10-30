@@ -86,6 +86,8 @@ class PasswordResetController extends Controller
         $status = Password::reset($credentials, static function (User $user, string $password): void {
             $user->forceFill(['password' => Hash::make($password)])->setRememberToken(Str::random(60));
             $user->save();
+            // Un mot de passe réinitialisé ferme toutes les sessions, appareils mobiles compris.
+            $user->tokens()->delete();
             event(new PasswordReset($user));
         });
 

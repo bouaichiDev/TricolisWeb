@@ -1,7 +1,7 @@
 import type { AuthApi, DeviceInfo } from './authApi'
 import type { Credentials, Organization, Profile } from './types'
 
-export type SessionNotice = 'revoked' | 'expired' | 'other-account'
+export type SessionNotice = 'revoked' | 'expired' | 'other-account' | 'unassigned'
 
 export type SessionState =
   | { status: 'loading' }
@@ -20,8 +20,8 @@ export interface LocalData {
   pendingCount(): Promise<number>
   profile(): Promise<Profile | null>
   saveProfile(profile: Profile | null): Promise<void>
-  /** Efface le cache d'entités : un autre compte arrive sur l'appareil. */
-  resetCache(): Promise<void>
+  /** Un autre compte (ou une autre organisation) arrive : cache, journal et médias effacés. */
+  resetForAccount(): Promise<void>
 }
 
 interface SessionDeps {
@@ -39,9 +39,10 @@ const TOKEN = 'mobile.token'
  * Le jeton reste dans le stockage sécurisé ; le profil, dans la base locale,
  * pour démarrer sans réseau. Un accès fermé ou un jeton expiré ramène à la
  * connexion sans jamais toucher à l'outbox : les opérations en attente
- * partiront à la reconnexion du même compte. Un autre compte ne peut pas se
- * connecter tant qu'elles attendent, pour qu'elles ne partent jamais sous
- * une autre identité.
+ * partiront à la reconnexion du même compte. Un autre compte — ou le même
+ * dans une autre organisation — ne peut pas se connecter tant qu'elles
+ * attendent, pour qu'elles ne partent jamais sous une autre identité. Une
+ * session sans dépôt ni tournée se ferme.
  */
 export class Session {
   private state: SessionState = { status: 'loading' }
@@ -65,14 +66,19 @@ export class Session {
 
   /** Au démarrage : le profil en cache ouvre tout de suite, `me` le rafraîchit. */
   async restore(): Promise<void> {
-    const [token, profile] = await Promise.all([this.token(), this.deps.local.profile()])
-    if (token === null || profile === null) return this.signedOut(null)
+    try {
+      const [token, profile] = await Promise.all([this.token(), this.deps.local.profile()])
+      if (token === null || profile === null) return await this.signedOut(null)
 
-    this.set({ status: 'signedIn', profile })
-    const fresh = await this.deps.api.me(token)
-    if (fresh === 'unauthorized') return this.end('expired')
-    if (fresh === 'revoked') return this.end('revoked')
-    if (fresh !== 'offline') await this.open(token, fresh)
+      this.set({ status: 'signedIn', profile })
+      const fresh = await this.deps.api.me(token)
+      if (fresh === 'unauthorized') return await this.end('expired')
+      if (fresh === 'revoked') return await this.end('revoked')
+      if (fresh !== 'offline') await this.open(token, fresh)
+    } catch {
+      // Stockage illisible au démarrage : on garde la session ouverte si elle l'est, sinon la connexion.
+      if (this.state.status === 'loading') this.set({ status: 'signedOut', notice: null, error: null, pending: 0 })
+    }
   }
 
   async login(credentials: Credentials): Promise<void> {
@@ -85,12 +91,12 @@ export class Session {
     if (outcome.kind === 'refused') return this.signedOut(null, outcome.message)
 
     const previous = await this.deps.local.profile()
-    if (previous !== null && previous.user.id !== outcome.profile.user.id) {
+    if (previous !== null && (previous.user.id !== outcome.profile.user.id || previous.organization.id !== outcome.profile.organization.id)) {
       if (await this.deps.local.pendingCount() > 0) {
         await this.deps.api.logout(outcome.token)
         return this.signedOut('other-account')
       }
-      await this.deps.local.resetCache()
+      await this.deps.local.resetForAccount()
     }
 
     await this.open(outcome.token, outcome.profile)
@@ -115,6 +121,11 @@ export class Session {
   }
 
   private async open(token: string, profile: Profile): Promise<void> {
+    if (profile.spaces.length === 0) {
+      await this.deps.api.logout(token)
+      await this.deps.secrets.remove(TOKEN)
+      return this.signedOut('unassigned')
+    }
     await this.deps.secrets.set(TOKEN, token)
     await this.deps.local.saveProfile(profile)
     this.set({ status: 'signedIn', profile })

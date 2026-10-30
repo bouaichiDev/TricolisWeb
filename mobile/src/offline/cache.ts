@@ -1,9 +1,13 @@
-import type { Db } from './db'
+import type { Db, SqlValue } from './db'
 import type { EntityRows, Referentials } from './transport'
 
-/** Clés du protocole → types du cache, et champ du parent à effacer en cascade. */
-const TYPES: Record<string, { type: string; parent?: string }> = {
-  receptions: { type: 'reception' },
+/**
+ * Clés du protocole → types du cache. `parent` : le champ qui rattache
+ * l'enfant (effacement en cascade) ; `children` : la clé des enfants dont le
+ * parent arrive toujours avec la liste complète.
+ */
+const TYPES: Record<string, { type: string; parent?: string; children?: string }> = {
+  receptions: { type: 'reception', children: 'receptionPackages' },
   receptionPackages: { type: 'reception_package', parent: 'receptionId' },
 }
 
@@ -12,8 +16,9 @@ type Row = { id: string } & Record<string, unknown>
 /**
  * Le cache des entités du périmètre : ce que l'application affiche hors
  * ligne. Le serveur reste la vérité : une entité y entre par le
- * téléchargement ou les changements, et en sort par une tombstone — avec ses
- * enfants (une réception emporte ses colis).
+ * téléchargement ou les changements, et en sort par une tombstone de son
+ * périmètre, par la liste complète des enfants de son parent, ou en quittant
+ * la fenêtre de conservation.
  */
 export class EntityCache {
   constructor(private readonly db: Db) {}
@@ -48,16 +53,34 @@ export class EntityCache {
         await this.put(tx, definition.type, entry, scope, parent)
         count++
       }
+      if (definition.children !== undefined) await this.dropMissingChildren(tx, entries, rows[definition.children] ?? [], definition.children, scope)
     }
     return count
   }
 
-  async remove(tx: Db, type: string, id: string): Promise<void> {
-    await tx.run('DELETE FROM entities WHERE parent_id = ?', [id])
-    await tx.run('DELETE FROM entities WHERE type = ? AND id = ?', [type, id])
+  /** Une tombstone n'efface que dans le périmètre qui l'a envoyée. */
+  async remove(tx: Db, type: string, id: string, scope: string): Promise<void> {
+    await tx.run('DELETE FROM entities WHERE parent_id = ? AND scope = ?', [id, scope])
+    await tx.run('DELETE FROM entities WHERE type = ? AND id = ? AND scope = ?', [type, id, scope])
   }
 
-  /** Efface tout un périmètre (refusé par le serveur, ou changement de compte). */
+  /** Retire les réceptions clôturées avant `cutoff` (ISO), avec leurs colis. */
+  async evictClosedBefore(tx: Db, cutoff: string): Promise<void> {
+    const old = await tx.all<{ id: string }>(
+      "SELECT id FROM entities WHERE type = 'reception' AND julianday(json_extract(data, '$.closedAt')) < julianday(?)", [cutoff])
+    for (const { id } of old) {
+      await tx.run('DELETE FROM entities WHERE parent_id = ?', [id])
+      await tx.run("DELETE FROM entities WHERE type = 'reception' AND id = ?", [id])
+    }
+  }
+
+  /** Les périmètres présents sur l'appareil (cache ou curseur). */
+  async scopes(): Promise<string[]> {
+    const rows = await this.db.all<{ scope: string }>('SELECT scope FROM entities UNION SELECT scope FROM sync_state')
+    return rows.map((row) => row.scope)
+  }
+
+  /** Efface tout un périmètre (refusé par le serveur, ou plus servi). */
   async dropScope(tx: Db, scope: string): Promise<void> {
     await tx.run('DELETE FROM entities WHERE scope = ?', [scope])
     await tx.run('DELETE FROM sync_state WHERE scope = ?', [scope])
@@ -77,5 +100,15 @@ export class EntityCache {
   async referential(): Promise<Referentials | null> {
     const row = await this.db.first<{ data: string }>("SELECT data FROM referentials WHERE key = 'all'")
     return row === null ? null : (JSON.parse(row.data) as Referentials)
+  }
+
+  private async dropMissingChildren(tx: Db, parents: Row[], children: Row[], childKey: string, scope: string): Promise<void> {
+    const { type: childType, parent: link = '' } = TYPES[childKey]
+    for (const parent of parents) {
+      const kept = children.filter((child) => child[link] === parent.id).map((child) => child.id)
+      const params: SqlValue[] = [childType, parent.id, scope, ...kept]
+      const notIn = kept.length === 0 ? '' : ` AND id NOT IN (${kept.map(() => '?').join(', ')})`
+      await tx.run(`DELETE FROM entities WHERE type = ? AND parent_id = ? AND scope = ?${notIn}`, params)
+    }
   }
 }

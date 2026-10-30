@@ -37,7 +37,7 @@ export function AppProvider({ services, children }: { services: AppServices; chi
   return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>
 }
 
-function useServices(): AppServices {
+export function useServices(): AppServices {
   const services = useContext(ServicesContext)
   if (services === null) throw new Error('AppProvider manquant.')
   return services

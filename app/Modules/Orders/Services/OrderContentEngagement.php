@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Orders\Services;
 
+use App\Modules\Receptions\Actions\CheckReceptionPackage;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -69,7 +70,7 @@ final class OrderContentEngagement
                 ->join('packages', 'packages.id', '=', 'reception_packages.package_id')
                 ->join('receptions', 'receptions.id', '=', 'reception_packages.reception_id')
                 ->whereIn('packages.order_id', $orderIds)
-                ->where(static fn ($engaged) => $engaged->where('reception_packages.status', 'checked')->orWhereIn('receptions.status', ['closed', 'partial']))
+                ->where(static fn ($engaged) => $engaged->where('reception_packages.status', 'checked')->orWhereIn('receptions.status', CheckReceptionPackage::CLOSED))
                 ->select('packages.order_id'))
             ->union(DB::table('stock_reservations')
                 ->join('order_lines', 'order_lines.id', '=', 'stock_reservations.order_line_id')

@@ -2,7 +2,6 @@
 
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Customers\Models\Customer;
-use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use Illuminate\Support\Carbon;
 use Tests\Support\MobileUsers;
@@ -39,20 +38,19 @@ it('refuse un périmètre que l’utilisateur ne sert pas', function (string $sc
     ($this->get)("sync/bootstrap?scope={$scope}")->assertForbidden();
 })->with(['depot:01JZZZZZZZZZZZZZZZZZZZZZZZ', 'driver', 'tout']);
 
-it('rend les changements depuis un curseur, et des tombstones pour ce qui sort du périmètre', function (): void {
+it('rend les changements du seul dépôt depuis un curseur, sans rien dire des autres dépôts', function (): void {
     $cursor = ($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('cursor');
     Carbon::setTestNow(now()->addMinutes(5));
 
     ReceptionPackage::whereHas('package', fn ($q) => $q->where('barcode', 'B-1'))->first()->update(['presence' => 'received', 'condition' => 'intact', 'status' => 'checked']);
-    Reception::whereKey($this->elsewhere->id)->update(['depot_id' => $this->depot->id, 'updated_at' => now()]);
-    $moved = Receptions::reception($this->mine->customer, $this->depot, '11111', ['M-1']);
-    $moved->update(['depot_id' => $this->elsewhere->depot_id, 'updated_at' => now()]);
+    $this->elsewhere->touch();
 
     $changes = ($this->get)("sync/changes?scope=depot:{$this->depot->id}&since=".urlencode($cursor))->assertOk()->json();
 
     expect(collect($changes['upserts']['receptionPackages'])->pluck('barcode'))->toContain('B-1')
-        ->and(collect($changes['upserts']['receptions'])->pluck('id'))->toContain($this->elsewhere->id)
-        ->and(collect($changes['tombstones'])->where('type', 'reception')->pluck('id')->all())->toContain($moved->id)
+        ->and(json_encode($changes))->not->toContain($this->elsewhere->id)
+        ->and($changes['tombstones'])->toBe([])
+        ->and($changes['referentials']['settings']['receptionWindowDays'])->toBe(7)
         ->and($changes['cursor'])->not->toBe($cursor);
 });
 

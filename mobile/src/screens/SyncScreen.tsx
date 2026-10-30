@@ -6,7 +6,7 @@ import type { OutboxStatus } from '@/offline/outbox'
 import { useSync } from '@/runtime/AppProvider'
 import { Banner, Button, font, radius, Screen, spacing, usePalette } from '@/ui'
 
-const SHOWN: OutboxStatus[] = ['pending', 'conflict', 'rejected', 'accepted']
+const SHOWN = ['pending', 'conflict', 'rejected', 'accepted'] as const satisfies readonly OutboxStatus[]
 
 /** L'état de la synchronisation : compteurs, erreurs, journal, bouton. */
 export function SyncScreen() {
@@ -43,7 +43,7 @@ export function SyncScreen() {
       {snapshot.journal.length === 0 ? <Text style={{ color: palette.muted }}>{fr.sync.emptyJournal}</Text> : null}
       {snapshot.journal.map((entry) => (
         <View key={entry.operationId} style={[styles.entry, { borderColor: palette.border }]}>
-          <Text style={{ color: palette.text }}>{`${entry.type} · ${fr.sync.statuses[entry.status]}`}</Text>
+          <Text style={{ color: palette.text }}>{`${fr.sync.types[entry.type] ?? entry.type} · ${fr.sync.statuses[entry.status]}`}</Text>
           <Text style={{ color: palette.muted }}>{new Date(entry.occurredAt).toLocaleString('fr-FR')}</Text>
           {entry.message ? <Text style={{ color: palette.muted }}>{entry.message}</Text> : null}
         </View>

@@ -56,7 +56,8 @@ export function authApi(baseUrl: string, fetchFn: typeof fetch = fetch): AuthApi
       if (response.status === 401) return 'unauthorized'
       if (response.status === 403) return 'revoked'
       if (!response.ok) return 'offline'
-      return ((await response.json()) as { data: Profile }).data
+      // Une réponse illisible (portail Wi-Fi captif) vaut une absence de réseau.
+      return ((await response.json().catch(() => null)) as { data?: Profile } | null)?.data ?? 'offline'
     },
 
     async logout(token) {

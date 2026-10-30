@@ -1,7 +1,8 @@
-import { EntityCache } from './cache'
 import type { Db } from './db'
+import { MediaStore } from './media'
 import { Outbox } from './outbox'
-import type { SyncTransport, TransportFailure } from './transport'
+import { Puller } from './puller'
+import type { OutgoingOperation, PushResult, SyncTransport, TransportFailure } from './transport'
 import { TransportError } from './transport'
 
 const BATCH = 200
@@ -22,25 +23,29 @@ interface EngineOptions {
   /** Les périmètres à tenir à jour (`depot:<id>`, `driver`). */
   scopes: () => string[]
   now?: () => Date
+  /** Le fichier d'un média est-il encore sur l'appareil ? */
+  fileExists?: (path: string) => Promise<boolean>
 }
 
 /**
- * Synchronise : d'abord l'envoi (l'outbox, dans l'ordre, par lots de 200),
- * puis la réception (téléchargement initial ou changements depuis le curseur).
+ * Synchronise : d'abord l'envoi (médias, puis l'outbox dans l'ordre, par lots
+ * de 200), puis la réception (`Puller`).
  *
  * Un passage à la fois. Une panne réseau ou d'authentification arrête le
  * passage sans rien perdre : l'outbox reste en attente, le curseur n'avance
- * pas. Un périmètre refusé est effacé du cache (dépôt retiré, tournée
- * réaffectée).
+ * pas. Un lot refusé tel quel est renvoyé opération par opération pour isoler
+ * la fautive.
  */
 export class SyncEngine {
   private readonly outbox: Outbox
-  private readonly cache: EntityCache
+  private readonly media: MediaStore
+  private readonly puller: Puller
   private running: Promise<SyncReport> | null = null
 
   constructor(private readonly options: EngineOptions) {
     this.outbox = new Outbox(options.db, options.now)
-    this.cache = new EntityCache(options.db)
+    this.media = new MediaStore(options.db)
+    this.puller = new Puller(options.db, options.transport, options.now ?? (() => new Date()))
   }
 
   run(): Promise<SyncReport> {
@@ -50,10 +55,14 @@ export class SyncEngine {
 
   private async pass(): Promise<SyncReport> {
     const report: SyncReport = { pushed: 0, accepted: 0, rejected: 0, conflicts: 0, retried: 0, pulled: 0, error: null }
+    const scopes = this.options.scopes()
 
     try {
+      await this.puller.dropStaleScopes(scopes)
+      await this.uploadMedia()
       await this.push(report)
-      for (const scope of this.options.scopes()) await this.pull(scope, report)
+      for (const scope of scopes) report.pulled += await this.puller.pull(scope)
+      await this.puller.evictOutsideWindow()
     } catch (error) {
       if (!(error instanceof TransportError)) throw error
       report.error = error.kind
@@ -62,12 +71,30 @@ export class SyncEngine {
     return report
   }
 
+  /**
+   * Les médias partent avant les opérations qui les citent ; une coupure
+   * arrête le passage avant tout envoi d'opération. Un fichier disparu de
+   * l'appareil fait rejeter, sur l'appareil, l'opération qui le citait.
+   */
+  private async uploadMedia(): Promise<void> {
+    const exists = this.options.fileExists ?? (async () => true)
+    for (const media of await this.media.pending()) {
+      if (!(await exists(media.path))) {
+        await this.media.markMissing(media.sha256)
+        await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_missing', message: 'Le fichier n’est plus sur l’appareil.' }])
+        continue
+      }
+      const { documentId } = await this.options.transport.uploadMedia(media)
+      await this.media.markUploaded(media.sha256, documentId)
+    }
+  }
+
   private async push(report: SyncReport): Promise<void> {
     for (;;) {
       const batch = await this.outbox.nextBatch(BATCH)
       if (batch.length === 0) return
 
-      const results = await this.options.transport.push(batch)
+      const results = await this.send(batch)
       await this.outbox.record(results)
       report.pushed += batch.length
       results.forEach((result) => {
@@ -82,54 +109,18 @@ export class SyncEngine {
     }
   }
 
-  private async pull(scope: string, report: SyncReport): Promise<void> {
-    const { db, transport } = this.options
-    const state = await db.first<{ cursor: string | null }>('SELECT cursor FROM sync_state WHERE scope = ?', [scope])
-
+  /** Un lot refusé en bloc : chaque opération seule, la fautive est rejetée sur l'appareil. */
+  private async send(batch: OutgoingOperation[]): Promise<PushResult[]> {
     try {
-      if (state?.cursor) {
-        const changes = await transport.changes(scope, state.cursor)
-        await db.transaction(async (tx) => {
-          report.pulled += await this.cache.applyRows(tx, changes.upserts, scope)
-          for (const tombstone of changes.tombstones) await this.cache.remove(tx, tombstone.type, tombstone.id)
-          await this.saveCursor(tx, scope, changes.cursor)
-        })
-        return
-      }
-
-      await this.bootstrap(scope, report)
+      return await this.options.transport.push(batch)
     } catch (error) {
-      if (error instanceof TransportError && error.kind === 'scope') {
-        await db.transaction((tx) => this.cache.dropScope(tx, scope))
-        return
+      if (!(error instanceof TransportError) || error.kind !== 'invalid') throw error
+      if (batch.length === 1) {
+        return [{ operationId: batch[0].operationId, result: 'rejected', code: 'invalid_request', message: 'Opération refusée par le serveur.' }]
       }
-      throw error
+      const results: PushResult[] = []
+      for (const operation of batch) results.push(...(await this.send([operation])))
+      return results
     }
-  }
-
-  private async bootstrap(scope: string, report: SyncReport): Promise<void> {
-    let after: string | null = null
-    let firstCursor: string | null = null
-
-    do {
-      const page = await this.options.transport.bootstrap(scope, after)
-      firstCursor ??= page.cursor
-      await this.options.db.transaction(async (tx) => {
-        if (page.referentials !== null) await this.cache.saveReferential(tx, page.referentials)
-        report.pulled += await this.cache.applyRows(tx, page.entities, scope)
-        if (page.complete) await this.saveCursor(tx, scope, firstCursor as string, true)
-      })
-      after = page.complete ? null : page.next
-    } while (after !== null)
-  }
-
-  private async saveCursor(tx: Db, scope: string, cursor: string, bootstrapped = false): Promise<void> {
-    const at = (this.options.now ?? (() => new Date()))().toISOString()
-    await tx.run(
-      `INSERT INTO sync_state (scope, cursor, bootstrapped_at, last_sync_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (scope) DO UPDATE SET cursor = excluded.cursor, last_sync_at = excluded.last_sync_at,
-         bootstrapped_at = COALESCE(excluded.bootstrapped_at, sync_state.bootstrapped_at)`,
-      [scope, cursor, bootstrapped ? at : null, at],
-    )
   }
 }

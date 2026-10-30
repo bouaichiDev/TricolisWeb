@@ -9,7 +9,7 @@ module.exports = {
     {
       displayName: 'logic',
       testEnvironment: 'node',
-      testMatch: ['offline', 'auth', 'sync'].map((dir) => `<rootDir>/src/${dir}/**/*.test.ts`),
+      testMatch: ['offline', 'auth', 'sync', 'depot'].map((dir) => `<rootDir>/src/${dir}/**/*.test.ts`),
       transform: { '^.+\\.[jt]sx?$': ['babel-jest', { presets: ['babel-preset-expo'] }] },
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },

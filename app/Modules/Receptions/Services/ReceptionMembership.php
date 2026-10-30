@@ -8,6 +8,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Receptions\Actions\CheckReceptionPackage;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -64,6 +65,24 @@ final class ReceptionMembership
             foreach ($order->packages()->pluck('id') as $packageId) {
                 ReceptionPackage::firstOrCreate(['reception_id' => $receptionId, 'package_id' => $packageId]);
             }
+        }
+
+        self::touchAfterCommit($receptionIds);
+    }
+
+    /**
+     * Date les réceptions écrites dans une longue transaction (un import de
+     * fichier) au moment où elle est validée : écrites à T0 et visibles à
+     * T0 + 40 s, elles passeraient sinon sous le curseur d'un appareil qui a
+     * synchronisé entre-temps. La réception porte la liste complète de ses
+     * colis dans les changements : la toucher suffit, liens retirés compris.
+     *
+     * @param  list<string>  $receptionIds
+     */
+    public static function touchAfterCommit(array $receptionIds): void
+    {
+        if ($receptionIds !== []) {
+            DB::afterCommit(static fn () => Reception::whereKey($receptionIds)->update(['updated_at' => now()]));
         }
     }
 

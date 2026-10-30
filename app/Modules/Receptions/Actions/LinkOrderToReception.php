@@ -47,13 +47,15 @@ final readonly class LinkOrderToReception
             $this->fail($index, "La réception {$number} est attendue dans un autre dépôt.");
         }
 
-        if (in_array($reception->status, ['closed', 'partial'], true)) {
+        if (in_array($reception->status, CheckReceptionPackage::CLOSED, true)) {
             $this->fail($index, "La réception {$number} est clôturée : elle n’accepte plus de colis.");
         }
 
         foreach ($order->packages()->pluck('id') as $packageId) {
             ReceptionPackage::firstOrCreate(['reception_id' => $reception->id, 'package_id' => $packageId]);
         }
+
+        ReceptionMembership::touchAfterCommit([$reception->id]);
 
         return $reception;
     }

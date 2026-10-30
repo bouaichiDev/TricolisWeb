@@ -20,7 +20,7 @@ interface RunnerDeps {
   schedule?: (work: () => void, ms: number) => () => void
 }
 
-const EMPTY: Record<OutboxStatus, number> = { pending: 0, accepted: 0, rejected: 0, conflict: 0 }
+const EMPTY: Record<OutboxStatus, number> = { pending: 0, accepted: 0, rejected: 0, conflict: 0, resolved: 0 }
 
 /**
  * Décide quand synchroniser : à la demande, au retour du réseau ou de
@@ -58,10 +58,16 @@ export class SyncRunner {
     this.cancelRetry = null
     this.update({ running: true, retryInMs: null })
 
-    const report = await this.deps.engine.run()
+    let report: SyncReport
+    try {
+      report = await this.deps.engine.run()
+    } catch {
+      // Imprévu (base occupée, réponse inattendue) : traité comme une panne, on réessaiera.
+      report = { pushed: 0, accepted: 0, rejected: 0, conflicts: 0, retried: 0, pulled: 0, error: 'network' }
+    }
     const at = (this.deps.now ?? (() => new Date()))().toISOString()
     this.update({ running: false, lastReport: report, lastSyncAt: report.error === null ? at : this.state.lastSyncAt })
-    await this.refresh()
+    await this.refresh().catch(() => undefined)
 
     if (report.error === 'auth' || report.error === 'revoked') {
       this.stop()

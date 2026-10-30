@@ -1,4 +1,8 @@
+import { File } from 'expo-file-system'
+
 import { authApi } from '@/auth/authApi'
+import { ReceptionCommands } from '@/depot/receptions/commands'
+import { ReceptionRepository } from '@/depot/receptions/repository'
 import { Session } from '@/auth/session'
 import type { Profile } from '@/auth/types'
 import { API_URL } from '@/config'
@@ -9,6 +13,7 @@ import { migrate } from '@/offline/migrations'
 import { Outbox } from '@/offline/outbox'
 import { Settings } from '@/offline/settings'
 import { SyncEngine } from '@/offline/syncEngine'
+import type { Referentials } from '@/offline/transport'
 import { scopesFor } from '@/sync/scopes'
 import { SyncRunner } from '@/sync/syncRunner'
 
@@ -17,6 +22,9 @@ import { deviceInfo, secureSecrets } from './device'
 export interface AppServices {
   session: Session
   runner: SyncRunner
+  receptions: { repository: ReceptionRepository; commands: ReceptionCommands }
+  /** Les référentiels en cache (statuts et leurs libellés, réglages). */
+  referentials: () => Promise<Referentials | null>
 }
 
 const PROFILE = 'session.profile'
@@ -38,7 +46,11 @@ export async function createServices(): Promise<AppServices> {
       pendingCount: async () => (await outbox.counts()).pending,
       profile: () => settings.get<Profile>(PROFILE),
       saveProfile: (profile) => (profile === null ? settings.remove(PROFILE) : settings.set(PROFILE, profile)),
-      resetCache: () => db.transaction((tx) => cache.clear(tx)),
+      resetForAccount: () => db.transaction(async (tx) => {
+        await cache.clear(tx)
+        await tx.run('DELETE FROM outbox')
+        await tx.run('DELETE FROM media')
+      }),
     },
   })
 
@@ -46,9 +58,14 @@ export async function createServices(): Promise<AppServices> {
     db,
     transport: httpTransport({ baseUrl: API_URL, token: () => session.token() }),
     scopes: () => scopesFor(session.current),
+    fileExists: async (path) => new File(path).exists,
   })
 
   const runner = new SyncRunner({ engine, outbox, onSessionEnd: (reason) => { void session.end(reason) } })
 
-  return { session, runner }
+  return {
+    session, runner,
+    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
+    referentials: () => cache.referential(),
+  }
 }

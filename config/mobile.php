@@ -1,7 +1,10 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\Mobile\Sync\Handlers\CheckReceptionPackageHandler;
+use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
+use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
 
 /*
 |--------------------------------------------------------------------------
@@ -33,6 +36,9 @@ return [
     // Types d'opérations appliqués par le serveur ; chaque phase y ajoute les siens.
     'operations' => [
         DeviceHeartbeat::class,
+        CheckReceptionPackageHandler::class,
+        CloseReceptionHandler::class,
+        ReceptionPhotoHandler::class,
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

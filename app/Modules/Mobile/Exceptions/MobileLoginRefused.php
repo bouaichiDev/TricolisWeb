@@ -27,6 +27,11 @@ final class MobileLoginRefused extends RuntimeException
         return new self('mobile_access_denied', 403, 'Ce compte n’a pas accès à l’application.');
     }
 
+    public static function nothingAssigned(): self
+    {
+        return new self('mobile_nothing_assigned', 403, 'Aucun dépôt ni aucune tournée ne vous est affecté : contactez votre responsable.');
+    }
+
     /**
      * @param  list<array{id: string, name: string}>  $organizations
      */

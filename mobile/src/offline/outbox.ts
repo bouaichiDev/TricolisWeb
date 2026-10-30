@@ -2,7 +2,11 @@ import type { Db } from './db'
 import type { OutgoingOperation, PushResult } from './transport'
 import { newOperationId } from './ids'
 
-export type OutboxStatus = 'pending' | 'accepted' | 'rejected' | 'conflict'
+/** Refus temporaires tolérés avant d'abandonner une opération. */
+export const MAX_RETRIES = 20
+
+/** `resolved` : un conflit que l'agent a tranché en gardant la valeur du serveur. */
+export type OutboxStatus = 'pending' | 'accepted' | 'rejected' | 'conflict' | 'resolved'
 
 export interface NewOperation {
   type: string
@@ -18,6 +22,16 @@ export interface JournalEntry {
   status: OutboxStatus
   occurredAt: string
   message: string | null
+}
+
+/** Une opération telle que l'écran la recouvre sur l'état serveur. */
+export interface TargetOperation {
+  operationId: string
+  type: string
+  status: OutboxStatus
+  payload: Record<string, unknown>
+  entityVersion: number | null
+  result: PushResult | null
 }
 
 interface OutboxRow {
@@ -68,22 +82,52 @@ export class Outbox {
     }))
   }
 
-  /** Enregistre la réponse du serveur ; `retry` laisse l'opération en attente. */
+  /**
+   * Enregistre la réponse du serveur ; `retry` laisse l'opération en attente.
+   * Au-delà de `MAX_RETRIES` refus temporaires qui lui sont propres (pas
+   * `held`, qui attend une autre opération), elle est rejetée sur l'appareil :
+   * elle ne bloque plus celles qui la suivent, et le journal le montre.
+   */
   async record(results: PushResult[]): Promise<void> {
+    const at = this.now().toISOString()
     await this.db.transaction(async (tx) => {
       for (const result of results) {
-        const status = result.result === 'retry' ? 'pending' : result.result
-        await tx.run('UPDATE outbox SET status = ?, result = ?, attempts = attempts + 1, updated_at = ? WHERE operation_id = ?',
-          [status, JSON.stringify(result), this.now().toISOString(), result.operationId])
+        const retry = result.result === 'retry'
+        await tx.run('UPDATE outbox SET status = ?, result = ?, attempts = attempts + ?, updated_at = ? WHERE operation_id = ?',
+          [retry ? 'pending' : result.result, JSON.stringify(result), retry && result.code === 'held' ? 0 : 1, at, result.operationId])
+        if (retry) {
+          const gaveUp: PushResult = { operationId: result.operationId, result: 'rejected', code: 'too_many_retries', message: 'Refusée après trop de tentatives.' }
+          await tx.run("UPDATE outbox SET status = 'rejected', result = ? WHERE operation_id = ? AND status = 'pending' AND attempts >= ?",
+            [JSON.stringify(gaveUp), result.operationId, MAX_RETRIES])
+        }
       }
     })
   }
 
   async counts(): Promise<Record<OutboxStatus, number>> {
     const rows = await this.db.all<{ status: OutboxStatus; total: number }>('SELECT status, COUNT(*) AS total FROM outbox GROUP BY status')
-    const counts: Record<OutboxStatus, number> = { pending: 0, accepted: 0, rejected: 0, conflict: 0 }
+    const counts: Record<OutboxStatus, number> = { pending: 0, accepted: 0, rejected: 0, conflict: 0, resolved: 0 }
     rows.forEach((row) => { counts[row.status] = row.total })
     return counts
+  }
+
+  /** Les opérations d'une cible dans ces statuts, dans l'ordre où elles ont été faites. */
+  async forTarget(tx: Db | undefined, target: { type: string; id: string }, statuses: OutboxStatus[]): Promise<TargetOperation[]> {
+    const rows = await (tx ?? this.db).all<{ operation_id: string; type: string; status: OutboxStatus; payload: string; entity_version: number | null; result: string | null }>(
+      `SELECT operation_id, type, status, payload, entity_version, result FROM outbox
+       WHERE target_type = ? AND target_id = ? AND status IN (${statuses.map(() => '?').join(', ')}) ORDER BY seq`,
+      [target.type, target.id, ...statuses],
+    )
+    return rows.map((row) => ({
+      operationId: row.operation_id, type: row.type, status: row.status, payload: JSON.parse(row.payload) as Record<string, unknown>,
+      entityVersion: row.entity_version, result: row.result === null ? null : (JSON.parse(row.result) as PushResult),
+    }))
+  }
+
+  /** Un conflit tranché : la valeur du serveur est gardée, l'opération ne s'affiche plus. */
+  async resolve(tx: Db | undefined, operationId: string): Promise<void> {
+    await (tx ?? this.db).run("UPDATE outbox SET status = 'resolved', updated_at = ? WHERE operation_id = ? AND status = 'conflict'",
+      [this.now().toISOString(), operationId])
   }
 
   /** Le journal : les dernières opérations, les plus récentes d'abord. */

@@ -1,0 +1,82 @@
+import { fireEvent, render, screen } from '@testing-library/react-native'
+
+import { AppProvider } from '@/runtime/AppProvider'
+import { depotFixture } from '@/testing/depotFixture'
+
+import { ReceptionDetailScreen } from '../ReceptionDetailScreen'
+
+jest.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: false }, jest.fn()] }))
+jest.mock('@/runtime/photos', () => ({ storePhoto: jest.fn() }))
+
+async function open(permissions?: string[]) {
+  const fixture = await depotFixture(permissions)
+  await render(<AppProvider services={fixture.services}><ReceptionDetailScreen id="R1" /></AppProvider>)
+  await screen.findByText('IKEA-45879')
+  return fixture
+}
+
+async function scan(code: string) {
+  await fireEvent.changeText(screen.getByTestId('scan-field'), code)
+  await fireEvent(screen.getByTestId('scan-field'), 'submitEditing')
+}
+
+describe('réception au dépôt', () => {
+  it('scanne un colis attendu, exige un commentaire pour un dommage, puis le montre en attente', async () => {
+    const { outbox } = await open()
+
+    await scan('b-1')
+    expect(screen.getByText('Constat du colis B-1')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('condition-damaged'))
+    await fireEvent.press(screen.getByTestId('check-save'))
+    expect(screen.getByTestId('check-error')).toHaveTextContent('Décrivez le dommage : le commentaire est obligatoire pour un colis abîmé.')
+
+    await fireEvent.changeText(screen.getByTestId('check-comment'), 'Carton enfoncé')
+    await fireEvent.press(screen.getByTestId('check-save'))
+
+    expect(await screen.findByText('En attente d’envoi')).toBeOnTheScreen()
+    expect(screen.getByText('1 constat en attente d’envoi')).toBeOnTheScreen()
+    expect(await outbox.counts()).toMatchObject({ pending: 1 })
+  })
+
+  it('dit qu’un code ne fait pas partie de la réception', async () => {
+    await open()
+
+    await scan('F-1')
+
+    expect(screen.getByTestId('scan-notice')).toHaveTextContent('Le colis F-1 ne fait pas partie de cette réception.')
+  })
+
+  it('montre un conflit avec les deux valeurs, et garde la valeur du serveur sur demande', async () => {
+    const { services, outbox, runner } = await open()
+    const reception = (await services.receptions.repository.detail('R1'))!
+    const id = await services.receptions.commands.check(reception, reception.packages[1], { presence: 'received', condition: 'intact', comment: null })
+    await outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', current: { presence: 'missing', condition: 'unknown', version: 2 } }])
+    await runner.sync()
+
+    expect(await screen.findByText('Sur le serveur : Manquant')).toBeOnTheScreen()
+    expect(screen.getByText('Votre constat : Reçu · Intact')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByTestId('keep-B-2'))
+
+    expect(screen.queryByText('Sur le serveur : Manquant')).toBeNull()
+    expect(await outbox.counts()).toMatchObject({ conflict: 0, resolved: 1 })
+  })
+
+  it('n’offre la clôture qu’à qui en a le droit, et la veut partielle s’il reste des colis', async () => {
+    const { outbox } = await open(['mobile.depot.access', 'receptions.view', 'receptions.check', 'receptions.close'])
+
+    await fireEvent.press(screen.getByTestId('close-open'))
+    expect(screen.getByText('3 colis n’ont pas été constatés.')).toBeOnTheScreen()
+    expect(screen.queryByTestId('close-full')).toBeNull()
+    await fireEvent.press(screen.getByTestId('close-partial'))
+
+    expect(await screen.findByText('Clôture enregistrée : elle partira à la prochaine synchronisation.')).toBeOnTheScreen()
+    expect((await outbox.nextBatch(5))[0]).toMatchObject({ type: 'reception.close', payload: { partial: true } })
+  })
+
+  it('cache la clôture à un agent sans ce droit', async () => {
+    await open()
+
+    expect(screen.queryByTestId('close-open')).toBeNull()
+  })
+})

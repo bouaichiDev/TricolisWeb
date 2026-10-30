@@ -1,0 +1,67 @@
+/** Une réception telle que le serveur la sert (`ReceptionRows`). */
+export interface ReceptionRow {
+  [key: string]: unknown
+  id: string
+  externalNumber: string
+  displayNumber: string
+  status: string
+  customer: { code: string | null; name: string | null }
+  depotId: string
+  expectedAt: string | null
+  closedAt: string | null
+  version: number
+}
+
+export type Presence = 'expected' | 'received' | 'missing'
+export type Condition = 'unknown' | 'intact' | 'damaged'
+
+/** Un colis d'une réception, tel que le serveur le sert. */
+export interface ReceptionPackageRow {
+  [key: string]: unknown
+  id: string
+  receptionId: string
+  barcode: string | null
+  reference: string | null
+  description: string | null
+  presence: Presence
+  condition: Condition
+  status: string
+  comment: string | null
+  checkedAt: string | null
+  version: number
+}
+
+export interface Finding {
+  presence: Exclude<Presence, 'expected'>
+  condition: Condition
+  comment: string | null
+}
+
+/**
+ * Ce que l'appareil sait de plus que le serveur sur un colis : un constat en
+ * attente d'envoi, ou un constat refusé en conflit (avec l'état serveur).
+ */
+export type LocalState =
+  | { kind: 'pending'; operationId: string; proposed: Finding }
+  | { kind: 'conflict'; operationId: string; proposed: Finding; server: Partial<ReceptionPackageRow>; message: string | null }
+
+export interface PackageView extends ReceptionPackageRow {
+  local: LocalState | null
+}
+
+export interface Progress {
+  total: number
+  received: number
+  missing: number
+  damaged: number
+  /** Colis dont le constat attend l'envoi. */
+  waiting: number
+  conflicts: number
+}
+
+export interface ReceptionView extends ReceptionRow {
+  packages: PackageView[]
+  progress: Progress
+  /** Opérations de cette réception pas encore acceptées (clôture comprise). */
+  pendingOperations: string[]
+}

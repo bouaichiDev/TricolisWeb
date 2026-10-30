@@ -46,7 +46,9 @@ export function HomeScreen({ space }: { space: Space }) {
       ) : (
         <Text style={[styles.item, { color: palette.text }]}>{profile.driver ? fr.home.driver(profile.driver.name) : ''}</Text>
       )}
-      <Banner tone="info" message={fr.home.comingSoon} />
+      {space === 'depot'
+        ? <Button label={fr.receptions.open} onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
+        : <Banner tone="info" message={fr.home.comingSoon} />}
       <Button
         label={`${fr.home.openSync} · ${fr.sync.counts.pending} ${snapshot.counts.pending}`}
         variant="secondary"

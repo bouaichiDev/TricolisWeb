@@ -35,15 +35,15 @@ it('applique un lot dans l’ordre et rejoue sans rien réécrire', function ():
         ->and(MobileDevice::sole()->last_seen_at)->not->toBeNull();
 });
 
-it('rejette une opération dont la dépendance n’est pas acceptée, et un type inconnu', function (): void {
+it('rejette une opération dont la dépendance a été refusée, et un type inconnu ; une dépendance inconnue attend', function (): void {
     $unknown = ($this->op)(['type' => 'reception.teleport']);
     $dependent = ($this->op)(['dependsOn' => [$unknown['operationId']]]);
     $orphan = ($this->op)(['dependsOn' => [(string) Str::uuid()]]);
 
     $results = collect(($this->push)([$unknown, $dependent, $orphan])->assertOk()->json('results'));
 
-    expect($results->pluck('result')->all())->toBe(['rejected', 'rejected', 'rejected'])
-        ->and($results->pluck('code')->all())->toBe(['unknown_type', 'dependency_failed', 'dependency_failed']);
+    expect($results->pluck('result')->all())->toBe(['rejected', 'rejected', 'retry'])
+        ->and($results->pluck('code')->all())->toBe(['unknown_type', 'dependency_failed', 'dependency_pending']);
 });
 
 it('refuse un lot trop gros, un identifiant mal formé ou un autre protocole', function (string $case): void {

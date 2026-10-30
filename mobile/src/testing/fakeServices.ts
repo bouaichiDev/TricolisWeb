@@ -3,6 +3,7 @@ import { Session } from '@/auth/session'
 import type { LoginOutcome, Profile } from '@/auth/types'
 import type { JournalEntry, OutboxStatus } from '@/offline/outbox'
 import type { SyncReport } from '@/offline/syncEngine'
+import type { Referentials } from '@/offline/transport'
 import type { AppServices } from '@/runtime/services'
 import { SyncRunner } from '@/sync/syncRunner'
 
@@ -23,6 +24,9 @@ interface FakeOptions {
   counts?: Partial<Record<OutboxStatus, number>>
   journal?: JournalEntry[]
   reports?: SyncReport[]
+  /** Module des réceptions (sur une vraie base Node) et référentiels, pour les écrans du dépôt. */
+  receptions?: AppServices['receptions']
+  referentials?: Referentials | null
 }
 
 /** Services de test : vraie session et vrai déclencheur, dépendances en mémoire. */
@@ -46,7 +50,7 @@ export function fakeServices(options: FakeOptions = {}) {
       pendingCount: async () => options.pending ?? 0,
       profile: async () => cached,
       saveProfile: async (p) => { cached = p },
-      resetCache: async () => undefined,
+      resetForAccount: async () => undefined,
     },
     device: async () => ({ deviceUid: 'device-uid-1', deviceName: 'Test', platform: 'android', appVersion: '1.0.0' }),
   })
@@ -60,13 +64,18 @@ export function fakeServices(options: FakeOptions = {}) {
       },
     },
     outbox: {
-      counts: async () => ({ pending: 0, accepted: 0, rejected: 0, conflict: 0, ...options.counts }),
+      counts: async () => ({ pending: 0, accepted: 0, rejected: 0, conflict: 0, resolved: 0, ...options.counts }),
       journal: async () => options.journal ?? [],
     },
     onSessionEnd: (reason) => { void session.end(reason) },
     schedule: () => () => undefined,
   })
 
-  const services: AppServices = { session, runner }
+  const unset = (): never => { throw new Error('Réceptions non configurées dans ce test.') }
+  const services: AppServices = {
+    session, runner,
+    receptions: options.receptions ?? { get repository() { return unset() }, get commands() { return unset() } },
+    referentials: async () => options.referentials ?? null,
+  }
   return { services, session, runner, logins, syncCalls }
 }

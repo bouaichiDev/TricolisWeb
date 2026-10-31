@@ -140,6 +140,23 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - **Cache** : clé `(type, id, scope)` (migration locale 3) — Dépôt et Chauffeur ne se mélangent plus.
 - **E2E** : `mobile/e2e/driver-delivery.yaml` (Maestro).
 
+## Phase 7 — prestations et réclamations (chauffeur)
+
+- **Articles d'une prestation** : les lignes de commande allouées aux colis du service (jamais toute la commande).
+  Compte rendu article par article à la fin de la prestation (`service_execution_items`, table nouvelle) : réalisé, non
+  réalisé, manquant, abîmé, motif exigé dès que tout n'est pas réalisé, total limité à la quantité allouée (au millième),
+  un article une seule fois, photos ; article étranger refusé.
+- **Durées** : heures de l'appareil gardées ; durée officielle sur l'appareil si ordonnée, pas en avance de plus de
+  `clock_skew_minutes` (5) sur le serveur et d'au plus `max_service_minutes` (720), sinon le serveur (`durationSource`).
+- **Réclamations** : `Claim` existant par `CreateClaimAction` (commande, service, tournée ; article ou colis dans le
+  titre, borné à 255) ; types configurés (`mobile.driver.claim_types`) ; seule une réclamation identique encore ouverte
+  (même auteur, service, type, objet et description : double appui) n'est pas doublée ; une réclamation ne retient
+  jamais la fin de l'arrêt ; photos rattachées ; statut par défaut à configurer au back-office (comme le portail client).
+- **Cycle de vie des services** activé (`tricolis:service-lifecycle --apply`, seeder) ; un statut désactivé depuis le
+  téléchargement est refusé.
+- **Chiffrement local** des photos et signatures : AES-256-GCM, clé dans le Keychain / Keystore, effacement après accusé.
+- **E2E** : `mobile/e2e/driver-service.yaml` (Maestro, phase 10).
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -160,9 +177,8 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   `(type, id)`) ; champs recopiés (code d'emplacement, numéro de réception, client) mis à jour seulement quand le colis
   change — à traiter en phase 9.
 - Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
-- Cycle de vie des services : proposé, **à valider** puis activer par `tricolis:service-lifecycle --apply` (ou à l'écran
-  des statuts) ; tant qu'il n'est pas activé, aucune issue de service n'est proposée au chauffeur.
-- Chiffrement applicatif des images au repos : stockage privé du système seulement ; à décider.
+- Pause / reprise d'une prestation : aucun workflow ne la prévoit — non implémentée.
+- Statut de réclamation par défaut : à choisir au back-office avant la première réclamation du chauffeur.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

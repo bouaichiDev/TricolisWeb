@@ -48,15 +48,21 @@ final readonly class TourLines
      */
     public function reachedStop(Tour $tour, string $orderServiceId): TourStop
     {
-        $stop = TourStop::where('tour_id', $tour->id)
-            ->whereHas('services', static fn (Builder $planned) => $planned->where('is_active_assignment', true)->where('order_service_id', $orderServiceId))->first()
-            ?? throw new NotFoundHttpException('Ce service n’est pas (ou plus) dans cette tournée.');
+        $stop = $this->serviceStop($tour, $orderServiceId);
 
         if (! in_array($stop->status, AdvanceTourStop::COMPLETE_FROM, true)) {
             throw ValidationException::withMessages(['stopId' => ['Déclarez votre arrivée à l’arrêt avant de livrer.']]);
         }
 
         return $stop;
+    }
+
+    /** L'arrêt où ce service est planifié, activement, sur la tournée (atteint ou non). */
+    public function serviceStop(Tour $tour, string $orderServiceId): TourStop
+    {
+        return TourStop::where('tour_id', $tour->id)
+            ->whereHas('services', static fn (Builder $planned) => $planned->where('is_active_assignment', true)->where('order_service_id', $orderServiceId))->first()
+            ?? throw new NotFoundHttpException('Ce service n’est pas (ou plus) dans cette tournée.');
     }
 
     public function tour(CurrentMobileContext $context, string $tourId, string $permission): Tour

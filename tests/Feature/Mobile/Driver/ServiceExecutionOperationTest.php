@@ -43,6 +43,16 @@ it('chronomètre une prestation : début, fin, durée réelle, statut en cours a
         ->and($this->service->fresh()->status)->toBe(OrderServiceStatus::IN_PROGRESS);
 });
 
+it('retient les heures serveur quand l’horloge de l’appareil est en avance ou la durée invraisemblable', function (string $start, string $end): void {
+    ($this->push)([($this->op)('tour.service.start', $start)]);
+    [$result] = ($this->push)([($this->op)('tour.service.end', $end, ['quantityDone' => 1])]);
+
+    expect($result['data']['services'][0]['execution'])->toMatchArray(['durationSource' => 'server', 'durationMinutes' => 0]);
+})->with([
+    'en avance' => fn (): array => [now()->subMinutes(10)->toIso8601String(), now()->addHours(3)->toIso8601String()],
+    'deux jours' => fn (): array => [now()->subDays(2)->toIso8601String(), now()->toIso8601String()],
+]);
+
 it('ne termine pas une prestation jamais démarrée', function (): void {
     [$result] = ($this->push)([($this->op)('tour.service.end', now()->toIso8601String())]);
 

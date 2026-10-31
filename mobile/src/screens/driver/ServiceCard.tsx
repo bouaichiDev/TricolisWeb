@@ -16,6 +16,7 @@ interface ServiceCardProps {
   onEnd: () => void
   onClose: (status: string, reason: string | null) => Promise<void>
   onProof: () => void
+  onClaim: () => void
 }
 
 const minutes = (from: string, to: string) => Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000)
@@ -26,7 +27,7 @@ const minutes = (from: string, to: string) => Math.round((new Date(to).getTime()
  * (sans transition configurée, rien n'est proposé), preuve de livraison. Le
  * statut du service ne dépend pas de la livraison des colis.
  */
-export function ServiceCard({ service, reached, referentials, outcomes, label, onStart, onEnd, onClose, onProof }: ServiceCardProps) {
+export function ServiceCard({ service, reached, referentials, outcomes, label, onStart, onEnd, onClose, onProof, onClaim }: ServiceCardProps) {
   const palette = usePalette()
   const [choosing, setChoosing] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -77,6 +78,9 @@ export function ServiceCard({ service, reached, referentials, outcomes, label, o
       {service.proof === 'accepted' ? <Text style={{ color: palette.text }}>{fr.delivery.proof.done}</Text> : null}
       {reached && service.proof === null ? <Button label={fr.delivery.proof.open} variant="secondary" onPress={onProof} testID={`proof-${service.id}`} /> : null}
       {service.refused !== null ? <Text style={{ color: palette.danger }}>{fr.delivery.refused(service.refused)}</Text> : null}
+      {service.pendingClaims > 0 ? <Text style={{ color: palette.warning }}>{fr.service.claim.pending(service.pendingClaims)}</Text> : null}
+      {service.claimRefused !== null ? <Text style={{ color: palette.danger }}>{fr.service.claim.refused(service.claimRefused)}</Text> : null}
+      <Button label={fr.service.claim.open} variant="secondary" onPress={onClaim} testID={`claim-${service.id}`} />
     </View>
   )
 }

@@ -32,7 +32,7 @@ describe('livraison à l’arrêt sur l’appareil', () => {
     const montage = stop.services[1]
 
     await delivery.commands.startService(stop, montage)
-    await delivery.commands.endService(stop, montage, 1, null)
+    await delivery.commands.endService(stop, montage, [])
     const shown = (await delivery.repository.stop('T1', 'S-T1'))!.services[1]
 
     expect(shown.pendingStart).not.toBeNull()
@@ -100,5 +100,41 @@ describe('livraison à l’arrêt sur l’appareil', () => {
     await db.run("UPDATE entities SET data = json_set(data, '$.services[0].proofRecorded', json('true')) WHERE type = 'tour_stop'")
 
     expect((await delivery.repository.stop('T1', 'S-T1'))!.services[0].proof).toBe('accepted')
+  })
+
+  it('termine une prestation avec le compte rendu par article et sa photo, retenue jusqu’à l’envoi de la photo', async () => {
+    const { delivery, outbox, db } = await setup()
+    const stop = (await delivery.repository.stop('T1', 'S-T1'))!
+    await delivery.commands.startService(stop, stop.services[1])
+
+    const id = await delivery.commands.endService(stop, stop.services[1], [
+      { orderLineId: 'L1', done: 1, notDone: 0, missing: 0, damaged: 1, reason: 'Pied cassé' },
+      { orderLineId: 'L2', done: 1, notDone: 0, missing: 0, damaged: 0, reason: null },
+    ], [photo(7)])
+
+    const end = (await db.first<{ payload: string }>('SELECT payload FROM outbox WHERE operation_id = ?', [id]))!
+    expect(JSON.parse(end.payload)).toMatchObject({ orderServiceId: 'SV2', items: [{ orderLineId: 'L1', damaged: 1, reason: 'Pied cassé' }, { orderLineId: 'L2', done: 1 }], photoSha256s: ['7'.repeat(64)] })
+    expect((await outbox.nextBatch(5)).map((operation) => operation.operationId)).not.toContain(id)
+  })
+
+  it('déclare une réclamation hors ligne, retenue jusqu’à l’envoi de ses photos, et la compte en attente', async () => {
+    const { delivery, outbox } = await setup()
+    const stop = (await delivery.repository.stop('T1', 'S-T1'))!
+
+    const id = await delivery.commands.claim(stop, stop.services[1], { claimType: 'damaged', description: 'Porte rayée', orderLineId: 'L1', photos: [photo(8)] })
+
+    expect((await outbox.nextBatch(5)).map((operation) => operation.operationId)).not.toContain(id)
+    expect((await delivery.repository.stop('T1', 'S-T1'))!.services[1].pendingClaims).toBe(1)
+    await expect(delivery.commands.claim(stop, stop.services[1], { claimType: 'damaged', description: ' ', photos: [] })).rejects.toThrow('Décrivez')
+  })
+
+  it('ne fait pas dépendre la fin de l’arrêt d’une réclamation', async () => {
+    const { delivery, outbox } = await setup()
+    const stop = (await delivery.repository.stop('T1', 'S-T1'))!
+    const claim = await delivery.commands.claim(stop, stop.services[1], { claimType: 'damaged', description: 'Porte rayée', photos: [photo(9)] })
+
+    const complete = await delivery.commands.complete((await delivery.repository.stop('T1', 'S-T1'))!)
+
+    expect(await outbox.dependenciesOf(complete)).not.toContain(claim)
   })
 })

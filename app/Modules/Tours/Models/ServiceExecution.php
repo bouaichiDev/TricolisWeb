@@ -9,6 +9,7 @@ use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * L'exécution d'une prestation à un arrêt : début, fin, quantités, motif.
@@ -42,16 +43,43 @@ class ServiceExecution extends Model
         ];
     }
 
+    /**
+     * D'où vient la durée officielle : `device` quand les heures de l'appareil
+     * sont ordonnées, pas en avance sur la réception serveur (horloge tolérée
+     * `mobile.driver.clock_skew_minutes`) et d'une longueur plausible
+     * (`mobile.driver.max_service_minutes`) ; sinon `server`.
+     */
+    public function durationSource(): ?string
+    {
+        if ($this->ended_at === null) {
+            return null;
+        }
+        [$from, $to] = [$this->started_at_device, $this->ended_at_device];
+        if ($from === null || $to === null || $to->lt($from)) {
+            return 'server';
+        }
+        $ahead = $to->gt($this->ended_at->copy()->addMinutes((int) config('mobile.driver.clock_skew_minutes')));
+
+        return $ahead || $from->diffInMinutes($to) > (int) config('mobile.driver.max_service_minutes') ? 'server' : 'device';
+    }
+
     /** Durée réelle en minutes, une fois terminée. */
     public function durationMinutes(): ?int
     {
         if ($this->ended_at === null) {
             return null;
         }
-        $device = $this->started_at_device !== null && $this->ended_at_device !== null && $this->ended_at_device->gte($this->started_at_device);
-        [$from, $to] = $device ? [$this->started_at_device, $this->ended_at_device] : [$this->started_at, $this->ended_at];
+        [$from, $to] = $this->durationSource() === 'device' ? [$this->started_at_device, $this->ended_at_device] : [$this->started_at, $this->ended_at];
 
         return (int) round($from->diffInSeconds($to) / 60);
+    }
+
+    /**
+     * @return HasMany<ServiceExecutionItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(ServiceExecutionItem::class, 'service_execution_id');
     }
 
     /**

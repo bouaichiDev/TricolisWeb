@@ -17,7 +17,10 @@ export const driverStop = (extra: Record<string, unknown> = {}) => ({
   address: { name: 'Mme Dupont', line1: 'Rue du Lac 4', line2: null, floor: '3', postalCode: '1003', city: 'Lausanne', country: 'CH', latitude: null, longitude: null, instructions: 'Code 1234' },
   services: [
     { id: 'SV1', number: 'SRV-1', name: 'Livraison', status: 'planned', requestedFrom: null, requestedTo: null, instructions: null, contacts: [{ name: 'Anne Dupont', phone: '+41 79 000 00 00' }], timed: false, execution: null },
-    { id: 'SV2', number: 'SRV-2', name: 'Montage', status: 'planned', requestedFrom: null, requestedTo: null, instructions: 'Monter au 3e', contacts: [], timed: true, execution: null },
+    {
+      id: 'SV2', number: 'SRV-2', name: 'Montage', status: 'planned', requestedFrom: null, requestedTo: null, instructions: 'Monter au 3e', contacts: [], timed: true, execution: null,
+      articles: [{ orderLineId: 'L1', name: 'Armoire PAX', articleCode: 'PAX', quantity: 2 }, { orderLineId: 'L2', name: 'Lit MALM', articleCode: 'MALM', quantity: 1 }],
+    },
   ],
   ...extra,
 })
@@ -58,6 +61,7 @@ export async function driverDb(db: Db = openNodeDb()) {
       ],
       settings: {
         loading: { ready: 'prepared', loaded: 'loaded' }, departure: { target: 'in_progress' },
+        claims: { types: [{ code: 'damaged', label: 'Article abîmé' }, { code: 'missing', label: 'Article manquant' }] },
         delivery: { delivered: 'delivered', outcomes: ['delivered', 'refused', 'not_delivered'], serviceOutcomes: ['completed', 'failed', 'customer_no_response'] },
       },
     })

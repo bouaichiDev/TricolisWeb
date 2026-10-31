@@ -15,7 +15,9 @@ export interface ServiceRow {
   timed: boolean
   /** Une preuve de livraison est enregistrée au serveur pour ce service à cet arrêt. */
   proofRecorded?: boolean
-  execution: { startedAt: string; endedAt: string | null; durationMinutes: number | null } | null
+  /** Les articles de la prestation : lignes de commande allouées à ses colis. */
+  articles?: Article[]
+  execution: { startedAt: string; endedAt: string | null; durationMinutes: number | null; durationSource?: 'device' | 'server' | null; items?: ItemResult[] } | null
 }
 
 /** Les champs d'un arrêt d'une tournée du chauffeur (`StopRows::stop`). */
@@ -51,6 +53,35 @@ export interface ServiceView extends ServiceRow {
   proof: 'pending' | 'accepted' | null
   /** Dernier refus du serveur pour ce service (message). */
   refused: string | null
+  /** Réclamations saisies sur l'appareil, en attente d'envoi. */
+  pendingClaims: number
+  /** La dernière réclamation a été refusée par le serveur (message). */
+  claimRefused: string | null
+}
+
+export interface Article {
+  orderLineId: string
+  name: string | null
+  articleCode: string | null
+  quantity: number
+}
+
+/** Le compte rendu d'un article : quantités réalisées, non réalisées, manquantes, abîmées, et le motif. */
+export interface ItemResult {
+  orderLineId: string
+  done: number
+  notDone: number
+  missing: number
+  damaged: number
+  reason: string | null
+}
+
+export interface ClaimInput {
+  claimType: string
+  description: string
+  orderLineId?: string | null
+  servicePackageId?: string | null
+  photos: { path: string; sha256: string }[]
 }
 
 export interface StopView extends StopFields {

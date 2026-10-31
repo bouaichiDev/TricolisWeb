@@ -8,6 +8,8 @@ import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, Screen, spacing, TextField, usePalette } from '@/ui'
 
+import { ClaimSheet } from './ClaimSheet'
+import { ExecutionSheet } from './ExecutionSheet'
 import { ProofSheet } from './ProofSheet'
 import { ServiceCard } from './ServiceCard'
 import { StopPackages } from './StopPackages'
@@ -26,6 +28,8 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
   const [skipping, setSkipping] = useState(false)
   const [skipReason, setSkipReason] = useState('')
   const [proofFor, setProofFor] = useState<ServiceView | null>(null)
+  const [ending, setEnding] = useState<ServiceView | null>(null)
+  const [claiming, setClaiming] = useState<ServiceView | null>(null)
 
   if (stop === null) return loading ? null : <Screen title={fr.delivery.stops}><Banner tone="warning" message={fr.delivery.notFound} /></Screen>
 
@@ -75,7 +79,8 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
           outcomes={codes.serviceOutcomes ?? []}
           label={(code) => statusLabel(referentials, 'order_service', code)}
           onStart={() => { void act(() => delivery.commands.startService(stop, service)) }}
-          onEnd={() => { void act(() => delivery.commands.endService(stop, service, null, null)) }}
+          onEnd={() => setEnding(service)}
+          onClaim={() => setClaiming(service)}
           onClose={(status, reason) => act(() => delivery.commands.closeService(stop, service, status, reason))}
           onProof={() => setProofFor(service)}
         />
@@ -93,6 +98,17 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
           />
         </>
       ) : null}
+      <ExecutionSheet
+        service={ending}
+        onClose={() => setEnding(null)}
+        onSave={async (items, photos) => { await act(() => delivery.commands.endService(stop, ending!, items, photos)) }}
+      />
+      <ClaimSheet
+        service={claiming}
+        types={(referentials?.settings.claims as { types?: { code: string; label: string }[] } | undefined)?.types ?? []}
+        onClose={() => setClaiming(null)}
+        onSave={async (input) => { await act(() => delivery.commands.claim(stop, claiming!, input)) }}
+      />
       <ProofSheet
         service={proofFor}
         onClose={() => setProofFor(null)}

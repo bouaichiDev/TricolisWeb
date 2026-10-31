@@ -10,6 +10,7 @@ export const START = 'tour.service.start'
 export const END = 'tour.service.end'
 export const CLOSE = 'tour.service.close'
 export const PROOF = 'tour.stop.proof'
+export const CLAIM = 'tour.claim.create'
 
 const KINDS: Record<string, Exclude<Waiting, null>> = { [ARRIVE]: 'arrive', [COMPLETE]: 'complete', [SKIP]: 'skip' }
 
@@ -41,7 +42,9 @@ export function serviceStates(services: ServiceRow[], operations: TargetOperatio
     const mine = operations.filter((operation) => operation.payload.orderServiceId === service.id)
     const pending = (type: string) => mine.filter((operation) => operation.type === type && operation.status === 'pending').at(-1)
     const proofs = mine.filter((operation) => operation.type === PROOF)
-    const last = mine.at(-1)
+    const claims = mine.filter((operation) => operation.type === CLAIM)
+    const last = mine.filter((operation) => operation.type !== CLAIM).at(-1)
+    const lastClaim = claims.at(-1)
 
     return {
       ...service,
@@ -51,6 +54,8 @@ export function serviceStates(services: ServiceRow[], operations: TargetOperatio
       proof: service.proofRecorded || proofs.some((operation) => operation.status === 'accepted') ? 'accepted'
         : proofs.some((operation) => operation.status === 'pending') ? 'pending' : null,
       refused: last?.status === 'rejected' || last?.status === 'conflict' ? (last.result?.message ?? '') : null,
+      pendingClaims: claims.filter((operation) => operation.status === 'pending').length,
+      claimRefused: lastClaim?.status === 'rejected' ? (lastClaim.result?.message ?? '') : null,
     }
   })
 }

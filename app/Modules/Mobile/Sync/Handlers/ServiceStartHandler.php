@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync\Handlers;
 
+use App\Modules\Mobile\Actions\LinkMobileMedia;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\ApplyOperations;
 use App\Modules\Mobile\Sync\OperationHandler;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Validator;
  */
 readonly class ServiceStartHandler implements OperationHandler
 {
-    public function __construct(protected TourLines $lines, protected ExecuteService $execute) {}
+    public function __construct(protected TourLines $lines, protected ExecuteService $execute, protected LinkMobileMedia $media) {}
 
     public function type(): string
     {
@@ -35,6 +36,10 @@ readonly class ServiceStartHandler implements OperationHandler
         $data = Validator::make((array) ($operation['payload'] ?? []), [
             'tourId' => ['required', 'string', 'ulid'], 'orderServiceId' => ['required', 'string', 'ulid'],
             'quantityDone' => ['nullable', 'numeric', 'min:0'], 'quantityNotDone' => ['nullable', 'numeric', 'min:0'], 'reason' => ['nullable', 'string', 'max:500'],
+            'items' => ['array', 'max:200'], 'items.*.orderLineId' => ['required', 'string', 'ulid'], 'items.*.reason' => ['nullable', 'string', 'max:500'],
+            'items.*.done' => ['nullable', 'numeric', 'min:0'], 'items.*.notDone' => ['nullable', 'numeric', 'min:0'],
+            'items.*.missing' => ['nullable', 'numeric', 'min:0'], 'items.*.damaged' => ['nullable', 'numeric', 'min:0'],
+            'photoSha256s' => ['array', 'max:5'], 'photoSha256s.*' => ['string', 'size:64'],
         ])->validate();
 
         $tour = $this->lines->driverTour($context, $data['tourId']);

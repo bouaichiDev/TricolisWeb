@@ -40,7 +40,9 @@ final readonly class CloseOrderService
             if (in_array($current, $final, true)) {
                 throw ValidationException::withMessages(['status' => ['L’issue de ce service est déjà posée : elle ne se modifie plus depuis l’application.']]);
             }
-            if (! in_array($outcome, $outcomes, true) || ! $this->machine->allows(MorphMap::ORDER_SERVICE, $current, $outcome)) {
+            // Un statut désactivé depuis le téléchargement ne se pose plus, même si sa transition demeure.
+            if (! in_array($outcome, $outcomes, true) || $this->machine->status(MorphMap::ORDER_SERVICE, $outcome)?->active !== true
+                || ! $this->machine->allows(MorphMap::ORDER_SERVICE, $current, $outcome)) {
                 throw ValidationException::withMessages(['status' => ['Cette issue n’est pas permise depuis l’état du service : la transition n’est pas déclarée au référentiel.']]);
             }
             if ($this->machine->requiresReason(MorphMap::ORDER_SERVICE, $outcome) && trim((string) $reason) === '') {

@@ -71,4 +71,50 @@ describe('tournée du chauffeur : arrêts, livraison, preuve', () => {
 
     expect(await screen.findByText('Preuve en attente d’envoi')).toBeOnTheScreen()
   })
+
+  it('termine une prestation article par article, motif exigé pour un article abîmé', async () => {
+    const f = await fixture()
+    await render(<AppProvider services={f.services}><StopScreen tourId="T1" stopId="S-T1" /></AppProvider>)
+    await fireEvent.press(await screen.findByTestId('stop-arrive'))
+    await fireEvent.press(await screen.findByTestId('start-SV2'))
+
+    await fireEvent.press(await screen.findByTestId('end-SV2'))
+    await fireEvent.changeText(screen.getByTestId('item-L1-done'), '1')
+    await fireEvent.changeText(screen.getByTestId('item-L1-damaged'), '1')
+    await fireEvent.press(screen.getByTestId('execution-save'))
+    expect(screen.getByTestId('execution-error')).toHaveTextContent('Précisez le motif pour « Armoire PAX » : tout n’est pas réalisé.')
+
+    await fireEvent.changeText(screen.getByTestId('item-L1-reason'), 'Pied cassé')
+    // Le lit : une demi-quantité décimale se saisit (« 0, » puis « 0,5 »), le reste exige un motif.
+    await fireEvent.changeText(screen.getByTestId('item-L2-done'), '0,')
+    expect(screen.getByTestId('item-L2-done').props.value).toBe('0,')
+    await fireEvent.changeText(screen.getByTestId('item-L2-done'), '0,5')
+    await fireEvent.press(screen.getByTestId('execution-save'))
+    expect(screen.getByTestId('execution-error')).toHaveTextContent('Précisez le motif pour « Lit MALM » : tout n’est pas réalisé.')
+    await fireEvent.changeText(screen.getByTestId('item-L2-damaged'), '0.5')
+    await fireEvent.changeText(screen.getByTestId('item-L2-reason'), 'Latte fendue')
+    await fireEvent.press(screen.getByTestId('execution-save'))
+
+    expect(await screen.findByText(/Durée réelle/)).toBeOnTheScreen()
+    const end = (await f.outbox.nextBatch(10)).find((operation) => operation.type === 'tour.service.end')!
+    expect(end.payload.items).toEqual([
+      { orderLineId: 'L1', done: 1, notDone: 0, missing: 0, damaged: 1, reason: 'Pied cassé' },
+      { orderLineId: 'L2', done: 0.5, notDone: 0, missing: 0, damaged: 0.5, reason: 'Latte fendue' },
+    ])
+  })
+
+  it('déclare une réclamation sur un article, hors ligne', async () => {
+    const f = await fixture()
+    await render(<AppProvider services={f.services}><StopScreen tourId="T1" stopId="S-T1" /></AppProvider>)
+
+    await fireEvent.press(await screen.findByTestId('claim-SV2'))
+    await fireEvent.press(screen.getByTestId('claim-type-missing'))
+    await fireEvent.press(screen.getByTestId('claim-article-L2'))
+    await fireEvent.changeText(screen.getByTestId('claim-description'), 'Visserie absente')
+    await fireEvent.press(screen.getByTestId('claim-save'))
+
+    expect(await screen.findByText('1 réclamation en attente d’envoi')).toBeOnTheScreen()
+    expect((await f.outbox.nextBatch(10)).find((operation) => operation.type === 'tour.claim.create')!.payload)
+      .toMatchObject({ claimType: 'missing', orderLineId: 'L2', description: 'Visserie absente' })
+  })
 })

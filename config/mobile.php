@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use App\Modules\Mobile\Sync\Handlers\CheckReceptionPackageHandler;
+use App\Modules\Mobile\Sync\Handlers\ClaimHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseServiceHandler;
 use App\Modules\Mobile\Sync\Handlers\DeliverHandler;
@@ -65,6 +66,7 @@ return [
         ServiceStartHandler::class,
         ServiceEndHandler::class,
         ProofHandler::class,
+        ClaimHandler::class,
     ],
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
@@ -88,6 +90,10 @@ return [
         'service_started' => 'in_progress',
         // Statuts que le chauffeur ne modifie plus (issue posée).
         'service_final' => ['completed', 'failed', 'customer_no_response'],
+        // Durée d'une prestation : heures de l'appareil retenues si elles ne sont pas en avance de plus de
+        // `clock_skew_minutes` sur le serveur et ne dépassent pas `max_service_minutes` ; sinon heures serveur.
+        'clock_skew_minutes' => (int) env('MOBILE_CLOCK_SKEW_MINUTES', 5),
+        'max_service_minutes' => (int) env('MOBILE_MAX_SERVICE_MINUTES', 720),
         // Cycle de vie validé (2026-11-01), appliqué par `php artisan tricolis:service-lifecycle --apply` et le seeder.
         // planned → completed : une livraison simple (non chronométrée) se clôt sans passer par « en cours ».
         'service_lifecycle' => [
@@ -96,6 +102,14 @@ return [
         ],
         // Issues qui exigent un motif (le chauffeur dit pourquoi).
         'service_reasons' => ['failed', 'customer_no_response'],
+        // Types de réclamation proposés au chauffeur (`claims.claim_type` est un texte libre partout ailleurs).
+        'claim_types' => [
+            'damaged' => 'Article abîmé',
+            'missing' => 'Article manquant',
+            'assembly_impossible' => 'Montage impossible',
+            'customer_dispute' => 'Litige avec le client',
+            'other' => 'Autre',
+        ],
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

@@ -3,8 +3,12 @@ import type { Db } from '@/offline/db'
 import { MediaStore } from '@/offline/media'
 import { Outbox } from '@/offline/outbox'
 
-import { ARRIVE, CLOSE, COMPLETE, DELIVER, END, PROOF, SKIP, START } from './overlay'
-import type { ProofInput, ServiceView, StopView } from './types'
+import type { Photo } from '@/depot/receptions/commands'
+
+import { ARRIVE, CLAIM, CLOSE, COMPLETE, DELIVER, END, PROOF, SKIP, START } from './overlay'
+import type { ClaimInput, ItemResult, ProofInput, ServiceView, StopView } from './types'
+
+const clean = (item: ItemResult): ItemResult => ({ ...item, reason: item.reason?.trim() || null })
 
 /**
  * Ce que le chauffeur fait à l'arrêt, écrit sur l'appareil puis envoyé dans
@@ -37,7 +41,8 @@ export class DeliveryCommands {
   private closing(stop: StopView, type: string, payload: Record<string, unknown>): Promise<string> {
     const target = { type: 'tour', id: stop.tourId }
     return this.db.transaction(async (tx) => {
-      const before = (await this.outbox.forTarget(tx, target, ['pending'])).filter((operation) => operation.payload.stopId === stop.id)
+      // Une réclamation n'est pas un préalable : refusée ou en attente de sa photo, elle ne retient pas la fin de l'arrêt.
+      const before = (await this.outbox.forTarget(tx, target, ['pending'])).filter((operation) => operation.payload.stopId === stop.id && operation.type !== CLAIM)
       return this.outbox.enqueue(tx, { type, target, dependsOn: before.map((operation) => operation.operationId), payload: { tourId: stop.tourId, ...payload } })
     })
   }
@@ -51,8 +56,26 @@ export class DeliveryCommands {
     return this.enqueue(stop.tourId, START, { stopId: stop.id, orderServiceId: service.id })
   }
 
-  endService(stop: StopView, service: ServiceView, quantityDone: number | null, reason: string | null): Promise<string> {
-    return this.enqueue(stop.tourId, END, { stopId: stop.id, orderServiceId: service.id, quantityDone, reason: reason?.trim() || null })
+  /** Terminer une prestation, avec le compte rendu article par article et ses photos (envoyées avant elle). */
+  endService(stop: StopView, service: ServiceView, items: ItemResult[], photos: Photo[] = []): Promise<string> {
+    return this.withMedia(stop.tourId, END, { stopId: stop.id, orderServiceId: service.id, items: items.map(clean), photoSha256s: photos.map((file) => file.sha256) }, photos)
+  }
+
+  /** Une réclamation sur le service (et l'article ou le colis concerné), photos comprises. */
+  async claim(stop: StopView, service: ServiceView, input: ClaimInput): Promise<string> {
+    if (input.description.trim() === '') throw new Error('Décrivez le problème : la description est obligatoire.')
+    return this.withMedia(stop.tourId, CLAIM, {
+      stopId: stop.id, orderServiceId: service.id, claimType: input.claimType, description: input.description.trim(),
+      orderLineId: input.orderLineId ?? null, servicePackageId: input.servicePackageId ?? null, photoSha256s: input.photos.map((file) => file.sha256),
+    }, input.photos)
+  }
+
+  private withMedia(tourId: string, type: string, payload: Record<string, unknown>, files: Photo[]): Promise<string> {
+    return this.db.transaction(async (tx) => {
+      const id = await this.outbox.enqueue(tx, { type, target: { type: 'tour', id: tourId }, payload: { tourId, ...payload } })
+      for (const file of files) await this.media.add(tx, { sha256: file.sha256, path: file.path, operationId: id })
+      return id
+    })
   }
 
   closeService(stop: StopView, service: ServiceView, status: string, reason: string | null): Promise<string> {

@@ -8,7 +8,9 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Statuses\Services\StatusMachine;
 use App\Modules\Tours\Models\ServiceExecution;
+use App\Modules\Tours\Models\ServiceExecutionItem;
 use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Services\ServiceArticles;
 use App\Shared\Database\MorphMap;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonInterface;
@@ -59,7 +61,12 @@ final readonly class ExecuteService
     }
 
     /**
-     * @param  array{quantityDone?: float|int|null, quantityNotDone?: float|int|null, reason?: string|null}  $data
+     * Terminer, avec le compte rendu article par article : chaque article doit
+     * être un de ceux de la prestation (sinon « article étranger »), les
+     * quantités ne dépassent pas la quantité allouée, et une quantité non
+     * réalisée, manquante ou abîmée exige un motif.
+     *
+     * @param  array{quantityDone?: float|int|null, quantityNotDone?: float|int|null, reason?: string|null, items?: list<array<string, mixed>>}  $data
      */
     public function end(OrderService $service, TourStop $stop, ?CarbonInterface $deviceAt, array $data, AuditContext $context): ServiceExecution
     {
@@ -69,15 +76,50 @@ final readonly class ExecuteService
             if ($execution->ended_at !== null) {
                 return $execution;
             }
+            $items = $this->items($service, $data['items'] ?? []);
 
             $execution->forceFill([
                 'ended_at_device' => $deviceAt, 'ended_at' => now(), 'quantity_done' => $data['quantityDone'] ?? null,
                 'quantity_not_done' => $data['quantityNotDone'] ?? null, 'reason' => $data['reason'] ?? null, 'version' => $execution->version + 1,
             ])->save();
+            foreach ($items as $item) {
+                ServiceExecutionItem::updateOrCreate(['service_execution_id' => $execution->id, 'order_line_id' => $item['order_line_id']], $item);
+            }
             $this->audit->execute($context->organizationId, $context->user, 'service_execution.ended', $execution, null,
                 ['durationMinutes' => $execution->durationMinutes(), 'quantityDone' => $data['quantityDone'] ?? null, 'reason' => $data['reason'] ?? null], null, $context->ipAddress);
 
             return $execution;
         });
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function items(OrderService $service, array $items): array
+    {
+        $articles = collect(ServiceArticles::of([$service->id])->get($service->id, []))->keyBy('orderLineId');
+        $lines = array_map(static fn (array $item): string => (string) ($item['orderLineId'] ?? ''), $items);
+        if (count($lines) !== count(array_unique($lines))) {
+            throw ValidationException::withMessages(['items' => ['Un article ne se déclare qu’une fois par compte rendu.']]);
+        }
+        // Au millième, comme les colonnes `decimal(12,3)` : 0,1 + 0,2 ne dépasse pas 0,3.
+        $milli = static fn (float $value): int => (int) round($value * 1000);
+
+        return array_map(static function (array $item) use ($articles, $milli): array {
+            $article = $articles->get((string) ($item['orderLineId'] ?? ''))
+                ?? throw ValidationException::withMessages(['items' => ['Cet article ne fait pas partie de la prestation.']]);
+            [$done, $notDone, $missing, $damaged] = array_map(static fn (string $key): float => round((float) ($item[$key] ?? 0), 3), ['done', 'notDone', 'missing', 'damaged']);
+            if ($milli($done + $notDone + $missing + $damaged) > $milli((float) $article['quantity'])) {
+                throw ValidationException::withMessages(['items' => ["Les quantités dépassent celles de « {$article['name']} »."]]);
+            }
+            // Tout ce qui n'est pas réalisé, déclaré ou non, se justifie.
+            if ($milli($done) < $milli((float) $article['quantity']) && trim((string) ($item['reason'] ?? '')) === '') {
+                throw ValidationException::withMessages(['items' => ["Précisez le motif pour « {$article['name']} » : tout n’est pas réalisé."]]);
+            }
+
+            return ['order_line_id' => $article['orderLineId'], 'quantity_done' => $done, 'quantity_not_done' => $notDone,
+                'quantity_missing' => $missing, 'quantity_damaged' => $damaged, 'reason' => $item['reason'] ?? null];
+        }, $items);
     }
 }

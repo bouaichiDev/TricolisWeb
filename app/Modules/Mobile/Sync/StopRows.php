@@ -10,6 +10,7 @@ use App\Modules\Tours\Actions\AdvanceTourStop;
 use App\Modules\Tours\Models\ServiceExecution;
 use App\Modules\Tours\Models\TourStop;
 use App\Modules\Tours\Models\TourStopService;
+use App\Modules\Tours\Services\ServiceArticles;
 use Illuminate\Support\Collection;
 
 /**
@@ -33,19 +34,21 @@ final class StopRows
             'services' => static fn ($planned) => $planned->where('is_active_assignment', true)->orderBy('sequence_within_stop'),
             'services.orderService.service:id,name,default_duration_minutes', 'services.orderService.contacts',
         ])->whereIn('tour_id', $tourIds)->when($stopId !== null, static fn ($query) => $query->whereKey($stopId))->orderBy('tour_id')->orderBy('sequence')->get();
-        $executions = ServiceExecution::whereIn('tour_stop_id', $stops->pluck('id'))->get()->groupBy('tour_stop_id');
+        $executions = ServiceExecution::with('items')->whereIn('tour_stop_id', $stops->pluck('id'))->get()->groupBy('tour_stop_id');
+        $articles = ServiceArticles::of($stops->flatMap(static fn (TourStop $stop) => $stop->services->pluck('order_service_id'))->unique()->values()->all());
         $proofs = ProofOfDelivery::whereIn('tour_stop_id', $stops->pluck('id'))->get(['tour_stop_id', 'order_service_id'])
             ->map(static fn (ProofOfDelivery $proof): string => $proof->tour_stop_id.'|'.$proof->order_service_id)->flip();
 
-        return $stops->map(static fn (TourStop $stop): array => self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs))->values()->all();
+        return $stops->map(static fn (TourStop $stop): array => self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs, $articles))->values()->all();
     }
 
     /**
      * @param  Collection<string, ServiceExecution>  $executions
      * @param  Collection<string, int>  $proofs  clés « arrêt|service » des preuves enregistrées
+     * @param  Collection<string, list<array<string, mixed>>>  $articles  articles par service
      * @return array<string, mixed>
      */
-    public static function stop(TourStop $stop, Collection $executions, Collection $proofs): array
+    public static function stop(TourStop $stop, Collection $executions, Collection $proofs, Collection $articles): array
     {
         $address = $stop->address;
 
@@ -64,7 +67,7 @@ final class StopRows
                 'latitude' => $address?->latitude === null ? null : (float) $address->latitude, 'longitude' => $address?->longitude === null ? null : (float) $address->longitude,
                 'instructions' => $address?->instructions,
             ],
-            'services' => self::services($stop, $executions, $proofs),
+            'services' => self::services($stop, $executions, $proofs, $articles),
         ];
     }
 
@@ -74,17 +77,23 @@ final class StopRows
      *
      * @param  Collection<string, ServiceExecution>  $executions
      * @param  Collection<string, int>  $proofs
+     * @param  Collection<string, list<array<string, mixed>>>  $articles
      * @return list<array<string, mixed>>
      */
-    private static function services(TourStop $stop, Collection $executions, Collection $proofs): array
+    private static function services(TourStop $stop, Collection $executions, Collection $proofs, Collection $articles): array
     {
         return $stop->services->map(static fn (TourStopService $line): array => [
+            'articles' => $articles->get($line->order_service_id, []),
             'proofRecorded' => $proofs->has($stop->id.'|'.$line->order_service_id),
             'timed' => ($line->orderService?->required_time_minutes ?? 0) > 0 || ($line->orderService?->service?->default_duration_minutes ?? 0) > 0,
             'execution' => ($execution = $executions->get((string) $line->orderService?->id)) === null ? null : [
                 'startedAt' => ($execution->started_at_device ?? $execution->started_at)->toIso8601String(),
                 'endedAt' => ($execution->ended_at_device ?? $execution->ended_at)?->toIso8601String(),
-                'durationMinutes' => $execution->durationMinutes(),
+                'durationMinutes' => $execution->durationMinutes(), 'durationSource' => $execution->durationSource(),
+                'items' => $execution->items->map(static fn ($item): array => [
+                    'orderLineId' => $item->order_line_id, 'done' => (float) $item->quantity_done, 'notDone' => (float) $item->quantity_not_done,
+                    'missing' => (float) $item->quantity_missing, 'damaged' => (float) $item->quantity_damaged, 'reason' => $item->reason,
+                ])->values()->all(),
             ],
             'id' => $line->orderService?->id, 'number' => $line->orderService?->service_number, 'name' => $line->orderService?->service?->name,
             'status' => $line->orderService?->status?->value,

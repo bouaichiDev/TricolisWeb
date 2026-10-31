@@ -1,0 +1,50 @@
+# Parcours de bout en bout de la phase 7 : à un arrêt atteint, le chauffeur
+# démarre le montage, coupe le réseau, le termine en déclarant un article abîmé
+# (motif), déclare une réclamation « Article manquant », rétablit le réseau et
+# synchronise. Préalables : driver-delivery.yaml, un statut de réclamation par
+# défaut configuré, le seeder de démo mobile (phase 10). Exécution en phase 10.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "open-driver-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "stop-1"
+- tapOn: "Démarrer"
+- setAirplaneMode: enabled
+- tapOn: "Terminer la prestation"
+- tapOn:
+    text: "Abîmé"
+    index: 0
+- inputText: "1"
+- tapOn:
+    text: "Motif"
+    index: 0
+- inputText: "Pied cassé"
+- tapOn:
+    id: "execution-save"
+- tapOn:
+    text: "Signaler un problème"
+    index: 0
+- tapOn: "Article manquant"
+- tapOn:
+    id: "claim-description"
+- inputText: "Visserie absente"
+- tapOn:
+    id: "claim-save"
+- assertVisible: "1 réclamation en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000

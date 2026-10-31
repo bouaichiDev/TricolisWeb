@@ -53,6 +53,8 @@ final class Referentials
                     'loaded' => (string) config('mobile.driver.loading.loaded', 'loaded'),
                 ],
                 'departure' => ['target' => (string) config('mobile.driver.depart_status', 'in_progress')],
+                'claims' => ['types' => collect((array) config('mobile.driver.claim_types'))
+                    ->map(static fn (string $label, string $code): array => ['code' => $code, 'label' => $label])->values()->all()],
                 'delivery' => [
                     'delivered' => (string) config('mobile.driver.delivery.delivered', 'delivered'),
                     'outcomes' => array_values((array) config('mobile.driver.delivery.outcomes')),

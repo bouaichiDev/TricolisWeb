@@ -19,8 +19,12 @@ final readonly class ServiceEndHandler extends ServiceStartHandler
 
     protected function run(OrderService $service, TourStop $stop, ?CarbonInterface $at, array $data, CurrentMobileContext $context): void
     {
-        $this->execute->end($service, $stop, $at, [
+        $execution = $this->execute->end($service, $stop, $at, [
             'quantityDone' => $data['quantityDone'] ?? null, 'quantityNotDone' => $data['quantityNotDone'] ?? null, 'reason' => $data['reason'] ?? null,
+            'items' => array_values($data['items'] ?? []),
         ], $context->auditContext());
+        foreach ($data['photoSha256s'] ?? [] as $sha) {
+            $this->media->execute($execution, $sha, 'service_photo', 'service_execution.photo_linked', $context->auditContext());
+        }
     }
 }

@@ -130,6 +130,7 @@ class PermissionSeeder extends Seeder
         ['code' => 'packages.create', 'name' => 'Créer un colis', 'module' => 'packages', 'action' => 'create'],
         ['code' => 'packages.update', 'name' => 'Modifier un colis', 'module' => 'packages', 'action' => 'update'],
         ['code' => 'packages.delete', 'name' => 'Supprimer un colis', 'module' => 'packages', 'action' => 'delete'],
+        ['code' => 'packages.store', 'name' => 'Ranger un colis à un emplacement du dépôt', 'module' => 'packages', 'action' => 'store'],
 
         ['code' => 'services.view', 'name' => 'Voir les services', 'module' => 'services', 'action' => 'view'],
         ['code' => 'services.create', 'name' => 'Créer un service', 'module' => 'services', 'action' => 'create'],

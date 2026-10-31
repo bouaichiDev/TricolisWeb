@@ -1,0 +1,52 @@
+# Parcours de bout en bout de la phase 3 : un agent de dépôt ouvre les colis,
+# scanne l'emplacement A-01 puis deux colis, coupe le réseau pour le second
+# (rangement en attente), rétablit le réseau, synchronise, puis ouvre la fiche
+# d'un colis et réimprime son étiquette. Préalables : ceux de
+# depot-reception.yaml, plus un emplacement actif A-01 (code-barres LOC-A01)
+# dans le dépôt de l'agent et les colis B-1, B-2 reçus (seeder de démo mobile,
+# phase 10). Exécution reportée à la phase 10 (Ruling du registre).
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-stock"
+- tapOn:
+    id: "open-store"
+- tapOn:
+    id: "scan-field"
+- inputText: "LOC-A01"
+- pressKey: Enter
+- assertVisible: "Emplacement A-01 : scannez les colis à y ranger"
+- inputText: "B-1"
+- pressKey: Enter
+- setAirplaneMode: enabled
+- inputText: "B-2"
+- pressKey: Enter
+- assertVisible: "2 rangements en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- tapOn:
+    id: "package-search"
+- inputText: "B-1"
+- tapOn:
+    id: "package-B-1"
+- tapOn:
+    id: "print-label"
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000

@@ -64,4 +64,8 @@ export interface ReceptionView extends ReceptionRow {
   progress: Progress
   /** Opérations de cette réception pas encore acceptées (clôture comprise). */
   pendingOperations: string[]
+  /** Une clôture attend l'envoi : on ne clôture ni ne constate plus. */
+  closing: boolean
+  /** La dernière clôture demandée est en conflit avec l'état serveur. */
+  closeConflict: { operationId: string; server: Partial<ReceptionRow>; message: string | null } | null
 }

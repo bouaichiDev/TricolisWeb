@@ -30,6 +30,19 @@ it('stocke un média et rend le même document au renvoi', function (): void {
         ->and(Document::sole()->document_type)->toBe('mobile_upload');
 });
 
+it('donne à chaque compte son propre document pour un même fichier', function (): void {
+    MobileUsers::depotAgent(authOrganization(), 'autre@depot.test');
+    $file = UploadedFile::fake()->image('photo.jpg', 64, 64);
+    $mine = ($this->send)($file)->assertCreated()->json('data.documentId');
+    app('auth')->forgetGuards();
+
+    $theirs = $this->withHeaders(MobileUsers::headers($this, 'autre@depot.test') + ['Accept' => 'application/json'])
+        ->post('/api/v1/mobile/sync/media', ['file' => $file, 'sha256' => hash_file('sha256', $file->getRealPath()), 'operationId' => (string) Str::uuid()])
+        ->assertCreated()->json('data.documentId');
+
+    expect($theirs)->not->toBe($mine)->and(Document::count())->toBe(2);
+});
+
 it('refuse une empreinte fausse et un SVG', function (string $case): void {
     $response = $case === 'empreinte'
         ? ($this->send)(UploadedFile::fake()->image('photo.jpg', 64, 64), str_repeat('a', 64))

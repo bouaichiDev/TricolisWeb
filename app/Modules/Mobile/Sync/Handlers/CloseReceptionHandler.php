@@ -15,8 +15,11 @@ use Illuminate\Support\Facades\Validator;
 /**
  * `reception.close` : clôture décidée sur l'appareil (`receptions.close`).
  * Partielle seulement si elle est demandée. La décision porte sur la
- * réception telle que l'agent l'a vue : si elle a changé depuis (un autre
- * constat, une clôture), c'est un conflit — l'agent décide à nouveau.
+ * version de la réception que l'agent a vue : elle ne change qu'aux
+ * transitions de statut (premier constat, clôture, réouverture), qui font
+ * conflit. Un constat d'un autre agent ou un colis ajouté par un ré-import
+ * ne la changent pas : le serveur revérifie alors les colis non constatés
+ * (clôture complète refusée s'il en reste).
  */
 final readonly class CloseReceptionHandler implements OperationHandler
 {

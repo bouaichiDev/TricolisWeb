@@ -13,7 +13,11 @@ export interface SyncSnapshot {
 
 interface RunnerDeps {
   engine: { run(): Promise<SyncReport> }
-  outbox: { counts(): Promise<Record<OutboxStatus, number>>; journal(limit?: number): Promise<JournalEntry[]> }
+  outbox: {
+    counts(): Promise<Record<OutboxStatus, number>>
+    journal(limit?: number): Promise<JournalEntry[]>
+    resolve(tx: undefined, operationId: string): Promise<void>
+  }
   /** Le serveur a refusé le jeton ou fermé l'accès : la session se termine. */
   onSessionEnd: (reason: 'expired' | 'revoked') => void
   now?: () => Date
@@ -50,6 +54,12 @@ export class SyncRunner {
   async refresh(): Promise<void> {
     const [counts, journal] = await Promise.all([this.deps.outbox.counts(), this.deps.outbox.journal()])
     this.update({ counts, journal })
+  }
+
+  /** Garder la valeur du serveur pour un conflit, depuis le journal. */
+  async keepServerValue(operationId: string): Promise<void> {
+    await this.deps.outbox.resolve(undefined, operationId)
+    await this.refresh()
   }
 
   async sync(): Promise<SyncReport | null> {

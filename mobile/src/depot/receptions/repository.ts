@@ -2,7 +2,8 @@ import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
-import { overlay, progress } from './overlay'
+import { CLOSE } from './commands'
+import { freshest, overlay, progress } from './overlay'
 import type { PackageView, ReceptionPackageRow, ReceptionRow, ReceptionView } from './types'
 
 /** `IKEA-45879`, `ikea 45879`, `45879` : on compare sans casse, espaces ni tirets. */
@@ -34,13 +35,23 @@ export class ReceptionRepository {
   }
 
   async detail(id: string): Promise<ReceptionView | null> {
-    const reception = await this.cache.get<ReceptionRow>('reception', id)
-    if (reception === null) return null
+    const cached = await this.cache.get<ReceptionRow>('reception', id)
+    if (cached === null) return null
 
     const packages = await this.packages(id)
-    const pending = await this.outbox.forTarget(undefined, { type: 'reception', id }, ['pending'])
+    const operations = await this.outbox.forTarget(undefined, { type: 'reception', id }, ['pending', 'conflict', 'accepted'])
+    const closes = operations.filter((operation) => operation.type === CLOSE)
+    const reception = freshest(cached, closes.filter((operation) => operation.status === 'accepted'))
+    const lastClose = closes.at(-1)
 
-    return { ...reception, packages, progress: progress(packages), pendingOperations: pending.map((operation) => operation.operationId) }
+    return {
+      ...reception, packages, progress: progress(packages),
+      pendingOperations: operations.filter((operation) => operation.status === 'pending').map((operation) => operation.operationId),
+      closing: closes.some((operation) => operation.status === 'pending'),
+      closeConflict: lastClose?.status === 'conflict'
+        ? { operationId: lastClose.operationId, server: (lastClose.result?.current ?? {}) as Partial<ReceptionRow>, message: lastClose.result?.message ?? null }
+        : null,
+    }
   }
 
   /** Le colis scanné dans cette réception, ou `null` : il n'en fait pas partie. */
@@ -51,7 +62,7 @@ export class ReceptionRepository {
 
   private async packages(receptionId: string): Promise<PackageView[]> {
     const rows = await this.cache.list<ReceptionPackageRow>('reception_package', receptionId)
-    const operations = await this.outbox.forTarget(undefined, { type: 'reception', id: receptionId }, ['pending', 'conflict'])
+    const operations = await this.outbox.forTarget(undefined, { type: 'reception', id: receptionId }, ['pending', 'conflict', 'rejected', 'accepted'])
     return overlay(rows, operations)
   }
 }

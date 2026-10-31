@@ -56,6 +56,27 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   disparu → opération rejetée sur l'appareil ; 20 refus temporaires → abandon visible au journal.
 - **E2E** : `mobile/e2e/depot-reception.yaml` (Maestro), exécuté à la phase 10.
 
+## Phase 3 — colis, emplacements et étiquettes au dépôt
+
+- **Flux** : un colis est au dépôt s'il est rangé à un de ses emplacements, ou reçu dans une de ses réceptions encore
+  dans la fenêtre sans être rangé ailleurs ; il sort du flux (tombstone `package`) quand sa réception quitte la fenêtre.
+  Le téléchargement enchaîne les pages de réceptions puis de colis (`packages:…`). Les emplacements n'ont pas
+  d'horodatage : ceux où l'on peut ranger (`mobile.depot.storable_location_statuses`, `active`) sont servis entiers à
+  chaque fois, l'appareil remplace sa liste.
+- **Opération** `package.store` (`packages.store`, rôle `DEPOT_AGENT`) : colis du dépôt servi, emplacement de ce dépôt
+  par identifiant, code-barres ou code ; `packages` n'a pas de version, l'emplacement vu (`expectedLocationId`) arbitre —
+  changé entre-temps, conflit. Audit `package.stored` (de → vers).
+- **Étiquette** : `GET /api/v1/mobile/packages/{id}/label?format=pdf|zpl&depotId=…` — Code 128 (jeu B) dessiné en PDF
+  100 × 150 mm, ou `^BC` en ZPL (champs échappés par `^FH`) ; audit `package.label_printed`. L'application imprime le PDF
+  par le service d'impression du système (`expo-print`), en ligne seulement.
+- **Application** : recherche (code, référence, commande, client), scan → fiche (commande, réception, emplacement,
+  rangement en attente ou en conflit, contenu, réimpression), rangement (emplacement puis colis enchaînés).
+- **Relecture de la phase 2** : média refusé → opération rejetée sur l'appareil ; une opération rejetée ou en conflit
+  fait rejeter ses dépendantes ; clôture dépendante des constats en attente, conflit de clôture visible ; ligne acceptée
+  montrée avant le retour des changements ; version d'un constat enchaîné prévue exactement ; tout conflit se tranche
+  depuis le journal ; photo rattachée seulement depuis les médias mobiles du même auteur.
+- **E2E** : `mobile/e2e/depot-store.yaml` (Maestro), exécuté à la phase 10.
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -64,6 +85,11 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   une issue côté responsable.
 - Index unique des médias mobiles (`documents`) : modification d'une table existante, à valider.
 - Rétention des photos et des médias non rattachés : `BLOCKED_COMPLIANCE_DECISION`.
+- Regroupement, reconditionnement, création de colis depuis l'application : aucune action métier existante —
+  `BLOCKED_DESIGN_DECISION`.
+- Sortie du dépôt (chargement en tournée) : aucun événement ne la dit encore ; un colis rangé reste au dépôt jusqu'à la
+  phase chauffeur.
+- Impression ZPL directe (Bluetooth) : modèle d'imprimante à confirmer ; le ZPL est servi, l'application imprime le PDF.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

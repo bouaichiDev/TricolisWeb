@@ -67,7 +67,7 @@ class MobileAuthController extends Controller
                 ->map(static fn (Depot $depot): array => ['id' => $depot->id, 'name' => $depot->name, 'code' => $depot->code])->values(),
             'driver' => $driver === null ? null : ['id' => $driver->id, 'name' => $driver->name, 'code' => $driver->code],
             'permissions' => array_values(array_filter(
-                [MobileAccess::DEPOT, MobileAccess::DRIVER, 'receptions.view', 'receptions.check', 'receptions.close'],
+                [MobileAccess::DEPOT, MobileAccess::DRIVER, 'receptions.view', 'receptions.check', 'receptions.close', 'packages.store'],
                 static fn (string $code): bool => $context->can($code),
             )),
         ];

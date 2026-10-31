@@ -1,32 +1,25 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { statusLabel, useReceptionList, useReferentials } from '@/depot/receptions/useReceptions'
 import { fr } from '@/i18n/fr'
-import { useSession } from '@/runtime/AppProvider'
-import { Button, radius, Screen, spacing, TextField, usePalette } from '@/ui'
+import { radius, Screen, spacing, TextField, usePalette } from '@/ui'
+
+import { DepotPicker, useDepotChoice } from './DepotPicker'
 
 /** Les réceptions du dépôt, lues sur l'appareil : recherche par numéro ou client. */
 export function ReceptionListScreen() {
-  const { state } = useSession()
   const router = useRouter()
   const palette = usePalette()
   const referentials = useReferentials()
-  const depots = state.status === 'signedIn' ? state.profile.depots : []
-  const [depotId, setDepotId] = useState<string | null>(depots[0]?.id ?? null)
+  const { depots, depotId, setDepotId, depot } = useDepotChoice()
   const [search, setSearch] = useState('')
   const { data: receptions, loading } = useReceptionList(depotId, search)
 
   return (
-    <Screen title={fr.receptions.title} subtitle={depots.find((depot) => depot.id === depotId)?.name ?? null}>
-      {depots.length > 1 ? (
-        <View style={styles.depots}>
-          {depots.map((depot) => (
-            <Button key={depot.id} label={depot.code ?? depot.name} variant={depot.id === depotId ? 'primary' : 'secondary'} onPress={() => setDepotId(depot.id)} />
-          ))}
-        </View>
-      ) : null}
+    <Screen title={fr.receptions.title} subtitle={depot?.name ?? null}>
+      <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
       <TextField label={fr.receptions.search} value={search} onChangeText={setSearch} autoCorrect={false} testID="reception-search" />
       {!loading && receptions.length === 0 ? <Text style={{ color: palette.muted }}>{fr.receptions.empty}</Text> : null}
       {receptions.map((reception) => (
@@ -49,7 +42,6 @@ export function ReceptionListScreen() {
 }
 
 const styles = StyleSheet.create({
-  depots: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   item: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 2 },
   number: { fontWeight: '700' },
 })

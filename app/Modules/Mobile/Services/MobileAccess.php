@@ -37,7 +37,8 @@ final class MobileAccess
             ->filter(static fn ($role): bool => $role->status === 'active' || $role->status === null)
             ->flatMap(static fn ($role) => $role->permissions->pluck('code'));
 
-        // Le propriétaire ouvre toujours l'application ; le reste lui vient de ses rôles, comme au back-office.
+        // Le propriétaire ouvre toujours l'application ; ses droits métier, eux, viennent de ses rôles. Contrairement
+        // au back-office (où il passe outre les permissions), sur mobile un propriétaire sans rôle ne constate ni ne clôture.
         return $codes->merge($membership->is_owner ? [self::DEPOT, self::DRIVER] : [])->unique()->values()->all();
     }
 

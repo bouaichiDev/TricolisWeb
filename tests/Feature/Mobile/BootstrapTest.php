@@ -31,7 +31,9 @@ it('télécharge les référentiels et les réceptions du seul dépôt servi', f
         ->and(collect($data['entities']['receptions'])->pluck('id')->all())->toBe([$this->mine->id])
         ->and(collect($data['entities']['receptionPackages'])->pluck('barcode')->sort()->values()->all())->toBe(['B-1', 'B-2'])
         ->and($data['entities']['receptions'][0]['displayNumber'])->toBe('IKEA-45879')
-        ->and($data['cursor'])->toBeString()->and($data['complete'])->toBeTrue();
+        ->and($data['cursor'])->toBeString()
+        // Les pages des colis du dépôt suivent celles des réceptions.
+        ->and($data['complete'])->toBeFalse()->and($data['next'])->toBe('packages:');
 });
 
 it('refuse un périmètre que l’utilisateur ne sert pas', function (string $scope): void {

@@ -15,8 +15,10 @@ use Throwable;
 
 /**
  * Reçoit un média pris hors ligne (photo, signature) avant l'opération qui le
- * cite. Dédoublonné par empreinte SHA-256 dans l'organisation : un envoi
- * repris après une coupure rend le même document. L'empreinte annoncée est
+ * cite. Dédoublonné par empreinte SHA-256 pour le compte qui l'envoie : un
+ * envoi repris après une coupure rend le même document, et un même fichier
+ * envoyé par un autre compte en fait un autre — chacun ne rattache que les
+ * siens. L'empreinte annoncée est
  * recalculée — un fichier tronqué en route est refusé. Le document reste sans
  * rattachement jusqu'à l'opération métier qui le lie.
  */
@@ -38,7 +40,8 @@ final readonly class StoreMobileMedia
         }
 
         $organizationId = $context->organizationId();
-        $existing = Document::where('organization_id', $organizationId)->where('document_type', self::DOCUMENT_TYPE)->where('reference_number', $actual)->first();
+        $existing = Document::where('organization_id', $organizationId)->where('document_type', self::DOCUMENT_TYPE)->where('reference_number', $actual)
+            ->where('created_by', $context->user()->id)->first();
 
         if ($existing !== null) {
             return ['document' => $existing, 'created' => false];

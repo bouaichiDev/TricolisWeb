@@ -74,7 +74,8 @@ export class SyncEngine {
   /**
    * Les médias partent avant les opérations qui les citent ; une coupure
    * arrête le passage avant tout envoi d'opération. Un fichier disparu de
-   * l'appareil fait rejeter, sur l'appareil, l'opération qui le citait.
+   * l'appareil, ou refusé tel quel par le serveur (empreinte, taille, type),
+   * fait rejeter sur l'appareil l'opération qui le citait.
    */
   private async uploadMedia(): Promise<void> {
     const exists = this.options.fileExists ?? (async () => true)
@@ -84,8 +85,14 @@ export class SyncEngine {
         await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_missing', message: 'Le fichier n’est plus sur l’appareil.' }])
         continue
       }
-      const { documentId } = await this.options.transport.uploadMedia(media)
-      await this.media.markUploaded(media.sha256, documentId)
+      try {
+        const { documentId } = await this.options.transport.uploadMedia(media)
+        await this.media.markUploaded(media.sha256, documentId)
+      } catch (error) {
+        if (!(error instanceof TransportError) || error.kind !== 'invalid') throw error
+        await this.media.markMissing(media.sha256)
+        await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_refused', message: 'Photo refusée par le serveur.' }])
+      }
     }
   }
 

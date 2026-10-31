@@ -46,6 +46,9 @@ export function SyncScreen() {
           <Text style={{ color: palette.text }}>{`${fr.sync.types[entry.type] ?? entry.type} · ${fr.sync.statuses[entry.status]}`}</Text>
           <Text style={{ color: palette.muted }}>{new Date(entry.occurredAt).toLocaleString('fr-FR')}</Text>
           {entry.message ? <Text style={{ color: palette.muted }}>{entry.message}</Text> : null}
+          {entry.status === 'conflict'
+            ? <Button label={fr.sync.keepServer} variant="secondary" onPress={() => { void runner.keepServerValue(entry.operationId) }} testID={`keep-${entry.operationId}`} />
+            : null}
         </View>
       ))}
     </Screen>

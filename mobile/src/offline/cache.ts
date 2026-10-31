@@ -4,11 +4,15 @@ import type { EntityRows, Referentials } from './transport'
 /**
  * Clés du protocole → types du cache. `parent` : le champ qui rattache
  * l'enfant (effacement en cascade) ; `children` : la clé des enfants dont le
- * parent arrive toujours avec la liste complète.
+ * parent arrive toujours avec la liste complète ; `snapshot` : la liste
+ * arrive toujours entière (emplacements du dépôt), elle remplace celle du
+ * périmètre.
  */
-const TYPES: Record<string, { type: string; parent?: string; children?: string }> = {
+const TYPES: Record<string, { type: string; parent?: string; children?: string; snapshot?: boolean }> = {
   receptions: { type: 'reception', children: 'receptionPackages' },
   receptionPackages: { type: 'reception_package', parent: 'receptionId' },
+  packages: { type: 'package' },
+  stockLocations: { type: 'stock_location', snapshot: true },
 }
 
 type Row = { id: string } & Record<string, unknown>
@@ -43,11 +47,18 @@ export class EntityCache {
     return rows.map((row) => JSON.parse(row.data) as T)
   }
 
+  /** Les entités d'un type servies pour un périmètre (les colis d'un dépôt). */
+  async inScope<T extends Row = Row>(type: string, scope: string): Promise<T[]> {
+    const rows = await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? AND scope = ? ORDER BY id', [type, scope])
+    return rows.map((row) => JSON.parse(row.data) as T)
+  }
+
   async applyRows(tx: Db, rows: EntityRows, scope: string): Promise<number> {
     let count = 0
     for (const [key, entries] of Object.entries(rows)) {
       const definition = TYPES[key]
       if (definition === undefined) continue
+      if (definition.snapshot) await tx.run('DELETE FROM entities WHERE type = ? AND scope = ?', [definition.type, scope])
       for (const entry of entries) {
         const parent = definition.parent === undefined ? null : (entry[definition.parent] as string | undefined) ?? null
         await this.put(tx, definition.type, entry, scope, parent)

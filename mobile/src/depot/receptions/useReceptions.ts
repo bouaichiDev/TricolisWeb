@@ -1,37 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 
 import type { Referentials } from '@/offline/transport'
-import { useServices, useSync } from '@/runtime/AppProvider'
+import { useServices } from '@/runtime/AppProvider'
+import { useDeviceQuery } from '@/runtime/useDeviceQuery'
 
 import type { ReceptionRepository } from './repository'
 import type { ReceptionView } from './types'
 
 type ListItem = Awaited<ReturnType<ReceptionRepository['list']>>[number]
-
-/** Relit à chaque synchronisation terminée ; `reload` après une action locale. */
-function useDeviceQuery<T>(read: () => Promise<T>, initial: T): { data: T; loading: boolean; reload: () => Promise<void> } {
-  const { snapshot } = useSync()
-  const [data, setData] = useState<T>(initial)
-  const [loading, setLoading] = useState(true)
-
-  // Après une action de l'agent (appelé depuis un gestionnaire d'événement).
-  const reload = useCallback(async () => {
-    setData(await read())
-  }, [read])
-
-  // À l'ouverture et après chaque synchronisation ; une lecture dépassée est ignorée.
-  useEffect(() => {
-    let current = true
-    void read().then((value) => {
-      if (!current) return
-      setData(value)
-      setLoading(false)
-    })
-    return () => { current = false }
-  }, [read, snapshot.lastSyncAt, snapshot.lastReport])
-
-  return { data, loading, reload }
-}
 
 export function useReceptionList(depotId: string | null, search: string) {
   const { receptions } = useServices()

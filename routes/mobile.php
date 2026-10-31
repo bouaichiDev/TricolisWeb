@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Mobile\MobileAuthController;
+use App\Http\Controllers\Api\V1\Mobile\PackageLabelController;
 use App\Http\Controllers\Api\V1\Mobile\SyncController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,7 @@ Route::post('auth/login', [MobileAuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'mobile.context', 'throttle:mobile'])->group(static function (): void {
     Route::get('auth/me', [MobileAuthController::class, 'me'])->name('auth.me');
     Route::post('auth/logout', [MobileAuthController::class, 'logout'])->name('auth.logout');
+    Route::get('packages/{package}/label', [PackageLabelController::class, 'show'])->name('packages.label');
 });
 
 Route::middleware(['auth:sanctum', 'mobile.context', 'throttle:mobile-sync'])->prefix('sync')->name('sync.')->group(static function (): void {

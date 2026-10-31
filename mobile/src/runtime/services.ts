@@ -3,6 +3,8 @@ import { File } from 'expo-file-system'
 import { authApi } from '@/auth/authApi'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
+import { StockCommands } from '@/depot/stock/commands'
+import { StockRepository } from '@/depot/stock/repository'
 import { Session } from '@/auth/session'
 import type { Profile } from '@/auth/types'
 import { API_URL } from '@/config'
@@ -18,11 +20,15 @@ import { scopesFor } from '@/sync/scopes'
 import { SyncRunner } from '@/sync/syncRunner'
 
 import { deviceInfo, secureSecrets } from './device'
+import { type LabelPrinter, labelPrinter } from './labels'
+import { clearPhotos } from './photos'
 
 export interface AppServices {
   session: Session
   runner: SyncRunner
   receptions: { repository: ReceptionRepository; commands: ReceptionCommands }
+  stock: { repository: StockRepository; commands: StockCommands }
+  labels: LabelPrinter
   /** Les référentiels en cache (statuts et leurs libellés, réglages). */
   referentials: () => Promise<Referentials | null>
 }
@@ -46,11 +52,14 @@ export async function createServices(): Promise<AppServices> {
       pendingCount: async () => (await outbox.counts()).pending,
       profile: () => settings.get<Profile>(PROFILE),
       saveProfile: (profile) => (profile === null ? settings.remove(PROFILE) : settings.set(PROFILE, profile)),
-      resetForAccount: () => db.transaction(async (tx) => {
-        await cache.clear(tx)
-        await tx.run('DELETE FROM outbox')
-        await tx.run('DELETE FROM media')
-      }),
+      resetForAccount: async () => {
+        await db.transaction(async (tx) => {
+          await cache.clear(tx)
+          await tx.run('DELETE FROM outbox')
+          await tx.run('DELETE FROM media')
+        })
+        clearPhotos()
+      },
     },
   })
 
@@ -66,6 +75,8 @@ export async function createServices(): Promise<AppServices> {
   return {
     session, runner,
     receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
+    stock: { repository: new StockRepository(db), commands: new StockCommands(db) },
+    labels: labelPrinter(API_URL, () => session.token()),
     referentials: () => cache.referential(),
   }
 }

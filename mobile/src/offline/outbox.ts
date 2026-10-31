@@ -5,6 +5,9 @@ import { newOperationId } from './ids'
 /** Refus temporaires tolérés avant d'abandonner une opération. */
 export const MAX_RETRIES = 20
 
+/** Ce que le serveur répondrait à une opération dont une dépendance n'a pas été acceptée. */
+const DEPENDENCY_FAILED = JSON.stringify({ result: 'rejected', code: 'dependency_failed', message: 'Une opération dont celle-ci dépend n’a pas été acceptée.' })
+
 /** `resolved` : un conflit que l'agent a tranché en gardant la valeur du serveur. */
 export type OutboxStatus = 'pending' | 'accepted' | 'rejected' | 'conflict' | 'resolved'
 
@@ -87,6 +90,10 @@ export class Outbox {
    * Au-delà de `MAX_RETRIES` refus temporaires qui lui sont propres (pas
    * `held`, qui attend une autre opération), elle est rejetée sur l'appareil :
    * elle ne bloque plus celles qui la suivent, et le journal le montre.
+   *
+   * Une opération rejetée ou en conflit fait rejeter, sur l'appareil, celles
+   * qui en dépendent — le serveur, qui ne connaît pas toujours la première
+   * (rejet sur l'appareil), les ferait attendre sans fin.
    */
   async record(results: PushResult[]): Promise<void> {
     const at = this.now().toISOString()
@@ -101,7 +108,22 @@ export class Outbox {
             [JSON.stringify(gaveUp), result.operationId, MAX_RETRIES])
         }
       }
+      await this.failDependents(tx, at)
     })
+  }
+
+  private async failDependents(tx: Db, at: string): Promise<void> {
+    for (;;) {
+      const { changes } = await tx.run(
+        `UPDATE outbox SET status = 'rejected', result = json_set(?, '$.operationId', operation_id), updated_at = ?
+         WHERE status = 'pending' AND EXISTS (
+           SELECT 1 FROM json_each(outbox.depends_on) AS dependency
+           JOIN outbox AS failed ON failed.operation_id = dependency.value
+           WHERE failed.status IN ('rejected', 'conflict', 'resolved'))`,
+        [DEPENDENCY_FAILED, at],
+      )
+      if (changes === 0) return
+    }
   }
 
   async counts(): Promise<Record<OutboxStatus, number>> {

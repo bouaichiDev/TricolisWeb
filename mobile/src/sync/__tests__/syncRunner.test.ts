@@ -13,7 +13,7 @@ function setup(reports: SyncReport[], run: () => Promise<SyncReport> = async () 
   const ended: string[] = []
   const runner = new SyncRunner({
     engine: { run },
-    outbox: { counts: async () => ({ pending: 2, accepted: 5, rejected: 0, conflict: 1, resolved: 0 }), journal: async () => [] },
+    outbox: { counts: async () => ({ pending: 2, accepted: 5, rejected: 0, conflict: 1, resolved: 0 }), journal: async () => [], resolve: async () => undefined },
     onSessionEnd: (reason) => ended.push(reason),
     schedule: (_work, ms) => { scheduled.push(ms); return () => undefined },
   })

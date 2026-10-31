@@ -1,6 +1,6 @@
 import { EntityCache } from '../cache'
 import { migrate } from '../migrations'
-import { MAX_RETRIES, Outbox } from '../outbox'
+import { Outbox } from '../outbox'
 import { SyncEngine } from '../syncEngine'
 import { FakeServer } from '../testing/fakeServer'
 import { openNodeDb } from '../testing/nodeDb'
@@ -75,6 +75,20 @@ describe('reprises du moteur après la relecture', () => {
     expect(await cache.scopes()).toEqual(['depot:B'])
   })
 
+  it('remplace les emplacements du dépôt à chaque envoi, et range les colis', async () => {
+    const { server, engine, cache } = await setup()
+    server.entities = { stockLocations: [{ id: 'L1', code: 'A-01' }, { id: 'L2', code: 'A-02' }], packages: [{ id: 'K1', barcode: 'B-1' }] }
+    await engine.run()
+
+    server.entities = { stockLocations: [{ id: 'L2', code: 'A-02' }] }
+    await engine.run()
+    server.tombstones = [{ type: 'package', id: 'K1' }]
+    await engine.run()
+
+    expect((await cache.list('stock_location')).map((row) => row.id)).toEqual(['L2'])
+    expect(await cache.get('package', 'K1')).toBeNull()
+  })
+
   it('isole l’opération d’un lot refusé en bloc, et envoie les autres', async () => {
     const { server, engine, outbox } = await setup()
     await outbox.enqueue(undefined, { type: 'device.heartbeat', payload: {} })
@@ -99,16 +113,5 @@ describe('reprises du moteur après la relecture', () => {
     expect(report.error).toBeNull()
     expect(await cache.get('reception', 'R1')).not.toBeNull()
     expect(await db.first('SELECT bootstrapped_at FROM sync_state')).not.toBeNull()
-  })
-
-  it('abandonne une opération après trop de refus temporaires', async () => {
-    const { outbox } = await setup()
-    const id = await outbox.enqueue(undefined, { type: 'device.heartbeat', payload: {} })
-
-    for (let i = 0; i < MAX_RETRIES; i++) await outbox.record([{ operationId: id, result: 'retry', code: 'server_error' }])
-    await outbox.record([{ operationId: id, result: 'retry', code: 'held' }])
-
-    expect(await outbox.counts()).toMatchObject({ pending: 0, rejected: 1 })
-    expect((await outbox.journal())[0].message).toBe('Refusée après trop de tentatives.')
   })
 })

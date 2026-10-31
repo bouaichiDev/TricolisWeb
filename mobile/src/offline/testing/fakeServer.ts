@@ -3,8 +3,9 @@ import { TransportError } from '../transport'
 
 /**
  * Un faux serveur qui respecte le protocole : un `operationId` n'est appliqué
- * qu'une fois (le renvoi rend la réponse gardée), les dépendances sont
- * vérifiées, les curseurs avancent. Des pannes se programment : réponse perdue
+ * qu'une fois (le renvoi rend la réponse gardée) ; une dépendance inconnue
+ * fait attendre (`retry dependency_pending`) et retient la suite du lot
+ * (`held`), une dépendance refusée fait rejeter ; les curseurs avancent. Des pannes se programment : réponse perdue
  * après application, réseau coupé, jeton expiré, conflit forcé.
  */
 export class FakeServer implements SyncTransport {
@@ -21,6 +22,8 @@ export class FakeServer implements SyncTransport {
   /** Médias reçus, par empreinte ; `failMedia` coupe le réseau à l'envoi d'un média. */
   readonly media = new Map<string, string>()
   failMedia = false
+  /** Empreintes dont l'envoi est refusé tel quel (422). */
+  refuseMedia = new Set<string>()
   operationsSeenWithoutMedia: string[] = []
   private clock = 0
 
@@ -31,11 +34,17 @@ export class FakeServer implements SyncTransport {
     operations.filter((op) => typeof op.payload.mediaSha256 === 'string' && !this.media.has(op.payload.mediaSha256))
       .forEach((op) => this.operationsSeenWithoutMedia.push(op.operationId))
     const accepted = new Set<string>()
-    const results = operations.map((op) => {
+    let held = false
+    const results = operations.map((op): PushResult => {
+      if (held) return { operationId: op.operationId, result: 'retry', code: 'held' }
       const known = this.journal.get(op.operationId)
       if (known) return known
-      const dependsOk = op.dependsOn.every((id) => accepted.has(id) || this.journal.get(id)?.result === 'accepted')
-      const result: PushResult = !dependsOk
+      const outcomes = op.dependsOn.map((id) => (accepted.has(id) ? 'accepted' : this.journal.get(id)?.result))
+      if (outcomes.includes(undefined)) {
+        held = true
+        return { operationId: op.operationId, result: 'retry', code: 'dependency_pending' }
+      }
+      const result: PushResult = outcomes.some((outcome) => outcome !== 'accepted')
         ? { operationId: op.operationId, result: 'rejected', code: 'dependency_failed' }
         : this.conflictFor.has(op.operationId)
           ? { operationId: op.operationId, result: 'conflict', code: 'conflict', current: { version: 9 } }
@@ -58,6 +67,7 @@ export class FakeServer implements SyncTransport {
 
   async uploadMedia(upload: { sha256: string }): Promise<{ documentId: string }> {
     if (this.failMedia) throw new TransportError('network', 'coupure pendant l’envoi')
+    if (this.refuseMedia.has(upload.sha256)) throw new TransportError('invalid', 'HTTP 422')
     if (!this.media.has(upload.sha256)) this.media.set(upload.sha256, `DOC-${this.media.size + 1}`)
     return { documentId: this.media.get(upload.sha256) as string }
   }

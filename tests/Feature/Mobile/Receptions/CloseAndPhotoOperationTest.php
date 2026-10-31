@@ -5,6 +5,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RolePermission;
+use App\Modules\Identity\Models\User;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\UploadedFile;
@@ -101,6 +102,20 @@ it('refuse un média inconnu ou envoyé par un autre compte', function (): void 
 
     expect(collect($results)->pluck('code')->all())->toBe(['invalid', 'invalid'])
         ->and(Document::sole()->links()->count())->toBe(0);
+});
+
+it('ne rattache ni ne retype un autre document du même compte portant cette empreinte', function (): void {
+    $sha = str_repeat('b', 64);
+    $invoice = Document::factory()->create([
+        'organization_id' => $this->org->id, 'reference_number' => $sha, 'document_type' => 'invoice',
+        'created_by' => User::where('email', 'agent@depot.test')->value('id'),
+    ]);
+
+    [$result] = ($this->push)([($this->op)('reception.package.photo', ['receptionPackageId' => ($this->linkId)('B-1'), 'mediaSha256' => $sha])]);
+
+    expect($result['code'])->toBe('invalid')
+        ->and($invoice->fresh()->document_type)->toBe('invoice')
+        ->and($invoice->links()->count())->toBe(0);
 });
 
 it('ne rattache pas une photo dont le constat a été rejeté', function (): void {

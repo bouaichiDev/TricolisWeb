@@ -34,12 +34,12 @@ class SyncController extends Controller
         $after = $request->query('after');
         $page = $scope['kind'] === 'depot'
             ? $depots->page($context->organizationId(), $scope['depotId'], is_string($after) ? $after : null, (int) config('mobile.sync.page_size', 500))
-            : ['receptions' => [], 'receptionPackages' => [], 'complete' => true, 'next' => null];
+            : ['entities' => ['receptions' => [], 'receptionPackages' => []], 'complete' => true, 'next' => null];
 
         return response()->json([
             'protocol' => (int) config('mobile.protocol', 1), 'schemaVersion' => 1, 'serverTime' => now()->toIso8601String(),
             'referentials' => $after === null ? $referentials->all() : null,
-            'entities' => ['receptions' => $page['receptions'], 'receptionPackages' => $page['receptionPackages']],
+            'entities' => $page['entities'],
             'complete' => $page['complete'], 'next' => $page['next'], 'cursor' => $cursor,
         ]);
     }

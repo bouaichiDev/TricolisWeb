@@ -21,6 +21,18 @@ describe('écran de synchronisation', () => {
     expect(screen.getByText('Une opération en conflit n’a rien écrasé : la valeur du serveur est conservée.')).toBeOnTheScreen()
   })
 
+  it('tranche un conflit depuis le journal, même quand son écran n’existe plus', async () => {
+    const fake = fakeServices({
+      counts: { conflict: 1 },
+      journal: [{ operationId: 'op-1', type: 'reception.close', status: 'conflict', occurredAt: '2026-10-30T08:00:00Z', message: 'Cette réception a changé.' }],
+    })
+    await render(<AppProvider services={fake.services}><SyncScreen /></AppProvider>)
+
+    await fireEvent.press(await screen.findByTestId('keep-op-1'))
+
+    expect(fake.resolved).toEqual(['op-1'])
+  })
+
   it('synchronise à la demande et signale le réseau coupé', async () => {
     const fake = fakeServices({ reports: [{ pushed: 0, accepted: 0, rejected: 0, conflicts: 0, retried: 0, pulled: 0, error: 'network' }] })
     await render(<AppProvider services={fake.services}><SyncScreen /></AppProvider>)

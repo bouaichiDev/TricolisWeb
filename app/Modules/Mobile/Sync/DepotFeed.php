@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
-use App\Modules\Receptions\Actions\CheckReceptionPackage;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use Carbon\CarbonImmutable;
@@ -21,33 +20,45 @@ use Illuminate\Support\Collection;
  * création), et la sortie de fenêtre se fait sur l'appareil
  * (`settings.receptionWindowDays`) : pas de tombstone, et rien n'est dit des
  * autres dépôts.
+ *
+ * Le téléchargement enchaîne les pages de réceptions puis celles des colis du
+ * dépôt (curseur `packages:…`) ; la première page porte les emplacements.
  */
 final class DepotFeed
 {
     public const int RECENT_DAYS = 7;
 
+    private const string PACKAGES = 'packages:';
+
+    public function __construct(private readonly DepotStock $stock) {}
+
     /**
-     * @return array{receptions: list<array<string, mixed>>, receptionPackages: list<array<string, mixed>>, complete: bool, next: string|null}
+     * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
      */
     public function page(string $organizationId, string $depotId, ?string $after, int $size): array
     {
-        $receptions = Reception::with('customer:id,code,name')
-            ->where('organization_id', $organizationId)->where('depot_id', $depotId)
-            ->where(static fn ($open) => $open->whereNotIn('status', CheckReceptionPackage::CLOSED)->orWhere('closed_at', '>=', now()->subDays(self::RECENT_DAYS)))
+        if ($after !== null && str_starts_with($after, self::PACKAGES)) {
+            $stock = $this->stock->page($organizationId, $depotId, substr($after, strlen(self::PACKAGES)) ?: null, $size);
+
+            return ['entities' => ['packages' => $stock['packages']], 'complete' => $stock['complete'], 'next' => $stock['complete'] ? null : self::PACKAGES.$stock['next']];
+        }
+
+        $receptions = ReceptionWindow::within(Reception::with('customer:id,code,name')->where('organization_id', $organizationId)->where('depot_id', $depotId))
             ->when($after !== null, static fn ($query) => $query->where('id', '>', $after))
             ->orderBy('id')->limit($size + 1)->get();
-        $complete = $receptions->count() <= $size;
+        $more = $receptions->count() > $size;
         $receptions = $receptions->take($size);
+        $entities = $this->serialize($receptions, $this->packagesOf($receptions->pluck('id')->all()));
 
         return [
-            ...$this->serialize($receptions, $this->packagesOf($receptions->pluck('id')->all())),
-            'complete' => $complete,
-            'next' => $complete ? null : $receptions->last()?->id,
+            'entities' => $after === null ? [...$entities, 'stockLocations' => $this->stock->locations($depotId)] : $entities,
+            'complete' => false,
+            'next' => $more ? $receptions->last()?->id : self::PACKAGES,
         ];
     }
 
     /**
-     * @return array{upserts: array{receptions: list<array<string, mixed>>, receptionPackages: list<array<string, mixed>>}, tombstones: list<array{type: string, id: string}>}
+     * @return array{upserts: array<string, list<array<string, mixed>>>, tombstones: list<array{type: string, id: string}>}
      */
     public function changes(string $organizationId, string $depotId, CarbonImmutable $since): array
     {
@@ -58,9 +69,11 @@ final class DepotFeed
                 ->whereHas('reception', static fn ($q) => $q->where('organization_id', $organizationId)->where('depot_id', $depotId))->get(),
         )->unique('id')->values();
 
+        $stock = $this->stock->changes($organizationId, $depotId, $since);
+
         return [
-            'upserts' => $this->serialize($inScope, $packages),
-            'tombstones' => [],
+            'upserts' => [...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId)],
+            'tombstones' => $stock['tombstones'],
         ];
     }
 

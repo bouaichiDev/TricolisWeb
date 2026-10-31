@@ -74,6 +74,26 @@ describe('réception au dépôt', () => {
     expect((await outbox.nextBatch(5))[0]).toMatchObject({ type: 'reception.close', payload: { partial: true } })
   })
 
+  it('une clôture en attente arrête les constats ; en conflit, elle se montre et se tranche', async () => {
+    const { services, outbox, runner } = await open(['mobile.depot.access', 'receptions.view', 'receptions.check', 'receptions.close'])
+    const close = await services.receptions.commands.close((await services.receptions.repository.detail('R1'))!, true)
+    await runner.sync()
+
+    expect(await screen.findByText('Clôture en attente d’envoi : la réception ne prend plus de constat.')).toBeOnTheScreen()
+    expect(screen.queryByTestId('scan-field')).toBeNull()
+    expect(screen.queryByTestId('close-open')).toBeNull()
+
+    await outbox.record([{ operationId: close, result: 'conflict', code: 'conflict', message: 'Cette réception a changé depuis votre décision.', current: { status: 'in_progress', version: 3 } }])
+    await runner.sync()
+
+    expect(await screen.findByText('Cette réception a changé depuis votre décision.')).toBeOnTheScreen()
+    expect(screen.getByText('Sur le serveur : En cours')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('keep-close'))
+
+    expect(screen.queryByTestId('keep-close')).toBeNull()
+    expect(await outbox.counts()).toMatchObject({ conflict: 0, resolved: 1 })
+  })
+
   it('cache la clôture à un agent sans ce droit', async () => {
     await open()
 

@@ -26,6 +26,8 @@ interface FakeOptions {
   reports?: SyncReport[]
   /** Module des réceptions (sur une vraie base Node) et référentiels, pour les écrans du dépôt. */
   receptions?: AppServices['receptions']
+  stock?: AppServices['stock']
+  labels?: AppServices['labels']
   referentials?: Referentials | null
 }
 
@@ -56,6 +58,7 @@ export function fakeServices(options: FakeOptions = {}) {
   })
 
   const syncCalls: number[] = []
+  const resolved: string[] = []
   const runner = new SyncRunner({
     engine: {
       run: async () => {
@@ -66,16 +69,19 @@ export function fakeServices(options: FakeOptions = {}) {
     outbox: {
       counts: async () => ({ pending: 0, accepted: 0, rejected: 0, conflict: 0, resolved: 0, ...options.counts }),
       journal: async () => options.journal ?? [],
+      resolve: async (_tx: undefined, operationId: string) => { resolved.push(operationId) },
     },
     onSessionEnd: (reason) => { void session.end(reason) },
     schedule: () => () => undefined,
   })
 
-  const unset = (): never => { throw new Error('Réceptions non configurées dans ce test.') }
+  const unset = (): never => { throw new Error('Module non configuré dans ce test.') }
   const services: AppServices = {
     session, runner,
     receptions: options.receptions ?? { get repository() { return unset() }, get commands() { return unset() } },
+    stock: options.stock ?? { get repository() { return unset() }, get commands() { return unset() } },
+    labels: options.labels ?? { print: async () => unset() },
     referentials: async () => options.referentials ?? null,
   }
-  return { services, session, runner, logins, syncCalls }
+  return { services, session, runner, logins, syncCalls, resolved }
 }

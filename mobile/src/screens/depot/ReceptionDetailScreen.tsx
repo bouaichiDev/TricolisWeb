@@ -33,7 +33,10 @@ export function ReceptionDetailScreen({ id }: { id: string }) {
 
   if (reception === null) return loading ? null : <Screen title={fr.receptions.title}><Banner tone="warning" message={fr.receptions.notFound} /></Screen>
 
-  const canClose = state.status === 'signedIn' && state.profile.permissions.includes('receptions.close') && reception.closedAt === null
+  // Clôturée, ou clôture en attente d'envoi : plus de constat ni de nouvelle clôture.
+  const open = reception.closedAt === null && !reception.closing
+  const canClose = state.status === 'signedIn' && state.profile.permissions.includes('receptions.close') && open
+  const closeConflict = reception.closeConflict
   const remaining = reception.packages.filter((pkg) => pkg.presence === 'expected' && pkg.local?.kind !== 'pending').length
   const done = reception.progress.received + reception.progress.missing
 
@@ -65,13 +68,21 @@ export function ReceptionDetailScreen({ id }: { id: string }) {
       {reception.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.receptions.waiting(reception.progress.waiting)}</Text> : null}
       {reception.progress.conflicts > 0 ? <Banner tone="warning" message={fr.receptions.conflicts(reception.progress.conflicts)} /> : null}
       {notice ? <Banner tone={notice.tone} message={notice.message} testID="scan-notice" /> : null}
-      {reception.closedAt === null ? <ScanField onCode={scanned} /> : null}
-      {reception.closedAt === null ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
+      {reception.closing ? <Banner tone="warning" message={fr.receptions.close.pending} /> : null}
+      {closeConflict ? (
+        <>
+          <Banner tone="warning" message={closeConflict.message ?? fr.receptions.conflict.title} />
+          <Text style={{ color: palette.text }}>{fr.receptions.close.server(statusLabel(referentials, 'reception', String(closeConflict.server.status ?? '')))}</Text>
+          <Button label={fr.receptions.close.keep} variant="secondary" onPress={async () => { await receptions.commands.keepServerValue(closeConflict.operationId); await afterWrite() }} testID="keep-close" />
+        </>
+      ) : null}
+      {open ? <ScanField onCode={scanned} /> : null}
+      {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
       {reception.packages.map((pkg) => (
         <PackageRow
           key={pkg.id}
           pkg={pkg}
-          onCheck={(target) => { if (reception.closedAt === null) setChecking(target) }}
+          onCheck={(target) => { if (open) setChecking(target) }}
           onKeepServer={async (operationId) => { await receptions.commands.keepServerValue(operationId); await afterWrite() }}
         />
       ))}

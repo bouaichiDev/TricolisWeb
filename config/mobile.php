@@ -5,6 +5,7 @@ use App\Modules\Mobile\Sync\Handlers\CheckReceptionPackageHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
 use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
+use App\Modules\Mobile\Sync\Handlers\StorePackageHandler;
 
 /*
 |--------------------------------------------------------------------------
@@ -39,6 +40,11 @@ return [
         CheckReceptionPackageHandler::class,
         CloseReceptionHandler::class,
         ReceptionPhotoHandler::class,
+        StorePackageHandler::class,
+    ],
+    // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
+    'depot' => [
+        'storable_location_statuses' => ['active'],
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

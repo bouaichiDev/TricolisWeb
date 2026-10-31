@@ -83,6 +83,36 @@ describe('dépendances et médias refusés', () => {
     expect(deleted).toEqual(['file:///sig.png'])
   })
 
+  it('envoie la copie en clair d’un média chiffré et l’efface même si l’envoi échoue, sans toucher au fichier chiffré', async () => {
+    const db = openNodeDb()
+    await migrate(db)
+    const server = new FakeServer()
+    const released: string[] = []
+    const deleted: string[] = []
+    const sent: string[] = []
+    const transport = { ...server, push: server.push.bind(server), bootstrap: server.bootstrap.bind(server), changes: server.changes.bind(server),
+      uploadMedia: async (upload: { sha256: string; path: string }) => { sent.push(upload.path); return server.uploadMedia(upload) } }
+    const engine = new SyncEngine({
+      db, transport, scopes: () => [], deleteFile: async (path) => { deleted.push(path) },
+      openMedia: async (path) => ({ uri: `cache/upload/${path.split('/').pop()}.plain`, release: async () => { released.push(path) } }),
+    })
+    const outbox = new Outbox(db)
+    const media = new MediaStore(db)
+    const proof = await outbox.enqueue(undefined, { type: 'tour.stop.proof', payload: {} })
+    await media.add(undefined, { sha256: 'g'.repeat(64), path: 'docs/media/g.png.enc', operationId: proof })
+
+    server.failMedia = true
+    await engine.run()
+    expect(released).toEqual(['docs/media/g.png.enc'])
+    expect(deleted).toEqual([])
+    expect(await media.pending()).toHaveLength(1)
+
+    server.failMedia = false
+    await engine.run()
+    expect(sent.at(-1)).toBe('cache/upload/g.png.enc.plain')
+    expect(deleted).toEqual(['docs/media/g.png.enc'])
+  })
+
   it('ne retente pas le média d’une opération déjà rejetée', async () => {
     const { outbox, media } = await setup()
     const photo = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'c'.repeat(64) } })

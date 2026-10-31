@@ -57,6 +57,8 @@ final class Referentials
                     'delivered' => (string) config('mobile.driver.delivery.delivered', 'delivered'),
                     'outcomes' => array_values((array) config('mobile.driver.delivery.outcomes')),
                     'serviceOutcomes' => array_values((array) config('mobile.driver.service_outcomes')),
+                    'serviceStarted' => (string) config('mobile.driver.service_started'),
+                    'serviceFinal' => array_values((array) config('mobile.driver.service_final')),
                 ],
                 'breaks' => [
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Identity\Models\User;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\TourStop;
@@ -48,4 +49,21 @@ it('refuse d’avancer un arrêt d’une tournée pas partie, ou d’une autre t
     [$other] = ($this->push)([DriverLoading::operation('tour.stop.arrive', $this->s->tour, ['stopId' => $foreign->id])]);
 
     expect($notStarted['code'])->toBe('invalid')->and($other['code'])->toBe('not_found');
+});
+
+it('réessaie plus tard, sans rien rejeter, quand un planificateur réserve la tournée', function (): void {
+    $this->s->tour->update(['locked_by' => User::factory()->create()->id, 'locked_at' => now()]);
+
+    [$result] = ($this->push)([($this->op)('tour.stop.arrive')]);
+
+    expect($result['result'])->toBe('retry')->and($result['code'])->toBe('reserved')
+        ->and($this->stop->fresh()->status)->toBe(TourStopStatus::PENDING);
+});
+
+it('ne fait pas avancer un arrêt de la tournée d’un autre chauffeur', function (): void {
+    $foreign = TourStop::where('tour_id', $this->s->other->id)->sole();
+
+    [$result] = ($this->push)([DriverLoading::operation('tour.stop.arrive', $this->s->other, ['stopId' => $foreign->id])]);
+
+    expect($result['code'])->toBe('not_found');
 });

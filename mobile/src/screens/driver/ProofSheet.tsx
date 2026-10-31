@@ -72,7 +72,7 @@ export function ProofSheet({ service, onSave, onClose }: ProofSheetProps) {
             <SignaturePad onSigned={setSignature} onCleared={() => setSignature(undefined)} />
           </>
         )}
-        <Button label={unsigned ? fr.delivery.proof.withSignature : fr.delivery.proof.noSignature} variant="secondary" onPress={() => setUnsigned(!unsigned)} testID="proof-no-signature" />
+        <Button label={unsigned ? fr.delivery.proof.withSignature : fr.delivery.proof.noSignature} variant="secondary" onPress={() => { setSignature(undefined); setUnsigned(!unsigned) }} testID="proof-no-signature" />
         {photos.length < MAX_PHOTOS ? <Button label={fr.delivery.proof.photos(photos.length)} variant="secondary" onPress={() => setCamera(true)} /> : null}
         <TextField label={fr.delivery.proof.remark} value={remark} onChangeText={setRemark} multiline maxLength={500} />
         {error ? <Banner tone="danger" message={error} testID="proof-error" /> : null}

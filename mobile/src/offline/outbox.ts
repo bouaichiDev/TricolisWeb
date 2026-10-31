@@ -78,6 +78,8 @@ export class Outbox {
     const rows = await this.db.all<OutboxRow>(
       `SELECT * FROM outbox WHERE status = 'pending'
          AND NOT EXISTS (SELECT 1 FROM media WHERE media.operation_id = outbox.operation_id AND media.status = 'pending')
+         AND NOT EXISTS (SELECT 1 FROM json_each(outbox.depends_on) AS dependency
+           JOIN media AS held ON held.operation_id = dependency.value AND held.status = 'pending')
        ORDER BY seq LIMIT ?`, [limit])
 
     return rows.map((row) => ({
@@ -130,6 +132,12 @@ export class Outbox {
       )
       if (changes === 0) return
     }
+  }
+
+  /** Les opérations dont celle-ci dépend. */
+  async dependenciesOf(operationId: string): Promise<string[]> {
+    const row = await this.db.first<{ depends_on: string }>('SELECT depends_on FROM outbox WHERE operation_id = ?', [operationId])
+    return row === null ? [] : (JSON.parse(row.depends_on) as string[])
   }
 
   async counts(): Promise<Record<OutboxStatus, number>> {

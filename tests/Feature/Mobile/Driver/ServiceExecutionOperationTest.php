@@ -2,6 +2,9 @@
 
 use App\Modules\Orders\Enums\OrderServiceStatus;
 use App\Modules\Orders\Models\OrderService;
+use App\Modules\Statuses\Models\Status;
+use App\Modules\Statuses\Models\StatusTransition;
+use App\Modules\Statuses\Services\StatusMachine;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\ServiceExecution;
@@ -46,8 +49,11 @@ it('ne termine pas une prestation jamais démarrée', function (): void {
     expect($result['code'])->toBe('invalid');
 });
 
-it('ne modifie plus un service dont l’issue est posée', function (): void {
+it('ne modifie plus un service dont l’issue est posée, même si l’écran des statuts le permettait', function (): void {
     $this->service->update(['status' => OrderServiceStatus::COMPLETED]);
+    $statuses = Status::where('source', 'order_service')->get()->keyBy('code');
+    StatusTransition::create(['from_status_id' => $statuses['completed']->id, 'to_status_id' => $statuses['failed']->id, 'is_manual' => true]);
+    app(StatusMachine::class)->flush();
 
     [$result] = ($this->push)([($this->op)('tour.service.close', now()->toIso8601String(), ['status' => 'failed', 'reason' => 'x'])]);
 

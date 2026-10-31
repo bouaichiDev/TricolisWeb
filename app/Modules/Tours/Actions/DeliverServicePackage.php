@@ -49,6 +49,9 @@ final readonly class DeliverServicePackage
             if ($locked->status !== $loaded) {
                 throw new ServicePackageConflict($locked, 'Ce colis n’est pas (ou plus) dans le camion : son état a changé.');
             }
+            if (LoadServicePackage::loadedOn($locked) !== $stop->tour_id) {
+                throw new ServicePackageConflict($locked, 'Ce colis a été chargé sur une autre tournée : il n’est pas dans ce camion.');
+            }
 
             $locked->forceFill(['status' => $outcome])->save();
             $this->audit->execute($context->organizationId, $context->user, 'order_service_package.delivered', $locked, ['status' => $loaded],

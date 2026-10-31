@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Orders\Models\OrderServiceContact;
+use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
 use App\Modules\Tours\Actions\AdvanceTourStop;
 use App\Modules\Tours\Models\ServiceExecution;
 use App\Modules\Tours\Models\TourStop;
@@ -27,19 +28,24 @@ final class StopRows
      */
     public static function forTours(array $tourIds, ?string $stopId = null): array
     {
-        return TourStop::with([
+        $stops = TourStop::with([
             'address',
             'services' => static fn ($planned) => $planned->where('is_active_assignment', true)->orderBy('sequence_within_stop'),
             'services.orderService.service:id,name,default_duration_minutes', 'services.orderService.contacts',
-        ])->whereIn('tour_id', $tourIds)->when($stopId !== null, static fn ($query) => $query->whereKey($stopId))->orderBy('tour_id')->orderBy('sequence')->get()
-            ->map(static fn (TourStop $stop): array => self::stop($stop, ServiceExecution::where('tour_stop_id', $stop->id)->get()->keyBy('order_service_id')))->values()->all();
+        ])->whereIn('tour_id', $tourIds)->when($stopId !== null, static fn ($query) => $query->whereKey($stopId))->orderBy('tour_id')->orderBy('sequence')->get();
+        $executions = ServiceExecution::whereIn('tour_stop_id', $stops->pluck('id'))->get()->groupBy('tour_stop_id');
+        $proofs = ProofOfDelivery::whereIn('tour_stop_id', $stops->pluck('id'))->get(['tour_stop_id', 'order_service_id'])
+            ->map(static fn (ProofOfDelivery $proof): string => $proof->tour_stop_id.'|'.$proof->order_service_id)->flip();
+
+        return $stops->map(static fn (TourStop $stop): array => self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs))->values()->all();
     }
 
     /**
      * @param  Collection<string, ServiceExecution>  $executions
+     * @param  Collection<string, int>  $proofs  clés « arrêt|service » des preuves enregistrées
      * @return array<string, mixed>
      */
-    public static function stop(TourStop $stop, Collection $executions): array
+    public static function stop(TourStop $stop, Collection $executions, Collection $proofs): array
     {
         $address = $stop->address;
 
@@ -58,7 +64,7 @@ final class StopRows
                 'latitude' => $address?->latitude === null ? null : (float) $address->latitude, 'longitude' => $address?->longitude === null ? null : (float) $address->longitude,
                 'instructions' => $address?->instructions,
             ],
-            'services' => self::services($stop->services, $executions),
+            'services' => self::services($stop, $executions, $proofs),
         ];
     }
 
@@ -66,13 +72,14 @@ final class StopRows
      * Un service est chronométré quand ses données lui donnent une durée
      * (prévue sur le service commandé, ou par défaut sur le type de service).
      *
-     * @param  Collection<int, TourStopService>  $planned
      * @param  Collection<string, ServiceExecution>  $executions
+     * @param  Collection<string, int>  $proofs
      * @return list<array<string, mixed>>
      */
-    private static function services(Collection $planned, Collection $executions): array
+    private static function services(TourStop $stop, Collection $executions, Collection $proofs): array
     {
-        return $planned->map(static fn (TourStopService $line): array => [
+        return $stop->services->map(static fn (TourStopService $line): array => [
+            'proofRecorded' => $proofs->has($stop->id.'|'.$line->order_service_id),
             'timed' => ($line->orderService?->required_time_minutes ?? 0) > 0 || ($line->orderService?->service?->default_duration_minutes ?? 0) > 0,
             'execution' => ($execution = $executions->get((string) $line->orderService?->id)) === null ? null : [
                 'startedAt' => ($execution->started_at_device ?? $execution->started_at)->toIso8601String(),

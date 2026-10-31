@@ -26,6 +26,8 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: (event) => {
+      // Un nouveau trait après « Valider » invalide la signature retenue : il faudra valider de nouveau.
+      onCleared()
       const { locationX, locationY } = event.nativeEvent
       setPaths((current) => [...current, `M${locationX.toFixed(1)},${locationY.toFixed(1)}`])
     },
@@ -33,7 +35,7 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
       const { locationX, locationY } = event.nativeEvent
       setPaths((current) => [...current.slice(0, -1), `${current.at(-1) ?? ''} L${locationX.toFixed(1)},${locationY.toFixed(1)}`])
     },
-  }), [])
+  }), [onCleared])
 
   async function capture() {
     if (paths.length === 0) return

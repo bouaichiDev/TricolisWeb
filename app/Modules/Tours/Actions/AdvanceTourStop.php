@@ -8,6 +8,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Tours\DTOs\UpdateTourStopData;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Enums\TourStopStatus;
+use App\Modules\Tours\Exceptions\TourReserved;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
 use App\Shared\Support\AuditContext;
@@ -84,7 +85,7 @@ final readonly class AdvanceTourStop
                 $this->fail('Démarrez la tournée avant de faire avancer ses arrêts.');
             }
             if ($tour->locked_by !== null) {
-                $this->fail(self::RESERVED);
+                throw TourReserved::withMessages(['status' => [self::RESERVED]]);
             }
             if (! in_array($stop->status, $from, true)) {
                 $this->fail(sprintf('Un arrêt « %s » ne peut pas passer à « %s ».', $stop->status->label(), $to->label()));

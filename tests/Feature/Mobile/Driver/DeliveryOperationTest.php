@@ -20,13 +20,22 @@ beforeEach(function (): void {
     $this->seed();
     $this->s = DriverLoading::scenario();
     $this->s->tour->update(['status' => TourStatus::IN_PROGRESS]);
-    ($this->s->line)('B-1')->update(['status' => 'loaded']);
     $this->stop = TourStop::where('tour_id', $this->s->tour->id)->sole();
     $this->stop->update(['status' => TourStopStatus::ARRIVED]);
     $this->deliver = fn (array $payload): array => DriverLoading::operation('tour.package.deliver', $this->s->tour, ['packageBarcode' => 'B-1', 'status' => 'delivered', ...$payload]);
     $this->close = fn (array $payload): array => DriverLoading::operation('tour.service.close', $this->s->tour, ['orderServiceId' => ($this->s->line)('B-1')->order_service_id, 'status' => 'completed', ...$payload]);
     $this->push = fn (array $operations): array => $this->withHeaders(MobileUsers::headers($this, 'chauffeur@depot.test'))
         ->postJson('/api/v1/mobile/sync/operations', ['protocol' => 1, 'operations' => $operations])->assertOk()->json('results');
+    // Chargé comme sur le terrain : par l'opération, qui dit sur quelle tournée.
+    ($this->push)([DriverLoading::operation('tour.package.load', $this->s->tour, ['packageBarcode' => 'B-1'])]);
+});
+
+it('ne livre pas un colis chargé sur une autre tournée', function (): void {
+    AuditLog::where('action', 'order_service_package.loaded')->update(['new_values' => ['status' => 'loaded', 'tourId' => $this->s->other->id]]);
+
+    [$result] = ($this->push)([($this->deliver)([])]);
+
+    expect($result['result'])->toBe('conflict')->and(($this->s->line)('B-1')->status)->toBe('loaded');
 });
 
 it('livre un colis chargé, une seule fois même livré deux fois', function (): void {

@@ -27,14 +27,21 @@ final readonly class LoadServicePackage
 {
     public function __construct(private WriteAuditLog $audit) {}
 
+    /** La tournée sur laquelle la ligne a été chargée en dernier (audit de chargement). */
+    public static function loadedOn(OrderServicePackage $line): ?string
+    {
+        $on = AuditLog::where('action', 'order_service_package.loaded')->where('entity_id', $line->id)->latest('created_at')->latest('id')->value('new_values');
+
+        return $on['tourId'] ?? null;
+    }
+
     public function execute(OrderServicePackage $line, Tour $tour, string $ready, string $loaded, AuditContext $context): OrderServicePackage
     {
         return DB::transaction(function () use ($line, $tour, $ready, $loaded, $context): OrderServicePackage {
             $locked = OrderServicePackage::whereKey($line->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === $loaded) {
-                $on = AuditLog::where('action', 'order_service_package.loaded')->where('entity_id', $locked->id)->latest('created_at')->latest('id')->value('new_values');
-                if (($on['tourId'] ?? null) === $tour->id) {
+                if (self::loadedOn($locked) === $tour->id) {
                     return $locked;
                 }
 

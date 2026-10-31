@@ -34,6 +34,10 @@ final readonly class LinkMobileMedia
             if ($document->links()->where('entity_type', $type)->where('entity_id', $entity->getKey())->exists()) {
                 return $document;
             }
+            // Une preuve (photo, signature) ne sert qu'une fois : la rattacher à une autre entité est refusé.
+            if ($document->links()->exists()) {
+                throw ValidationException::withMessages(['mediaSha256' => ['Ce média est déjà rattaché ailleurs : prenez-en un nouveau.']]);
+            }
 
             $document->forceFill(['document_type' => $documentType])->save();
             $document->links()->create(['entity_type' => $type, 'entity_id' => $entity->getKey()]);

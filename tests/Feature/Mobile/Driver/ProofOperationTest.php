@@ -66,14 +66,17 @@ it('exige un motif sans signature, et l’information du signataire avec signatu
         ->and($withReason['result'])->toBe('accepted')->and(ProofOfDelivery::sole()->signature_document_id)->toBeNull();
 });
 
-it('refuse une seconde preuve du service, une signature d’un autre compte, un arrêt non atteint', function (): void {
-    ($this->push)([($this->proof)(['noSignatureReason' => 'x'])]);
-    [$second] = ($this->push)([($this->proof)(['noSignatureReason' => 'y'])]);
+it('refuse la signature d’un autre compte, une seconde preuve, un arrêt non atteint, la tournée d’un autre chauffeur', function (): void {
     MobileUsers::depotAgent(authOrganization(), 'autre@depot.test');
     [$foreign] = ($this->push)([($this->proof)(['signatureSha256' => ($this->media)('autre@depot.test')])]);
+    expect($foreign['code'])->toBe('invalid')->and($foreign['message'])->toContain('Photo introuvable')->and(ProofOfDelivery::count())->toBe(0);
+
+    ($this->push)([($this->proof)(['noSignatureReason' => 'x'])]);
+    [$second] = ($this->push)([($this->proof)(['noSignatureReason' => 'y'])]);
+    [$theirs] = ($this->push)([[...($this->proof)(['noSignatureReason' => 'z']), 'payload' => [...($this->proof)(['noSignatureReason' => 'z'])['payload'], 'tourId' => $this->s->other->id]]]);
     $this->stop->update(['status' => TourStopStatus::PENDING]);
     [$notReached] = ($this->push)([($this->proof)(['noSignatureReason' => 'z'])]);
 
-    expect($second['code'])->toBe('invalid')->and($foreign['code'])->toBe('invalid')->and($notReached['code'])->toBe('invalid')
-        ->and(ProofOfDelivery::count())->toBe(1);
+    expect($second['message'])->toContain('existe déjà')->and($theirs['code'])->toBe('not_found')
+        ->and($notReached['message'])->toContain('arrivée')->and(ProofOfDelivery::count())->toBe(1);
 });

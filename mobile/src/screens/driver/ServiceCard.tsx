@@ -31,7 +31,12 @@ export function ServiceCard({ service, reached, referentials, outcomes, label, o
   const [choosing, setChoosing] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const shown = service.pendingStatus ?? service.status ?? ''
+  const codes = referentials?.settings.delivery as { serviceStarted?: string; serviceFinal?: string[] } | undefined
+  const allowed = (from: string, to: string) => referentials?.transitions.some((edge) => edge.source === 'order_service' && edge.from === from && edge.to === to) ?? false
+  // Démarrée hors ligne : le service est « en cours » dès que le référentiel le permet, sans attendre l'accusé.
+  const status = service.pendingStart && codes?.serviceStarted && allowed(service.status ?? '', codes.serviceStarted) ? codes.serviceStarted : (service.status ?? '')
+  const shown = service.pendingStatus ?? status
+  const final = (codes?.serviceFinal ?? []).includes(shown)
   const offered = outcomes.filter((to) => referentials?.transitions.some((edge) => edge.source === 'order_service' && edge.from === shown && edge.to === to))
   const startedAt = service.execution?.startedAt ?? service.pendingStart
   const endedAt = service.execution?.endedAt ?? service.pendingEnd
@@ -53,7 +58,7 @@ export function ServiceCard({ service, reached, referentials, outcomes, label, o
     <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.surface }]}>
       <Text style={{ color: palette.text, fontWeight: '700' }}>{`${service.name ?? ''} · ${label(shown)}`}</Text>
       {service.instructions ? <Text style={{ color: palette.muted }}>{service.instructions}</Text> : null}
-      {service.timed && reached && !startedAt ? <Button label={fr.delivery.start} variant="secondary" onPress={onStart} testID={`start-${service.id}`} /> : null}
+      {service.timed && reached && !startedAt && !final ? <Button label={fr.delivery.start} variant="secondary" onPress={onStart} testID={`start-${service.id}`} /> : null}
       {startedAt ? <Text style={{ color: palette.text }}>{fr.delivery.started(startedAt)}</Text> : null}
       {service.timed && startedAt && !endedAt ? <Button label={fr.delivery.end} variant="secondary" onPress={onEnd} testID={`end-${service.id}`} /> : null}
       {duration !== null && endedAt ? <Text style={{ color: palette.text }}>{fr.delivery.duration(duration)}</Text> : null}

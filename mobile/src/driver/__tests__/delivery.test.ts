@@ -63,4 +63,42 @@ describe('livraison à l’arrêt sur l’appareil', () => {
 
     expect((await delivery.repository.stop('T1', 'S-T1'))!).toMatchObject({ waiting: null, refused: 'Démarrez la tournée avant de faire avancer ses arrêts.' })
   })
+
+  it('termine l’arrêt après sa preuve : la fin attend que la preuve parte avec ses médias', async () => {
+    const { delivery, outbox } = await setup()
+    const stop = (await delivery.repository.stop('T1', 'S-T1'))!
+    await delivery.commands.arrive(stop)
+    const proof = await delivery.commands.proof(stop, stop.services[0], { recipientName: 'Anne', signerInformed: true, signature, photos: [] })
+
+    const complete = await delivery.commands.complete((await delivery.repository.stop('T1', 'S-T1'))!)
+    const batch = await outbox.nextBatch(10)
+
+    expect(batch.map((operation) => operation.type)).toEqual(['tour.stop.arrive'])
+    expect((await outbox.forTarget(undefined, { type: 'tour', id: 'T1' }, ['pending'])).find((operation) => operation.operationId === complete)!.payload).toBeDefined()
+    expect(await outbox.dependenciesOf(complete)).toContain(proof)
+  })
+
+  it('n’offre plus rien à l’arrêt une fois sa fin saisie', async () => {
+    const { delivery } = await setup()
+    await delivery.commands.arrive((await delivery.repository.stop('T1', 'S-T1'))!)
+    await delivery.commands.complete((await delivery.repository.stop('T1', 'S-T1'))!)
+
+    expect((await delivery.repository.stop('T1', 'S-T1'))!).toMatchObject({ reached: false, waiting: 'complete' })
+  })
+
+  it('livre hors ligne un colis chargé hors ligne', async () => {
+    const { commands, delivery, view } = await setup()
+    await commands.load(await view(), (await view()).lines.find((line) => line.package.barcode === 'B-1')!)
+
+    const line = (await delivery.repository.stop('T1', 'S-T1'))!.lines.find((entry) => entry.package.barcode === 'B-1')!
+
+    expect(line.preparation).toBe('loaded')
+  })
+
+  it('reprend l’état « preuve enregistrée » servi par le serveur', async () => {
+    const { db, delivery } = await setup()
+    await db.run("UPDATE entities SET data = json_set(data, '$.services[0].proofRecorded', json('true')) WHERE type = 'tour_stop'")
+
+    expect((await delivery.repository.stop('T1', 'S-T1'))!.services[0].proof).toBe('accepted')
+  })
 })

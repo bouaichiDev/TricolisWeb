@@ -71,8 +71,9 @@ return [
         'storable_location_statuses' => ['active'],
         // Codes du référentiel `order_service_package` : à préparer, et prêt (posé d'un geste par le scan).
         'preparation' => ['pending' => 'pending', 'ready' => 'prepared'],
-        // Codes d'une ligne de service qui disent que le colis a quitté le dépôt (chargé, puis livré…).
-        'left_statuses' => ['loaded', 'delivered', 'refused', 'not_delivered'],
+        // Codes d'une ligne de service : colis parti pour de bon (livré), ou dans un camion tant que sa tournée est active.
+        'gone_statuses' => ['delivered'],
+        'in_truck_statuses' => ['loaded', 'refused', 'not_delivered'],
     ],
     // Codes du même référentiel côté chauffeur : prêt à charger, et chargé (posé par le scan au camion).
     'driver' => [
@@ -87,11 +88,14 @@ return [
         'service_started' => 'in_progress',
         // Statuts que le chauffeur ne modifie plus (issue posée).
         'service_final' => ['completed', 'failed', 'customer_no_response'],
-        // Proposition de cycle de vie, à valider puis activer par `php artisan tricolis:service-lifecycle --apply`.
+        // Cycle de vie validé (2026-11-01), appliqué par `php artisan tricolis:service-lifecycle --apply` et le seeder.
+        // planned → completed : une livraison simple (non chronométrée) se clôt sans passer par « en cours ».
         'service_lifecycle' => [
-            'planned' => ['in_progress', 'failed', 'customer_no_response'],
+            'planned' => ['in_progress', 'completed', 'failed', 'customer_no_response'],
             'in_progress' => ['completed', 'failed', 'customer_no_response'],
         ],
+        // Issues qui exigent un motif (le chauffeur dit pourquoi).
+        'service_reasons' => ['failed', 'customer_no_response'],
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

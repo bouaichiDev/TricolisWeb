@@ -11,6 +11,7 @@ use App\Modules\Receptions\Actions\CheckReceptionPackage;
 use App\Modules\Receptions\Enums\ReceptionPresence;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Stock\Models\StockLocation;
+use App\Modules\Tours\Enums\TourStatus;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,8 +21,8 @@ use Illuminate\Support\Collection;
  * Le stock d'un dépôt : un colis y est s'il est rangé à un de ses
  * emplacements, ou s'il a été reçu dans une de ses réceptions encore dans la
  * fenêtre sans avoir été rangé ailleurs — et tant qu'il n'est pas parti : un colis
- * chargé dans un camion (`mobile.depot.left_statuses` sur une de ses lignes de
- * service) a quitté le dépôt. Un colis reçu non rangé sort aussi du flux avec
+ * livré, ou dans un camion d'une tournée active (`mobile.depot.gone_statuses`,
+ * `in_truck_statuses`), a quitté le dépôt. Un colis reçu non rangé sort aussi du flux avec
  * sa réception.
  *
  * Les emplacements n'ont pas d'horodatage : ceux du dépôt où l'on peut ranger
@@ -95,7 +96,7 @@ final class DepotStock
     public function atDepot(string $organizationId, string $depotId): Builder
     {
         return Package::query()->whereHas('order', static fn (Builder $order) => $order->where('organization_id', $organizationId))
-            ->whereNotIn('id', OrderServicePackage::select('package_id')->whereIn('status', self::leftStatuses()))
+            ->whereNotIn('id', self::away())
             ->where(fn (Builder $here) => $here->whereIn('current_stock_location_id', StockLocation::select('id')->where('depot_id', $depotId))
                 ->orWhere(fn (Builder $received) => $received->whereNull('current_stock_location_id')
                     ->whereIn('id', $this->received($organizationId, $depotId, ReceptionWindow::within(...)))));
@@ -135,13 +136,31 @@ final class DepotStock
             ->where(static fn (Builder $here) => $here->whereIn('current_stock_location_id', StockLocation::select('id')->where('depot_id', $depotId))
                 ->orWhereIn('id', ReceptionPackage::select('package_id')->whereHas('reception', static fn (Builder $reception) => $reception->where('depot_id', $depotId))));
 
-        return OrderServicePackage::whereIn('status', self::leftStatuses())->where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id');
+        return OrderServicePackage::whereIn('status', [...self::codes('gone_statuses'), ...self::codes('in_truck_statuses')])
+            ->where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id');
+    }
+
+    /**
+     * Les colis hors du dépôt : livrés (pour de bon), ou dans un camion — chargés,
+     * refusés, non livrés — tant que leur tournée est active. Une tournée
+     * terminée ou annulée rend ses colis non livrés au stock du dépôt.
+     *
+     * @return Builder<OrderServicePackage>
+     */
+    private static function away(): Builder
+    {
+        $active = array_map(static fn (TourStatus $status): string => $status->value, [TourStatus::PLANNED, TourStatus::CONFIRMED, TourStatus::IN_PROGRESS]);
+
+        return OrderServicePackage::select('package_id')->where(static fn (Builder $line) => $line->whereIn('status', self::codes('gone_statuses'))
+            ->orWhere(static fn (Builder $truck) => $truck->whereIn('status', self::codes('in_truck_statuses'))
+                ->whereHas('orderService.tourStopServices', static fn (Builder $planned) => $planned->where('is_active_assignment', true)
+                    ->whereHas('tourStop.tour', static fn (Builder $tour) => $tour->whereIn('status', $active)))));
     }
 
     /** @return list<string> */
-    private static function leftStatuses(): array
+    private static function codes(string $key): array
     {
-        return array_values((array) config('mobile.depot.left_statuses'));
+        return array_values((array) config("mobile.depot.{$key}"));
     }
 
     /**

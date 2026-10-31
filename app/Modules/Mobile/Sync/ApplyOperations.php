@@ -6,6 +6,7 @@ namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Mobile\Models\MobileOperation;
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Tours\Exceptions\TourReserved;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -117,6 +118,9 @@ final readonly class ApplyOperations
 
         try {
             return DB::transaction(static fn (): OperationResult => $handler->apply($operation, $context));
+        } catch (TourReserved $exception) {
+            // Refus temporaire : l'appareil réessaiera, rien de ce qui suit n'est perdu.
+            return self::retry((string) $operation['operationId'], 'reserved', $exception->getMessage());
         } catch (ValidationException $exception) {
             return OperationResult::rejected('invalid', $exception->getMessage(), $exception->errors());
         } catch (HttpExceptionInterface $exception) {

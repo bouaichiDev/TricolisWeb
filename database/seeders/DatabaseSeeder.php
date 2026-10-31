@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             StatusTransitionSeeder::class,
             ReceptionStatusSeeder::class,
             PreparationStatusSeeder::class,
+            ServiceLifecycleSeeder::class,
             // Le catalogue de variables tarifaires : un referentiel de
             // plateforme, qui doit exister avant le premier bareme.
             PricingVariableSeeder::class,

@@ -4,6 +4,8 @@ import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
+import { LOAD } from '../tours/repository'
+
 import { DELIVER, serviceStates, stopState } from './overlay'
 import type { StopRow, StopView } from './types'
 
@@ -28,12 +30,14 @@ export class DeliveryRepository {
     const stops = (await this.cache.list<StopRow>('tour_stop', SCOPE, tourId)).sort((a, b) => a.sequence - b.sequence)
     const lines = await this.cache.list<TourLineRow>('tour_package', SCOPE, tourId)
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tourId }, ['pending', 'conflict', 'rejected', 'accepted'])
-    const delivered = overlayLines(lines, operations, DELIVER)
+    // Un chargement en attente compte pour la livraison : chargé hors ligne, livré hors ligne.
+    const loaded = overlayLines(lines, operations, LOAD).map(({ local, shown, ...line }) => ({ ...line, preparation: local?.kind === 'pending' ? shown : line.preparation }))
+    const delivered = overlayLines(loaded, operations, DELIVER)
 
     return stops.map((stop) => {
       const state = stopState(stop, operations)
       return {
-        ...stop, waiting: state.waiting, next: state.next, refused: state.refused,
+        ...stop, waiting: state.waiting, next: state.next, refused: state.refused, reached: state.reached,
         services: serviceStates(stop.services, operations),
         lines: delivered.filter((line) => line.stop.id === stop.id),
       }

@@ -31,6 +31,8 @@ interface EngineOptions {
   fileExists?: (path: string) => Promise<boolean>
   /** Efface un fichier de l'appareil (images d'une opération accusée). */
   deleteFile?: (path: string) => Promise<void>
+  /** Ouvre un média chiffré pour l'envoi : une copie en clair temporaire, effacée par `release`. */
+  openMedia?: (path: string) => Promise<{ uri: string; release: () => Promise<void> }>
 }
 
 /**
@@ -96,8 +98,9 @@ export class SyncEngine {
         await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_missing', message: 'Le fichier n’est plus sur l’appareil.' }])
         continue
       }
+      const opened = this.options.openMedia ? await this.options.openMedia(media.path) : { uri: media.path, release: async () => undefined }
       try {
-        const { documentId } = await this.options.transport.uploadMedia(media)
+        const { documentId } = await this.options.transport.uploadMedia({ ...media, path: opened.uri })
         await this.media.markUploaded(media.sha256, documentId)
       } catch (error) {
         if (!(error instanceof TransportError) || error.kind !== 'invalid') throw error
@@ -107,6 +110,9 @@ export class SyncEngine {
         }
         await this.media.markMissing(media.sha256)
         await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_refused', message: 'Photo refusée par le serveur.' }])
+      } finally {
+        // La copie en clair ne survit jamais à l'envoi, réussi ou non ; le fichier chiffré reste jusqu'à l'accusé.
+        await opened.release()
       }
     }
     return waiting
@@ -116,8 +122,12 @@ export class SyncEngine {
   private async purgeAcknowledged(): Promise<void> {
     if (this.options.deleteFile === undefined) return
     for (const media of await this.media.acknowledged()) {
-      await this.options.deleteFile(media.path)
-      await this.media.markPurged(media.sha256)
+      try {
+        await this.options.deleteFile(media.path)
+        await this.media.markPurged(media.sha256)
+      } catch {
+        // Fichier verrouillé ou déjà parti : on réessaiera au prochain passage, la synchronisation continue.
+      }
     }
   }
 

@@ -28,6 +28,7 @@ import { SyncRunner } from '@/sync/syncRunner'
 import { deviceInfo, secureSecrets } from './device'
 import { type LabelPrinter, labelPrinter } from './labels'
 import { clearPhotos } from './photos'
+import { openMedia } from './secureMedia'
 
 export interface AppServices {
   session: Session
@@ -78,6 +79,7 @@ export async function createServices(): Promise<AppServices> {
     scopes: () => scopesFor(session.current),
     fileExists: async (path) => new File(path).exists,
     deleteFile: async (path) => { const file = new File(path); if (file.exists) file.delete() },
+    openMedia,
   })
 
   const runner = new SyncRunner({ engine, outbox, onSessionEnd: (reason) => { void session.end(reason) } })

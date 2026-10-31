@@ -30,7 +30,8 @@ export function stopState(stop: StopRow, operations: TargetOperation[]) {
     waiting,
     next: { arrive: !closed && waiting !== 'arrive' && stop.can.arrive, complete: !closed && arrived, skip: !closed && stop.can.skip },
     refused: last?.status === 'rejected' || last?.status === 'conflict' ? (last.result?.message ?? '') : null,
-    reached: arrived,
+    // Arrivé (même en attente) et pas encore terminé ni passé sur l'appareil.
+    reached: arrived && !closed,
   }
 }
 
@@ -47,7 +48,8 @@ export function serviceStates(services: ServiceRow[], operations: TargetOperatio
       pendingStatus: (pending(CLOSE)?.payload.status as string | undefined) ?? null,
       pendingStart: pending(START)?.occurredAt ?? null,
       pendingEnd: pending(END)?.occurredAt ?? null,
-      proof: proofs.some((operation) => operation.status === 'accepted') ? 'accepted' : proofs.some((operation) => operation.status === 'pending') ? 'pending' : null,
+      proof: service.proofRecorded || proofs.some((operation) => operation.status === 'accepted') ? 'accepted'
+        : proofs.some((operation) => operation.status === 'pending') ? 'pending' : null,
       refused: last?.status === 'rejected' || last?.status === 'conflict' ? (last.result?.message ?? '') : null,
     }
   })

@@ -39,6 +39,9 @@ final readonly class ExecuteService
             if ($existing !== null) {
                 return $existing;
             }
+            if (in_array($locked->status?->value, $final, true)) {
+                throw ValidationException::withMessages(['orderServiceId' => ['L’issue de ce service est déjà posée : la prestation ne se démarre plus.']]);
+            }
 
             $execution = ServiceExecution::create([
                 'order_service_id' => $locked->id, 'tour_stop_id' => $stop->id, 'user_id' => $context->user?->id,

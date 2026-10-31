@@ -3,14 +3,15 @@
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Orders\Models\OrderLine;
-use App\Modules\Orders\Models\OrderService;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Stock\Models\StockLocation;
+use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Types\Models\TypeItem;
 use Illuminate\Support\Carbon;
+use Tests\Support\MobileTours;
 use Tests\Support\MobileUsers;
 use Tests\Support\Receptions;
 
@@ -134,12 +135,19 @@ it('sort du stock du dépôt un colis chargé dans un camion', function (): void
     Carbon::setTestNow(now()->addMinute());
     [, $cursor] = ($this->bootstrap)();
     Carbon::setTestNow(now()->addMinutes(5));
-    $service = OrderService::factory()->create(['order_id' => $this->stored->order_id]);
-    OrderServicePackage::create(['order_service_id' => $service->id, 'package_id' => $this->stored->id, 'status' => 'loaded']);
+    // Chargé sur une tournée active : dans le camion, plus au dépôt.
+    $tour = MobileTours::tour($this->depot, 'T-JOUR');
+    MobileTours::plan($tour, $this->stored->order, [$this->stored]);
+    OrderServicePackage::where('package_id', $this->stored->id)->update(['status' => 'loaded']);
 
     $changes = ($this->get)("sync/changes?scope=depot:{$this->depot->id}&since=".urlencode($cursor))->assertOk()->json();
     [$entities] = ($this->bootstrap)();
 
     expect($changes['tombstones'])->toContain(['type' => 'package', 'id' => $this->stored->id])
         ->and(collect($entities['packages'])->pluck('barcode')->all())->not->toContain('S-1');
+
+    // Tournée annulée : le colis non livré revient au stock du dépôt.
+    $tour->update(['status' => TourStatus::CANCELLED]);
+    [$back] = ($this->bootstrap)();
+    expect(collect($back['packages'])->pluck('barcode')->all())->toContain('S-1');
 });

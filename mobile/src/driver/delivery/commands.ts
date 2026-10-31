@@ -25,12 +25,21 @@ export class DeliveryCommands {
     return this.enqueue(stop.tourId, ARRIVE, { stopId: stop.id })
   }
 
+  /** Terminer l'arrêt : après tout ce qui y a été saisi (livraisons, prestations, preuve), dont il dépend. */
   complete(stop: StopView): Promise<string> {
-    return this.enqueue(stop.tourId, COMPLETE, { stopId: stop.id })
+    return this.closing(stop, COMPLETE, { stopId: stop.id })
   }
 
   skip(stop: StopView, reason: string): Promise<string> {
-    return this.enqueue(stop.tourId, SKIP, { stopId: stop.id, reason: reason.trim() })
+    return this.closing(stop, SKIP, { stopId: stop.id, reason: reason.trim() })
+  }
+
+  private closing(stop: StopView, type: string, payload: Record<string, unknown>): Promise<string> {
+    const target = { type: 'tour', id: stop.tourId }
+    return this.db.transaction(async (tx) => {
+      const before = (await this.outbox.forTarget(tx, target, ['pending'])).filter((operation) => operation.payload.stopId === stop.id)
+      return this.outbox.enqueue(tx, { type, target, dependsOn: before.map((operation) => operation.operationId), payload: { tourId: stop.tourId, ...payload } })
+    })
   }
 
   /** Livré, refusé, non livré : un code du référentiel parmi ceux servis. */

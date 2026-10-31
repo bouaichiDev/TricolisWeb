@@ -13,6 +13,8 @@ export interface ServiceRow {
   contacts: { name: string; phone: string | null }[]
   /** Prestation chronométrée (début et fin à saisir). */
   timed: boolean
+  /** Une preuve de livraison est enregistrée au serveur pour ce service à cet arrêt. */
+  proofRecorded?: boolean
   execution: { startedAt: string; endedAt: string | null; durationMinutes: number | null } | null
 }
 
@@ -55,6 +57,8 @@ export interface StopView extends StopFields {
   services: ServiceView[]
   lines: LineView[]
   waiting: Waiting
+  /** Arrivé et pas encore terminé ni passé (l'attente de l'appareil comprise) : on livre et on prouve. */
+  reached: boolean
   /** Gestes offerts maintenant, l'attente de l'appareil comprise. */
   next: { arrive: boolean; complete: boolean; skip: boolean }
   refused: string | null

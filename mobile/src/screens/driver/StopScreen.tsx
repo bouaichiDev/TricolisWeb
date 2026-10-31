@@ -33,7 +33,7 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
     ...((referentials?.settings.delivery ?? {}) as { delivered?: string; outcomes?: string[]; serviceOutcomes?: string[] }),
     loaded: (referentials?.settings.loading as { loaded?: string } | undefined)?.loaded,
   }
-  const reached = stop.waiting === 'arrive' || stop.can.complete
+  const reached = stop.reached
   const address = fr.delivery.address(stop.address.line1, stop.address.postalCode, stop.address.city)
   const window = stop.services.find((service) => service.requestedFrom)
 

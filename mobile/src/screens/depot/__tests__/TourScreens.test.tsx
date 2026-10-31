@@ -51,6 +51,17 @@ describe('préparation des tournées', () => {
     expect(screen.getByTestId('scan-notice')).toHaveTextContent('Le colis ZZZ n’est dans aucune tournée du dépôt.')
   })
 
+  it('n’efface pas d’un scan l’anomalie signalée par un autre agent : la fiche s’ouvre', async () => {
+    const fixture = await toursFixture()
+    await fixture.db.transaction((tx) => new EntityCache(fixture.db).applyRows(tx, { tourPackages: [tourLine('OSP2', 'T1', 'B-2', { preparation: 'damaged' })] }, 'depot:D1'))
+    await open(fixture)
+
+    await scan('B-2')
+
+    expect(await screen.findByText('Colis B-2')).toBeOnTheScreen()
+    expect(await fixture.outbox.counts()).toMatchObject({ pending: 0 })
+  })
+
   it('filtre sur l’emplacement scanné', async () => {
     const fixture = await toursFixture()
     await open(fixture)

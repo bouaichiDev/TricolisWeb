@@ -63,8 +63,9 @@ export class SyncEngine {
 
     try {
       await this.puller.dropStaleScopes(scopes)
-      // Un média refusé mais encore retenté retient les opérations : aucune ne part sans sa photo.
-      if (await this.uploadMedia()) await this.push(report)
+      // Un média refusé mais encore retenté ne retient que son opération (`nextBatch`) ; un nouvel essai est programmé.
+      report.retried += await this.uploadMedia()
+      await this.push(report)
       for (const scope of scopes) report.pulled += await this.puller.pull(scope)
       await this.puller.evictOutsideWindow()
     } catch (error) {
@@ -81,10 +82,10 @@ export class SyncEngine {
    * l'appareil fait rejeter sur l'appareil l'opération qui le citait. Un
    * fichier refusé tel quel (empreinte faussée en route, taille, type) est
    * retenté aux passages suivants, puis abandonné au bout de
-   * `MEDIA_REFUSALS` refus. Rend `false` tant qu'un média attend un nouvel essai.
+   * `MEDIA_REFUSALS` refus. Rend le nombre de médias qui attendent un nouvel essai.
    */
-  private async uploadMedia(): Promise<boolean> {
-    let ready = true
+  private async uploadMedia(): Promise<number> {
+    let waiting = 0
     const exists = this.options.fileExists ?? (async () => true)
     for (const media of await this.media.pending()) {
       if (!(await exists(media.path))) {
@@ -98,14 +99,14 @@ export class SyncEngine {
       } catch (error) {
         if (!(error instanceof TransportError) || error.kind !== 'invalid') throw error
         if ((await this.media.markRefused(media.sha256)) < MEDIA_REFUSALS) {
-          ready = false
+          waiting++
           continue
         }
         await this.media.markMissing(media.sha256)
         await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_refused', message: 'Photo refusée par le serveur.' }])
       }
     }
-    return ready
+    return waiting
   }
 
   private async push(report: SyncReport): Promise<void> {

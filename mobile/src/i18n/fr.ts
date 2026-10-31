@@ -1,3 +1,5 @@
+import { driver } from './fr.driver'
+
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
 export const fr = {
   common: {
@@ -32,7 +34,6 @@ export const fr = {
     depots: 'Vos dépôts',
     noDepot: 'Aucun dépôt ne vous est affecté.',
     driver: (name: string) => `Chauffeur : ${name}`,
-    comingSoon: 'Les tournées arrivent dans une prochaine version.',
     switchToDriver: 'Passer à la tournée',
     switchToDepot: 'Passer au dépôt',
     openSync: 'Synchronisation',
@@ -166,6 +167,7 @@ export const fr = {
     ambiguous: (code: string) => `Plusieurs colis portent le code ${code} dans cette tournée : choisissez-le dans la liste.`,
     filter: (code: string) => `Emplacement ${code} : seuls ses colis sont affichés`,
     showAll: 'Tout afficher',
+    rejected: (label: string, message: string | null) => `« ${label} » refusé par le serveur${message ? ` : ${message}` : ''}`,
     sheet: {
       title: (code: string) => `Colis ${code}`,
       comment: 'Commentaire',
@@ -180,4 +182,5 @@ export const fr = {
       keep: 'Garder la valeur du serveur',
     },
   },
+  driver,
 } as const

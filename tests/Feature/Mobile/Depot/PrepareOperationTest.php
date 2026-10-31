@@ -112,3 +112,37 @@ it('refuse la préparation sans le droit tours.prepare', function (): void {
 
     expect($result['code'])->toBe('forbidden');
 });
+
+it('ne pose pas « chargé » et ne touche pas un colis déjà chargé', function (): void {
+    [$chosen] = ($this->push)([($this->op)(['status' => 'loaded'])]);
+    $this->line->update(['status' => 'loaded']);
+    [$reprepared] = ($this->push)([($this->op)(['status' => 'prepared', 'expectedStatus' => 'loaded'])]);
+
+    expect($chosen['code'])->toBe('invalid')->and($reprepared['code'])->toBe('invalid')
+        ->and($this->line->fresh()->status)->toBe('loaded');
+});
+
+it('ne prépare pas une ligne d’une autre tournée désignée par son identifiant', function (): void {
+    $foreignLine = OrderServicePackage::where('package_id', ($this->package)('F-1')->id)->sole();
+
+    [$result] = ($this->push)([($this->op)(['packageBarcode' => null, 'servicePackageId' => $foreignLine->id])]);
+
+    expect($result['code'])->toBe('not_found')->and($foreignLine->fresh()->status)->toBe('pending');
+});
+
+it('refuse de préparer une tournée hors de la fenêtre servie', function (): void {
+    $this->tour->update(['tour_date' => now()->addDays(5)->toDateString()]);
+
+    [$result] = ($this->push)([($this->op)([])]);
+
+    expect($result['code'])->toBe('invalid');
+});
+
+it('garde le commentaire ajouté sur un état inchangé', function (): void {
+    $this->line->update(['status' => 'damaged']);
+
+    [$result] = ($this->push)([($this->op)(['status' => 'damaged', 'expectedStatus' => 'damaged', 'comment' => 'Angle écrasé aussi'])]);
+
+    expect($result['result'])->toBe('accepted')
+        ->and(AuditLog::where('action', 'order_service_package.noted')->sole()->new_values)->toMatchArray(['status' => 'damaged', 'comment' => 'Angle écrasé aussi']);
+});

@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native'
 import type { Space } from '@/auth/types'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, font, Screen, usePalette } from '@/ui'
+import { Button, font, Screen, usePalette } from '@/ui'
 
 /**
  * Accueil d'un espace (dépôt ou tournée). Les écrans métier arrivent aux
@@ -50,9 +50,11 @@ export function HomeScreen({ space }: { space: Space }) {
         <>
           <Button label={fr.receptions.open} onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
           <Button label={fr.stock.open} onPress={() => router.push('/depot/packages')} testID="open-stock" />
-          <Button label={fr.tours.open} onPress={() => router.push('/depot/tours')} testID="open-tours" />
+          {profile.permissions.includes('tours.prepare')
+            ? <Button label={fr.tours.open} onPress={() => router.push('/depot/tours')} testID="open-tours" />
+            : null}
         </>
-      ) : <Banner tone="info" message={fr.home.comingSoon} />}
+      ) : <Button label={fr.driver.open} onPress={() => router.push('/driver/tours')} testID="open-driver-tours" />}
       <Button
         label={`${fr.home.openSync} · ${fr.sync.counts.pending} ${snapshot.counts.pending}`}
         variant="secondary"

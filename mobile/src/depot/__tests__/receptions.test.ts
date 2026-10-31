@@ -72,10 +72,13 @@ describe('réceptions sur l’appareil', () => {
     const check = await commands.check(await view(), repository.findByBarcode(await view(), 'B-3')!,
       { presence: 'received', condition: 'damaged', comment: 'Carton enfoncé' }, { path: 'file:///p.jpg', sha256: 'c'.repeat(64) })
 
-    const [, photo] = await outbox.nextBatch(10)
+    const photo = (await db.first<{ operation_id: string; depends_on: string; payload: string }>("SELECT * FROM outbox WHERE type = 'reception.package.photo'"))!
 
-    expect(photo).toMatchObject({ type: 'reception.package.photo', dependsOn: [check], payload: { mediaSha256: 'c'.repeat(64) } })
-    expect(await db.first('SELECT path, operation_id AS op FROM media')).toEqual({ path: 'file:///p.jpg', op: photo.operationId })
+    expect(JSON.parse(photo.depends_on)).toEqual([check])
+    expect(JSON.parse(photo.payload)).toMatchObject({ mediaSha256: 'c'.repeat(64) })
+    expect(await db.first('SELECT path, operation_id AS op FROM media')).toEqual({ path: 'file:///p.jpg', op: photo.operation_id })
+    // La photo n'est pas encore envoyée : son opération ne part pas.
+    expect((await outbox.nextBatch(10)).map((operation) => operation.operationId)).toEqual([check])
   })
 
   it('clôture sur la version vue, ou sans version derrière des constats en attente', async () => {

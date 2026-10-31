@@ -44,7 +44,8 @@ final readonly class PrepareHandler implements OperationHandler
         $line = $this->lines->line($tour, $data['servicePackageId'] ?? null, $data['packageBarcode'] ?? null);
 
         try {
-            $this->prepare->execute($line, $data['status'], $data['comment'] ?? null, $data['expectedStatus'] ?? null, $context->auditContext());
+            $this->prepare->execute($line, $data['status'], $data['comment'] ?? null, $data['expectedStatus'] ?? null, $context->auditContext(),
+                [(string) config('mobile.driver.loading.loaded', 'loaded')]);
         } catch (ServicePackageConflict $conflict) {
             return OperationResult::conflict($this->lines->row($tour, $line), $conflict->getMessage());
         }

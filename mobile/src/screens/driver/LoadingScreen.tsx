@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { Text } from 'react-native'
+
+import { statusLabel, useReferentials } from '@/depot/receptions/useReceptions'
+import { useDriverTour } from '@/driver/tours/useDriverTours'
+import { fr } from '@/i18n/fr'
+import { useServices, useSync } from '@/runtime/AppProvider'
+import { Banner, Button, Screen, usePalette } from '@/ui'
+
+import { CameraScanner } from '../depot/CameraScanner'
+import { ScanField } from '../depot/ScanField'
+import { TourLineItem } from '../depot/TourLineItem'
+import { DepartSheet } from './DepartSheet'
+
+const SOURCE = 'order_service_package'
+
+/**
+ * Charger le camion : chaque scan charge un colis prêt de la tournée (en
+ * attente d'envoi, jamais réputé confirmé), le manifeste suit. Un colis déjà
+ * chargé, pas prêt, ou d'une autre tournée est signalé sans rien écrire.
+ * Valider le chargement envoie le départ (partiel avec motif).
+ */
+export function LoadingScreen({ id }: { id: string }) {
+  const { driver } = useServices()
+  const { runner } = useSync()
+  const palette = usePalette()
+  const referentials = useReferentials()
+  const { data: tour, loading, reload } = useDriverTour(id)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [departing, setDeparting] = useState(false)
+  const [camera, setCamera] = useState(false)
+
+  if (tour === null) return loading ? null : <Screen title={fr.driver.title}><Banner tone="warning" message={fr.driver.notFound} /></Screen>
+
+  const codes = referentials?.settings.loading as { ready?: string; loaded?: string } | undefined
+  const label = (code: string) => statusLabel(referentials, SOURCE, code)
+  const started = tour.actualStartAt != null
+  const open = !tour.departing && !started
+
+  async function afterWrite() {
+    await reload()
+    await runner.refresh()
+    void runner.sync()
+  }
+
+  async function scanned(code: string) {
+    const found = driver.repository.findLines(tour!, code)
+    if (found.length > 1) return setNotice(fr.driver.ambiguous(code))
+    if (found.length === 0) {
+      const elsewhere = await driver.repository.elsewhere(code, tour!.id)
+      return setNotice(elsewhere.length > 0 ? fr.driver.otherTour(code, elsewhere) : fr.driver.notInTour(code))
+    }
+    const [line] = found
+    if (line.shown === codes?.loaded) return setNotice(fr.driver.already(code))
+    if (line.shown !== codes?.ready || line.local?.kind === 'conflict') return setNotice(fr.driver.notReadyScan(code))
+    setNotice(null)
+    await driver.commands.load(tour!, line, codes.loaded)
+    await afterWrite()
+  }
+
+  return (
+    <Screen
+      title={tour.number}
+      subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}
+      footer={open ? <Button label={fr.driver.depart.open} onPress={() => setDeparting(true)} testID="depart-open" /> : null}
+    >
+      <Text style={{ color: palette.text, fontWeight: '600' }}>{fr.driver.manifest(tour.manifest.loaded, tour.manifest.total)}</Text>
+      {tour.manifest.toLoad > 0 ? <Text style={{ color: palette.text }}>{fr.driver.toLoad(tour.manifest.toLoad)}</Text> : null}
+      {tour.manifest.notReady > 0 ? <Text style={{ color: palette.warning }}>{fr.driver.notReady(tour.manifest.notReady)}</Text> : null}
+      {tour.manifest.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.driver.waiting(tour.manifest.waiting)}</Text> : null}
+      {tour.departing ? <Banner tone="info" message={fr.driver.departing} /> : null}
+      {started ? <Banner tone="info" message={fr.driver.departed} /> : null}
+      {open ? <ScanField onCode={(code) => { void scanned(code) }} /> : null}
+      {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
+      {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}
+      {tour.lines.map((line) => (
+        <TourLineItem
+          key={line.id}
+          line={line}
+          label={label}
+          onOpen={() => undefined}
+          onKeepServer={async (operationId) => { await driver.commands.keepServerValue(operationId); await afterWrite() }}
+        />
+      ))}
+      <DepartSheet
+        visible={departing}
+        missing={tour.manifest.total - tour.manifest.loaded}
+        onCancel={() => setDeparting(false)}
+        onDepart={async (partial, reason) => {
+          await driver.commands.depart(tour, partial, reason)
+          setDeparting(false)
+          await afterWrite()
+        }}
+      />
+      <CameraScanner visible={camera} onCode={(code) => { setCamera(false); void scanned(code) }} onClose={() => setCamera(false)} />
+    </Screen>
+  )
+}

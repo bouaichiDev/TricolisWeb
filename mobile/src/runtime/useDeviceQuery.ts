@@ -14,10 +14,11 @@ export function useDeviceQuery<T>(read: () => Promise<T>, initial: T): { data: T
   const [loading, setLoading] = useState(true)
   const latest = useRef(0)
 
+  // Après une écriture réussie : une lecture qui échoue ne remonte pas, la prochaine synchronisation relira.
   const reload = useCallback(async () => {
     const ticket = ++latest.current
-    const value = await read()
-    if (ticket !== latest.current) return
+    const value = await read().catch(() => undefined)
+    if (value === undefined || ticket !== latest.current) return
     setData(value)
     setLoading(false)
   }, [read])

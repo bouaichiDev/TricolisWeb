@@ -98,6 +98,26 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   ajusté, média refusé retenté avant abandon, emplacement trouvé par code-barres d'abord.
 - **E2E** : `mobile/e2e/depot-prepare.yaml` (Maestro), exécuté à la phase 10.
 
+## Phase 5 — chargement du camion (chauffeur)
+
+- **Périmètre** : le chauffeur télécharge les tournées dont il est le chauffeur affecté (relu à chaque requête), de la
+  veille au lendemain, servies entières ; une tournée réaffectée quitte l'appareil au changement suivant. Être le
+  chauffeur affecté est l'autorisation : le rôle chauffeur garde sa seule permission `mobile.driver.access`.
+- **Chaîne de possession** : sur la même ligne que la préparation (`order_service_packages.status`) — à préparer → prêt
+  (dépôt) → chargé (chauffeur), code `loaded` au référentiel ; chaque transfert est audité (qui, quand, tournée,
+  véhicule). La préparation ne pose ni ne modifie un colis chargé.
+- **Opérations** : `tour.package.load` (seul un colis prêt se charge ; sinon conflit avec l'état actuel — la
+  préparation, faite hors ligne au dépôt, peut arriver après ; déjà chargé → rien) et `tour.depart` (`UpdateTourAction` :
+  en cours, `actual_start_at` = heure de l'appareil ; colis non chargés → départ partiel avec motif ; audit
+  `tour.departed`).
+- **Application** : mes tournées et leur manifeste (chargés / prêts à charger / pas prêts), chargement par scan (déjà
+  chargé, pas prêt, autre tournée signalés sans écriture), départ complet ou partiel avec motif, chargement clos ensuite.
+- **Relecture de la phase 4** : une opération ne part jamais avant son média, un média refusé ne retient que son
+  opération (nouvel essai programmé), un scan n'efface plus une anomalie, une opération ne reconstruit plus toute la
+  tournée, `alsoOn` regroupé, fenêtre de dates appliquée aux opérations, tournées servies avec `tours.prepare`
+  seulement, refus visibles sur la ligne, photo rattachée de nouveau après un conflit.
+- **E2E** : `mobile/e2e/driver-loading.yaml` (Maestro), exécuté à la phase 10.
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -111,7 +131,9 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Sortie du dépôt (chargement en tournée) : aucun événement ne la dit encore ; un colis rangé reste au dépôt jusqu'à la
   phase chauffeur.
 - Impression ZPL directe (Bluetooth) : modèle d'imprimante à confirmer ; le ZPL est servi, l'application imprime le PDF.
-- Manifeste de chargement : aucun module existant ; à décider avec la phase 5 (chargement camion).
+- Manifeste de chargement imprimable : aucun module existant ; le manifeste est à l'écran du chauffeur.
+- Capacité du véhicule au chargement : aucune donnée de capacité fiable sur les véhicules — non contrôlée.
+- Instantané des tournées renvoyé entier à chaque passage (pas d'horodatage) : empreinte / etag à la phase 9.
 - Cache de l'appareil : une entité servie par deux dépôts du même compte appartient au dernier synchronisé (clé
   `(type, id)`) ; champs recopiés (code d'emplacement, numéro de réception, client) mis à jour seulement quand le colis
   change — à traiter en phase 9.

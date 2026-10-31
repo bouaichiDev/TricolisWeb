@@ -7,6 +7,8 @@ export interface TourRow {
   depotId: string
   plannedStartAt: string | null
   plannedEndAt: string | null
+  /** Heure du départ : renseignée, la tournée est partie (le chargement est clos). */
+  actualStartAt?: string | null
   status: string
   driver: { name: string } | null
   vehicle: { registration: string } | null
@@ -34,6 +36,8 @@ export interface TourLineRow {
 export type LineState =
   | { kind: 'pending'; operationId: string; status: string; comment: string | null }
   | { kind: 'conflict'; operationId: string; proposed: string; server: Partial<TourLineRow>; message: string | null }
+  /** La dernière préparation de l'agent, refusée par le serveur (ligne retirée, tournée close…) : l'état serveur reste. */
+  | { kind: 'rejected'; operationId: string; proposed: string; message: string | null }
 
 export interface LineView extends TourLineRow {
   local: LineState | null

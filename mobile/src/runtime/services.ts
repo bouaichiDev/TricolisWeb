@@ -6,6 +6,8 @@ import { ReceptionRepository } from '@/depot/receptions/repository'
 import { StockCommands } from '@/depot/stock/commands'
 import { StockRepository } from '@/depot/stock/repository'
 import { TourCommands } from '@/depot/tours/commands'
+import { DriverCommands } from '@/driver/tours/commands'
+import { DriverRepository } from '@/driver/tours/repository'
 import { TourRepository } from '@/depot/tours/repository'
 import { Session } from '@/auth/session'
 import type { Profile } from '@/auth/types'
@@ -31,6 +33,7 @@ export interface AppServices {
   receptions: { repository: ReceptionRepository; commands: ReceptionCommands }
   stock: { repository: StockRepository; commands: StockCommands }
   tours: { repository: TourRepository; commands: TourCommands }
+  driver: { repository: DriverRepository; commands: DriverCommands }
   labels: LabelPrinter
   /** Les référentiels en cache (statuts et leurs libellés, réglages). */
   referentials: () => Promise<Referentials | null>
@@ -80,6 +83,7 @@ export async function createServices(): Promise<AppServices> {
     receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
     stock: { repository: new StockRepository(db), commands: new StockCommands(db) },
     tours: { repository: new TourRepository(db), commands: new TourCommands(db) },
+    driver: { repository: new DriverRepository(db), commands: new DriverCommands(db) },
     labels: labelPrinter(API_URL, () => session.token()),
     referentials: () => cache.referential(),
   }

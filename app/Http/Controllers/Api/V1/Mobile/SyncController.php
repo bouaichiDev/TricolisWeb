@@ -11,6 +11,8 @@ use App\Modules\Mobile\Actions\StoreMobileMedia;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\ApplyOperations;
 use App\Modules\Mobile\Sync\DepotFeed;
+use App\Modules\Mobile\Sync\DriverTours;
+use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Referentials;
 use App\Modules\Mobile\Sync\ScopeResolver;
 use App\Modules\Mobile\Sync\SyncCursor;
@@ -27,14 +29,14 @@ class SyncController extends Controller
      * Téléchargement initial d'un périmètre, par pages (`after`). Le curseur
      * de la **première** page sert ensuite à `changes`.
      */
-    public function bootstrap(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, Referentials $referentials, DepotFeed $depots): JsonResponse
+    public function bootstrap(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, Referentials $referentials, DepotFeed $depots, DriverTours $drivers): JsonResponse
     {
         $scope = $scopes->resolve((string) $request->query('scope', ''), $context);
         $cursor = SyncCursor::now();
         $after = $request->query('after');
         $page = $scope['kind'] === 'depot'
-            ? $depots->page($context->organizationId(), $scope['depotId'], is_string($after) ? $after : null, (int) config('mobile.sync.page_size', 500))
-            : ['entities' => ['receptions' => [], 'receptionPackages' => []], 'complete' => true, 'next' => null];
+            ? $depots->page($context->organizationId(), $scope['depotId'], is_string($after) ? $after : null, (int) config('mobile.sync.page_size', 500), $context->can(PrepareHandler::PERMISSION))
+            : ['entities' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'complete' => true, 'next' => null];
 
         return response()->json([
             'protocol' => (int) config('mobile.protocol', 1), 'schemaVersion' => 1, 'serverTime' => now()->toIso8601String(),
@@ -49,14 +51,14 @@ class SyncController extends Controller
      * du moment (quelques dizaines de lignes) : un statut ajouté côté serveur
      * arrive sans nouveau téléchargement initial.
      */
-    public function changes(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, Referentials $referentials, DepotFeed $depots): JsonResponse
+    public function changes(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, Referentials $referentials, DepotFeed $depots, DriverTours $drivers): JsonResponse
     {
         $scope = $scopes->resolve((string) $request->query('scope', ''), $context);
         $since = SyncCursor::decode((string) $request->query('since', ''));
         $cursor = SyncCursor::now();
         $changes = $scope['kind'] === 'depot'
-            ? $depots->changes($context->organizationId(), $scope['depotId'], $since)
-            : ['upserts' => ['receptions' => [], 'receptionPackages' => []], 'tombstones' => []];
+            ? $depots->changes($context->organizationId(), $scope['depotId'], $since, $context->can(PrepareHandler::PERMISSION))
+            : ['upserts' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'tombstones' => []];
 
         return response()->json(['protocol' => (int) config('mobile.protocol', 1), 'referentials' => $referentials->all(), ...$changes, 'cursor' => $cursor]);
     }

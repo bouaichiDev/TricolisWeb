@@ -13,8 +13,8 @@ use RuntimeException;
  */
 final class ServicePackageConflict extends RuntimeException
 {
-    public function __construct(public readonly OrderServicePackage $current)
+    public function __construct(public readonly OrderServicePackage $current, string $message = 'Ce colis a déjà été préparé par un autre agent.')
     {
-        parent::__construct('Ce colis a déjà été préparé par un autre agent.');
+        parent::__construct($message);
     }
 }

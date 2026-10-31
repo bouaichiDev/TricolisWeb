@@ -46,7 +46,7 @@ export class TourRepository {
     return [...new Set(lines.filter((line) => line.tourId !== tourId && same(line.package.barcode, code)).map((line) => tours.get(line.tourId) ?? line.tourId))]
   }
 
-  /** Les codes posés sans choix ; à défaut de référentiel, aucune ligne n'est comptée prête. */
+  /** Les codes posés sans choix ; à défaut de référentiel, aucune ligne n'est comptée prête ni signalée. */
   async codes(): Promise<PreparationCodes> {
     const served = (await this.cache.referential())?.settings.preparation as Partial<PreparationCodes> | undefined
     return { pending: served?.pending ?? '', ready: served?.ready ?? '' }

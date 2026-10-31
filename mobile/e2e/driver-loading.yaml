@@ -1,0 +1,51 @@
+# Parcours de bout en bout de la phase 5 : un chauffeur ouvre sa tournée du
+# jour, charge un colis prêt d'un scan, coupe le réseau, en charge un second
+# (en attente), tente un colis pas prêt (signalé), valide un départ partiel avec
+# motif, rétablit le réseau et synchronise. Préalables : un compte chauffeur
+# affecté à la tournée T-MOI dont B-1 et B-3 sont prêts et B-2 à préparer
+# (seeder de démo mobile, phase 10). Exécution reportée à la phase 10.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "chauffeur@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-driver-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "scan-field"
+- inputText: "B-1"
+- pressKey: Enter
+- setAirplaneMode: enabled
+- inputText: "B-3"
+- pressKey: Enter
+- assertVisible: "2 chargements en attente d’envoi"
+- inputText: "B-2"
+- pressKey: Enter
+- assertVisible: "Le colis B-2 n’est pas prêt : attendez sa préparation au dépôt."
+- tapOn:
+    id: "depart-open"
+- tapOn:
+    id: "depart-reason"
+- inputText: "B-2 pas prêt"
+- tapOn:
+    id: "depart-confirm"
+- assertVisible: "Départ en attente d’envoi : le chargement est clos."
+- setAirplaneMode: disabled
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000

@@ -2,10 +2,14 @@
 
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Customers\Models\Customer;
+use App\Modules\Identity\Models\Permission;
+use App\Modules\Identity\Models\Role;
+use App\Modules\Identity\Models\RolePermission;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Stock\Models\StockLocation;
 use App\Modules\Tours\Enums\TourStatus;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Carbon;
 use Tests\Support\MobileTours;
 use Tests\Support\MobileUsers;
@@ -69,7 +73,25 @@ it('sert à chaque changement la liste complète des tournées, préparation com
 it('sert au référentiel les états de préparation', function (): void {
     $statuses = collect(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('referentials.statuses'))->where('source', 'order_service_package');
 
-    expect($statuses->pluck('code')->sort()->values()->all())->toBe(['damaged', 'missing', 'pending', 'prepared'])
+    expect($statuses->pluck('code')->sort()->values()->all())->toBe(['damaged', 'loaded', 'missing', 'pending', 'prepared'])
         ->and($statuses->where('requiresReason', true)->pluck('code')->sort()->values()->all())->toBe(['damaged', 'missing'])
         ->and(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('referentials.settings.preparation'))->toBe(['pending' => 'pending', 'ready' => 'prepared']);
+});
+
+it('ne sert pas les tournées à qui ne peut pas les préparer', function (): void {
+    $role = Role::where('organization_id', authOrganization()->id)->where('code', RoleSeeder::DEPOT_AGENT_CODE)->sole();
+    RolePermission::where('role_id', $role->id)
+        ->where('permission_id', Permission::where('code', 'tours.prepare')->value('id'))->delete();
+
+    $entities = ($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->assertOk()->json('entities');
+
+    expect($entities)->not->toHaveKey('tours')->and($entities)->not->toHaveKey('tourPackages');
+});
+
+it('ne montre pas sur une ligne l’emplacement d’un autre dépôt', function (): void {
+    ($this->p)('B-2')->update(['current_stock_location_id' => StockLocation::factory()->forDepot(Depot::whereKeyNot($this->depot->id)->firstOrFail())->create(['location_code' => 'Z-99'])->id]);
+
+    $lines = collect(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('entities.tourPackages'));
+
+    expect($lines->firstWhere('package.barcode', 'B-2')['locationCode'])->toBeNull();
 });

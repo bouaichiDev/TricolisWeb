@@ -23,6 +23,7 @@ final class TourRows
         return [
             'id' => $tour->id, 'number' => $tour->tour_number, 'date' => $tour->tour_date?->toDateString(), 'depotId' => $tour->depot_id,
             'plannedStartAt' => $tour->planned_start_at?->toIso8601String(), 'plannedEndAt' => $tour->planned_end_at?->toIso8601String(),
+            'actualStartAt' => $tour->actual_start_at?->toIso8601String(),
             'status' => $tour->status->value, 'driver' => $tour->driver === null ? null : ['name' => $tour->driver->name],
             'vehicle' => $tour->vehicle === null ? null : ['registration' => $tour->vehicle->registration_number],
         ];

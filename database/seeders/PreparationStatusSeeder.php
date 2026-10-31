@@ -12,8 +12,9 @@ use Illuminate\Database\Seeder;
  * États de préparation d'un colis pour un service planifié (application du
  * dépôt), portés par `order_service_packages.status`. `pending` est la valeur
  * par défaut de la colonne ; les trois autres sont les issues prévues par la
- * spécification mobile. Manquant et endommagé exigent un commentaire
- * (`requires_reason`), réglable à l'écran des statuts.
+ * spécification mobile, puis « chargé » (le chauffeur a pris le colis dans
+ * son camion : transfert de responsabilité). Manquant et endommagé exigent un
+ * commentaire (`requires_reason`), réglable à l'écran des statuts.
  *
  * Comme `StatusSeeder` : une ligne existante n'est jamais réécrite.
  */
@@ -25,6 +26,7 @@ class PreparationStatusSeeder extends Seeder
         'prepared' => ['Prêt', false],
         'missing' => ['Manquant', true],
         'damaged' => ['Endommagé', true],
+        'loaded' => ['Chargé', false],
     ];
 
     public function run(): void

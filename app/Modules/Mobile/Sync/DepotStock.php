@@ -6,6 +6,7 @@ namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
+use App\Modules\Receptions\Actions\CheckReceptionPackage;
 use App\Modules\Receptions\Enums\ReceptionPresence;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Stock\Models\StockLocation;
@@ -107,7 +108,11 @@ final class DepotStock
      */
     private function linkedTouched(string $organizationId, string $depotId, CarbonImmutable $since): Collection
     {
-        return ReceptionPackage::whereHas('reception', static fn (Builder $reception) => $reception->where('organization_id', $organizationId)->where('depot_id', $depotId))
+        // Réceptions encore dans la fenêtre, ou sorties depuis le curseur : pas tout l'historique du dépôt.
+        $recent = static fn (Builder $reception) => $reception->where(static fn (Builder $open) => $open->whereNotIn('status', CheckReceptionPackage::CLOSED)
+            ->orWhere('closed_at', '>=', $since->copy()->subDays(DepotFeed::RECENT_DAYS)));
+
+        return ReceptionPackage::whereHas('reception', static fn (Builder $reception) => $recent($reception->where('organization_id', $organizationId)->where('depot_id', $depotId)))
             ->where(static fn (Builder $seen) => $seen->where('presence', '!=', ReceptionPresence::EXPECTED->value)
                 ->orWhereHas('package', static fn (Builder $package) => $package->whereNotNull('current_stock_location_id')))
             ->where(static fn (Builder $query) => $query->where('updated_at', '>=', $since)

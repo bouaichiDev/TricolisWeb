@@ -56,4 +56,32 @@ describe('préparation des tournées sur l’appareil', () => {
 
     expect(await line(view, 'B-1')).toMatchObject({ preparation: 'prepared', local: null, shown: 'prepared' })
   })
+
+  it('montre sur sa ligne une préparation refusée par le serveur', async () => {
+    const { commands, outbox, view } = await setup()
+    const id = await commands.prepare(await view(), await line(view, 'B-2'), 'prepared', null)
+
+    await outbox.record([{ operationId: id, result: 'rejected', code: 'not_found', message: 'Ce colis n’est pas (ou plus) dans cette tournée.' }])
+
+    expect((await line(view, 'B-2')).local).toMatchObject({ kind: 'rejected', message: 'Ce colis n’est pas (ou plus) dans cette tournée.' })
+  })
+
+  it('ne compte aucune anomalie sans les codes de préparation', async () => {
+    const { db, repository } = await setup()
+    await db.run("UPDATE referentials SET data = json_set(data, '$.settings', json('{}'))")
+
+    expect((await repository.list('D1'))[0].progress).toMatchObject({ ready: 0, anomalies: 0 })
+  })
+
+  it('rattache de nouveau la photo quand l’agent refait une préparation en conflit', async () => {
+    const { db, commands, outbox, view } = await setup()
+    const first = await commands.prepare(await view(), await line(view, 'B-3'), 'damaged', 'Éventré', { path: 'file:///d.jpg', sha256: 'd'.repeat(64) })
+    await outbox.record([{ operationId: first, result: 'conflict', code: 'conflict', current: { preparation: 'missing' } }])
+
+    const again = await commands.prepare(await view(), await line(view, 'B-3'), 'damaged', 'Éventré')
+
+    const photo = (await db.first<{ operation_id: string; depends_on: string }>("SELECT * FROM outbox WHERE type = 'tour.package.photo' AND status = 'pending'"))!
+    expect(JSON.parse(photo.depends_on)).toEqual([again])
+    expect(await db.first('SELECT operation_id AS op FROM media')).toEqual({ op: photo.operation_id })
+  })
 })

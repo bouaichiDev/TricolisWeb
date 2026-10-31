@@ -35,7 +35,6 @@ final class DepotTours
     public function snapshot(string $organizationId, string $depotId): array
     {
         $tours = $this->preparable(Tour::with(['driver:id,name', 'vehicle:id,registration_number']), $organizationId, $depotId)
-            ->where('tour_date', '<=', today()->addDays(self::DAYS_AFTER)->toDateString())
             ->orderBy('tour_date')->orderBy('tour_number')->get();
 
         return [
@@ -51,7 +50,7 @@ final class DepotTours
      */
     public function line(string $organizationId, string $depotId, string $tourId, string $lineId): ?array
     {
-        return collect($this->lines($organizationId, $depotId, [$tourId]))->firstWhere('id', $lineId);
+        return $this->lines($organizationId, $depotId, [$tourId], $lineId)[0] ?? null;
     }
 
     /**
@@ -63,40 +62,61 @@ final class DepotTours
     }
 
     /**
-     * Les tournées de ce dépôt encore à préparer, depuis la veille.
+     * Les tournées de ce dépôt encore à préparer, dans la fenêtre servie (de la
+     * veille au surlendemain) : une opération hors fenêtre est refusée.
      *
      * @param  Builder<Tour>  $tours
      * @return Builder<Tour>
      */
     public function preparable(Builder $tours, string $organizationId, string $depotId): Builder
     {
-        return $tours->where('organization_id', $organizationId)->where('depot_id', $depotId)
-            ->whereIn('status', array_map(static fn (TourStatus $status): string => $status->value, [TourStatus::PLANNED, TourStatus::CONFIRMED, TourStatus::IN_PROGRESS]))
+        return self::active($tours->where('organization_id', $organizationId)->where('depot_id', $depotId))
+            ->where('tour_date', '<=', today()->addDays(self::DAYS_AFTER)->toDateString());
+    }
+
+    /**
+     * Les tournées encore actives (planifiées, confirmées, en cours), depuis la veille.
+     *
+     * @param  Builder<Tour>  $tours
+     * @return Builder<Tour>
+     */
+    public static function active(Builder $tours): Builder
+    {
+        return $tours->whereIn('status', array_map(static fn (TourStatus $status): string => $status->value, [TourStatus::PLANNED, TourStatus::CONFIRMED, TourStatus::IN_PROGRESS]))
             ->where('tour_date', '>=', today()->subDays(self::DAYS_BEFORE)->toDateString());
     }
 
     /**
+     * Les lignes de ces tournées (ou la seule ligne `$lineId`, pour la réponse
+     * d'une opération) ; `alsoOn` seulement pour un dépôt (les autres tournées
+     * de ce dépôt). L'emplacement n'est montré que s'il est du dépôt de la tournée.
+     *
      * @param  list<string>  $tourIds
      * @return list<array<string, mixed>>
      */
-    private function lines(string $organizationId, string $depotId, array $tourIds): array
+    public function lines(string $organizationId, ?string $depotId, array $tourIds, ?string $lineId = null): array
     {
+        $only = static fn ($query) => $query->when($lineId !== null, static fn ($line) => $line->whereKey($lineId));
         $planned = TourStopService::with([
-            'tourStop.address:id,name,city', 'orderService.service:id,name', 'orderService.order:id,order_number,customer_id',
-            'orderService.order.customer:id,code,name', 'orderService.servicePackages.package',
-        ])->where('is_active_assignment', true)->whereHas('tourStop', static fn (Builder $stop) => $stop->whereIn('tour_id', $tourIds))->get()
+            'tourStop.address:id,name,city', 'tourStop.tour:id,depot_id', 'orderService.service:id,name', 'orderService.order:id,order_number,customer_id',
+            'orderService.order.customer:id,code,name', 'orderService.servicePackages' => $only, 'orderService.servicePackages.package',
+        ])->where('is_active_assignment', true)->whereHas('tourStop', static fn (Builder $stop) => $stop->whereIn('tour_id', $tourIds))
+            ->when($lineId !== null, static fn ($query) => $query->whereHas('orderService.servicePackages', static fn (Builder $line) => $line->whereKey($lineId)))->get()
             ->sortBy([static fn (TourStopService $a, TourStopService $b): int => [$a->tourStop?->sequence, $a->sequence_within_stop] <=> [$b->tourStop?->sequence, $b->sequence_within_stop]]);
 
         $lines = $planned->flatMap(static fn (TourStopService $service): Collection => $service->orderService?->servicePackages->map(static fn (OrderServicePackage $line): array => [$line, $service]) ?? collect());
         $packageIds = $lines->map(static fn (array $pair): string => $pair[0]->package_id)->unique()->values()->all();
-        $codes = StockLocation::whereIn('id', $lines->map(static fn (array $pair): ?string => $pair[0]->package?->current_stock_location_id)->filter()->unique())->pluck('location_code', 'id');
-        $tours = $this->toursOf($organizationId, $depotId, $packageIds);
+        $locations = StockLocation::whereIn('id', $lines->map(static fn (array $pair): ?string => $pair[0]->package?->current_stock_location_id)->filter()->unique())
+            ->get(['id', 'location_code', 'depot_id'])->keyBy('id');
+        $tours = ($depotId === null ? collect() : $this->toursOf($organizationId, $depotId, $packageIds))->groupBy('package_id');
 
-        return $lines->map(static function (array $pair) use ($codes, $tours): array {
+        return $lines->map(static function (array $pair) use ($locations, $tours): array {
             [$line, $service] = $pair;
-            $alsoOn = $tours->where('package_id', $line->package_id)->where('tour_id', '!=', $service->tourStop?->tour_id)->pluck('tour_number')->unique()->sort()->values()->all();
+            $alsoOn = collect($tours->get($line->package_id, []))->where('tour_id', '!=', $service->tourStop?->tour_id)->pluck('tour_number')->unique()->sort()->values()->all();
+            $location = $locations->get((string) $line->package?->current_stock_location_id);
+            $code = $location !== null && $location->depot_id === $service->tourStop?->tour?->depot_id ? $location->location_code : null;
 
-            return TourRows::line($line, $service, $codes->get((string) $line->package?->current_stock_location_id), $alsoOn);
+            return TourRows::line($line, $service, $code, $alsoOn);
         })->values()->all();
     }
 

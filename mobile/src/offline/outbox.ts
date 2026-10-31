@@ -71,8 +71,12 @@ export class Outbox {
     return id
   }
 
+  /** Les prochaines opérations à envoyer ; une opération dont le média n'est pas encore envoyé attend. */
   async nextBatch(limit: number): Promise<OutgoingOperation[]> {
-    const rows = await this.db.all<OutboxRow>("SELECT * FROM outbox WHERE status = 'pending' ORDER BY seq LIMIT ?", [limit])
+    const rows = await this.db.all<OutboxRow>(
+      `SELECT * FROM outbox WHERE status = 'pending'
+         AND NOT EXISTS (SELECT 1 FROM media WHERE media.operation_id = outbox.operation_id AND media.status = 'pending')
+       ORDER BY seq LIMIT ?`, [limit])
 
     return rows.map((row) => ({
       operationId: row.operation_id,

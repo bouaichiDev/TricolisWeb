@@ -21,9 +21,12 @@ export class MediaStore {
     )
   }
 
+  /** Les médias à envoyer, pour des opérations encore en attente (une opération rejetée n'en a plus besoin). */
   async pending(): Promise<PendingMedia[]> {
     return this.db.all<PendingMedia>(
-      "SELECT sha256, path, operation_id AS operationId FROM media WHERE status = 'pending' ORDER BY rowid",
+      `SELECT media.sha256, media.path, media.operation_id AS operationId FROM media
+       JOIN outbox ON outbox.operation_id = media.operation_id AND outbox.status = 'pending'
+       WHERE media.status = 'pending' ORDER BY media.rowid`,
     )
   }
 

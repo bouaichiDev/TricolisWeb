@@ -13,6 +13,8 @@ import type { LineView, TourView } from './types'
  * - une préparation en attente → on en dépend, l'état qu'elle pose ;
  * - un conflit → l'état serveur montré, et le conflit est tranché ;
  * - sinon l'état de la ligne.
+ * Refaire une préparation en conflit sans nouvelle photo rattache de nouveau
+ * celle de la préparation refusée (sa photo est restée sans lien).
  */
 export class TourCommands {
   private readonly outbox: Outbox
@@ -34,6 +36,9 @@ export class TourCommands {
       const shown = (conflict?.result?.current as { preparation?: string } | undefined)?.preparation
 
       if (conflict && !pending) await this.outbox.resolve(tx, conflict.operationId)
+      const lost = photo || !conflict || pending ? null
+        : await tx.first<{ sha256: string }>('SELECT media.sha256 FROM media JOIN outbox ON outbox.operation_id = media.operation_id '
+          + "WHERE outbox.type = ? AND outbox.status = 'rejected' AND EXISTS (SELECT 1 FROM json_each(outbox.depends_on) WHERE value = ?)", [PREPARE_PHOTO, conflict.operationId])
 
       const id = await this.outbox.enqueue(tx, {
         type: PREPARE, target, dependsOn: pending ? [pending.operationId] : [],
@@ -43,12 +48,14 @@ export class TourCommands {
         },
       })
 
-      if (photo) {
+      const sha256 = photo?.sha256 ?? lost?.sha256
+      if (sha256) {
         const photoId = await this.outbox.enqueue(tx, {
           type: PREPARE_PHOTO, target, dependsOn: [id],
-          payload: { tourId: tour.id, servicePackageId: line.id, mediaSha256: photo.sha256 },
+          payload: { tourId: tour.id, servicePackageId: line.id, mediaSha256: sha256 },
         })
-        await this.media.add(tx, { sha256: photo.sha256, path: photo.path, operationId: photoId })
+        if (photo) await this.media.add(tx, { sha256, path: photo.path, operationId: photoId })
+        else await tx.run('UPDATE media SET operation_id = ? WHERE sha256 = ?', [photoId, sha256])
       }
 
       return id

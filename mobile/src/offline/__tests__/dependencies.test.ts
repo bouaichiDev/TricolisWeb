@@ -23,14 +23,39 @@ describe('dépendances et médias refusés', () => {
     await outbox.enqueue(undefined, heartbeat)
     server.refuseMedia.add('a'.repeat(64))
 
-    await engine.run()
-    // Un envoi tronqué en route est refusé tel quel (empreinte) : il mérite un nouvel essai.
+    const first = await engine.run()
+    // Un envoi tronqué en route est refusé tel quel (empreinte) : il mérite un nouvel essai, programmé.
+    expect(first).toMatchObject({ accepted: 1, retried: 1, error: null })
     expect(await media.pending()).toHaveLength(1)
+    expect(server.applied.map((op) => op.operationId)).not.toContain(photo)
     await engine.run()
-    const report = await engine.run()
+    await engine.run()
 
-    expect(report).toMatchObject({ accepted: 1, error: null })
     expect((await outbox.journal()).find((entry) => entry.operationId === photo)).toMatchObject({ status: 'rejected', message: 'Photo refusée par le serveur.' })
+    expect(await media.pending()).toEqual([])
+  })
+
+  it('n’envoie jamais une opération avant son média, même enregistrée pendant le passage', async () => {
+    const { server, engine, outbox, media } = await setup()
+    server.failMedia = true
+    const photo = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'b'.repeat(64) } })
+    await media.add(undefined, { sha256: 'b'.repeat(64), path: 'file:///b.jpg', operationId: photo })
+    expect((await outbox.nextBatch(5)).map((op) => op.operationId)).not.toContain(photo)
+
+    server.failMedia = false
+    await engine.run()
+
+    expect(server.operationsSeenWithoutMedia).toEqual([])
+    expect(server.applied.map((op) => op.operationId)).toContain(photo)
+  })
+
+  it('ne retente pas le média d’une opération déjà rejetée', async () => {
+    const { outbox, media } = await setup()
+    const photo = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'c'.repeat(64) } })
+    await media.add(undefined, { sha256: 'c'.repeat(64), path: 'file:///c.jpg', operationId: photo })
+
+    await outbox.record([{ operationId: photo, result: 'rejected', code: 'dependency_failed' }])
+
     expect(await media.pending()).toEqual([])
   })
 

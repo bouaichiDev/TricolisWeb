@@ -52,8 +52,10 @@ export function TourPrepareScreen({ id }: { id: string }) {
     if (found.length > 1) return setNotice(fr.tours.ambiguous(code))
     if (found.length === 1) {
       setNotice(null)
-      if (ready?.ready === undefined) return setEditing(found[0])
-      if (found[0].shown !== ready.ready) await tours.commands.prepare(tour!, found[0], ready.ready, null)
+      // Seul un colis encore à préparer se prépare d'un geste : une anomalie, un conflit ou un colis déjà prêt
+      // s'ouvrent dans leur fiche — jamais effacés par un scan.
+      if (ready?.ready === undefined || found[0].shown !== ready.pending || found[0].local?.kind === 'conflict') return setEditing(found[0])
+      await tours.commands.prepare(tour!, found[0], ready.ready, null)
       return afterWrite()
     }
     const place = tour!.lines.find((line) => same(line.locationCode, code))

@@ -48,6 +48,10 @@ final class Referentials
                     'pending' => (string) config('mobile.depot.preparation.pending', 'pending'),
                     'ready' => (string) config('mobile.depot.preparation.ready', 'prepared'),
                 ],
+                'loading' => [
+                    'ready' => (string) config('mobile.driver.loading.ready', 'prepared'),
+                    'loaded' => (string) config('mobile.driver.loading.loaded', 'loaded'),
+                ],
                 'breaks' => [
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),
                     'durationMinutes' => (int) config('mobile.breaks.duration_minutes', 45),

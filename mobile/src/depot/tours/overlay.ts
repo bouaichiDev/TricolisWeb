@@ -19,8 +19,8 @@ function newer(row: TourLineRow, operation: TargetOperation): TourLineRow {
  * dernier choix de l'agent, même rejeté parce qu'il en dépendait. Le cache
  * n'est jamais modifié.
  */
-export function overlayLines(rows: TourLineRow[], operations: TargetOperation[]): LineView[] {
-  const prepares = operations.filter((operation) => operation.type === PREPARE)
+export function overlayLines(rows: TourLineRow[], operations: TargetOperation[], type: string = PREPARE): LineView[] {
+  const prepares = operations.filter((operation) => operation.type === type)
 
   return rows.map((row) => {
     const mine = prepares.filter((operation) => targets(operation, row))
@@ -38,17 +38,22 @@ export function overlayLines(rows: TourLineRow[], operations: TargetOperation[])
         kind: 'conflict', operationId: conflict.operationId, proposed: String((latest ?? conflict).payload.status),
         server: (conflict.result?.current ?? {}) as Partial<TourLineRow>, message: conflict.result?.message ?? null,
       }
+    } else if (mine.at(-1)?.status === 'rejected') {
+      const rejected = mine.at(-1)!
+      local = { kind: 'rejected', operationId: rejected.operationId, proposed: String(rejected.payload.status), message: rejected.result?.message ?? null }
     }
 
     return { ...line, local, shown: local?.kind === 'pending' ? local.status : line.preparation }
   })
 }
 
+/** Sans les codes servis (référentiel ancien), rien n'est compté prêt ni signalé. */
 export function progressOf(lines: LineView[], codes: PreparationCodes): TourProgress {
+  const known = codes.ready !== '' && codes.pending !== ''
   return {
     total: lines.length,
     ready: lines.filter((line) => line.shown === codes.ready).length,
-    anomalies: lines.filter((line) => line.shown !== codes.ready && line.shown !== codes.pending).length,
+    anomalies: known ? lines.filter((line) => line.shown !== codes.ready && line.shown !== codes.pending).length : 0,
     waiting: lines.filter((line) => line.local?.kind === 'pending').length,
     conflicts: lines.filter((line) => line.local?.kind === 'conflict').length,
   }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Mobile\Services\MobileAccess;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Models\Tour;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,23 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class TourLines
 {
-    public function __construct(private DepotTours $tours) {}
+    public function __construct(private DepotTours $tours, private DriverTours $drivers) {}
+
+    /**
+     * La tournée du chauffeur du compte : être son chauffeur affecté (relu au
+     * moment de l'application) est l'autorisation. Réaffectée ou terminée, elle
+     * « n'existe » plus pour lui.
+     */
+    public function driverTour(CurrentMobileContext $context, string $tourId): Tour
+    {
+        $driver = $context->driver();
+        if ($driver === null || ! $context->can(MobileAccess::DRIVER)) {
+            throw new AccessDeniedHttpException('Seul le chauffeur de la tournée la charge.');
+        }
+
+        return $this->drivers->assigned(Tour::query(), $context->organizationId(), $driver->id)->whereKey($tourId)->first()
+            ?? throw new NotFoundHttpException('Tournée introuvable.');
+    }
 
     public function tour(CurrentMobileContext $context, string $tourId, string $permission): Tour
     {

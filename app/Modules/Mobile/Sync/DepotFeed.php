@@ -35,7 +35,7 @@ final class DepotFeed
     /**
      * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
      */
-    public function page(string $organizationId, string $depotId, ?string $after, int $size): array
+    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true): array
     {
         if ($after !== null && str_starts_with($after, self::PACKAGES)) {
             $stock = $this->stock->page($organizationId, $depotId, substr($after, strlen(self::PACKAGES)) ?: null, $size);
@@ -52,7 +52,7 @@ final class DepotFeed
 
         return [
             'entities' => $after === null
-                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...$this->tours->snapshot($organizationId, $depotId)]
+                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : [])]
                 : $entities,
             'complete' => false,
             'next' => $more ? $receptions->last()?->id : self::PACKAGES,
@@ -62,7 +62,7 @@ final class DepotFeed
     /**
      * @return array{upserts: array<string, list<array<string, mixed>>>, tombstones: list<array{type: string, id: string}>}
      */
-    public function changes(string $organizationId, string $depotId, CarbonImmutable $since): array
+    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true): array
     {
         $inScope = Reception::with('customer:id,code,name')->where('organization_id', $organizationId)->where('depot_id', $depotId)
             ->where('updated_at', '>=', $since)->orderBy('id')->get();
@@ -76,7 +76,7 @@ final class DepotFeed
         return [
             'upserts' => [
                 ...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId),
-                ...$this->tours->snapshot($organizationId, $depotId),
+                ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : []),
             ],
             'tombstones' => $stock['tombstones'],
         ];

@@ -32,6 +32,12 @@ final class Code128
         '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
     ];
 
+    /** Le code s'imprime-t-il en jeu B (ASCII imprimable, non vide) ? */
+    public static function printable(?string $code): bool
+    {
+        return $code !== null && $code !== '' && preg_match('/^[\x20-\x7E]+$/', $code) === 1;
+    }
+
     /**
      * Départ B, données, somme de contrôle, arrêt.
      *
@@ -39,7 +45,7 @@ final class Code128
      */
     public static function symbols(string $code): array
     {
-        if ($code === '' || preg_match('/^[\x20-\x7E]+$/', $code) !== 1) {
+        if (! self::printable($code)) {
             throw new InvalidArgumentException('Code 128 B : caractères ASCII imprimables uniquement.');
         }
 

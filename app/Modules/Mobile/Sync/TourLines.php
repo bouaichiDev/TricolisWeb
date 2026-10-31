@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Mobile\Sync;
+
+use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\Tours\Models\Tour;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Retrouve, pour une opération de préparation, la tournée et le colis visés :
+ * droit d'abord, puis tournée d'un dépôt servi (relu au moment de
+ * l'application) encore à préparer, puis colis d'un service **encore actif**
+ * de la tournée — une tournée replanifiée pendant la coupure ne se prépare
+ * pas à l'aveugle. Hors périmètre, rien « n'existe ».
+ */
+final readonly class TourLines
+{
+    public function __construct(private DepotTours $tours) {}
+
+    public function tour(CurrentMobileContext $context, string $tourId, string $permission): Tour
+    {
+        if (! $context->can($permission)) {
+            throw new AccessDeniedHttpException('Vous n’avez pas le droit de préparer une tournée.');
+        }
+
+        $tour = $context->depotIds() === [] ? null
+            : Tour::where('organization_id', $context->organizationId())->whereIn('depot_id', $context->depotIds())->whereKey($tourId)->first();
+        if ($tour === null) {
+            throw new NotFoundHttpException('Tournée introuvable.');
+        }
+        if (! $this->tours->preparable(Tour::whereKey($tour->id), $context->organizationId(), (string) $tour->depot_id)->exists()) {
+            throw ValidationException::withMessages(['tourId' => ['Cette tournée n’est plus à préparer.']]);
+        }
+
+        return $tour;
+    }
+
+    /**
+     * Le colis visé, par sa ligne ou son code-barres, parmi ceux des services actifs de la tournée.
+     */
+    public function line(Tour $tour, ?string $lineId, ?string $barcode): OrderServicePackage
+    {
+        $found = OrderServicePackage::whereHas('orderService.tourStopServices', static fn (Builder $planned) => $planned->where('is_active_assignment', true)
+            ->whereHas('tourStop', static fn (Builder $stop) => $stop->where('tour_id', $tour->id)))
+            ->when($lineId !== null, static fn ($query) => $query->whereKey($lineId),
+                static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->where('barcode', trim((string) $barcode))))
+            ->limit(2)->get();
+
+        if ($found->count() > 1) {
+            throw ValidationException::withMessages(['packageBarcode' => ['Plusieurs colis portent ce code dans la tournée : choisissez-le dans la liste.']]);
+        }
+
+        return $found->first() ?? throw new NotFoundHttpException('Ce colis n’est pas (ou plus) dans cette tournée.');
+    }
+
+    /**
+     * La ligne telle que l'appareil la voit, pour la réponse.
+     *
+     * @return array<string, mixed>
+     */
+    public function row(Tour $tour, OrderServicePackage $line): array
+    {
+        return (array) $this->tours->line($tour->organization_id, (string) $tour->depot_id, $tour->id, $line->id);
+    }
+}

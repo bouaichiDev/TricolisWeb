@@ -27,6 +27,7 @@ interface FakeOptions {
   /** Module des réceptions (sur une vraie base Node) et référentiels, pour les écrans du dépôt. */
   receptions?: AppServices['receptions']
   stock?: AppServices['stock']
+  tours?: AppServices['tours']
   labels?: AppServices['labels']
   referentials?: Referentials | null
 }
@@ -80,6 +81,7 @@ export function fakeServices(options: FakeOptions = {}) {
     session, runner,
     receptions: options.receptions ?? { get repository() { return unset() }, get commands() { return unset() } },
     stock: options.stock ?? { get repository() { return unset() }, get commands() { return unset() } },
+    tours: options.tours ?? { get repository() { return unset() }, get commands() { return unset() } },
     labels: options.labels ?? { print: async () => unset() },
     referentials: async () => options.referentials ?? null,
   }

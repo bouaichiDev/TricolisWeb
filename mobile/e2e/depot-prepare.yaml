@@ -1,0 +1,52 @@
+# Parcours de bout en bout de la phase 4 : un agent de dépôt ouvre la tournée
+# du jour, scanne un emplacement (filtre), prépare un colis d'un scan, coupe le
+# réseau, signale un second colis endommagé avec commentaire (en attente),
+# rétablit le réseau et synchronise. Préalables : ceux de depot-store.yaml,
+# plus une tournée T-JOUR du dépôt de l'agent dont un service actif porte B-1
+# et B-2 (seeder de démo mobile, phase 10). Exécution reportée à la phase 10.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-tours"
+- tapOn:
+    id: "tour-T-JOUR"
+- tapOn:
+    id: "scan-field"
+- inputText: "A-01"
+- pressKey: Enter
+- assertVisible: "Emplacement A-01 : seuls ses colis sont affichés"
+- inputText: "B-1"
+- pressKey: Enter
+- assertVisible: "En attente d’envoi"
+- setAirplaneMode: enabled
+- tapOn: "Tout afficher"
+- tapOn:
+    id: "line-B-2"
+- tapOn:
+    id: "status-damaged"
+- tapOn:
+    id: "prepare-comment"
+- inputText: "Carton éventré"
+- tapOn:
+    id: "prepare-save"
+- assertVisible: "1 colis signalé"
+- setAirplaneMode: disabled
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000

@@ -51,8 +51,10 @@ final class DepotStock
 
     /**
      * Les colis du dépôt touchés depuis `since` (colis, constat, contenu), et
-     * les tombstones des colis reçus non rangés dont la réception a quitté la
-     * fenêtre.
+     * les tombstones des colis qui ne sont plus au dépôt : reçus non rangés
+     * dont la réception a quitté la fenêtre, ou colis d'une de ses réceptions
+     * touchés depuis `since` qui n'y sont plus (constaté manquant après coup,
+     * rangé ailleurs). L'appareil ignore une tombstone d'un colis qu'il n'a pas.
      *
      * @return array{packages: list<array<string, mixed>>, tombstones: list<array{type: string, id: string}>}
      */
@@ -62,7 +64,8 @@ final class DepotStock
             ->orWhereIn('id', ReceptionPackage::select('package_id')->where('updated_at', '>=', $since))
             ->orWhereIn('id', PackageOrderLine::select('package_id')->where('updated_at', '>=', $since)))->orderBy('id')->get();
 
-        $left = $this->received($organizationId, $depotId, static fn (Builder $receptions) => ReceptionWindow::leftSince($receptions, $since))->pluck('package_id')->unique();
+        $left = $this->received($organizationId, $depotId, static fn (Builder $receptions) => ReceptionWindow::leftSince($receptions, $since))->pluck('package_id')
+            ->merge($this->linkedTouched($organizationId, $depotId, $since))->unique();
         $stillHere = $this->atDepot($organizationId, $depotId)->whereIn('id', $left)->pluck('id');
 
         return [
@@ -92,6 +95,24 @@ final class DepotStock
             ->where(fn (Builder $here) => $here->whereIn('current_stock_location_id', StockLocation::select('id')->where('depot_id', $depotId))
                 ->orWhere(fn (Builder $received) => $received->whereNull('current_stock_location_id')
                     ->whereIn('id', $this->received($organizationId, $depotId, ReceptionWindow::within(...)))));
+    }
+
+    /**
+     * Les colis d'une réception de ce dépôt touchés depuis `since` que
+     * l'appareil a pu avoir : déjà constatés (reçus puis manquants…) ou rangés
+     * (puis déplacés). Un colis encore attendu et jamais rangé n'a jamais été
+     * servi : pas de tombstone inutile.
+     *
+     * @return Collection<int, string>
+     */
+    private function linkedTouched(string $organizationId, string $depotId, CarbonImmutable $since): Collection
+    {
+        return ReceptionPackage::whereHas('reception', static fn (Builder $reception) => $reception->where('organization_id', $organizationId)->where('depot_id', $depotId))
+            ->where(static fn (Builder $seen) => $seen->where('presence', '!=', ReceptionPresence::EXPECTED->value)
+                ->orWhereHas('package', static fn (Builder $package) => $package->whereNotNull('current_stock_location_id')))
+            ->where(static fn (Builder $query) => $query->where('updated_at', '>=', $since)
+                ->orWhereHas('package', static fn (Builder $package) => $package->where('updated_at', '>=', $since)))
+            ->pluck('package_id');
     }
 
     /**

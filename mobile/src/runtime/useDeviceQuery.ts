@@ -24,11 +24,12 @@ export function useDeviceQuery<T>(read: () => Promise<T>, initial: T): { data: T
 
   useEffect(() => {
     const ticket = ++latest.current
+    // Une lecture qui échoue (base occupée…) ne laisse pas l'écran en chargement : la suivante réessaiera.
     void read().then((value) => {
       if (ticket !== latest.current) return
       setData(value)
       setLoading(false)
-    })
+    }, () => { if (ticket === latest.current) setLoading(false) })
   }, [read, snapshot.lastSyncAt, snapshot.lastReport])
 
   return { data, loading, reload }

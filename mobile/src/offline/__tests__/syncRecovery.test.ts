@@ -89,6 +89,18 @@ describe('reprises du moteur après la relecture', () => {
     expect(await cache.get('package', 'K1')).toBeNull()
   })
 
+  it('remplace les tournées et leurs lignes à chaque envoi, quel que soit l’ordre des clés', async () => {
+    const { server, engine, cache } = await setup()
+    server.entities = { tourPackages: [{ id: 'L1', tourId: 'T1' }, { id: 'L2', tourId: 'T2' }], tours: [{ id: 'T1' }, { id: 'T2' }] }
+    await engine.run()
+
+    server.entities = { tourPackages: [{ id: 'L3', tourId: 'T1' }], tours: [{ id: 'T1' }] }
+    await engine.run()
+
+    expect((await cache.list('tour')).map((row) => row.id)).toEqual(['T1'])
+    expect((await cache.list('tour_package')).map((row) => row.id)).toEqual(['L3'])
+  })
+
   it('isole l’opération d’un lot refusé en bloc, et envoie les autres', async () => {
     const { server, engine, outbox } = await setup()
     await outbox.enqueue(undefined, { type: 'device.heartbeat', payload: {} })

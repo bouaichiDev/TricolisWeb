@@ -59,6 +59,7 @@ export function PackageSearchScreen() {
           <Text style={[styles.code, { color: palette.text }]}>{pkg.barcode}</Text>
           <Text style={{ color: palette.muted }}>{fr.stock.order(pkg.order.number, pkg.order.customer.name)}</Text>
           <Text style={{ color: palette.text }}>{fr.stock.location(pkg.locationCode)}</Text>
+          {pkg.local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.stock.pending(pkg.local.locationCode)}</Text> : null}
         </Pressable>
       ))}
     </Screen>

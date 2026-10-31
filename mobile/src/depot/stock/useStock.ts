@@ -3,11 +3,11 @@ import { useCallback } from 'react'
 import { useServices } from '@/runtime/AppProvider'
 import { useDeviceQuery } from '@/runtime/useDeviceQuery'
 
-import type { PackageRow, PackageView } from './types'
+import type { PackageView } from './types'
 
 export function usePackageSearch(depotId: string | null, query: string) {
   const { stock } = useServices()
-  const read = useCallback(async (): Promise<PackageRow[]> => (depotId === null ? [] : stock.repository.search(depotId, query)), [stock, depotId, query])
+  const read = useCallback(async (): Promise<PackageView[]> => (depotId === null ? [] : stock.repository.search(depotId, query)), [stock, depotId, query])
   return useDeviceQuery(read, [])
 }
 

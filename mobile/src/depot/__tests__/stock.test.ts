@@ -55,6 +55,28 @@ describe('stock du dépôt sur l’appareil', () => {
     expect(await outbox.counts()).toMatchObject({ pending: 1, conflict: 0, resolved: 1 })
   })
 
+  it('montre dans le conflit le dernier rangement de l’agent, et la liste recouverte', async () => {
+    const { repository, commands, outbox, view } = await setup()
+    const [l1, l2] = [(await repository.findLocation('D1', 'A-01'))!, (await repository.findLocation('D1', 'A-02'))!]
+    const first = await commands.store('D1', await view('KB-1'), l1)
+    expect((await repository.search('D1', 'B-1'))[0]).toMatchObject({ local: { kind: 'pending', locationCode: 'A-01' } })
+    await commands.store('D1', await view('KB-1'), l2)
+
+    await outbox.record([{ operationId: first, result: 'conflict', code: 'conflict', current: { locationId: 'L9', locationCode: 'Z-09' } }])
+
+    expect((await view('KB-1')).local).toMatchObject({ kind: 'conflict', operationId: first, proposedCode: 'A-02' })
+  })
+
+  it('préfère le code-barres d’un emplacement au code d’un autre', async () => {
+    const { db, repository } = await setup()
+    await db.transaction((tx) => new EntityCache(db).applyRows(tx, { stockLocations: [
+      { id: 'L1', depotId: 'D1', code: 'A-01', barcode: 'LOC-A01', zone: 'A' },
+      { id: 'L3', depotId: 'D1', code: 'B-07', barcode: 'A-01', zone: 'B' },
+    ] }, 'depot:D1'))
+
+    expect((await repository.findLocation('D1', 'A-01'))?.id).toBe('L3')
+  })
+
   it('montre le rangement accepté avant que les changements redescendent', async () => {
     const { repository, commands, outbox, view } = await setup()
     const id = await commands.store('D1', await view('KB-1'), (await repository.findLocation('D1', 'A-01'))!)

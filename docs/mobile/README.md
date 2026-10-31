@@ -77,6 +77,27 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   depuis le journal ; photo rattachée seulement depuis les médias mobiles du même auteur.
 - **E2E** : `mobile/e2e/depot-store.yaml` (Maestro), exécuté à la phase 10.
 
+## Phase 4 — préparation des tournées au dépôt
+
+- **Granularité** : on prépare les colis des services **actifs** d'une tournée (`TourStopService` →
+  `OrderServicePackage`), jamais toute la commande. L'état de préparation est la colonne existante
+  `order_service_packages.status` ; ses codes viennent du référentiel (`PreparationStatusSeeder` : à préparer, prêt,
+  manquant, endommagé — les deux derniers exigent un commentaire). Les codes posés d'un geste (à préparer, prêt) sont
+  servis par l'API (`settings.preparation`, configuration `mobile.depot.preparation`).
+- **Flux** : tournées du dépôt de la veille au surlendemain (planifiées, confirmées, en cours), servies entières à
+  chaque fois avec toutes leurs lignes (les tournées n'ont pas d'horodatage) ; une tournée modifiée pendant une coupure
+  arrive à jour. `alsoOn` signale un colis porté par une autre tournée du même dépôt.
+- **Opérations** : `tour.package.prepare` (`tours.prepare`, rôle `DEPOT_AGENT` ; état vu `expectedStatus` comme
+  arbitre → conflit ; ligne retirée de la tournée → `not_found` ; tournée terminée → `invalid` ; audit
+  `order_service_package.prepared`) et `tour.package.photo` (photo d'anomalie, rattachement générique `LinkMobileMedia`).
+- **Application** : liste des tournées (chauffeur, véhicule, progression, anomalies), préparation par scan (colis →
+  prêt d'un geste ; emplacement → filtre ; colis d'une autre tournée nommé), fiche (manquant, endommagé, commentaire,
+  photo), carte de conflit.
+- **Relecture de la phase 3** : tombstone d'un colis qui n'est plus au dépôt, dernier rangement montré dans un conflit,
+  étiquette refusée sans code-barres imprimable (et auditée seulement une fois produite), ZPL `>` échappé et module
+  ajusté, média refusé retenté avant abandon, emplacement trouvé par code-barres d'abord.
+- **E2E** : `mobile/e2e/depot-prepare.yaml` (Maestro), exécuté à la phase 10.
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -90,6 +111,11 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Sortie du dépôt (chargement en tournée) : aucun événement ne la dit encore ; un colis rangé reste au dépôt jusqu'à la
   phase chauffeur.
 - Impression ZPL directe (Bluetooth) : modèle d'imprimante à confirmer ; le ZPL est servi, l'application imprime le PDF.
+- Manifeste de chargement : aucun module existant ; à décider avec la phase 5 (chargement camion).
+- Cache de l'appareil : une entité servie par deux dépôts du même compte appartient au dernier synchronisé (clé
+  `(type, id)`) ; champs recopiés (code d'emplacement, numéro de réception, client) mis à jour seulement quand le colis
+  change — à traiter en phase 9.
+- Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

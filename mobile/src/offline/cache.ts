@@ -13,6 +13,8 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   receptionPackages: { type: 'reception_package', parent: 'receptionId' },
   packages: { type: 'package' },
   stockLocations: { type: 'stock_location', snapshot: true },
+  tours: { type: 'tour', snapshot: true, children: 'tourPackages' },
+  tourPackages: { type: 'tour_package', parent: 'tourId' },
 }
 
 type Row = { id: string } & Record<string, unknown>
@@ -55,10 +57,16 @@ export class EntityCache {
 
   async applyRows(tx: Db, rows: EntityRows, scope: string): Promise<number> {
     let count = 0
+    // Une liste entière remplace la précédente, enfants compris — avant toute écriture, quel que soit l'ordre des clés.
+    for (const key of Object.keys(rows)) {
+      const definition = TYPES[key]
+      if (!definition?.snapshot) continue
+      await tx.run('DELETE FROM entities WHERE type = ? AND scope = ?', [definition.type, scope])
+      if (definition.children) await tx.run('DELETE FROM entities WHERE type = ? AND scope = ?', [TYPES[definition.children].type, scope])
+    }
     for (const [key, entries] of Object.entries(rows)) {
       const definition = TYPES[key]
       if (definition === undefined) continue
-      if (definition.snapshot) await tx.run('DELETE FROM entities WHERE type = ? AND scope = ?', [definition.type, scope])
       for (const entry of entries) {
         const parent = definition.parent === undefined ? null : (entry[definition.parent] as string | undefined) ?? null
         await this.put(tx, definition.type, entry, scope, parent)

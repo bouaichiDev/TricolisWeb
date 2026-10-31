@@ -72,8 +72,24 @@ it('ne trouve pas un colis hors du dépôt servi, ni un dépôt non servi', func
     expect($result['code'])->toBe('not_found');
 })->with([
     'colis d’un autre dépôt' => [['packageBarcode' => 'F-1']],
-    'dépôt non servi' => [['depotId' => '01JZZZZZZZZZZZZZZZZZZZZZZZ']],
+    'dépôt inexistant' => [['depotId' => '01JZZZZZZZZZZZZZZZZZZZZZZZ']],
 ]);
+
+it('ne range pas dans un dépôt existant que l’agent ne sert pas', function (): void {
+    $other = Depot::whereKeyNot($this->depot->id)->whereHas('agency', fn ($q) => $q->where('organization_id', $this->org->id))->firstOrFail();
+
+    [$result] = ($this->push)([($this->op)(['depotId' => $other->id, 'packageBarcode' => 'F-1', 'locationBarcode' => 'LOC-Z01'])]);
+
+    expect($result['code'])->toBe('not_found');
+});
+
+it('préfère le code-barres d’un emplacement au code d’un autre', function (): void {
+    $labelled = StockLocation::factory()->forDepot($this->depot)->create(['location_code' => 'B-07', 'barcode' => 'A-02']);
+
+    [$result] = ($this->push)([($this->op)(['locationBarcode' => 'A-02'])]);
+
+    expect($result['result'])->toBe('accepted')->and($this->b1->fresh()->current_stock_location_id)->toBe($labelled->id);
+});
 
 it('met en conflit un rangement décidé sur un emplacement périmé', function (): void {
     $this->b1->update(['current_stock_location_id' => $this->spare->id]);

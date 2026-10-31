@@ -31,7 +31,13 @@ export class MediaStore {
     await this.db.run("UPDATE media SET status = 'uploaded', document_id = ?, attempts = attempts + 1 WHERE sha256 = ?", [documentId, sha256])
   }
 
-  /** Le fichier a disparu de l'appareil : le média et l'opération qui le cite ne partiront pas. */
+  /** Un refus du serveur de plus ; rend le nombre de tentatives refusées. */
+  async markRefused(sha256: string): Promise<number> {
+    await this.db.run('UPDATE media SET attempts = attempts + 1 WHERE sha256 = ?', [sha256])
+    return (await this.db.first<{ attempts: number }>('SELECT attempts FROM media WHERE sha256 = ?', [sha256]))?.attempts ?? 0
+  }
+
+  /** Le fichier a disparu de l'appareil, ou le serveur le refuse : le média et l'opération qui le cite ne partiront pas. */
   async markMissing(sha256: string): Promise<void> {
     await this.db.run("UPDATE media SET status = 'missing' WHERE sha256 = ?", [sha256])
   }

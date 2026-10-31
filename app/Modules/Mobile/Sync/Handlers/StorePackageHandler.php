@@ -86,17 +86,21 @@ final readonly class StorePackageHandler implements OperationHandler
     }
 
     /**
-     * Un emplacement de ce dépôt où l'on peut ranger, par identifiant, code-barres ou code.
+     * Un emplacement de ce dépôt où l'on peut ranger, par identifiant, sinon
+     * par code-barres, sinon par code — un code-barres scanné l'emporte sur le
+     * code d'un autre emplacement.
      *
      * @param  array<string, mixed>  $data
      */
     private function location(string $depotId, array $data): StockLocation
     {
         $code = trim((string) ($data['locationBarcode'] ?? ''));
+        $open = static fn () => StockLocation::where('depot_id', $depotId)->whereIn('status', (array) config('mobile.depot.storable_location_statuses'));
 
-        return StockLocation::where('depot_id', $depotId)->whereIn('status', (array) config('mobile.depot.storable_location_statuses'))
-            ->when(isset($data['locationId']), static fn ($query) => $query->whereKey($data['locationId']),
-                static fn ($query) => $query->where(static fn ($match) => $match->where('barcode', $code)->orWhere('location_code', $code)))
-            ->first() ?? throw ValidationException::withMessages(['location' => ['Emplacement inconnu ou fermé dans ce dépôt.']]);
+        $found = isset($data['locationId'])
+            ? $open()->whereKey($data['locationId'])->first()
+            : ($open()->where('barcode', $code)->first() ?? $open()->where('location_code', $code)->first());
+
+        return $found ?? throw ValidationException::withMessages(['location' => ['Emplacement inconnu ou fermé dans ce dépôt.']]);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 use App\Modules\Mobile\Sync\Handlers\CheckReceptionPackageHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
+use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
+use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\StorePackageHandler;
 
@@ -41,10 +43,14 @@ return [
         CloseReceptionHandler::class,
         ReceptionPhotoHandler::class,
         StorePackageHandler::class,
+        PrepareHandler::class,
+        PreparePhotoHandler::class,
     ],
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
         'storable_location_statuses' => ['active'],
+        // Codes du référentiel `order_service_package` : à préparer, et prêt (posé d'un geste par le scan).
+        'preparation' => ['pending' => 'pending', 'ready' => 'prepared'],
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

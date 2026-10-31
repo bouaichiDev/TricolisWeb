@@ -30,7 +30,7 @@ final class DepotFeed
 
     private const string PACKAGES = 'packages:';
 
-    public function __construct(private readonly DepotStock $stock) {}
+    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours) {}
 
     /**
      * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
@@ -51,7 +51,9 @@ final class DepotFeed
         $entities = $this->serialize($receptions, $this->packagesOf($receptions->pluck('id')->all()));
 
         return [
-            'entities' => $after === null ? [...$entities, 'stockLocations' => $this->stock->locations($depotId)] : $entities,
+            'entities' => $after === null
+                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...$this->tours->snapshot($organizationId, $depotId)]
+                : $entities,
             'complete' => false,
             'next' => $more ? $receptions->last()?->id : self::PACKAGES,
         ];
@@ -72,7 +74,10 @@ final class DepotFeed
         $stock = $this->stock->changes($organizationId, $depotId, $since);
 
         return [
-            'upserts' => [...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId)],
+            'upserts' => [
+                ...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId),
+                ...$this->tours->snapshot($organizationId, $depotId),
+            ],
             'tombstones' => $stock['tombstones'],
         ];
     }

@@ -50,6 +50,7 @@ export function HomeScreen({ space }: { space: Space }) {
         <>
           <Button label={fr.receptions.open} onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
           <Button label={fr.stock.open} onPress={() => router.push('/depot/packages')} testID="open-stock" />
+          <Button label={fr.tours.open} onPress={() => router.push('/depot/tours')} testID="open-tours" />
         </>
       ) : <Banner tone="info" message={fr.home.comingSoon} />}
       <Button

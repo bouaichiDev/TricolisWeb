@@ -20,7 +20,8 @@ beforeEach(function (): void {
     [, $this->depot] = MobileUsers::depotAgent($org);
     $customer = Customer::factory()->create(['organization_id' => $org->id, 'code' => 'ikea', 'name' => 'IKEA']);
     Receptions::reception($customer, $this->depot, '45879', ['B-1']);
-    Receptions::reception($customer, Depot::factory()->forAgency($this->depot->agency)->create(), '99999', ['F-1']);
+    $this->other = Depot::factory()->forAgency($this->depot->agency)->create();
+    Receptions::reception($customer, $this->other, '99999', ['F-1']);
     ReceptionPackage::query()->update(['presence' => 'received', 'condition' => 'intact', 'status' => 'checked']);
     $this->b1 = Package::where('barcode', 'B-1')->sole();
     $this->b1->update(['current_stock_location_id' => StockLocation::factory()->forDepot($this->depot)->create(['location_code' => 'A-01'])->id]);
@@ -58,3 +59,15 @@ it('audite chaque impression', function (): void {
 it('refuse un format inconnu', function (): void {
     ($this->label)($this->b1, 'png')->assertUnprocessable();
 });
+
+it('ne sert rien pour un dépôt existant que l’agent ne sert pas', function (): void {
+    $this->withHeaders(MobileUsers::headers($this, 'agent@depot.test'))
+        ->get("/api/v1/mobile/packages/{$this->b1->id}/label?format=pdf&depotId={$this->other->id}")->assertNotFound();
+});
+
+it('refuse un code-barres non imprimable sans auditer d’impression', function (?string $barcode): void {
+    $this->b1->update(['barcode' => $barcode]);
+
+    ($this->label)($this->b1, 'pdf')->assertUnprocessable();
+    expect(AuditLog::where('action', 'package.label_printed')->count())->toBe(0);
+})->with(['accent' => 'BÉ-1', 'aucun' => null]);

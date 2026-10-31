@@ -16,13 +16,17 @@ async function setup() {
 const heartbeat = { type: 'device.heartbeat', payload: {} }
 
 describe('dépendances et médias refusés', () => {
-  it('un média refusé par le serveur fait rejeter son opération, et les autres partent', async () => {
+  it('un média refusé par le serveur est retenté, puis fait rejeter son opération ; les autres partent', async () => {
     const { server, engine, outbox, media } = await setup()
     const photo = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'a'.repeat(64) } })
     await media.add(undefined, { sha256: 'a'.repeat(64), path: 'file:///a.jpg', operationId: photo })
     await outbox.enqueue(undefined, heartbeat)
     server.refuseMedia.add('a'.repeat(64))
 
+    await engine.run()
+    // Un envoi tronqué en route est refusé tel quel (empreinte) : il mérite un nouvel essai.
+    expect(await media.pending()).toHaveLength(1)
+    await engine.run()
     const report = await engine.run()
 
     expect(report).toMatchObject({ accepted: 1, error: null })

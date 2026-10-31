@@ -18,7 +18,7 @@ final class Referentials
     /** @var list<string> */
     public const array SOURCES = [
         MorphMap::RECEPTION, MorphMap::RECEPTION_PACKAGE, MorphMap::PACKAGE, MorphMap::TOUR, MorphMap::TOUR_STOP,
-        MorphMap::TOUR_STOP_SERVICE, MorphMap::ORDER_SERVICE, MorphMap::CLAIM,
+        MorphMap::TOUR_STOP_SERVICE, MorphMap::ORDER_SERVICE, MorphMap::ORDER_SERVICE_PACKAGE, MorphMap::CLAIM,
     ];
 
     /**
@@ -43,6 +43,11 @@ final class Referentials
                 ])->values()->all(),
             'settings' => [
                 'receptionWindowDays' => DepotFeed::RECENT_DAYS,
+                // Les codes de préparation que l'application pose sans choix : « à préparer » et « prêt » d'un geste.
+                'preparation' => [
+                    'pending' => (string) config('mobile.depot.preparation.pending', 'pending'),
+                    'ready' => (string) config('mobile.depot.preparation.ready', 'prepared'),
+                ],
                 'breaks' => [
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),
                     'durationMinutes' => (int) config('mobile.breaks.duration_minutes', 45),

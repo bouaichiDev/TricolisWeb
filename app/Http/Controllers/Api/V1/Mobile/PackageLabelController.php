@@ -9,6 +9,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\DepotStock;
 use App\Modules\Mobile\Sync\Handlers\StorePackageHandler;
+use App\Modules\Packages\Labels\Code128;
 use App\Modules\Packages\Labels\PackageLabel;
 use App\Modules\Packages\Labels\ZplLabel;
 use App\Modules\Packages\Models\Package;
@@ -32,11 +33,15 @@ class PackageLabelController extends Controller
         $row = $stock->row($context->organizationId(), $data['depotId'], $package);
         abort_if($row === null, 404, 'Colis introuvable dans ce dépôt.');
 
+        abort_unless(Code128::printable($row['barcode'] ?? null), 422, 'Ce colis n’a pas de code-barres imprimable : corrigez-le au back-office.');
+
+        // L'étiquette est produite d'abord : une impression qui échoue n'est pas auditée comme faite.
+        $body = $data['format'] === 'pdf' ? app(PackageLabel::class)->pdf($row) : app(ZplLabel::class)->render($row);
         $audit->execute($context->organizationId(), $context->user(), 'package.label_printed', Package::findOrFail($package), null,
             ['format' => $data['format'], 'depotId' => $data['depotId']], $request);
 
         return $data['format'] === 'pdf'
-            ? response(app(PackageLabel::class)->pdf($row), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="etiquette.pdf"'])
-            : response(app(ZplLabel::class)->render($row), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            ? response($body, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="etiquette.pdf"'])
+            : response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

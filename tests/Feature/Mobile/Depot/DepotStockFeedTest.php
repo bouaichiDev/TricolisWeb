@@ -97,7 +97,8 @@ it('rend un colis reçu ou déplacé depuis le curseur, et les emplacements à c
     expect($packages->keys()->sort()->values()->all())->toBe(['B-2', 'S-1'])
         ->and($packages['S-1']['locationCode'])->toBe('A-02')
         ->and(collect($changes['upserts']['stockLocations'])->pluck('code')->sort()->values()->all())->toBe(['A-01', 'A-02'])
-        ->and(json_encode($changes))->not->toContain('F-1')->not->toContain('Z-01');
+        ->and(collect($changes['upserts']['packages'])->pluck('barcode')->all())->not->toContain('F-1')
+        ->and(collect($changes['upserts']['stockLocations'])->pluck('code')->all())->not->toContain('Z-01');
 });
 
 it('retire un colis reçu non rangé quand sa réception sort de la fenêtre', function (): void {
@@ -108,6 +109,21 @@ it('retire un colis reçu non rangé quand sa réception sort de la fenêtre', f
     Carbon::setTestNow(now()->addDays(2));
     $changes = ($this->get)("sync/changes?scope=depot:{$this->depot->id}&since=".urlencode($cursor))->assertOk()->json();
 
-    expect($changes['tombstones'])->toBe([['type' => 'package', 'id' => $this->b1->id]])
+    // D'autres colis jamais servis peuvent recevoir une tombstone (touchés dans le recouvrement) : l'appareil l'ignore.
+    expect($changes['tombstones'])->toContain(['type' => 'package', 'id' => $this->b1->id])
+        ->and(collect($changes['tombstones'])->pluck('id')->all())->not->toContain($this->stored->id)
         ->and(collect($changes['upserts']['packages'])->pluck('barcode')->all())->not->toContain('B-1');
+});
+
+it('retire un colis reçu puis constaté manquant, sans attendre la sortie de fenêtre', function (): void {
+    Carbon::setTestNow(now()->addMinute());
+    [$entities, $cursor] = ($this->bootstrap)();
+    expect(collect($entities['packages'])->pluck('barcode'))->toContain('B-1');
+
+    Carbon::setTestNow(now()->addMinutes(5));
+    ReceptionPackage::where('package_id', $this->b1->id)->first()->update(['presence' => 'missing', 'condition' => 'unknown']);
+    $changes = ($this->get)("sync/changes?scope=depot:{$this->depot->id}&since=".urlencode($cursor))->assertOk()->json();
+
+    expect($changes['tombstones'])->toContain(['type' => 'package', 'id' => $this->b1->id])
+        ->and(collect($changes['tombstones'])->pluck('id')->all())->not->toContain($this->stored->id);
 });

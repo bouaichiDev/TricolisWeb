@@ -24,13 +24,15 @@ export class StockRepository {
     this.outbox = new Outbox(db)
   }
 
-  async search(depotId: string, query = '', limit = 50): Promise<PackageRow[]> {
+  /** Recherche, résultats recouverts comme la fiche (rangement en attente ou accepté). */
+  async search(depotId: string, query = '', limit = 50): Promise<PackageView[]> {
     const needle = normalize(query)
-    return (await this.cache.inScope<PackageRow>('package', scope(depotId)))
+    const found = (await this.cache.inScope<PackageRow>('package', scope(depotId)))
       .filter((pkg) => needle === '' || [pkg.barcode, pkg.reference, pkg.order.number, pkg.order.customer.name, pkg.order.customer.code, pkg.reception?.displayNumber]
         .some((field) => normalize(field).includes(needle)))
       .sort((a, b) => (a.barcode ?? '').localeCompare(b.barcode ?? ''))
       .slice(0, limit)
+    return Promise.all(found.map((pkg) => this.view(pkg)))
   }
 
   /**
@@ -43,11 +45,12 @@ export class StockRepository {
     return Promise.all(found.map((pkg) => this.view(pkg)))
   }
 
-  /** L'emplacement scanné (code-barres ou code), s'il est de ce dépôt et ouvert. */
+  /** L'emplacement scanné, s'il est de ce dépôt et ouvert : par code-barres d'abord, puis par code. */
   async findLocation(depotId: string, code: string): Promise<StockLocationRow | null> {
     const wanted = code.trim().toLowerCase()
-    return (await this.cache.inScope<StockLocationRow>('stock_location', scope(depotId)))
-      .find((location) => wanted !== '' && (location.barcode?.toLowerCase() === wanted || location.code.toLowerCase() === wanted)) ?? null
+    if (wanted === '') return null
+    const locations = await this.cache.inScope<StockLocationRow>('stock_location', scope(depotId))
+    return locations.find((location) => location.barcode?.toLowerCase() === wanted) ?? locations.find((location) => location.code.toLowerCase() === wanted) ?? null
   }
 
   async detail(id: string): Promise<PackageView | null> {
@@ -56,16 +59,19 @@ export class StockRepository {
   }
 
   private async view(row: PackageRow): Promise<PackageView> {
-    const stores = (await this.outbox.forTarget(undefined, { type: 'package', id: row.id }, ['pending', 'conflict', 'accepted'])).filter((operation) => operation.type === STORE)
+    const stores = (await this.outbox.forTarget(undefined, { type: 'package', id: row.id }, ['pending', 'conflict', 'rejected', 'accepted'])).filter((operation) => operation.type === STORE)
     const pkg = stores.filter((operation) => operation.status === 'accepted').reduce(newer, row)
     const pending = stores.filter((operation) => operation.status === 'pending').at(-1)
-    const conflict = stores.at(-1)?.status === 'conflict' ? stores.at(-1) : undefined
+    // Le dernier conflit, et le dernier choix de l'agent rejeté parce qu'il en dépendait.
+    const conflictAt = stores.findLastIndex((operation) => operation.status === 'conflict')
+    const conflict = conflictAt >= 0 && !stores.slice(conflictAt + 1).some((operation) => operation.status !== 'rejected') ? stores[conflictAt] : undefined
+    const latest = stores.slice(conflictAt + 1).filter((operation) => operation.result?.code === 'dependency_failed').at(-1) ?? conflict
     let local: StoreState | null = null
 
     if (pending) local = { kind: 'pending', operationId: pending.operationId, locationId: String(pending.payload.locationId), locationCode: String(pending.payload.locationCode ?? '') }
     else if (conflict) {
       local = {
-        kind: 'conflict', operationId: conflict.operationId, proposedCode: String(conflict.payload.locationCode ?? ''),
+        kind: 'conflict', operationId: conflict.operationId, proposedCode: String(latest?.payload.locationCode ?? ''),
         server: (conflict.result?.current ?? {}) as Partial<PackageRow>, message: conflict.result?.message ?? null,
       }
     }

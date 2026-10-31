@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
@@ -18,8 +19,9 @@ use Illuminate\Support\Facades\DB;
  * Seul un colis prêt se charge ; dans tout autre état (encore à préparer,
  * signalé), conflit avec l'état actuel — jamais d'écrasement : la
  * préparation, faite hors ligne au dépôt, peut arriver après. Un colis déjà
- * chargé ne réécrit rien. Chaque chargement est audité (qui, quand,
- * tournée, véhicule).
+ * chargé **sur cette tournée** ne réécrit rien ; chargé sur une autre (service
+ * réaffecté), conflit. Chaque chargement est audité (qui, quand, tournée,
+ * véhicule) : le dernier audit dit sur quelle tournée il est.
  */
 final readonly class LoadServicePackage
 {
@@ -31,7 +33,12 @@ final readonly class LoadServicePackage
             $locked = OrderServicePackage::whereKey($line->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === $loaded) {
-                return $locked;
+                $on = AuditLog::where('action', 'order_service_package.loaded')->where('entity_id', $locked->id)->latest('created_at')->latest('id')->value('new_values');
+                if (($on['tourId'] ?? null) === $tour->id) {
+                    return $locked;
+                }
+
+                throw new ServicePackageConflict($locked, 'Ce colis est déjà chargé sur une autre tournée : faites-le décharger avant de le reprendre.');
             }
 
             if ($locked->status !== $ready) {

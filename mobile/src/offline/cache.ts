@@ -15,6 +15,7 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   stockLocations: { type: 'stock_location', snapshot: true },
   tours: { type: 'tour', snapshot: true, children: 'tourPackages' },
   tourPackages: { type: 'tour_package', parent: 'tourId' },
+  tourStops: { type: 'tour_stop', parent: 'tourId', snapshot: true },
 }
 
 type Row = { id: string } & Record<string, unknown>
@@ -32,20 +33,24 @@ export class EntityCache {
   async put(tx: Db | undefined, type: string, row: Row, scope: string, parentId: string | null = null): Promise<void> {
     await (tx ?? this.db).run(
       `INSERT INTO entities (type, id, scope, parent_id, data) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (type, id) DO UPDATE SET scope = excluded.scope, parent_id = excluded.parent_id, data = excluded.data`,
+       ON CONFLICT (type, id, scope) DO UPDATE SET parent_id = excluded.parent_id, data = excluded.data`,
       [type, row.id, scope, parentId, JSON.stringify(row)],
     )
   }
 
-  async get<T extends Row = Row>(type: string, id: string): Promise<T | null> {
-    const row = await this.db.first<{ data: string }>('SELECT data FROM entities WHERE type = ? AND id = ?', [type, id])
+  /**
+   * Une entité d'un espace : `space` est un périmètre (`driver`) ou un motif
+   * (`depot:%` : tout dépôt). Une même entité peut exister dans deux espaces.
+   */
+  async get<T extends Row = Row>(type: string, id: string, space: string): Promise<T | null> {
+    const row = await this.db.first<{ data: string }>('SELECT data FROM entities WHERE type = ? AND id = ? AND scope LIKE ?', [type, id, space])
     return row === null ? null : (JSON.parse(row.data) as T)
   }
 
-  async list<T extends Row = Row>(type: string, parentId?: string): Promise<T[]> {
+  async list<T extends Row = Row>(type: string, space: string, parentId?: string): Promise<T[]> {
     const rows = parentId === undefined
-      ? await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? ORDER BY id', [type])
-      : await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? AND parent_id = ? ORDER BY id', [type, parentId])
+      ? await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? AND scope LIKE ? ORDER BY id', [type, space])
+      : await this.db.all<{ data: string }>('SELECT data FROM entities WHERE type = ? AND scope LIKE ? AND parent_id = ? ORDER BY id', [type, space, parentId])
     return rows.map((row) => JSON.parse(row.data) as T)
   }
 

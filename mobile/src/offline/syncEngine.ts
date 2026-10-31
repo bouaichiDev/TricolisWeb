@@ -29,6 +29,8 @@ interface EngineOptions {
   now?: () => Date
   /** Le fichier d'un média est-il encore sur l'appareil ? */
   fileExists?: (path: string) => Promise<boolean>
+  /** Efface un fichier de l'appareil (images d'une opération accusée). */
+  deleteFile?: (path: string) => Promise<void>
 }
 
 /**
@@ -66,6 +68,7 @@ export class SyncEngine {
       // Un média refusé mais encore retenté ne retient que son opération (`nextBatch`) ; un nouvel essai est programmé.
       report.retried += await this.uploadMedia()
       await this.push(report)
+      await this.purgeAcknowledged()
       for (const scope of scopes) report.pulled += await this.puller.pull(scope)
       await this.puller.evictOutsideWindow()
     } catch (error) {
@@ -107,6 +110,15 @@ export class SyncEngine {
       }
     }
     return waiting
+  }
+
+  /** Les images (signature, photos) restent sur l'appareil jusqu'à l'accusé de l'opération qui les cite. */
+  private async purgeAcknowledged(): Promise<void> {
+    if (this.options.deleteFile === undefined) return
+    for (const media of await this.media.acknowledged()) {
+      await this.options.deleteFile(media.path)
+      await this.media.markPurged(media.sha256)
+    }
   }
 
   private async push(report: SyncReport): Promise<void> {

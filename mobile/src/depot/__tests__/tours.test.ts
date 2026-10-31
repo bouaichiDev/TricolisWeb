@@ -1,4 +1,5 @@
-import { toursDb as setup } from '@/testing/toursDb'
+import { EntityCache } from '@/offline/cache'
+import { tourLine, toursDb as setup } from '@/testing/toursDb'
 
 const line = async (view: Awaited<ReturnType<typeof setup>>['view'], barcode: string) =>
   (await view()).lines.find((entry) => entry.package.barcode === barcode)!
@@ -83,5 +84,13 @@ describe('préparation des tournées sur l’appareil', () => {
     const photo = (await db.first<{ operation_id: string; depends_on: string }>("SELECT * FROM outbox WHERE type = 'tour.package.photo' AND status = 'pending'"))!
     expect(JSON.parse(photo.depends_on)).toEqual([again])
     expect(await db.first('SELECT operation_id AS op FROM media')).toEqual({ op: photo.operation_id })
+  })
+
+  it('compte prêt, pas en anomalie, un colis déjà chargé', async () => {
+    const { db, repository } = await setup()
+    await db.transaction((tx) => new EntityCache(db).applyRows(tx, { tourPackages: [tourLine('OSP1', 'T1', 'B-1', { preparation: 'loaded' })] }, 'depot:D1'))
+    await db.run("UPDATE referentials SET data = json_set(data, '$.settings.loading', json('{\"ready\":\"prepared\",\"loaded\":\"loaded\"}'))")
+
+    expect((await repository.list('D1'))[0].progress).toMatchObject({ ready: 1, anomalies: 0 })
   })
 })

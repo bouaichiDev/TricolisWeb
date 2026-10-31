@@ -73,8 +73,8 @@ it('sert à chaque changement la liste complète des tournées, préparation com
 it('sert au référentiel les états de préparation', function (): void {
     $statuses = collect(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('referentials.statuses'))->where('source', 'order_service_package');
 
-    expect($statuses->pluck('code')->sort()->values()->all())->toBe(['damaged', 'loaded', 'missing', 'pending', 'prepared'])
-        ->and($statuses->where('requiresReason', true)->pluck('code')->sort()->values()->all())->toBe(['damaged', 'missing'])
+    expect($statuses->pluck('code')->sort()->values()->all())->toBe(['damaged', 'delivered', 'loaded', 'missing', 'not_delivered', 'pending', 'prepared', 'refused'])
+        ->and($statuses->where('requiresReason', true)->pluck('code')->sort()->values()->all())->toBe(['damaged', 'missing', 'not_delivered', 'refused'])
         ->and(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('referentials.settings.preparation'))->toBe(['pending' => 'pending', 'ready' => 'prepared']);
 });
 
@@ -85,7 +85,7 @@ it('ne sert pas les tournées à qui ne peut pas les préparer', function (): vo
 
     $entities = ($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->assertOk()->json('entities');
 
-    expect($entities)->not->toHaveKey('tours')->and($entities)->not->toHaveKey('tourPackages');
+    expect($entities['tours'])->toBe([])->and($entities['tourPackages'])->toBe([]);
 });
 
 it('ne montre pas sur une ligne l’emplacement d’un autre dépôt', function (): void {
@@ -94,4 +94,15 @@ it('ne montre pas sur une ligne l’emplacement d’un autre dépôt', function 
     $lines = collect(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('entities.tourPackages'));
 
     expect($lines->firstWhere('package.barcode', 'B-2')['locationCode'])->toBeNull();
+});
+
+it('vide les tournées de l’appareil quand le droit de préparer est retiré', function (): void {
+    $role = Role::where('organization_id', authOrganization()->id)->where('code', RoleSeeder::DEPOT_AGENT_CODE)->sole();
+    RolePermission::where('role_id', $role->id)
+        ->where('permission_id', Permission::where('code', 'tours.prepare')->value('id'))->delete();
+    $cursor = ($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('cursor');
+
+    $changes = ($this->get)("sync/changes?scope=depot:{$this->depot->id}&since=".urlencode($cursor))->assertOk()->json('upserts');
+
+    expect($changes['tours'])->toBe([])->and($changes['tourPackages'])->toBe([]);
 });

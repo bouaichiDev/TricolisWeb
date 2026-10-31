@@ -15,8 +15,12 @@ export class MediaStore {
   constructor(private readonly db: Db) {}
 
   async add(tx: Db | undefined, media: PendingMedia): Promise<void> {
+    // Le même fichier repris par une nouvelle opération (après un rejet) la suit ; déjà envoyé, il le reste.
     await (tx ?? this.db).run(
-      'INSERT INTO media (sha256, path, operation_id) VALUES (?, ?, ?) ON CONFLICT (sha256) DO NOTHING',
+      `INSERT INTO media (sha256, path, operation_id) VALUES (?, ?, ?)
+       ON CONFLICT (sha256) DO UPDATE SET operation_id = excluded.operation_id, path = excluded.path,
+         status = CASE WHEN media.status = 'uploaded' THEN 'uploaded' ELSE 'pending' END,
+         attempts = CASE WHEN media.status = 'uploaded' THEN media.attempts ELSE 0 END`,
       [media.sha256, media.path, media.operationId],
     )
   }
@@ -32,6 +36,18 @@ export class MediaStore {
 
   async markUploaded(sha256: string, documentId: string): Promise<void> {
     await this.db.run("UPDATE media SET status = 'uploaded', document_id = ?, attempts = attempts + 1 WHERE sha256 = ?", [documentId, sha256])
+  }
+
+  /** Les médias envoyés dont l'opération est acceptée : le fichier local peut partir. */
+  async acknowledged(): Promise<PendingMedia[]> {
+    return this.db.all<PendingMedia>(
+      `SELECT media.sha256, media.path, media.operation_id AS operationId FROM media
+       JOIN outbox ON outbox.operation_id = media.operation_id AND outbox.status = 'accepted' WHERE media.status = 'uploaded'`,
+    )
+  }
+
+  async markPurged(sha256: string): Promise<void> {
+    await this.db.run("UPDATE media SET status = 'purged' WHERE sha256 = ?", [sha256])
   }
 
   /** Un refus du serveur de plus ; rend le nombre de tentatives refusées. */

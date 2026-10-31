@@ -63,6 +63,7 @@ use App\Modules\Stock\Models\StockLocation;
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Stock\Models\StockReservation;
 use App\Modules\Templates\Models\Template;
+use App\Modules\Tours\Models\ServiceExecution;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourPeriod;
 use App\Modules\Tours\Models\TourPeriodAssignment;
@@ -151,6 +152,8 @@ final class MorphMap
     public const string TOUR_STOP = 'tour_stop';
 
     public const string TOUR_STOP_SERVICE = 'tour_stop_service';
+
+    public const string SERVICE_EXECUTION = 'service_execution';
 
     public const string TOUR_PERIOD = 'tour_period';
 
@@ -261,6 +264,7 @@ final class MorphMap
             self::TOUR => Tour::class,
             self::TOUR_STOP => TourStop::class,
             self::TOUR_STOP_SERVICE => TourStopService::class,
+            self::SERVICE_EXECUTION => ServiceExecution::class,
             self::TOUR_PERIOD => TourPeriod::class,
             self::TOUR_PERIOD_ASSIGNMENT => TourPeriodAssignment::class,
             self::TRACKING_EVENT => TrackingEvent::class,

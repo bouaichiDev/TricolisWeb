@@ -24,7 +24,8 @@ describe('reprises du moteur après la relecture', () => {
     const { db, server, engine, current, cache } = await setup(['depot:A', 'depot:B'])
     server.entities = { receptions: [reception('R1')] }
     await engine.run()
-    await db.run("UPDATE entities SET scope = 'depot:A'")
+    // Le faux serveur sert R1 aux deux dépôts : on ne garde que la copie de A.
+    await db.run("DELETE FROM entities WHERE scope = 'depot:B'")
 
     // Le faux serveur sert le même flux à tous : la tombstone part au premier périmètre tiré, B.
     current.scopes = ['depot:B', 'depot:A']
@@ -32,7 +33,7 @@ describe('reprises du moteur après la relecture', () => {
     server.tombstones = [{ type: 'reception', id: 'R1' }]
     await engine.run()
 
-    expect(await cache.get('reception', 'R1')).not.toBeNull()
+    expect(await cache.get('reception', 'R1', '%')).not.toBeNull()
   })
 
   it('une réception reçue remplace la liste de ses colis', async () => {
@@ -43,7 +44,7 @@ describe('reprises du moteur après la relecture', () => {
     server.entities = { receptions: [reception('R1')], receptionPackages: [pkg('P3', 'R1')] }
     await engine.run()
 
-    expect((await cache.list('reception_package', 'R1')).map((row) => row.id)).toEqual(['P3'])
+    expect((await cache.list('reception_package', '%', 'R1')).map((row) => row.id)).toEqual(['P3'])
   })
 
   it('retire les réceptions clôturées hors de la fenêtre servie, et range les référentiels reçus', async () => {
@@ -56,9 +57,9 @@ describe('reprises du moteur après la relecture', () => {
 
     await engine.run()
 
-    expect(await cache.get('reception', 'OLD')).toBeNull()
-    expect(await cache.get('reception_package', 'P-OLD')).toBeNull()
-    expect(await cache.get('reception', 'NEW')).not.toBeNull()
+    expect(await cache.get('reception', 'OLD', '%')).toBeNull()
+    expect(await cache.get('reception_package', 'P-OLD', '%')).toBeNull()
+    expect(await cache.get('reception', 'NEW', '%')).not.toBeNull()
     expect((await cache.referential())?.settings).toEqual({ receptionWindowDays: 7 })
   })
 
@@ -71,7 +72,7 @@ describe('reprises du moteur après la relecture', () => {
     server.entities = {}
     await engine.run()
 
-    expect(await cache.get('reception', 'R1')).toBeNull()
+    expect(await cache.get('reception', 'R1', '%')).toBeNull()
     expect(await cache.scopes()).toEqual(['depot:B'])
   })
 
@@ -85,8 +86,8 @@ describe('reprises du moteur après la relecture', () => {
     server.tombstones = [{ type: 'package', id: 'K1' }]
     await engine.run()
 
-    expect((await cache.list('stock_location')).map((row) => row.id)).toEqual(['L2'])
-    expect(await cache.get('package', 'K1')).toBeNull()
+    expect((await cache.list('stock_location', '%')).map((row) => row.id)).toEqual(['L2'])
+    expect(await cache.get('package', 'K1', '%')).toBeNull()
   })
 
   it('remplace les tournées et leurs lignes à chaque envoi, quel que soit l’ordre des clés', async () => {
@@ -97,8 +98,8 @@ describe('reprises du moteur après la relecture', () => {
     server.entities = { tourPackages: [{ id: 'L3', tourId: 'T1' }], tours: [{ id: 'T1' }] }
     await engine.run()
 
-    expect((await cache.list('tour')).map((row) => row.id)).toEqual(['T1'])
-    expect((await cache.list('tour_package')).map((row) => row.id)).toEqual(['L3'])
+    expect((await cache.list('tour', '%')).map((row) => row.id)).toEqual(['T1'])
+    expect((await cache.list('tour_package', '%')).map((row) => row.id)).toEqual(['L3'])
   })
 
   it('isole l’opération d’un lot refusé en bloc, et envoie les autres', async () => {
@@ -123,7 +124,7 @@ describe('reprises du moteur après la relecture', () => {
     const report = await engine.run()
 
     expect(report.error).toBeNull()
-    expect(await cache.get('reception', 'R1')).not.toBeNull()
+    expect(await cache.get('reception', 'R1', '%')).not.toBeNull()
     expect(await db.first('SELECT bootstrapped_at FROM sync_state')).not.toBeNull()
   })
 })

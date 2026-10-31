@@ -14,6 +14,8 @@ import type { Db } from './db'
  * - `media` : photos et signatures en attente d'envoi.
  * - `settings` (2) : réglages locaux non secrets — profil de la session pour
  *   démarrer hors ligne. Le jeton, lui, reste dans le stockage sécurisé.
+ * - (3) `entities` clé `(type, id, scope)` : une même entité servie au dépôt et
+ *   au chauffeur (compte qui a les deux espaces) garde une copie par espace.
  */
 const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS outbox (
@@ -58,6 +60,18 @@ const MIGRATIONS: string[] = [
      attempts INTEGER NOT NULL DEFAULT 0
    );`,
   'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);',
+  `CREATE TABLE entities_by_scope (
+     type TEXT NOT NULL,
+     id TEXT NOT NULL,
+     scope TEXT NOT NULL,
+     parent_id TEXT,
+     data TEXT NOT NULL,
+     PRIMARY KEY (type, id, scope)
+   );
+   INSERT INTO entities_by_scope (type, id, scope, parent_id, data) SELECT type, id, scope, parent_id, data FROM entities;
+   DROP TABLE entities;
+   ALTER TABLE entities_by_scope RENAME TO entities;
+   CREATE INDEX IF NOT EXISTS entities_parent ON entities (parent_id, scope);`,
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length

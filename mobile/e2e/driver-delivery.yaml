@@ -1,0 +1,53 @@
+# Parcours de bout en bout de la phase 6 : le chauffeur parti ouvre les arrêts,
+# coupe le réseau, arrive à l'arrêt 1, livre un colis, chronomètre le montage,
+# enregistre la preuve (nom, signature tactile, signataire informé), rétablit le
+# réseau et synchronise. Préalables : le parcours driver-loading.yaml fait
+# (tournée partie), le cycle de vie des services activé
+# (`php artisan tricolis:service-lifecycle --apply`), et le seeder de démo mobile
+# (phase 10). Exécution reportée à la phase 10 (Maestro et seeder absents).
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "open-driver-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "stop-1"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "stop-arrive"
+- assertVisible: "Arrivée en attente d’envoi"
+- tapOn:
+    id: "deliver-B-1"
+- tapOn: "Démarrer"
+- tapOn: "Terminer la prestation"
+- tapOn:
+    text: "Preuve de livraison"
+    index: 0
+- tapOn:
+    id: "proof-recipient"
+- inputText: "Anne Dupont"
+- tapOn:
+    id: "proof-informed"
+- swipe:
+    start: "20%,60%"
+    end: "70%,65%"
+- tapOn:
+    id: "signature-capture"
+- tapOn:
+    id: "proof-save"
+- assertVisible: "Preuve en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000

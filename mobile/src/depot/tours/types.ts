@@ -63,4 +63,6 @@ export interface TourView extends TourRow {
 export interface PreparationCodes {
   pending: string
   ready: string
+  /** Chargé (au-delà de prêt) : compté prêt, jamais en anomalie. */
+  loaded?: string
 }

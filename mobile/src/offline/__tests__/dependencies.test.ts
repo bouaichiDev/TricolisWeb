@@ -49,6 +49,40 @@ describe('dépendances et médias refusés', () => {
     expect(server.applied.map((op) => op.operationId)).toContain(photo)
   })
 
+  it('retient de nouveau une photo réutilisée par une autre opération après un rejet', async () => {
+    const { outbox, media } = await setup()
+    const first = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'e'.repeat(64) } })
+    await media.add(undefined, { sha256: 'e'.repeat(64), path: 'file:///e.jpg', operationId: first })
+    await outbox.record([{ operationId: first, result: 'rejected', code: 'dependency_failed' }])
+
+    const again = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'e'.repeat(64) } })
+    await media.add(undefined, { sha256: 'e'.repeat(64), path: 'file:///e.jpg', operationId: again })
+
+    expect((await media.pending()).map((entry) => entry.operationId)).toEqual([again])
+    expect(await outbox.nextBatch(5)).toEqual([])
+  })
+
+  it('garde les images jusqu’à l’accusé de leur opération, puis les efface de l’appareil', async () => {
+    const db = openNodeDb()
+    await migrate(db)
+    const server = new FakeServer()
+    const deleted: string[] = []
+    const engine = new SyncEngine({ db, transport: server, scopes: () => [], deleteFile: async (path) => { deleted.push(path) } })
+    const outbox = new Outbox(db)
+    const media = new MediaStore(db)
+    const proof = await outbox.enqueue(undefined, { type: 'tour.stop.proof', payload: { signatureSha256: 'f'.repeat(64) } })
+    await media.add(undefined, { sha256: 'f'.repeat(64), path: 'file:///sig.png', operationId: proof })
+
+    server.failNext = 'network'
+    await engine.run()
+    expect(deleted).toEqual([])
+
+    await engine.run()
+    expect(deleted).toEqual(['file:///sig.png'])
+    await engine.run()
+    expect(deleted).toEqual(['file:///sig.png'])
+  })
+
   it('ne retente pas le média d’une opération déjà rejetée', async () => {
     const { outbox, media } = await setup()
     const photo = await outbox.enqueue(undefined, { type: 'reception.package.photo', payload: { mediaSha256: 'c'.repeat(64) } })

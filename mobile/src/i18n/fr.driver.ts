@@ -15,6 +15,9 @@ export const driver = {
   ambiguous: (code: string) => `Plusieurs colis portent le code ${code} : signalez-le au dépôt.`,
   departing: 'Départ en attente d’envoi : le chargement est clos.',
   departed: 'Tournée partie.',
+  notDepartable: (status: string) => `Cette tournée est « ${status} » : elle doit d’abord être planifiée au back-office. Demandez au planificateur.`,
+  stops: 'Arrêts de la tournée',
+  departRefused: (message: string) => `Départ refusé par le serveur${message ? ` : ${message}` : ''}. Vérifiez puis repartez.`,
   depart: {
     open: 'Valider le chargement et partir',
     title: 'Départ',

@@ -169,9 +169,13 @@ final readonly class ApplyOperations
     }
 
     /** L'heure de l'appareil, si elle est plausible : une horloge déréglée ne fait pas échouer l'envoi. */
-    private static function deviceTime(mixed $value): ?Carbon
+    public static function deviceTime(mixed $value): ?Carbon
     {
-        $at = is_string($value) ? Carbon::parse($value) : null;
+        try {
+            $at = is_string($value) ? Carbon::parse($value) : null;
+        } catch (Throwable) {
+            return null;
+        }
 
         return $at !== null && $at->isAfter('2020-01-01') && $at->isBefore(now()->addDay()) ? $at : null;
     }

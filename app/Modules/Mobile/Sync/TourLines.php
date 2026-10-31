@@ -7,7 +7,9 @@ namespace App\Modules\Mobile\Sync;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Services\MobileAccess;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\Tours\Actions\AdvanceTourStop;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Models\TourStop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -38,6 +40,23 @@ final readonly class TourLines
 
         return $this->drivers->assigned(Tour::query(), $context->organizationId(), $driver->id)->whereKey($tourId)->first()
             ?? throw new NotFoundHttpException('Tournée introuvable.');
+    }
+
+    /**
+     * L'arrêt **atteint** (arrivé ou en cours) où ce service est planifié,
+     * activement, sur la tournée : on ne livre ni ne clôt avant d'être arrivé.
+     */
+    public function reachedStop(Tour $tour, string $orderServiceId): TourStop
+    {
+        $stop = TourStop::where('tour_id', $tour->id)
+            ->whereHas('services', static fn (Builder $planned) => $planned->where('is_active_assignment', true)->where('order_service_id', $orderServiceId))->first()
+            ?? throw new NotFoundHttpException('Ce service n’est pas (ou plus) dans cette tournée.');
+
+        if (! in_array($stop->status, AdvanceTourStop::COMPLETE_FROM, true)) {
+            throw ValidationException::withMessages(['stopId' => ['Déclarez votre arrivée à l’arrêt avant de livrer.']]);
+        }
+
+        return $stop;
     }
 
     public function tour(CurrentMobileContext $context, string $tourId, string $permission): Tour

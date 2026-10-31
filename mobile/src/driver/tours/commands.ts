@@ -16,23 +16,26 @@ export class DriverCommands {
     this.outbox = new Outbox(db)
   }
 
+  /** Charger ; un conflit précédent sur cette ligne est tranché par ce nouveau chargement. */
   async load(tour: DriverTourView, line: LineView, loaded = 'loaded'): Promise<string> {
-    return this.outbox.enqueue(undefined, {
-      type: LOAD, target: { type: 'tour', id: tour.id },
-      payload: { tourId: tour.id, servicePackageId: line.id, status: loaded },
+    return this.db.transaction(async (tx) => {
+      if (line.local?.kind === 'conflict') await this.outbox.resolve(tx, line.local.operationId)
+      return this.outbox.enqueue(tx, {
+        type: LOAD, target: { type: 'tour', id: tour.id },
+        payload: { tourId: tour.id, servicePackageId: line.id, status: loaded },
+      })
     })
   }
 
-  /** Partir : après les chargements en attente de la tournée (le serveur compte les colis non chargés). */
+  /**
+   * Partir : enregistré après les chargements (l'outbox part dans l'ordre),
+   * **sans en dépendre** — un chargement refusé ne doit pas faire perdre un
+   * départ réel ; le serveur compte lui-même les colis non chargés.
+   */
   async depart(tour: DriverTourView, partial: boolean, reason: string | null): Promise<string> {
-    const target = { type: 'tour', id: tour.id }
-
-    return this.db.transaction(async (tx) => {
-      const loads = (await this.outbox.forTarget(tx, target, ['pending'])).filter((operation) => operation.type === LOAD)
-      return this.outbox.enqueue(tx, {
-        type: DEPART, target, dependsOn: loads.map((operation) => operation.operationId),
-        payload: { tourId: tour.id, partial, reason: reason?.trim() || null },
-      })
+    return this.outbox.enqueue(undefined, {
+      type: DEPART, target: { type: 'tour', id: tour.id },
+      payload: { tourId: tour.id, partial, reason: reason?.trim() || null },
     })
   }
 

@@ -20,7 +20,7 @@ final readonly class DriverTours
     public function __construct(private DepotTours $tours) {}
 
     /**
-     * @return array{tours: list<array<string, mixed>>, tourPackages: list<array<string, mixed>>}
+     * @return array{tours: list<array<string, mixed>>, tourStops: list<array<string, mixed>>, tourPackages: list<array<string, mixed>>}
      */
     public function snapshot(string $organizationId, string $driverId): array
     {
@@ -29,6 +29,7 @@ final readonly class DriverTours
 
         return [
             'tours' => $tours->map(static fn (Tour $tour): array => TourRows::tour($tour))->values()->all(),
+            'tourStops' => StopRows::forTours($tours->pluck('id')->all()),
             'tourPackages' => $this->tours->lines($organizationId, null, $tours->pluck('id')->all()),
         ];
     }

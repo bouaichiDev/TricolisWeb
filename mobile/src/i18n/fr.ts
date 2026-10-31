@@ -1,3 +1,4 @@
+import { delivery } from './fr.delivery'
 import { driver } from './fr.driver'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
@@ -183,4 +184,5 @@ export const fr = {
     },
   },
   driver,
+  delivery,
 } as const

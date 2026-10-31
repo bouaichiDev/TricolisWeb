@@ -31,6 +31,8 @@ export interface DriverTourView extends TourRow {
   manifest: Manifest
   /** Un départ attend l'envoi : on ne charge plus. */
   departing: boolean
+  /** Le dernier départ a été refusé par le serveur (message) : le chargement est rouvert. */
+  departRefused: string | null
 }
 
 /**
@@ -54,7 +56,7 @@ export class DriverRepository {
   }
 
   async detail(id: string): Promise<DriverTourView | null> {
-    const tour = await this.cache.get<TourRow>('tour', id)
+    const tour = await this.cache.get<TourRow>('tour', id, SCOPE)
     return tour === null ? null : this.view(tour)
   }
 
@@ -76,7 +78,7 @@ export class DriverRepository {
   }
 
   private async view(tour: TourRow): Promise<DriverTourView> {
-    const rows = (await this.cache.list<TourLineRow>('tour_package', tour.id))
+    const rows = (await this.cache.list<TourLineRow>('tour_package', SCOPE, tour.id))
       .sort((a, b) => a.stop.sequence - b.stop.sequence || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations, LOAD)
@@ -84,13 +86,19 @@ export class DriverRepository {
     const loaded = lines.filter((line) => line.shown === codes.loaded).length
     const toLoad = lines.filter((line) => line.shown === codes.ready).length
 
+    const departs = operations.filter((operation) => operation.type === DEPART)
+    const lastDepart = departs.at(-1)
+    // Un départ accepté se voit avant le retour des changements (heure de départ servie).
+    const departed = departs.filter((operation) => operation.status === 'accepted').map((operation) => operation.result?.data as Partial<TourRow> | undefined).at(-1)
+
     return {
-      ...tour, lines,
+      ...tour, ...(departed?.actualStartAt ? { actualStartAt: departed.actualStartAt, status: departed.status ?? tour.status } : {}), lines,
       manifest: {
         total: lines.length, loaded, toLoad, notReady: codes.ready === '' ? 0 : lines.length - loaded - toLoad,
         waiting: lines.filter((line) => line.local?.kind === 'pending').length, conflicts: lines.filter((line) => line.local?.kind === 'conflict').length,
       },
-      departing: operations.some((operation) => operation.type === DEPART && operation.status === 'pending'),
+      departing: lastDepart?.status === 'pending',
+      departRefused: lastDepart?.status === 'rejected' || lastDepart?.status === 'conflict' ? (lastDepart.result?.message ?? '') : null,
     }
   }
 }

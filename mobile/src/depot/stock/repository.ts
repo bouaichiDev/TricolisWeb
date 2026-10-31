@@ -54,7 +54,7 @@ export class StockRepository {
   }
 
   async detail(id: string): Promise<PackageView | null> {
-    const row = await this.cache.get<PackageRow>('package', id)
+    const row = await this.cache.get<PackageRow>('package', id, 'depot:%')
     return row === null ? null : this.view(row)
   }
 

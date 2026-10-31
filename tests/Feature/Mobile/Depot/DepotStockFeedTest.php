@@ -3,6 +3,8 @@
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Orders\Models\OrderLine;
+use App\Modules\Orders\Models\OrderService;
+use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Modules\Receptions\Models\ReceptionPackage;
@@ -126,4 +128,18 @@ it('retire un colis reçu puis constaté manquant, sans attendre la sortie de fe
 
     expect($changes['tombstones'])->toContain(['type' => 'package', 'id' => $this->b1->id])
         ->and(collect($changes['tombstones'])->pluck('id')->all())->not->toContain($this->stored->id);
+});
+
+it('sort du stock du dépôt un colis chargé dans un camion', function (): void {
+    Carbon::setTestNow(now()->addMinute());
+    [, $cursor] = ($this->bootstrap)();
+    Carbon::setTestNow(now()->addMinutes(5));
+    $service = OrderService::factory()->create(['order_id' => $this->stored->order_id]);
+    OrderServicePackage::create(['order_service_id' => $service->id, 'package_id' => $this->stored->id, 'status' => 'loaded']);
+
+    $changes = ($this->get)("sync/changes?scope=depot:{$this->depot->id}&since=".urlencode($cursor))->assertOk()->json();
+    [$entities] = ($this->bootstrap)();
+
+    expect($changes['tombstones'])->toContain(['type' => 'package', 'id' => $this->stored->id])
+        ->and(collect($entities['packages'])->pluck('barcode')->all())->not->toContain('S-1');
 });

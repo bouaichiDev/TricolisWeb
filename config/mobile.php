@@ -3,12 +3,20 @@
 declare(strict_types=1);
 use App\Modules\Mobile\Sync\Handlers\CheckReceptionPackageHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
+use App\Modules\Mobile\Sync\Handlers\CloseServiceHandler;
+use App\Modules\Mobile\Sync\Handlers\DeliverHandler;
 use App\Modules\Mobile\Sync\Handlers\DepartHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
 use App\Modules\Mobile\Sync\Handlers\LoadHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
+use App\Modules\Mobile\Sync\Handlers\ProofHandler;
 use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
+use App\Modules\Mobile\Sync\Handlers\ServiceEndHandler;
+use App\Modules\Mobile\Sync\Handlers\ServiceStartHandler;
+use App\Modules\Mobile\Sync\Handlers\StopArriveHandler;
+use App\Modules\Mobile\Sync\Handlers\StopCompleteHandler;
+use App\Modules\Mobile\Sync\Handlers\StopSkipHandler;
 use App\Modules\Mobile\Sync\Handlers\StorePackageHandler;
 
 /*
@@ -49,16 +57,41 @@ return [
         PreparePhotoHandler::class,
         LoadHandler::class,
         DepartHandler::class,
+        StopArriveHandler::class,
+        StopCompleteHandler::class,
+        StopSkipHandler::class,
+        DeliverHandler::class,
+        CloseServiceHandler::class,
+        ServiceStartHandler::class,
+        ServiceEndHandler::class,
+        ProofHandler::class,
     ],
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
         'storable_location_statuses' => ['active'],
         // Codes du référentiel `order_service_package` : à préparer, et prêt (posé d'un geste par le scan).
         'preparation' => ['pending' => 'pending', 'ready' => 'prepared'],
+        // Codes d'une ligne de service qui disent que le colis a quitté le dépôt (chargé, puis livré…).
+        'left_statuses' => ['loaded', 'delivered', 'refused', 'not_delivered'],
     ],
     // Codes du même référentiel côté chauffeur : prêt à charger, et chargé (posé par le scan au camion).
     'driver' => [
         'loading' => ['ready' => 'prepared', 'loaded' => 'loaded'],
+        // Issues d'un colis à l'arrêt (codes `order_service_package`), et celle posée d'un geste.
+        'delivery' => ['delivered' => 'delivered', 'outcomes' => ['delivered', 'refused', 'not_delivered']],
+        // Issues d'un service offertes au chauffeur (codes `order_service`) ; la transition doit exister au référentiel.
+        'service_outcomes' => ['completed', 'failed', 'customer_no_response'],
+        // Statut de la tournée au départ (référentiel `tour`) : sans transition depuis l'état actuel, pas de départ.
+        'depart_status' => 'in_progress',
+        // Statut posé au démarrage d'une prestation, si la transition existe au référentiel.
+        'service_started' => 'in_progress',
+        // Statuts que le chauffeur ne modifie plus (issue posée).
+        'service_final' => ['completed', 'failed', 'customer_no_response'],
+        // Proposition de cycle de vie, à valider puis activer par `php artisan tricolis:service-lifecycle --apply`.
+        'service_lifecycle' => [
+            'planned' => ['in_progress', 'failed', 'customer_no_response'],
+            'in_progress' => ['completed', 'failed', 'customer_no_response'],
+        ],
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

@@ -76,4 +76,22 @@ describe('chargement du camion', () => {
     expect(screen.queryByTestId('scan-field')).toBeNull()
     expect((await f.outbox.nextBatch(5))[0]).toMatchObject({ type: 'tour.depart', payload: { partial: true, reason: 'B-2 pas prêt' } })
   })
+
+  it('n’offre pas le départ d’une tournée confirmée non planifiée, et le dit clairement', async () => {
+    const f = await fixture()
+    await f.db.run("UPDATE entities SET data = json_set(data, '$.status', 'confirmed') WHERE type = 'tour'")
+    await render(<AppProvider services={f.services}><LoadingScreen id="T1" /></AppProvider>)
+
+    expect(await screen.findByTestId('not-departable')).toHaveTextContent('Cette tournée est « Confirmée » : elle doit d’abord être planifiée au back-office. Demandez au planificateur.')
+    expect(screen.queryByTestId('depart-open')).toBeNull()
+  })
+
+  it('ne compte jamais chargé un colis dont le chargement a été refusé', async () => {
+    const f = await fixture()
+    const id = await f.commands.load((await f.view())!, (await f.view())!.lines.find((line) => line.package.barcode === 'B-1')!)
+    await f.outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', message: 'Ce colis n’est pas prêt.', current: { preparation: 'damaged' } }])
+    await render(<AppProvider services={f.services}><LoadingScreen id="T1" /></AppProvider>)
+
+    expect(await screen.findByText('1/3 chargés')).toBeOnTheScreen()
+  })
 })

@@ -1,7 +1,11 @@
 <?php
 
+use App\Modules\Agencies\Models\Depot;
 use App\Modules\Audit\Models\AuditLog;
+use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Models\TourStopService;
 use Tests\Support\DriverLoading;
+use Tests\Support\MobileTours;
 use Tests\Support\MobileUsers;
 
 /**
@@ -50,4 +54,26 @@ it('refuse le chargement à un compte qui n’est pas chauffeur', function (): v
         ->postJson('/api/v1/mobile/sync/operations', ['protocol' => 1, 'operations' => [($this->load)(['packageBarcode' => 'B-1'])]])->assertOk()->json('results.0');
 
     expect($result['code'])->toBe('forbidden')->and(($this->s->line)('B-1')->status)->toBe('prepared');
+});
+
+it('ne tient pas pour chargé ici un colis chargé sur une autre tournée', function (): void {
+    ($this->push)([($this->load)(['packageBarcode' => 'B-1'])]);
+    // Le service est réaffecté à une autre tournée du même chauffeur : la ligne B-1 la suit, déjà « chargée » sur T-MOI.
+    $planned = TourStopService::where('order_service_id', ($this->s->line)('B-1')->order_service_id)->sole();
+    $planned->update(['is_active_assignment' => false]);
+    $other = MobileTours::tour(Depot::findOrFail($this->s->tour->depot_id), 'T-BIS', ['driver_id' => $this->s->driver->id]);
+    $stop = TourStop::factory()->forTour($other)->atSequence(1)->create();
+    TourStopService::factory()->forStop($stop)->create(['order_service_id' => $planned->order_service_id]);
+
+    [$result] = ($this->push)([DriverLoading::operation('tour.package.load', $other, ['packageBarcode' => 'B-1'])]);
+
+    expect($result['result'])->toBe('conflict');
+});
+
+it('ne charge pas un colis d’un service retiré de la tournée', function (): void {
+    TourStopService::query()->update(['is_active_assignment' => false]);
+
+    [$result] = ($this->push)([($this->load)(['packageBarcode' => 'B-1'])]);
+
+    expect($result['code'])->toBe('not_found');
 });

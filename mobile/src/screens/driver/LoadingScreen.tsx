@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text } from 'react-native'
 
@@ -22,6 +23,7 @@ const SOURCE = 'order_service_package'
  */
 export function LoadingScreen({ id }: { id: string }) {
   const { driver } = useServices()
+  const router = useRouter()
   const { runner } = useSync()
   const palette = usePalette()
   const referentials = useReferentials()
@@ -36,6 +38,9 @@ export function LoadingScreen({ id }: { id: string }) {
   const label = (code: string) => statusLabel(referentials, SOURCE, code)
   const started = tour.actualStartAt != null
   const open = !tour.departing && !started
+  // Le départ suit le cycle de vie de la base : sans transition depuis l'état de la tournée, pas de bouton, un message.
+  const target = (referentials?.settings.departure as { target?: string } | undefined)?.target
+  const departable = referentials?.transitions.some((edge) => edge.source === 'tour' && edge.from === tour.status && edge.to === target) ?? false
 
   async function afterWrite() {
     await reload()
@@ -52,7 +57,8 @@ export function LoadingScreen({ id }: { id: string }) {
     }
     const [line] = found
     if (line.shown === codes?.loaded) return setNotice(fr.driver.already(code))
-    if (line.shown !== codes?.ready || line.local?.kind === 'conflict') return setNotice(fr.driver.notReadyScan(code))
+    // Une ligne en conflit se recharge quand le serveur la dit prête (la nouvelle opération tranche le conflit).
+    if (line.shown !== codes?.ready) return setNotice(fr.driver.notReadyScan(code))
     setNotice(null)
     await driver.commands.load(tour!, line, codes.loaded)
     await afterWrite()
@@ -62,7 +68,8 @@ export function LoadingScreen({ id }: { id: string }) {
     <Screen
       title={tour.number}
       subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}
-      footer={open ? <Button label={fr.driver.depart.open} onPress={() => setDeparting(true)} testID="depart-open" /> : null}
+      footer={open && departable ? <Button label={fr.driver.depart.open} onPress={() => setDeparting(true)} testID="depart-open" />
+        : <Button label={fr.driver.stops} variant="secondary" onPress={() => router.push(`/driver/stops/${tour.id}`)} testID="open-stops" />}
     >
       <Text style={{ color: palette.text, fontWeight: '600' }}>{fr.driver.manifest(tour.manifest.loaded, tour.manifest.total)}</Text>
       {tour.manifest.toLoad > 0 ? <Text style={{ color: palette.text }}>{fr.driver.toLoad(tour.manifest.toLoad)}</Text> : null}
@@ -70,6 +77,8 @@ export function LoadingScreen({ id }: { id: string }) {
       {tour.manifest.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.driver.waiting(tour.manifest.waiting)}</Text> : null}
       {tour.departing ? <Banner tone="info" message={fr.driver.departing} /> : null}
       {started ? <Banner tone="info" message={fr.driver.departed} /> : null}
+      {open && !departable ? <Banner tone="warning" message={fr.driver.notDepartable(statusLabel(referentials, 'tour', tour.status))} testID="not-departable" /> : null}
+      {tour.departRefused !== null && !started ? <Banner tone="danger" message={fr.driver.departRefused(tour.departRefused)} testID="depart-refused" /> : null}
       {open ? <ScanField onCode={(code) => { void scanned(code) }} /> : null}
       {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
       {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}

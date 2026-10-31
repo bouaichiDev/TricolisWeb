@@ -14,14 +14,14 @@ export function clearPhotos(): void {
   if (media.exists) media.delete()
 }
 
-export async function storePhoto(uri: string): Promise<{ path: string; sha256: string }> {
+export async function storePhoto(uri: string, extension: 'jpg' | 'png' = 'jpg'): Promise<{ path: string; sha256: string }> {
   const source = new File(uri)
   const hash = await digest(CryptoDigestAlgorithm.SHA256, await source.bytes())
   const sha256 = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
   const media = folder()
   if (!media.exists) media.create({ intermediates: true })
-  const target = new File(media, `${sha256}.jpg`)
+  const target = new File(media, `${sha256}.${extension}`)
   if (!target.exists) await source.copy(target)
 
   return { path: target.uri, sha256 }

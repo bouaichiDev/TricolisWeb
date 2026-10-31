@@ -35,6 +35,8 @@ export interface TargetOperation {
   payload: Record<string, unknown>
   entityVersion: number | null
   result: PushResult | null
+  /** Heure de l'appareil quand l'opération a été faite. */
+  occurredAt: string
 }
 
 interface OutboxRow {
@@ -139,14 +141,14 @@ export class Outbox {
 
   /** Les opérations d'une cible dans ces statuts, dans l'ordre où elles ont été faites. */
   async forTarget(tx: Db | undefined, target: { type: string; id: string }, statuses: OutboxStatus[]): Promise<TargetOperation[]> {
-    const rows = await (tx ?? this.db).all<{ operation_id: string; type: string; status: OutboxStatus; payload: string; entity_version: number | null; result: string | null }>(
-      `SELECT operation_id, type, status, payload, entity_version, result FROM outbox
+    const rows = await (tx ?? this.db).all<{ operation_id: string; type: string; status: OutboxStatus; payload: string; entity_version: number | null; result: string | null; occurred_at: string }>(
+      `SELECT operation_id, type, status, payload, entity_version, result, occurred_at FROM outbox
        WHERE target_type = ? AND target_id = ? AND status IN (${statuses.map(() => '?').join(', ')}) ORDER BY seq`,
       [target.type, target.id, ...statuses],
     )
     return rows.map((row) => ({
       operationId: row.operation_id, type: row.type, status: row.status, payload: JSON.parse(row.payload) as Record<string, unknown>,
-      entityVersion: row.entity_version, result: row.result === null ? null : (JSON.parse(row.result) as PushResult),
+      entityVersion: row.entity_version, result: row.result === null ? null : (JSON.parse(row.result) as PushResult), occurredAt: row.occurred_at,
     }))
   }
 

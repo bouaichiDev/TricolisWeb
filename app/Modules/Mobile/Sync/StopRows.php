@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Mobile\Sync;
+
+use App\Modules\Orders\Models\OrderServiceContact;
+use App\Modules\Tours\Actions\AdvanceTourStop;
+use App\Modules\Tours\Models\ServiceExecution;
+use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Models\TourStopService;
+use Illuminate\Support\Collection;
+
+/**
+ * Les arrêts des tournées du chauffeur : ordre, statut, heures, adresse et
+ * instructions, et pour chaque service actif son créneau, ses instructions et
+ * ses contacts **utiles** (nom, téléphone) — pas d'e-mail ni d'autre donnée
+ * personnelle sur l'appareil.
+ */
+final class StopRows
+{
+    /**
+     * Les arrêts de ces tournées (ou le seul `$stopId`, pour la réponse d'une opération).
+     *
+     * @param  list<string>  $tourIds
+     * @return list<array<string, mixed>>
+     */
+    public static function forTours(array $tourIds, ?string $stopId = null): array
+    {
+        return TourStop::with([
+            'address',
+            'services' => static fn ($planned) => $planned->where('is_active_assignment', true)->orderBy('sequence_within_stop'),
+            'services.orderService.service:id,name,default_duration_minutes', 'services.orderService.contacts',
+        ])->whereIn('tour_id', $tourIds)->when($stopId !== null, static fn ($query) => $query->whereKey($stopId))->orderBy('tour_id')->orderBy('sequence')->get()
+            ->map(static fn (TourStop $stop): array => self::stop($stop, ServiceExecution::where('tour_stop_id', $stop->id)->get()->keyBy('order_service_id')))->values()->all();
+    }
+
+    /**
+     * @param  Collection<string, ServiceExecution>  $executions
+     * @return array<string, mixed>
+     */
+    public static function stop(TourStop $stop, Collection $executions): array
+    {
+        $address = $stop->address;
+
+        return [
+            'id' => $stop->id, 'tourId' => $stop->tour_id, 'sequence' => $stop->sequence, 'status' => $stop->status->value,
+            // Les gestes permis depuis le statut de l'arrêt (cycle d'`AdvanceTourStop`) : l'application n'en code aucun.
+            'can' => [
+                'arrive' => in_array($stop->status, AdvanceTourStop::ARRIVE_FROM, true), 'complete' => in_array($stop->status, AdvanceTourStop::COMPLETE_FROM, true),
+                'skip' => in_array($stop->status, AdvanceTourStop::SKIP_FROM, true),
+            ],
+            'plannedArrivalAt' => $stop->planned_arrival_at?->toIso8601String(), 'plannedDepartureAt' => $stop->planned_departure_at?->toIso8601String(),
+            'actualArrivalAt' => $stop->actual_arrival_at?->toIso8601String(), 'actualDepartureAt' => $stop->actual_departure_at?->toIso8601String(),
+            'address' => [
+                'name' => $address?->name, 'line1' => $address?->address_line_1, 'line2' => $address?->address_line_2, 'floor' => $address?->floor,
+                'postalCode' => $address?->postal_code, 'city' => $address?->city, 'country' => $address?->country,
+                'latitude' => $address?->latitude === null ? null : (float) $address->latitude, 'longitude' => $address?->longitude === null ? null : (float) $address->longitude,
+                'instructions' => $address?->instructions,
+            ],
+            'services' => self::services($stop->services, $executions),
+        ];
+    }
+
+    /**
+     * Un service est chronométré quand ses données lui donnent une durée
+     * (prévue sur le service commandé, ou par défaut sur le type de service).
+     *
+     * @param  Collection<int, TourStopService>  $planned
+     * @param  Collection<string, ServiceExecution>  $executions
+     * @return list<array<string, mixed>>
+     */
+    private static function services(Collection $planned, Collection $executions): array
+    {
+        return $planned->map(static fn (TourStopService $line): array => [
+            'timed' => ($line->orderService?->required_time_minutes ?? 0) > 0 || ($line->orderService?->service?->default_duration_minutes ?? 0) > 0,
+            'execution' => ($execution = $executions->get((string) $line->orderService?->id)) === null ? null : [
+                'startedAt' => ($execution->started_at_device ?? $execution->started_at)->toIso8601String(),
+                'endedAt' => ($execution->ended_at_device ?? $execution->ended_at)?->toIso8601String(),
+                'durationMinutes' => $execution->durationMinutes(),
+            ],
+            'id' => $line->orderService?->id, 'number' => $line->orderService?->service_number, 'name' => $line->orderService?->service?->name,
+            'status' => $line->orderService?->status?->value,
+            'requestedFrom' => $line->orderService?->requested_from?->toIso8601String(), 'requestedTo' => $line->orderService?->requested_to?->toIso8601String(),
+            'instructions' => $line->orderService?->instructions,
+            'contacts' => ($line->orderService?->contacts ?? collect())->map(static fn (OrderServiceContact $contact): array => [
+                'name' => trim($contact->first_name_snapshot.' '.$contact->last_name_snapshot),
+                'phone' => $contact->mobile_snapshot ?? $contact->phone_snapshot,
+            ])->values()->all(),
+        ])->values()->all();
+    }
+}

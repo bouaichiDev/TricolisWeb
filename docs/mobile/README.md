@@ -118,6 +118,28 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   seulement, refus visibles sur la ligne, photo rattachée de nouveau après un conflit.
 - **E2E** : `mobile/e2e/driver-loading.yaml` (Maestro), exécuté à la phase 10.
 
+## Phase 6 — tournée, livraison et preuve de livraison (chauffeur)
+
+- **Arrêts** : servis entiers avec la tournée (adresse, créneau, instructions, contacts limités au nom et au téléphone,
+  gestes permis selon le statut). Arrivé / terminé / passé avec motif par `AdvanceTourStop`, sortie
+  d'`ExecuteProviderStop` et partagée avec le portail fournisseur ; heures de l'appareil (plausibles).
+- **Livraison colis par colis** : chargé → livré, refusé, non livré (motif), à un arrêt atteint ; la même issue ne
+  réécrit rien.
+- **Services** : statut lu et écrit **uniquement** selon `status_transitions` ; la proposition de cycle de vie
+  (planifié → en cours | échec | client absent ; en cours → terminé | échec | client absent) se prépare par
+  `php artisan tricolis:service-lifecycle` (aperçu) puis `--apply` après validation ; une issue posée (terminé, échec,
+  client absent) ne se modifie plus depuis l'application. Le statut du service est indépendant de la livraison des colis.
+- **Prestations chronométrées** (`service_executions`) : début et fin, durée réelle (heures de l'appareil plausibles,
+  sinon du serveur), quantités et motif ; chronométrée = durée prévue sur le service commandé ou son type.
+- **Preuve de livraison** (`tour.stop.proof` → `CreateProofOfDeliveryAction`) : nom, signature tactile (PNG) ou motif
+  d'absence, signataire informé, jusqu'à 5 photos, date et heure de l'appareil ; une preuve par service et par arrêt.
+  Images dans le dossier privé de l'application, effacées après l'accusé de l'opération.
+- **Départ** : enregistré même si des chargements sont refusés (anomalies auditées : colis non chargés), selon le cycle
+  de vie des tournées en base ; une tournée confirmée non planifiée affiche un message et se planifie au back-office
+  (`POST tours/{tour}/status`, `tours.update`, menu de statut de la tournée).
+- **Cache** : clé `(type, id, scope)` (migration locale 3) — Dépôt et Chauffeur ne se mélangent plus.
+- **E2E** : `mobile/e2e/driver-delivery.yaml` (Maestro).
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -138,6 +160,9 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   `(type, id)`) ; champs recopiés (code d'emplacement, numéro de réception, client) mis à jour seulement quand le colis
   change — à traiter en phase 9.
 - Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
+- Cycle de vie des services : proposé, **à valider** puis activer par `tricolis:service-lifecycle --apply` (ou à l'écran
+  des statuts) ; tant qu'il n'est pas activé, aucune issue de service n'est proposée au chauffeur.
+- Chiffrement applicatif des images au repos : stockage privé du système seulement ; à décider.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

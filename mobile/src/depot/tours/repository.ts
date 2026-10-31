@@ -30,7 +30,7 @@ export class TourRepository {
   }
 
   async detail(id: string): Promise<TourView | null> {
-    const tour = await this.cache.get<TourRow>('tour', id)
+    const tour = await this.cache.get<TourRow>('tour', id, 'depot:%')
     return tour === null ? null : this.view(tour)
   }
 
@@ -48,12 +48,14 @@ export class TourRepository {
 
   /** Les codes posés sans choix ; à défaut de référentiel, aucune ligne n'est comptée prête ni signalée. */
   async codes(): Promise<PreparationCodes> {
-    const served = (await this.cache.referential())?.settings.preparation as Partial<PreparationCodes> | undefined
-    return { pending: served?.pending ?? '', ready: served?.ready ?? '' }
+    const settings = (await this.cache.referential())?.settings
+    const served = settings?.preparation as Partial<PreparationCodes> | undefined
+    const loaded = (settings?.loading as { loaded?: string } | undefined)?.loaded
+    return { pending: served?.pending ?? '', ready: served?.ready ?? '', loaded }
   }
 
   private async view(tour: TourRow): Promise<TourView> {
-    const rows = (await this.cache.list<TourLineRow>('tour_package', tour.id))
+    const rows = (await this.cache.list<TourLineRow>('tour_package', scope(tour.depotId), tour.id))
       .sort((a, b) => a.stop.sequence - b.stop.sequence || (a.service.number ?? '').localeCompare(b.service.number ?? '') || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations)

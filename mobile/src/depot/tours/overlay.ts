@@ -52,8 +52,8 @@ export function progressOf(lines: LineView[], codes: PreparationCodes): TourProg
   const known = codes.ready !== '' && codes.pending !== ''
   return {
     total: lines.length,
-    ready: lines.filter((line) => line.shown === codes.ready).length,
-    anomalies: known ? lines.filter((line) => line.shown !== codes.ready && line.shown !== codes.pending).length : 0,
+    ready: lines.filter((line) => line.shown === codes.ready || (codes.loaded !== undefined && line.shown === codes.loaded)).length,
+    anomalies: known ? lines.filter((line) => line.shown !== codes.ready && line.shown !== codes.pending && line.shown !== codes.loaded).length : 0,
     waiting: lines.filter((line) => line.local?.kind === 'pending').length,
     conflicts: lines.filter((line) => line.local?.kind === 'conflict').length,
   }

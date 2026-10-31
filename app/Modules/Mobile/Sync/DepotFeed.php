@@ -30,6 +30,9 @@ final class DepotFeed
 
     private const string PACKAGES = 'packages:';
 
+    /** Sans droit de préparer : des listes vides, qui vident l'appareil (instantanés). */
+    private const array NO_TOURS = ['tours' => [], 'tourPackages' => []];
+
     public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours) {}
 
     /**
@@ -52,7 +55,7 @@ final class DepotFeed
 
         return [
             'entities' => $after === null
-                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : [])]
+                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS)]
                 : $entities,
             'complete' => false,
             'next' => $more ? $receptions->last()?->id : self::PACKAGES,
@@ -76,7 +79,7 @@ final class DepotFeed
         return [
             'upserts' => [
                 ...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId),
-                ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : []),
+                ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
             ],
             'tombstones' => $stock['tombstones'],
         ];

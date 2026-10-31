@@ -92,7 +92,7 @@ describe('moteur de synchronisation', () => {
     })).rejects.toThrow('panne')
 
     expect(await outbox.counts()).toMatchObject({ pending: 0 })
-    expect(await cache.get('reception', 'R1')).toBeNull()
+    expect(await cache.get('reception', 'R1', '%')).toBeNull()
   })
 
   it('télécharge le périmètre, puis applique changements et tombstones', async () => {
@@ -100,14 +100,14 @@ describe('moteur de synchronisation', () => {
     server.entities = { receptions: [{ id: 'R1', status: 'expected' }], receptionPackages: [{ id: 'P1', receptionId: 'R1', barcode: 'B-1' }] }
 
     await engine.run()
-    expect(await cache.get('reception_package', 'P1')).toMatchObject({ barcode: 'B-1' })
+    expect(await cache.get('reception_package', 'P1', '%')).toMatchObject({ barcode: 'B-1' })
     expect(await cache.referential()).toMatchObject({ statuses: [{ code: 'expected' }] })
 
     server.tombstones = [{ type: 'reception', id: 'R1' }]
     await engine.run()
 
-    expect(await cache.get('reception', 'R1')).toBeNull()
-    expect(await cache.get('reception_package', 'P1')).toBeNull()
+    expect(await cache.get('reception', 'R1', '%')).toBeNull()
+    expect(await cache.get('reception_package', 'P1', '%')).toBeNull()
     expect(await db.first<{ cursor: string }>('SELECT cursor FROM sync_state WHERE scope = ?', [SCOPE])).toEqual({ cursor: 'cursor-2' })
   })
 

@@ -52,6 +52,12 @@ final class Referentials
                     'ready' => (string) config('mobile.driver.loading.ready', 'prepared'),
                     'loaded' => (string) config('mobile.driver.loading.loaded', 'loaded'),
                 ],
+                'departure' => ['target' => (string) config('mobile.driver.depart_status', 'in_progress')],
+                'delivery' => [
+                    'delivered' => (string) config('mobile.driver.delivery.delivered', 'delivered'),
+                    'outcomes' => array_values((array) config('mobile.driver.delivery.outcomes')),
+                    'serviceOutcomes' => array_values((array) config('mobile.driver.service_outcomes')),
+                ],
                 'breaks' => [
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),
                     'durationMinutes' => (int) config('mobile.breaks.duration_minutes', 45),

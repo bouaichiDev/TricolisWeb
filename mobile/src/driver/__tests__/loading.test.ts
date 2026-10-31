@@ -30,7 +30,9 @@ describe('chargement du camion sur l’appareil', () => {
     await commands.depart(await view(), true, 'B-2 pas prêt')
 
     const [, depart] = await outbox.nextBatch(5)
-    expect(depart).toMatchObject({ type: 'tour.depart', dependsOn: [loading], payload: { tourId: 'T1', partial: true, reason: 'B-2 pas prêt' } })
+    // Après les chargements dans l'ordre d'envoi, sans en dépendre : un chargement refusé ne fait pas perdre le départ.
+    expect(depart).toMatchObject({ type: 'tour.depart', dependsOn: [], payload: { tourId: 'T1', partial: true, reason: 'B-2 pas prêt' } })
+    expect((await outbox.nextBatch(5)).map((operation) => operation.operationId)[0]).toBe(loading)
     expect((await view()).departing).toBe(true)
   })
 
@@ -41,5 +43,17 @@ describe('chargement du camion sur l’appareil', () => {
     await outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', message: 'Ce colis n’est pas prêt.', current: { preparation: 'damaged' } }])
 
     expect((await line(view, 'B-1')).local).toMatchObject({ kind: 'conflict', proposed: 'loaded', server: { preparation: 'damaged' } })
+  })
+
+  it('montre un départ refusé et rouvre le chargement ; un départ accepté se voit avant le retour des changements', async () => {
+    const { commands, outbox, view } = await setup()
+    const refused = await commands.depart(await view(), true, 'B-2 pas prêt')
+    await outbox.record([{ operationId: refused, result: 'rejected', code: 'not_found', message: 'Tournée introuvable.' }])
+
+    expect(await view()).toMatchObject({ departing: false, departRefused: 'Tournée introuvable.' })
+
+    const accepted = await commands.depart(await view(), true, 'B-2 pas prêt')
+    await outbox.record([{ operationId: accepted, result: 'accepted', data: { id: 'T1', actualStartAt: '2026-10-31T07:42:00Z', status: 'in_progress' } }])
+    expect(await view()).toMatchObject({ actualStartAt: '2026-10-31T07:42:00Z', departRefused: null })
   })
 })

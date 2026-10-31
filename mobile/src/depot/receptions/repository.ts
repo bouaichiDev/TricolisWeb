@@ -6,6 +6,9 @@ import { CLOSE } from './commands'
 import { freshest, overlay, progress } from './overlay'
 import type { PackageView, ReceptionPackageRow, ReceptionRow, ReceptionView } from './types'
 
+/** L'espace Dépôt du cache (tous les dépôts servis). */
+const DEPOTS = 'depot:%'
+
 /** `IKEA-45879`, `ikea 45879`, `45879` : on compare sans casse, espaces ni tirets. */
 const normalize = (value: string | null | undefined) => (value ?? '').toLowerCase().replace(/[\s\-_/]/g, '')
 
@@ -25,7 +28,7 @@ export class ReceptionRepository {
   /** Les réceptions d'un dépôt, ouvertes d'abord, puis par date attendue. */
   async list(depotId: string, search = ''): Promise<(ReceptionRow & { progress: ReturnType<typeof progress> })[]> {
     const needle = normalize(search)
-    const receptions = (await this.cache.list<ReceptionRow>('reception'))
+    const receptions = (await this.cache.list<ReceptionRow>('reception', DEPOTS))
       .filter((reception) => reception.depotId === depotId)
       .filter((reception) => needle === '' || [reception.displayNumber, reception.externalNumber, reception.customer.name, reception.customer.code]
         .some((field) => normalize(field).includes(needle)))
@@ -35,7 +38,7 @@ export class ReceptionRepository {
   }
 
   async detail(id: string): Promise<ReceptionView | null> {
-    const cached = await this.cache.get<ReceptionRow>('reception', id)
+    const cached = await this.cache.get<ReceptionRow>('reception', id, DEPOTS)
     if (cached === null) return null
 
     const packages = await this.packages(id)
@@ -61,7 +64,7 @@ export class ReceptionRepository {
   }
 
   private async packages(receptionId: string): Promise<PackageView[]> {
-    const rows = await this.cache.list<ReceptionPackageRow>('reception_package', receptionId)
+    const rows = await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS, receptionId)
     const operations = await this.outbox.forTarget(undefined, { type: 'reception', id: receptionId }, ['pending', 'conflict', 'rejected', 'accepted'])
     return overlay(rows, operations)
   }

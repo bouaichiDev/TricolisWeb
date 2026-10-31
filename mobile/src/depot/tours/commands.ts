@@ -36,9 +36,11 @@ export class TourCommands {
       const shown = (conflict?.result?.current as { preparation?: string } | undefined)?.preparation
 
       if (conflict && !pending) await this.outbox.resolve(tx, conflict.operationId)
-      const lost = photo || !conflict || pending ? null
+      // Seulement si l'agent refait le même constat, et si la photo est encore utilisable.
+      const lost = photo || !conflict || pending || conflict.payload.status !== status ? null
         : await tx.first<{ sha256: string }>('SELECT media.sha256 FROM media JOIN outbox ON outbox.operation_id = media.operation_id '
-          + "WHERE outbox.type = ? AND outbox.status = 'rejected' AND EXISTS (SELECT 1 FROM json_each(outbox.depends_on) WHERE value = ?)", [PREPARE_PHOTO, conflict.operationId])
+          + "WHERE outbox.type = ? AND outbox.status = 'rejected' AND media.status IN ('pending', 'uploaded') "
+          + 'AND EXISTS (SELECT 1 FROM json_each(outbox.depends_on) WHERE value = ?)', [PREPARE_PHOTO, conflict.operationId])
 
       const id = await this.outbox.enqueue(tx, {
         type: PREPARE, target, dependsOn: pending ? [pending.operationId] : [],

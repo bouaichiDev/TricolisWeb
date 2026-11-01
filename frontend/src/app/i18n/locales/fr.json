@@ -158,6 +158,7 @@
     "providers": "Fournisseurs",
     "drivers": "Chauffeurs",
     "driverTimes": "Temps des chauffeurs",
+    "packageAnomalies": "Colis en anomalie",
     "vehicles": "Véhicules",
     "transport": "Transport",
     "planning": "Planification",
@@ -1125,6 +1126,9 @@
       "answerTooShort": "Expliquez au client pourquoi : au moins 3 caractères.",
       "conflict": "Décision impossible.",
       "driftAlert": "Le stock a changé depuis la demande : {{displayed}} affichés au client, {{current}} aujourd’hui. L’acceptation corrigera l’état actuel vers la quantité constatée.",
+      "driftRefused": "Le stock a changé depuis la demande : {{displayed}} à la demande, {{current}} aujourd’hui. Née d’une régularisation, sa cible n’est plus juste : rejetez-la puis régularisez de nouveau.",
+      "origin": "Origine",
+      "originAnomaly": "Anomalie du colis {{barcode}}",
       "movementLink": "{{type}} · {{quantity}}",
       "sections": {
         "request": "Demande du client",
@@ -2029,6 +2033,195 @@
     "location": "Adresse et contact",
     "locationHint": "Un fournisseur porte une adresse et un contact. Les listes sont celles de votre organisation."
   },
+  "packageAnomalies": {
+    "title": "Colis en anomalie",
+    "subtitle": "Colis introuvables ou endommagés : recherche, historique, enquête, décision.",
+    "stockNote": "Une anomalie ne sort jamais un colis du stock comptable : seule une régularisation approuvée crée un mouvement.",
+    "open": "Signaler un colis",
+    "empty": "Aucune anomalie pour ces critères.",
+    "detailTitle": "Colis {{barcode}}",
+    "regularizeUnavailable": "La régularisation suppose une enquête en cours, sans demande déjà en attente.",
+    "fields": {
+      "package": "Colis",
+      "order": "Commande",
+      "customer": "Client",
+      "type": "Type",
+      "status": "Statut",
+      "tour": "Tournée",
+      "depot": "Dépôt",
+      "source": "Origine",
+      "openedAt": "Ouverte le",
+      "openedBy": "Ouverte par",
+      "reason": "Motif",
+      "resolution": "Décision",
+      "resolvedAt": "Résolue le",
+      "resolvedBy": "Résolue par"
+    },
+    "filters": {
+      "search": "Rechercher un colis",
+      "searchPlaceholder": "Code-barres, référence ou commande",
+      "from": "Ouverte depuis le",
+      "to": "Jusqu’au"
+    },
+    "source": {
+      "tour_return": "Retour de tournée",
+      "manual": "Signalement manuel"
+    },
+    "actions": {
+      "note": "Ajouter une note",
+      "found": "Confirmer retrouvé",
+      "regularize": "Régulariser",
+      "reappear": "Signaler sa réapparition"
+    },
+    "sections": {
+      "anomaly": "Anomalie",
+      "stock": "Stock disponible",
+      "regularization": "Régularisation",
+      "investigation": "Enquête",
+      "returns": "Retours de tournée",
+      "history": "Historique"
+    },
+    "stock": {
+      "hint": "La vue du dépôt, puis les soldes comptables de ses articles, tels quels : l’anomalie n’y change rien.",
+      "inDepot": "Dans le stock opérationnel du dépôt",
+      "outOfDepot": "Hors du stock opérationnel du dépôt",
+      "held": "Retenu par l’anomalie",
+      "location": "Emplacement {{code}}",
+      "noLines": "Ce colis ne porte aucun article : il n’a pas de stock comptable.",
+      "caption": "Articles du colis et soldes de stock",
+      "article": "Article",
+      "inPackage": "Dans le colis",
+      "state": "Comptabilité",
+      "onHand": "En stock",
+      "reserved": "Réservé",
+      "available": "Disponible",
+      "lineApproved": "Déjà retiré du solde : {{quantity}}",
+      "approvedNote": "Le retour du colis ne le recrédite pas : rectifier le solde reste un geste explicite (mouvement, ou demande de correction approuvée).",
+      "states": {
+        "tracked": "Compté au solde",
+        "consumed": "Déjà sorti à la confirmation",
+        "untracked": "Non suivi en stock"
+      }
+    },
+    "regularization": {
+      "hint": "Le stock ne change qu’à l’approbation d’une demande de correction.",
+      "none": "Aucune demande de correction.",
+      "quantities": "Solde constaté {{displayed}} → cible {{requested}}",
+      "openRequest": "Ouvrir la demande",
+      "outbound": "Sortie de {{quantity}}",
+      "inbound": "Entrée de {{quantity}}"
+    },
+    "investigation": {
+      "empty": "Aucune note pour l’instant."
+    },
+    "returns": {
+      "empty": "Ce colis n’apparaît dans aucun retour de tournée.",
+      "missing": "Non retrouvé",
+      "unloaded": "Déchargé le {{at}}",
+      "confirmed": "Confirmé au dépôt le {{at}}"
+    },
+    "history": {
+      "empty": "Aucun événement.",
+      "system": "Système",
+      "tracking": "Suivi client",
+      "actions": {
+        "package_anomaly": {
+          "opened": "Anomalie ouverte",
+          "note_added": "Note d’enquête",
+          "investigating": "Enquête ouverte",
+          "found": "Colis retrouvé",
+          "regularization_requested": "Régularisation décidée, en attente d’approbation",
+          "regularized": "Régularisé",
+          "regularization_rejected": "Demande de correction refusée"
+        },
+        "package": {
+          "stored": "Colis rangé"
+        },
+        "order_service_package": {
+          "prepared": "Préparation",
+          "noted": "Note de préparation",
+          "loaded": "Chargé dans le camion",
+          "unloaded": "Déchargé",
+          "returned": "Retourné au dépôt",
+          "delivered": "Livré"
+        }
+      },
+      "values": {
+        "via": { "back_office": "Back-office", "depot_confirm": "Confirmation au dépôt" },
+        "stockEffect": { "none": "Aucun mouvement", "movements": "Mouvement après approbation" },
+        "source": { "tour_return": "Retour de tournée", "manual": "Signalement manuel" },
+        "origin": { "field": "Terrain" }
+      },
+      "fields": {
+        "status": "Statut",
+        "type": "Type",
+        "source": "Origine",
+        "packageId": "Colis",
+        "tourId": "Tournée",
+        "servicePackageId": "Ligne",
+        "note": "Note",
+        "noteId": "Note n°",
+        "via": "Par",
+        "stockLocationId": "Emplacement",
+        "stockEffect": "Effet sur le stock",
+        "stockAdjustmentRequestId": "Demande",
+        "stockMovementId": "Mouvement",
+        "locationId": "Emplacement",
+        "locationCode": "Code",
+        "comment": "Commentaire",
+        "condition": "État",
+        "vehicleId": "Véhicule",
+        "origin": "Origine",
+        "approvedNotRecredited": "Corrections approuvées, non recréditées"
+      }
+    },
+    "form": {
+      "reason": "Motif",
+      "reasonRequired": "Précisez le motif.",
+      "package": "Colis",
+      "packageRequired": "Choisissez le colis.",
+      "noPackage": "Aucun colis ne correspond.",
+      "searchPackage": "Chercher le colis à signaler",
+      "hasOpenAnomaly": "Ce colis a déjà une anomalie ouverte.",
+      "type": "Type d’anomalie",
+      "openHint": "Un signalement ne touche pas au stock comptable.",
+      "openSubmit": "Ouvrir l’anomalie",
+      "note": "Note",
+      "noteRequired": "Écrivez la note.",
+      "noteHint": "La première note ouvre l’enquête.",
+      "noteSubmit": "Enregistrer la note",
+      "foundTitle": "Confirmer que le colis est retrouvé",
+      "foundHint": "Sa ligne encore attendue au retour est confirmée comme au dépôt. Ce geste ne crée aucun mouvement de stock.",
+      "foundApproved": "Une correction déjà approuvée a retiré ce colis du stock comptable :",
+      "foundApprovedLine": "{{article}} : {{quantity}} à corriger",
+      "foundNotRecredited": "Confirmer ne recrédite rien : rectifier le solde reste un geste explicite (mouvement, ou demande de correction approuvée), si ce n’est déjà fait.",
+      "reappearTitle": "Le colis régularisé est revenu",
+      "reappearHint": "Ouvre une anomalie « réapparu ». Le colis reste hors du stock opérationnel jusqu’à ce qu’il soit confirmé retrouvé. Le stock comptable ne change pas.",
+      "reappearSubmit": "Ouvrir l’anomalie « réapparu »",
+      "foundSubmit": "Confirmer",
+      "location": "Emplacement",
+      "condition": "État constaté",
+      "notSpecified": "Non précisé",
+      "regularizeTitle": "Régulariser cette anomalie",
+      "regularizeHint": "Cette décision reste à l’historique, avec son motif.",
+      "regularizeSubmit": "Confirmer la régularisation",
+      "regularizeWithStock": "Le stock comptable ne change pas maintenant : une demande de correction est déposée, le mouvement n’existera qu’une fois approuvée.",
+      "regularizeNoStock": "Aucun stock à corriger pour ce colis : aucun mouvement ne sera créé. La décision est définitive, motivée et auditée ; le colis reste hors du stock opérationnel.",
+      "effect": {
+        "corrects": "{{article}} : demande de correction de {{quantity}} (solde {{onHand}} → {{target}}), à approuver.",
+        "settled": "{{article}} : déjà corrigé pour ce colis, rien de plus ne sortira.",
+        "no_balance": "{{article}} : aucun solde, rien à retirer.",
+        "consumed": "{{article}} : déjà sorti à la confirmation de la commande, rien à retirer.",
+        "untracked": "{{article}} : non suivi en stock, aucun mouvement."
+      }
+    },
+    "toast": {
+      "opened": "Anomalie ouverte.",
+      "noted": "Note enregistrée.",
+      "found": "Colis confirmé retrouvé.",
+      "regularized": "Décision enregistrée."
+    }
+  },
   "driverTimes": {
     "title": "Temps des chauffeurs",
     "subtitle": "Services, pauses et attentes déclarés, leurs anomalies et leurs corrections.",
@@ -2044,7 +2237,8 @@
       "from": "Du",
       "to": "Au",
       "anomalies": "Anomalies seulement",
-      "anomaliesHint": "Ajoute les activités restées ouvertes depuis avant la période."
+      "anomaliesHint": "Ajoute les activités restées ouvertes depuis avant la période.",
+      "truncated": "{{label}} : seuls {{shown}} sur {{total}} sont proposés. Affinez le fournisseur ou la période."
     },
     "fields": {
       "driver": "Chauffeur",

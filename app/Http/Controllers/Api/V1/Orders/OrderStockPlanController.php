@@ -32,6 +32,10 @@ class OrderStockPlanController extends Controller
      * | `insufficient` | aucun emplacement ne couvre la quantité |
      * | `untracked` | ligne hors catalogue ou article non entreposé |
      * | `consumed` | déjà sortie lors d'une confirmation précédente |
+     * | `regularized` | déjà sortie par une correction approuvée, rien à retirer |
+     *
+     * `quantity` est ce que la confirmation retirerait ; `regularizedQuantity` (s'il y en a) ce
+     * qu'une correction approuvée a déjà sorti de cette ligne.
      */
     public function __invoke(Request $request, Order $order, OrderStockPlanner $planner): JsonResponse
     {

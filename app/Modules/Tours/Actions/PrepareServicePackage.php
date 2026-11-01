@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Shared\Database\MorphMap;
@@ -24,7 +25,8 @@ use Illuminate\Validation\ValidationException;
  * (qui, quand, de → vers, commentaire). La préparation s'arrête au chargement :
  * les états `$refusedTargets` (posés plus tard dans la chaîne de garde) ne se
  * posent pas ici, et un colis dans un état `$refusedSources` ne se re-prépare
- * pas. Un colis retourné au dépôt, lui, peut repartir.
+ * pas. Un colis retourné au dépôt, lui, peut repartir, sauf si une anomalie le
+ * retient (`AnomalyStockHold`) : il ne redevient pas « prêt », on peut encore le signaler.
  */
 final readonly class PrepareServicePackage
 {
@@ -67,6 +69,10 @@ final readonly class PrepareServicePackage
 
             if ($current !== $expectedStatus) {
                 throw new ServicePackageConflict($locked);
+            }
+
+            if (in_array($status, (array) config('package_anomalies.refused_preparation_targets'), true)) {
+                AnomalyStockHold::assertCirculates($locked);
             }
 
             $locked->forceFill(['status' => $status])->save();

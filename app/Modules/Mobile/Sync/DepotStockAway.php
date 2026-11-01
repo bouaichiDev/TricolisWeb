@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Stock\Models\StockLocation;
@@ -50,9 +51,9 @@ final class DepotStockAway
     /**
      * Les colis de ce dépôt (rangés à un de ses emplacements, ou d'une de ses
      * réceptions) qui ont pu le quitter depuis `since` : ligne passée dans un
-     * état hors stock, ligne de retour touchée, ou retour commencé sur une
-     * tournée dont ils sont encore dans le camion. L'appelant retire ceux qui y
-     * sont encore ; le reste devient une tombstone.
+     * état hors stock, ligne de retour touchée, anomalie ouverte ou décidée, ou retour
+     * commencé sur une tournée dont ils sont encore dans le camion. L'appelant retire
+     * ceux qui y sont encore ; le reste devient une tombstone.
      *
      * @return Collection<int, string>
      */
@@ -66,6 +67,7 @@ final class DepotStockAway
         return OrderServicePackage::whereIn('status', [...self::codes('gone_statuses'), ...self::codes('in_truck_statuses'), $codes['unloaded']])
             ->where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id')
             ->merge(TourReturnLine::where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id'))
+            ->merge(PackageAnomaly::where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id'))
             ->merge(OrderServicePackage::whereIn('status', self::codes('in_truck_statuses'))->whereIn('package_id', $mine)
                 ->whereHas('orderService.tourStopServices', static fn (Builder $planned) => $planned->where('is_active_assignment', true)
                     ->whereHas('tourStop', static fn (Builder $stop) => $stop->whereIn('tour_id', TourReturn::select('tour_id')->where('updated_at', '>=', $since))))

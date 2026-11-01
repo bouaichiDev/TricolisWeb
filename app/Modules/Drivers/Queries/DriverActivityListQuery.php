@@ -83,7 +83,8 @@ final readonly class DriverActivityListQuery
             ->when($request->filled('tourId'), static fn (Builder $query) => $query->where('tour_id', $request->validated('tourId')))
             ->when($request->filled('type'), static fn (Builder $query) => $query->where('activity_type', $request->validated('type')))
             ->when($anomalies, static fn (Builder $query) => $query->whereIn('activity_type', ActivityAnomaly::watchedTypes())
-                ->where('source', '!=', DriverActivity::SOURCE_BACKOFFICE))
+                // Corrigée et close : relue, plus d'anomalie. Corrigée mais encore ouverte : l'oubli demeure (`ActivityAnomaly`).
+                ->where(static fn (Builder $reviewed) => $reviewed->where('source', '!=', DriverActivity::SOURCE_BACKOFFICE)->orWhereNull('ended_at')))
             ->orderBy('id');
     }
 

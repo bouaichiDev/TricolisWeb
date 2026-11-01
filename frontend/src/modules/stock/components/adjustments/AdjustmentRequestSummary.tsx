@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { DetailField } from '@/shared/components/layout/DetailField'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
+import { usePermission } from '@/shared/hooks/usePermission'
 import { formatDateTime } from '@/shared/utils/format'
 
 import { AdjustmentDifference } from './AdjustmentDifference'
@@ -20,11 +21,14 @@ import { formatStockQuantity } from '../../utils/stockSources'
  *
  * L'alerte de dérive vient de `drift`, calculé par le serveur : si le stock a
  * bougé depuis la demande, l'acceptation corrigera l'état **actuel** vers la
- * quantité constatée — pas l'écart déclaré. Le valideur doit le voir avant.
+ * quantité constatée — pas l'écart déclaré. Le valideur doit le voir avant. Une
+ * demande née d'une régularisation (`origin`) ne s'accepte plus dans ce cas : le serveur
+ * refuse, et l'alerte dit quoi faire. Son texte reste neutre : le client le lit aussi.
  */
 export function AdjustmentRequestSummary({ request }: { request: StockAdjustmentRequestDetail }) {
   const { t } = useTranslation()
   const drifted = !isZeroQuantity(request.drift)
+  const canOpenAnomaly = usePermission('packages.view_anomalies')
 
   return (
     <SectionCard title={t('stock.adjustments.sections.request')}>
@@ -65,13 +69,22 @@ export function AdjustmentRequestSummary({ request }: { request: StockAdjustment
         <DetailField label={t('stock.adjustments.fields.createdAt')}>
           {formatDateTime(request.createdAt)}
         </DetailField>
+        {request.origin ? (
+          <DetailField label={t('stock.adjustments.origin')}>
+            {canOpenAnomaly ? (
+              <Link to={`/package-anomalies/${request.origin.anomalyId}`} className="hover:underline">
+                {t('stock.adjustments.originAnomaly', { barcode: request.origin.barcode ?? '' })}
+              </Link>
+            ) : t('stock.adjustments.originAnomaly', { barcode: request.origin.barcode ?? '' })}
+          </DetailField>
+        ) : null}
       </dl>
 
       {drifted ? (
         <Alert className="mt-2" role="alert">
           <AlertTriangle className="size-4" aria-hidden />
           <AlertDescription>
-            {t('stock.adjustments.driftAlert', {
+            {t(request.origin ? 'stock.adjustments.driftRefused' : 'stock.adjustments.driftAlert', {
               displayed: formatStockQuantity(request.displayedQuantity),
               current: formatStockQuantity(request.currentQuantity),
             })}

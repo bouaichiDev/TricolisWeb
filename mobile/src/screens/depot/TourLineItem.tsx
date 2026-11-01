@@ -13,7 +13,9 @@ interface TourLineItemProps {
 
 /**
  * Un colis de la tournée : emplacement, état de préparation (en attente
- * d'envoi le cas échéant), autre tournée qui le porte, ou carte de conflit.
+ * d'envoi le cas échéant), autre tournée qui le porte, ou carte de conflit, qui donne
+ * la raison du serveur : une anomalie, une autre tournée, un autre agent. Ligne partagée
+ * par la préparation du dépôt et le chargement du chauffeur.
  */
 export function TourLineItem({ line, label, onOpen, onKeepServer }: TourLineItemProps) {
   const palette = usePalette()
@@ -33,7 +35,7 @@ export function TourLineItem({ line, label, onOpen, onKeepServer }: TourLineItem
       </Pressable>
       {local?.kind === 'conflict' ? (
         <View style={styles.conflict} accessibilityRole="alert">
-          <Text style={{ color: palette.warning, fontWeight: '600' }}>{fr.tours.conflict.title}</Text>
+          <Text style={{ color: palette.warning, fontWeight: '600' }}>{local.message ?? fr.tours.conflict.title}</Text>
           <Text style={{ color: palette.text }}>{fr.tours.conflict.server(label(local.server.preparation ?? ''))}</Text>
           <Text style={{ color: palette.text }}>{fr.tours.conflict.mine(label(local.proposed))}</Text>
           <Button label={fr.tours.conflict.keep} variant="secondary" onPress={() => onKeepServer(local.operationId)} testID={`keep-${code}`} />

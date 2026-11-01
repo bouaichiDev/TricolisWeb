@@ -205,8 +205,11 @@ export interface OrderStockPlanLine {
    * `resolved` — rien à demander. `ambiguous` — faire choisir dans `locations`.
    * `insufficient` — aucun emplacement ne couvre la quantité. `untracked` —
    * ligne hors catalogue ou article non entreposé. `consumed` — déjà sortie.
+   * `regularized` — déjà sortie par une correction approuvée, rien à retirer.
    */
-  state: 'resolved' | 'ambiguous' | 'insufficient' | 'untracked' | 'consumed'
+  state: 'resolved' | 'ambiguous' | 'insufficient' | 'untracked' | 'consumed' | 'regularized'
+  /** Ce qu'une correction approuvée a déjà sorti de cette ligne : `quantity` est ce qu'il reste à retirer. */
+  regularizedQuantity?: string
   locations: {
     id: string
     locationCode: string | null

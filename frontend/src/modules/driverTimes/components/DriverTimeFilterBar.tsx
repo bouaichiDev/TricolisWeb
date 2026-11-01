@@ -33,6 +33,11 @@ export function DriverTimeFilterBar({ filters, settings, onChange }: DriverTimeF
   const fromId = useId()
   const toId = useId()
   const anomalyId = useId()
+  const truncated = [
+    { label: t('driverTimes.filters.provider'), list: providers.truncated },
+    { label: t('driverTimes.filters.driver'), list: drivers.truncated },
+    { label: t('driverTimes.filters.tour'), list: tours.truncated },
+  ]
 
   return (
     <div className="flex flex-col gap-4 rounded-lg border bg-card p-4">
@@ -78,6 +83,8 @@ export function DriverTimeFilterBar({ filters, settings, onChange }: DriverTimeF
           options={[all, ...(settings?.types ?? []).map((type) => ({ value: type.code, label: type.label }))]}
         />
       </div>
+
+      {truncated.map(({ label, list }) => (list ? <p key={label} role="status" className="text-xs text-warning">{t('driverTimes.filters.truncated', { label, shown: list.shown, total: list.total })}</p> : null))}
 
       <div className="flex items-start gap-3">
         <Checkbox

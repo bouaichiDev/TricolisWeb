@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1\Stock;
 
+use App\Modules\Stock\Contracts\StockAdjustmentRequestOrigin;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Modules\Stock\Services\StockAdjustmentQuantities;
 use App\Modules\Stock\Services\StockAdjustmentSettings;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
  * currentQuantity  la balance aujourd'hui (emplacement, ou total article)
  * drift            currentQuantity − displayedQuantity : a-t-il bougé depuis ?
  * movementType     le type que l'acceptation donnera au mouvement (réglage)
+ * origin           ce qui a déposé la demande, s'il ne s'agit pas du client : côté transporteur
  * corrections      le mouvement que l'acceptation créerait, par emplacement
  * actions          calculées ici — l'écran ne les recalcule jamais
  * ```
@@ -40,6 +42,7 @@ class StockAdjustmentRequestDetailResource extends StockAdjustmentRequestListRes
             'currentQuantity' => $current,
             'drift' => $quantities->drift($this->resource, $current),
             'movementType' => app(StockAdjustmentSettings::class)->movementType($this->organization_id),
+            'origin' => app(StockAdjustmentRequestOrigin::class)->of($this->resource),
             'stockMovement' => $movement === null ? null : [
                 'id' => $movement->id,
                 'movementType' => $movement->movement_type,

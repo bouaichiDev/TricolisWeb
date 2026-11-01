@@ -62,6 +62,28 @@ describe('préparation des tournées', () => {
     expect(await fixture.outbox.counts()).toMatchObject({ pending: 0 })
   })
 
+  it('dit la raison du refus d’une préparation en conflit : une anomalie n’est pas « un autre agent »', async () => {
+    const fixture = await toursFixture()
+    const tour = (await fixture.repository.detail('T1'))!
+    const id = await fixture.commands.prepare(tour, tour.lines[0], 'prepared', null)
+    await fixture.outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', message: 'Ce colis est en anomalie : un responsable doit statuer avant de le remettre en circulation.', current: { preparation: 'pending' } }])
+    await open(fixture)
+
+    expect(screen.getByText('Ce colis est en anomalie : un responsable doit statuer avant de le remettre en circulation.')).toBeOnTheScreen()
+    expect(screen.queryByText(/un autre agent/)).toBeNull()
+  })
+
+  it('sans message du serveur, reste neutre sur la cause', async () => {
+    const fixture = await toursFixture()
+    const tour = (await fixture.repository.detail('T1'))!
+    const id = await fixture.commands.prepare(tour, tour.lines[0], 'prepared', null)
+    await fixture.outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', current: { preparation: 'pending' } }])
+    await open(fixture)
+
+    expect(screen.getByText('Conflit : le serveur a gardé un autre état')).toBeOnTheScreen()
+    expect(screen.queryByText(/un autre agent/)).toBeNull()
+  })
+
   it('filtre sur l’emplacement scanné', async () => {
     const fixture = await toursFixture()
     await open(fixture)
@@ -100,6 +122,7 @@ describe('préparation des tournées', () => {
     expect(screen.getByText('Aussi sur T-DEMAIN')).toBeOnTheScreen()
     expect(screen.getByText('Sur le serveur : Manquant')).toBeOnTheScreen()
     expect(screen.getByText('Votre choix : Prêt')).toBeOnTheScreen()
+    expect(screen.getByText('Ce colis a déjà été préparé par un autre agent.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('keep-B-1'))
 
     expect(screen.queryByText('Sur le serveur : Manquant')).toBeNull()

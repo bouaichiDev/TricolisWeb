@@ -28,7 +28,7 @@ async function fixture() {
 const show = (f: Awaited<ReturnType<typeof fixture>>, tourId = 'T2') => render(<AppProvider services={f.services}><TourStopsScreen tourId={tourId} /></AppProvider>)
 
 describe('terminer la tournée', () => {
-  it('n’est offert ni avant le départ, ni en retour seul, ni à une tournée terminée', async () => {
+  it('n’est offert ni avant le départ, ni à une tournée terminée ; une tournée en cours trop ancienne, servie en retour seul, peut se clôturer', async () => {
     const f = await fixture()
     await show(f, 'T1')
     expect(await screen.findByTestId('stop-1')).toBeOnTheScreen()
@@ -36,6 +36,12 @@ describe('terminer la tournée', () => {
     screen.unmount()
 
     await f.tour('T2', { returnOnly: true })
+    await show(f)
+    expect(await screen.findByTestId('stops-return-only')).toBeOnTheScreen()
+    expect(await screen.findByTestId('complete-open')).toBeOnTheScreen()
+    screen.unmount()
+
+    await f.tour('T2', { returnOnly: true, status: 'completed' })
     await show(f)
     expect(await screen.findByTestId('stops-return-only')).toBeOnTheScreen()
     expect(screen.queryByTestId('complete-open')).toBeNull()

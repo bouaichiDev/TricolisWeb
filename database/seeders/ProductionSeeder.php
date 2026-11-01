@@ -20,6 +20,8 @@ class ProductionSeeder extends Seeder
             PermissionSeeder::class,
             StatusSeeder::class,
             StatusTransitionSeeder::class,
+            // Le cycle de vie des anomalies de colis lit ce référentiel : sans lui, aucun geste ne passe.
+            PackageAnomalyStatusSeeder::class,
             PricingVariableSeeder::class,
             RoleSeeder::class,
             // Apres RoleSeeder : les roles du portail client s'accrochent aux

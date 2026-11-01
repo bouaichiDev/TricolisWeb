@@ -3,6 +3,8 @@ import { Route } from 'react-router-dom'
 import { guarded } from './guarded'
 import { TypeListPage } from '@/modules/types/pages/TypeListPage'
 import { ClaimListPage } from '@/modules/claims/pages/ClaimListPage'
+import { PackageAnomalyDetailPage } from '@/modules/packageAnomalies/pages/PackageAnomalyDetailPage'
+import { PackageAnomalyListPage } from '@/modules/packageAnomalies/pages/PackageAnomalyListPage'
 import { ReceptionDetailPage } from '@/modules/receptions/pages/ReceptionDetailPage'
 import { ReceptionListPage } from '@/modules/receptions/pages/ReceptionListPage'
 import { ServiceCreatePage } from '@/modules/services/pages/ServiceCreatePage'
@@ -73,6 +75,16 @@ export const operationsRoutes = [
     element={guarded('claims.view', <ClaimListPage />, { organizationOnly: true })}
   />,
 
+  <Route
+    key="package-anomalies"
+    path="/package-anomalies"
+    element={guarded('packages.view_anomalies', <PackageAnomalyListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="package-anomaly-detail"
+    path="/package-anomalies/:id"
+    element={guarded('packages.view_anomalies', <PackageAnomalyDetailPage />, { organizationOnly: true })}
+  />,
   <Route
     key="receptions"
     path="/receptions"

@@ -81,6 +81,16 @@ it('ne garde que les anomalies, y compris une pause ouverte commencée avant la 
         ->and(($this->ids)())->not->toContain($forgotten->id)->toContain($corrected->id);
 });
 
+it('garde en anomalie une activité corrigée mais encore ouverte ; seule une activité corrigée et close en sort', function (): void {
+    $open = DriverActivities::make($this->driver, 'break', ($this->at)('2026-10-20 09:00'), null, ['source' => 'backoffice']);
+    $closed = DriverActivities::make($this->driver, 'break', ($this->at)('2026-10-30 09:00'), ($this->at)('2026-10-30 12:00'), ['source' => 'backoffice']);
+
+    $rows = collect(($this->list)('&anomaly=1')->assertOk()->json('data'));
+
+    expect($rows->pluck('id')->all())->toContain($open->id)->not->toContain($closed->id)
+        ->and($rows->firstWhere('id', $open->id)['anomaly'])->toBe('open_overnight');
+});
+
 it('pagine', function (): void {
     foreach (['21', '22', '23', '28', '29'] as $day) {
         DriverActivities::make($this->driver, 'break', ($this->at)("2026-10-{$day} 09:00"), ($this->at)("2026-10-{$day} 09:10"));

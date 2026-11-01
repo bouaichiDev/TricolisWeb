@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Models\PackageAnomaly;
+use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Modules\Receptions\Actions\CheckReceptionPackage;
@@ -21,8 +23,9 @@ use Illuminate\Support\Collection;
  * emplacements, ou s'il a été reçu dans une de ses réceptions encore dans la
  * fenêtre sans avoir été rangé ailleurs — et tant qu'il n'est pas ailleurs
  * (`DepotStockAway` : livré, dans un camion, déchargé pas encore confirmé, non
- * retrouvé) ; confirmé au retour (« retourné »), il y est. Un colis reçu non
- * rangé sort aussi du flux avec sa réception.
+ * retrouvé), ni retenu par une anomalie (`AnomalyStockHold` : introuvable, régularisé) ;
+ * confirmé au retour (« retourné »), il y est. Un colis reçu non rangé sort aussi du
+ * flux avec sa réception.
  *
  * Les emplacements n'ont pas d'horodatage : ceux du dépôt où l'on peut ranger
  * (`mobile.depot.storable_location_statuses`) sont servis en entier, à chaque
@@ -67,7 +70,9 @@ final class DepotStock
             ->orWhereIn('id', ReceptionPackage::select('package_id')->where('updated_at', '>=', $since))
             ->orWhereIn('id', PackageOrderLine::select('package_id')->where('updated_at', '>=', $since))
             // Une ligne de service changée : le colis a pu revenir au dépôt (confirmé au retour de tournée).
-            ->orWhereIn('id', OrderServicePackage::select('package_id')->where('updated_at', '>=', $since)))->orderBy('id')->get();
+            ->orWhereIn('id', OrderServicePackage::select('package_id')->where('updated_at', '>=', $since))
+            // Une anomalie résolue : le colis revient au stock opérationnel.
+            ->orWhereIn('id', PackageAnomaly::select('package_id')->where('updated_at', '>=', $since)))->orderBy('id')->get();
 
         $left = $this->received($organizationId, $depotId, static fn (Builder $receptions) => ReceptionWindow::leftSince($receptions, $since))->pluck('package_id')
             ->merge($this->linkedTouched($organizationId, $depotId, $since))->merge(DepotStockAway::leftSince($organizationId, $depotId, $since))->unique();
@@ -98,6 +103,7 @@ final class DepotStock
     {
         return Package::query()->whereHas('order', static fn (Builder $order) => $order->where('organization_id', $organizationId))
             ->whereNotIn('id', DepotStockAway::packages())
+            ->whereNotIn('id', AnomalyStockHold::packages())
             ->where(fn (Builder $here) => $here->whereIn('current_stock_location_id', StockLocation::select('id')->where('depot_id', $depotId))
                 ->orWhere(fn (Builder $received) => $received->whereNull('current_stock_location_id')
                     ->whereIn('id', $this->received($organizationId, $depotId, ReceptionWindow::within(...)))));

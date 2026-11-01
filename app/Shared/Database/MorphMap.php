@@ -45,6 +45,7 @@ use App\Modules\Orders\Models\Service;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Organizations\Models\Subscription;
+use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
@@ -129,6 +130,8 @@ final class MorphMap
     public const string CUSTOMER_CATALOG_ITEM = 'customer_catalog_item';
 
     public const string PACKAGE = 'package';
+
+    public const string PACKAGE_ANOMALY = 'package_anomaly';
 
     public const string TYPE = 'type';
 
@@ -260,6 +263,7 @@ final class MorphMap
             self::CUSTOMER_CATALOG => CustomerCatalog::class,
             self::CUSTOMER_CATALOG_ITEM => CustomerCatalogItem::class,
             self::PACKAGE => Package::class,
+            self::PACKAGE_ANOMALY => PackageAnomaly::class,
             self::TYPE => Type::class,
             self::TYPE_ITEM => TypeItem::class,
             self::PACKAGE_ORDER_LINE => PackageOrderLine::class,

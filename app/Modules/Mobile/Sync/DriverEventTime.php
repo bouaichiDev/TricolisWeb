@@ -20,7 +20,9 @@ use Illuminate\Support\Carbon;
  * second appareil, opération renvoyée, médias encore en cours d'envoi. Sans heure
  * de l'appareil ou sans heure de fin de tournée, rien ne permet de dire qu'il la
  * précède : il reste refusé. Seule une tournée au statut de clôture y a droit :
- * annulée, elle n'a plus rien à recevoir.
+ * annulée, elle n'a plus rien à recevoir. Une heure antérieure de plus de
+ * `max_offline_days` à la réception n'est pas plausible (même règle que les activités) :
+ * sans `sentAtDevice`, une horloge qui retarde reste la seule limite, voir la documentation.
  */
 final class DriverEventTime
 {
@@ -35,6 +37,19 @@ final class DriverEventTime
         return $at?->addSeconds((int) DriverActivity::significantOffset($offset === null ? null : (int) $offset));
     }
 
+    /**
+     * L'heure du geste si elle peut servir de preuve : ni absente, ni plus ancienne que
+     * `mobile.driver.max_offline_days` à la réception.
+     *
+     * @param  array<string, mixed>  $operation
+     */
+    public static function plausible(array $operation): ?Carbon
+    {
+        $at = self::of($operation);
+
+        return $at !== null && $at->gte(now()->subDays((int) config('mobile.driver.max_offline_days'))) ? $at : null;
+    }
+
     /** La tournée est au statut que pose la clôture (`mobile.driver.complete_status`). */
     public static function closed(Tour $tour): bool
     {
@@ -46,7 +61,7 @@ final class DriverEventTime
      */
     public static function precedesClosure(Tour $tour, array $operation): bool
     {
-        $at = self::of($operation);
+        $at = self::plausible($operation);
 
         return self::closed($tour) && $at !== null && $tour->actual_end_at !== null
             && $at->lte($tour->actual_end_at->copy()->addMinutes((int) config('mobile.driver.clock_skew_minutes')));

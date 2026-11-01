@@ -7,6 +7,9 @@ namespace App\Modules\Packages\Models;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderLine;
 use App\Modules\Orders\Models\OrderService;
+use App\Modules\PackageAnomalies\Models\PackageAnomaly;
+use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
+use App\Modules\PackageAnomalies\Support\AnomalyCodes;
 use App\Modules\Tracking\Models\Concerns\TracksStatusChanges;
 use App\Modules\Types\Models\TypeItem;
 use App\Shared\Database\Concerns\HasUlid;
@@ -16,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Colis d'une commande, éventuellement imbriqué dans un colis parent
@@ -130,6 +134,35 @@ class Package extends Model
     {
         return $this->belongsToMany(OrderLine::class, 'package_order_lines', 'package_id', 'order_line_id')
             ->withPivot(['id', 'quantity']);
+    }
+
+    /**
+     * @return HasMany<PackageAnomaly, $this>
+     */
+    public function anomalies(): HasMany
+    {
+        return $this->hasMany(PackageAnomaly::class, 'package_id');
+    }
+
+    /**
+     * L'anomalie non résolue la plus récente, s'il y en a une.
+     *
+     * @return HasOne<PackageAnomaly, $this>
+     */
+    public function currentAnomaly(): HasOne
+    {
+        return $this->hasOne(PackageAnomaly::class, 'package_id')->whereIn('status', AnomalyCodes::unresolved())->latest('opened_at');
+    }
+
+    /**
+     * La régularisation qui retient encore ce colis hors du stock : aucune anomalie n'est plus
+     * ouverte, mais il reste en anomalie tant qu'une « réapparu » n'a pas été retrouvée.
+     *
+     * @return HasOne<PackageAnomaly, $this>
+     */
+    public function regularizedHold(): HasOne
+    {
+        return $this->hasOne(PackageAnomaly::class, 'package_id')->where(AnomalyStockHold::regularizedHolds(...))->latest('resolved_at');
     }
 
     /**

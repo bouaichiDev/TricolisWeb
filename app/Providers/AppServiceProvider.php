@@ -12,11 +12,19 @@ use App\Modules\Integrations\Services\CustomerApiContext;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Orders\Events\OrderCreated;
 use App\Modules\Orders\Events\OrderStatusChanged;
+use App\Modules\PackageAnomalies\Listeners\SettleRegularization;
+use App\Modules\PackageAnomalies\Services\RegularizationApprovalGuard;
+use App\Modules\PackageAnomalies\Services\RegularizationLedger;
+use App\Modules\PackageAnomalies\Services\RegularizationOrigin;
 use App\Modules\ProviderPortal\Services\CurrentProviderContext;
 use App\Modules\ProviderPortal\Services\ProviderStatusLabels;
 use App\Modules\Statuses\Services\DefaultStatuses;
 use App\Modules\Statuses\Services\StatusLabels;
 use App\Modules\Statuses\Services\StatusPropagator;
+use App\Modules\Stock\Contracts\OrderLineStockSettlements;
+use App\Modules\Stock\Contracts\StockAdjustmentApprovalGuard;
+use App\Modules\Stock\Contracts\StockAdjustmentRequestOrigin;
+use App\Modules\Stock\Events\StockAdjustmentRequestReviewed;
 use App\OpenApi\AddOrganizationHeader;
 use App\OpenApi\DocumentExternalPerimeter;
 use App\OpenApi\DocumentStandardErrors;
@@ -63,6 +71,10 @@ class AppServiceProvider extends ServiceProvider
         // Le propagateur suit la chaine en cours — colis, puis service, puis
         // commande — et doit repartir a neuf a la requete suivante.
         $this->app->scoped(StatusPropagator::class);
+        // Le stock ignore les anomalies de colis : il lit ces trois contrats, le module les remplit.
+        $this->app->bind(OrderLineStockSettlements::class, RegularizationLedger::class);
+        $this->app->bind(StockAdjustmentApprovalGuard::class, RegularizationApprovalGuard::class);
+        $this->app->bind(StockAdjustmentRequestOrigin::class, RegularizationOrigin::class);
     }
 
     /**
@@ -96,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderStatusChanged::class, [OrderStatusExportTrigger::class, 'handle']);
         // Phase 8 : `/up` vérifie aussi la base, le disque privé et le cache.
         Event::listen(DiagnosingHealth::class, [CheckApplicationHealth::class, 'handle']);
+        // Une demande de correction tranchée : l'anomalie de colis qui l'a déposée suit.
+        Event::listen(StockAdjustmentRequestReviewed::class, [SettleRegularization::class, 'handle']);
 
         // Toute entite qui nait sans statut recoit celui que l'administrateur a
         // choisi dans le referentiel. L'ecoute est generale : un module ajoute

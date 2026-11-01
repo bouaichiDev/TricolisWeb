@@ -55,6 +55,7 @@ final class MenuIcons
         'Network',
         'Package',
         'PackageCheck',
+        'PackageSearch',
         'Phone',
         'PieChart',
         'Plug',

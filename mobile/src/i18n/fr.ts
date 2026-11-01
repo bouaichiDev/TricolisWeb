@@ -154,7 +154,7 @@ export const fr = {
       cancel: 'Annuler',
     },
     conflict: {
-      title: 'Conflit : un autre agent a préparé ce colis',
+      title: 'Conflit : le serveur a gardé un autre état',
       server: (label: string) => `Sur le serveur : ${label}`,
       mine: (label: string) => `Votre choix : ${label}`,
       keep: 'Garder la valeur du serveur',

@@ -53,6 +53,18 @@ final class StockConflict extends RuntimeException
         return new self('Cette demande de correction a déjà été traitée.');
     }
 
+    /** Une demande à cible figée dont le solde a bougé : l'appliquer retirerait autre chose que prévu. */
+    public static function movedSinceRequest(): self
+    {
+        return new self('Le stock a bougé depuis la demande : rejetez puis régularisez de nouveau.');
+    }
+
+    /** Un module refuse l'approbation d'une demande dont il connaît l'origine. */
+    public static function approvalRefused(string $reason): self
+    {
+        return new self($reason);
+    }
+
     public static function locationInUse(): self
     {
         return new self('Impossible de supprimer un emplacement qui porte des enfants, du stock ou une réservation active.');

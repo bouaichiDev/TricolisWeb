@@ -6,6 +6,7 @@ namespace App\Modules\Mobile\Sync\Handlers;
 
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\DepotTours;
+use App\Modules\Mobile\Sync\DriverEventTime;
 use App\Modules\Mobile\Sync\OperationHandler;
 use App\Modules\Mobile\Sync\OperationResult;
 use App\Modules\Mobile\Sync\TourLines;
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\Validator;
  * `tour.package.load` : le chauffeur scanne un colis au chargement de son
  * camion, peut-être hors ligne. Sa tournée (chauffeur affecté, relu), un colis
  * d'un service encore actif de cette tournée, prêt — sinon conflit avec l'état
- * actuel, jamais d'écrasement.
+ * actuel, jamais d'écrasement. Son heure, si elle est plausible (`DriverEventTime`), dit s'il
+ * précède une anomalie ouverte depuis.
  */
 final readonly class LoadHandler implements OperationHandler
 {
@@ -41,7 +43,7 @@ final readonly class LoadHandler implements OperationHandler
         $row = fn (): array => $this->tours->lines($tour->organization_id, null, [$tour->id], $line->id)[0] ?? [];
 
         try {
-            $this->load->execute($line, $tour, (string) config('mobile.driver.loading.ready'), (string) config('mobile.driver.loading.loaded'), $context->auditContext());
+            $this->load->execute($line, $tour, (string) config('mobile.driver.loading.ready'), (string) config('mobile.driver.loading.loaded'), $context->auditContext(), DriverEventTime::plausible($operation));
         } catch (ServicePackageConflict $conflict) {
             return OperationResult::conflict($row(), $conflict->getMessage());
         }

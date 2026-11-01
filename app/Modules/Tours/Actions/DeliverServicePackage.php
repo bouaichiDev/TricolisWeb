@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Services\AnomalyFieldNotes;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\TourStop;
@@ -20,11 +21,13 @@ use Illuminate\Validation\ValidationException;
  * L'issue est un code du référentiel parmi ceux offerts au chauffeur ; un code
  * qui exige un motif exige un motif. Seul un colis chargé se livre ; une autre
  * issue déjà posée → conflit ; la même issue ne réécrit rien (livré deux fois).
- * Audit `order_service_package.delivered` (issue, motif, tournée, arrêt).
+ * Audit `order_service_package.delivered` (issue, motif, tournée, arrêt). Une anomalie encore
+ * ouverte qui disait le colis introuvable reçoit une note : le fait du terrain la contredit, un
+ * responsable la résout.
  */
 final readonly class DeliverServicePackage
 {
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(private WriteAuditLog $audit, private AnomalyFieldNotes $notes) {}
 
     /**
      * @param  list<string>  $outcomes
@@ -56,6 +59,7 @@ final readonly class DeliverServicePackage
             $locked->forceFill(['status' => $outcome])->save();
             $this->audit->execute($context->organizationId, $context->user, 'order_service_package.delivered', $locked, ['status' => $loaded],
                 ['status' => $outcome, 'reason' => $reason, 'tourId' => $stop->tour_id, 'stopId' => $stop->id], null, $context->ipAddress);
+            $this->notes->deliveredWhileMissing($locked, $outcome, $context);
 
             return $locked;
         });

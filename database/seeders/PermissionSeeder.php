@@ -131,6 +131,11 @@ class PermissionSeeder extends Seeder
         ['code' => 'packages.update', 'name' => 'Modifier un colis', 'module' => 'packages', 'action' => 'update'],
         ['code' => 'packages.delete', 'name' => 'Supprimer un colis', 'module' => 'packages', 'action' => 'delete'],
         ['code' => 'packages.store', 'name' => 'Ranger un colis à un emplacement du dépôt', 'module' => 'packages', 'action' => 'store'],
+        // Colis introuvables et anomalies. Régulariser est à part : c'est une décision qui peut
+        // corriger le stock, distincte de l'enquête ; l'approbation reste à `stock_adjustment_requests.review`.
+        ['code' => 'packages.view_anomalies', 'name' => 'Voir les anomalies de colis et leur historique', 'module' => 'packages', 'action' => 'view_anomalies'],
+        ['code' => 'packages.manage_anomalies', 'name' => 'Ouvrir et instruire une anomalie, confirmer un colis retrouvé', 'module' => 'packages', 'action' => 'manage_anomalies'],
+        ['code' => 'packages.regularize_anomalies', 'name' => 'Régulariser une anomalie de colis', 'module' => 'packages', 'action' => 'regularize_anomalies'],
 
         ['code' => 'services.view', 'name' => 'Voir les services', 'module' => 'services', 'action' => 'view'],
         ['code' => 'services.create', 'name' => 'Créer un service', 'module' => 'services', 'action' => 'create'],

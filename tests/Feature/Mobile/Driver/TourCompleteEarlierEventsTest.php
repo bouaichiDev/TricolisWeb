@@ -64,6 +64,15 @@ it('refuse un geste sans heure de l’appareil : rien ne dit qu’il précède l
     expect($none['code'])->toBe('not_found')->and($implausible['code'])->toBe('not_found');
 });
 
+it('refuse un geste plus ancien que `max_offline_days` : une horloge très en retard n’est pas une preuve', function (): void {
+    config(['mobile.driver.max_offline_days' => 7]);
+
+    [$old] = ($this->push)([($this->deliver)(now()->subDays(8))]);
+    [$recent] = ($this->push)([($this->deliver)(now()->subDays(6))]);
+
+    expect($old['code'])->toBe('not_found')->and($recent['result'])->toBe('accepted');
+});
+
 it('corrige une horloge connue fausse : un geste postérieur ne passe pas pour antérieur', function (): void {
     // L'horloge retarde de 2 h : « avant la clôture » sur l'appareil, bien après en réalité.
     [$result] = ($this->push)([($this->deliver)($this->before)], ['sentAtDevice' => now()->subHours(2)->toIso8601String()]);

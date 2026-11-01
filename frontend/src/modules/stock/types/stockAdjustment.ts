@@ -55,6 +55,8 @@ export interface StockAdjustmentRequestDetail extends StockAdjustmentRequest {
   currentQuantity: string
   drift: string
   movementType: string
+  /** Ce qui a déposé la demande quand ce n'est pas le client : le transporteur seul le lit. */
+  origin?: { kind: 'package_anomaly'; anomalyId: string; barcode: string | null } | null
   stockMovement: {
     id: string
     movementType: string

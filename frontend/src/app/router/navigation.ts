@@ -85,6 +85,7 @@ export const organizationNavigation: NavEntry[] = [
     children: [
       { labelKey: 'nav.planning', to: '/planning', permission: 'tours.view' },
       { labelKey: 'nav.tours', to: '/tours', permission: 'tours.view' },
+      { labelKey: 'nav.packageAnomalies', to: '/package-anomalies', permission: 'packages.view_anomalies' },
     ],
   },
   // Le groupe porte une route, contrairement aux autres : `Breadcrumbs` nomme

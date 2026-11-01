@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Stock\Enums\StockAdjustmentRequestStatus;
+use App\Modules\Stock\Events\StockAdjustmentRequestReviewed;
 use App\Modules\Stock\Exceptions\StockConflict;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Shared\Support\AuditContext;
@@ -42,6 +43,7 @@ final readonly class RejectStockAdjustmentRequestAction
                 ['status' => StockAdjustmentRequestStatus::PENDING->value],
                 ['status' => StockAdjustmentRequestStatus::REJECTED->value],
                 null, $context->ipAddress);
+            StockAdjustmentRequestReviewed::dispatch($locked, $context);
 
             return $locked;
         });

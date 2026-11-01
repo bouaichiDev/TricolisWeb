@@ -203,6 +203,17 @@ final class MenuCatalogue
                 permission: 'claims.view',
                 parent: 'operations',
             ),
+            // Colis introuvables et en anomalie : enquête, colis retrouvé, régularisation.
+            new MenuEntry(
+                code: 'package-anomalies',
+                labelKey: 'nav.packageAnomalies',
+                icon: 'PackageSearch',
+                section: MenuSection::OPERATIONS,
+                position: 37,
+                route: '/package-anomalies',
+                permission: 'packages.view_anomalies',
+                parent: 'operations',
+            ),
             // Réceptions de colis (conception mobile) : créées par l'import,
             // constatées par les dépôts.
             new MenuEntry(

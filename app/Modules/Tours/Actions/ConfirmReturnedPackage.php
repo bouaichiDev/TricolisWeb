@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Services\ReturnAnomalies;
 use App\Modules\Packages\Actions\StorePackageAtLocation;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Stock\Models\StockLocation;
@@ -30,11 +31,12 @@ use Illuminate\Support\Facades\DB;
  * donné range le colis (`StorePackageAtLocation`, audit `package.stored`).
  * Un colis déjà retourné et confirmé ne réécrit rien. Un colis de nouveau dans
  * le camion repart d'une ligne vide : la confirmation et le scan d'un cycle
- * précédent ne comptent plus. Audit `order_service_package.returned`.
+ * précédent ne comptent plus. Audit `order_service_package.returned`. L'anomalie
+ * du colis suit (`ReturnAnomalies`), sans jamais refuser la confirmation.
  */
 final readonly class ConfirmReturnedPackage
 {
-    public function __construct(private WriteAuditLog $audit, private StorePackageAtLocation $store) {}
+    public function __construct(private WriteAuditLog $audit, private StorePackageAtLocation $store, private ReturnAnomalies $anomalies) {}
 
     /**
      * @param  array{returnable: list<string>, unloaded: string, returned: string, delivered: string}  $codes  codes `order_service_package` (configuration)
@@ -74,6 +76,7 @@ final readonly class ConfirmReturnedPackage
                 'mismatch' => $scanned && $confirmed->unload_condition !== $condition,
                 'locationId' => $location?->id, 'afterReconciliation' => $return->reconciled_at !== null,
             ], null, $context->ipAddress);
+            $this->anomalies->confirmed($tour, $locked, $confirmed, $condition, $reason, $context);
 
             return $confirmed;
         });

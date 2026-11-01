@@ -115,7 +115,7 @@ class PackageController extends Controller
     /**
      * Consulter un colis.
      *
-     * Permission requise : `packages.view`.
+     * Permission requise : `packages.view`. Dit s'il est en anomalie, ou retenu par une régularisation (`inAnomaly`, `anomaly`).
      */
     public function show(Request $request, Order $order, Package $package): JsonResponse
     {
@@ -123,7 +123,7 @@ class PackageController extends Controller
         $this->guardBelongsToOrder($order, $package, 'Colis');
         $this->authorize('managePackages', [$order, 'view']);
 
-        return ApiResponse::ok(new PackageResource($package->load(['packageType', 'groupingType', 'packageOrderLines'])));
+        return ApiResponse::ok(new PackageResource($package->load(['packageType', 'groupingType', 'packageOrderLines', 'currentAnomaly', 'regularizedHold'])));
     }
 
     /**
@@ -180,6 +180,7 @@ class PackageController extends Controller
         if (ReceptionPackage::where('package_id', $package->id)->exists()) {
             return ApiResponse::error('Ce colis est attendu dans une réception : il ne se supprime pas.', 409);
         }
+        abort_if($package->anomalies()->exists(), 409, 'Ce colis a une anomalie : il ne se supprime pas.');
 
         $this->audit($request, $organizationId, 'deleted', $package, $package->toArray(), null);
         $package->delete();

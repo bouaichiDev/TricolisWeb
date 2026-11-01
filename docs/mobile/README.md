@@ -174,6 +174,56 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - **Colis non retrouvé** : la clôture crée sa ligne de retour, sans confirmation (`missing`). Hors du stock, confirmable plus
   tard (`afterReconciliation`). Un colis déchargé n'est au stock qu'une fois confirmé. Une tournée terminée ou annulée sans
   retour rend ses colis au stock (portail fournisseur). Une tournée qui a un retour ne se supprime pas.
+- **Colis en anomalie** (`app/Modules/PackageAnomalies`, `package_anomalies`, `package_anomaly_notes`, `package_anomaly_adjustments`,
+  tables nouvelles ; statuts du référentiel `package_anomaly`, config `package_anomalies`) : types `missing`, `damaged`, `reappeared`.
+  Ouverte à la clôture d'un retour (`ReturnAnomalies`, même transaction, idempotente), à la confirmation d'un colis abîmé, ou à la main ;
+  une seule non résolue par colis et par type (`unresolved_guard`, index unique). **Elle ne sort jamais le colis du stock comptable.**
+  Cycle : `open` → `investigating` (première note) → `found` | `regularized`, avec `regularization_pending` tant qu'une demande de
+  correction attend. Toute transition est auditée (`package_anomaly.*`), une étape de suivi ne se publie que si l'organisation l'a
+  décrite (`tracking_event_definitions`, source `package_anomaly`).
+- **Colis et stock** : aucun lien direct. Colis → `package_order_lines` → `order_lines.catalog_item_id` → `stock_items` du client,
+  la chaîne d'`OrderStockPlanner`. Une ligne est `untracked` (hors catalogue, non entreposée), `consumed` (déjà sortie à la confirmation
+  de la commande, `ConsumeOrderStock`) ou `tracked` (encore au solde).
+- **Régularisation** (après enquête, motif, `packages.regularize_anomalies`) : pour chaque article `tracked`, une demande de correction
+  (`StockAdjustmentRequest`, approbation habituelle), aucun mouvement avant l'approbation ; finale quand toutes sont approuvées, un refus
+  ramène en enquête avec une note. Rien à corriger : aucun mouvement n'existera, un second retrait compterait deux fois ; c'est une décision
+  motivée et auditée, finale. `regularizeEffect` (détail, `RegularizationPreview`) dit avant le geste, par article, `request` ou `final` et sa
+  cause (`corrects`, `settled`, `no_balance`, `consumed`, `untracked`). Refus 409 : colis livré (à résoudre « retrouvé »), demande du même colis en attente.
+- **Un colis ne se compte qu'une fois** (`RegularizationLedger`, lignes de `package_anomaly_adjustments` : colis, ligne de commande, quantité, `cycle`) :
+  l'approuvé se lit sur **toutes** les anomalies du colis, par ligne (plusieurs colis peuvent porter le même article). La confirmation de la commande le
+  déduit aussi (`OrderLineStockSettlements`, état de plan `regularized`, `regularizedQuantity`) : `tracked` veut dire « commande pas encore confirmée », et
+  son idempotence par mouvement de ligne ne voit pas une correction. Une ligne `consumed` ne dépose toujours aucune demande.
+- **Approbation d'une demande née d'une régularisation** (`StockAdjustmentApprovalGuard`, le stock ignore les anomalies) : sa cible est absolue ; si le solde
+  a bougé depuis (même périmètre que `displayed_quantity`), 409 « le stock a bougé depuis la demande : rejetez puis régularisez de nouveau », rien n'est écrit. Refuser
+  plutôt que recalculer : la demande affichée au valideur et au client dirait une cible, le mouvement en ferait une autre. Colis livré entre-temps : 409 aussi.
+  Les demandes ordinaires corrigent toujours vers la quantité constatée. Le valideur lit l'origine sur la fiche (`origin`, jamais au portail).
+- **Règlement** (`SettleRegularization` → `RegularizationSettlement`) : **après le commit** de la décision, dans sa propre transaction (3 essais), anomalie
+  sous verrou puis lecture fraîche des demandes de la dernière décision : le dernier à valider voit les autres. Une décision annulée ne règle rien ; un
+  règlement en échec n'annule pas la décision validée. Rattrapage : `GET /package-anomalies/{id}` règle une anomalie `regularization_pending` dont plus
+  aucune demande n'est à trancher. Ordre des verrous aligné (anomalie, puis demande) ; `found` rejoue un interblocage (3 essais). Concurrence réelle non jouée par les tests.
+- **Retrouvé** (`packages.manage_anomalies`, ou `depot.return.confirm` qui résout seul) : par `ConfirmReturnedPackage` si la ligne est
+  encore attendue au retour, sinon rangement seul (`StorePackageAtLocation`). Une demande en attente est refusée au passage. **Aucun recrédit d'office** : ce
+  qu'une correction approuvée a retiré reste retiré, c'est un geste explicite et approuvé. `approvedRegularization` (détail, par article, toutes anomalies du
+  colis) donne le montant à corriger ; le dialogue prévient, l'audit le retient (`approvedNotRecredited`), `reappeared` retrouvé compris. L'état constaté reste à
+  l'audit (`condition`) quel que soit le chemin ; seule la confirmation du dépôt en tire une anomalie « endommagé ».
+- **Réapparu à la main** (fiche d'une anomalie régularisée, `availableActions: reappear`, `POST /package-anomalies` type `reappeared`, `packages.manage_anomalies`) :
+  un colis régularisé sans ligne à confirmer n'avait aucun chemin vers `reappeared`. Hors d'un colis régularisé encore retenu : 409. Reprend les liens de la régularisation.
+- **Faits du terrain** (`AnomalyFieldNotes`) : un chargement dont l'heure d'appareil, plausible et corrigée de son écart connu, précède l'ouverture de **tout** ce qui retient
+  le colis est accepté (il était déjà parti, et cela explique l'anomalie), avec une note ; plus tard ou sans heure : `conflict`. Une issue de livraison arrivant sur un
+  colis `missing` ou `reappeared` non résolu ajoute une note. Ces notes n'ouvrent pas l'enquête, ne changent aucun statut, et changent la version. Le message du serveur
+  s'affiche sur la ligne en conflit (chauffeur et dépôt) ; une préparation refusée dit l'anomalie, pas « un autre agent ».
+- **Stock opérationnel** (`AnomalyStockHold`, lu par `DepotStock`) : `missing` ou `reappeared` non résolu, hors de la vue du dépôt, à la
+  main comme au retour ; `found`, de retour ; `regularized`, hors de la vue pour de bon, seule une anomalie `reappeared` retrouvée l'y
+  ramène (un colis régularisé confirmé au dépôt n'est jamais refusé, il ouvre `reappeared`). `damaged` reste visible et préparable :
+  le dépôt n'est pas bloqué, le responsable le voit (`package_anomalies.blocks_circulation_types`, ajouter `damaged` le retient). Ce qui retient
+  refuse la préparation à « prêt » et le chargement (`conflict`) ; signaler reste possible. Les réservations de stock portent sur un article,
+  pas sur un colis : rien à refuser.
+- **Écran** (`frontend/src/modules/packageAnomalies`, `/package-anomalies`, permission `packages.view_anomalies`) : recherche, filtres
+  dans l'URL, fiche séparant stock disponible, anomalie et régularisation, enquête, retours, historique, actions selon `availableActions`
+  et les permissions. API : `GET /api/v1/package-anomalies` (`search`, `status`, `type`, `source`, `depotId`, `tourId`, `from`, `to`, `page`,
+  `perPage`), `/settings`, `/packages?search=`, `/{id}` (historique, sans `audit.view`), `/{id}/locations` ; `POST /api/v1/package-anomalies`
+  {`packageId`, `type`, `reason`}, `/{id}/notes`, `/{id}/found`, `/{id}/regularize` (`version` facultative, 409 si périmée : l'écran relit la fiche). `inAnomaly` et
+  `anomaly` sur le détail d'un colis : l'anomalie ouverte, sinon la régularisation qui le retient encore.
 - **Chaîne de garde** : codes `unloaded` et `returned` ajoutés au référentiel `order_service_package` (seeder, lus par
   `mobile.returns`). Un colis ne se décharge que du camion où il a été chargé en dernier ; un statut ne régresse jamais ;
   la confirmation du dépôt peut précéder le scan du chauffeur. Écarts audités (`tour.return_reconciled`), jamais effacés. La
@@ -208,9 +258,9 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   fournisseur, tournée, période, type, anomalies (dans l'URL), détail (appareil, officiel, source, résumé du jour, historique), correction
   et ajout motivés (`drivers.correct_activities`). API : `GET /api/v1/driver-activities` (`from`, `to` obligatoires, 31 jours au plus,
   à l'heure officielle de début ; `driverId`, `providerId`, `tourId`, `type`, `anomaly=1`, qui ajoute les activités restées ouvertes
-  depuis avant la période ; `page`, `perPage`), `GET /api/v1/driver-activities/settings` (types, règle, seuil),
+  depuis avant la période, et garde une activité corrigée restée ouverte ; `page`, `perPage`), `GET /api/v1/driver-activities/settings` (types, règle, seuil),
   `GET /api/v1/driver-activities/{id}/history` (permission `drivers.view`, pas `audit.view` : qui contrôle les temps n'ouvre pas
-  tout le journal de l'organisation).
+  tout le journal de l'organisation). Les listes de filtres s'arrêtent à 100 lignes, sans recherche asynchrone : l'écran dit quand elles sont tronquées.
 - **Clôture de tournée** (`tour.complete` {`tourId`, `reason`, `acknowledgedAnomalies`} → `CompleteDriverTour`, audit
   `tour.completed_by_driver`) : cible `mobile.driver.complete_status`, transition du référentiel (`in_progress → completed`, semée),
   `actual_end_at` = heure de l'appareil corrigée de son écart connu, sinon serveur (absente, en avance, avant le départ). Réservée :
@@ -223,11 +273,15 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - **Gestes antérieurs à la clôture** (`DriverEventTime`) : livraison, preuve, arrêts, services, prestations et réclamations d'une heure
   d'appareil au plus `actual_end_at` + `clock_skew_minutes` s'appliquent encore, sur la tournée terminée du même chauffeur, à un arrêt fermé
   s'il a été atteint. Postérieurs ou sans heure : `not_found`. Départ et chargement restent refusés, comme une tournée annulée ou réaffectée.
-- **Clôture sur l'appareil** (`mobile/src/driver/completion`) : récapitulatif calculé hors ligne, `CompleteTourSheet`, motif si anomalies.
+- **Clôture sur l'appareil** (`mobile/src/driver/completion`) : récapitulatif calculé hors ligne, `CompleteTourSheet`, motif si anomalies. Offerte à une tournée partie et
+  pas terminée, même servie en retour seul (`in_progress` d'avant la veille). Reste sans issue sur l'appareil : une telle tournée sans colis dans le camion ni retour commencé
+  n'est plus servie (`DriverTours::returning`), elle se termine au back-office. Ses arrêts ne sont pas servis non plus en retour seul : un arrêt resté ouvert ne se voit pas au
+  récapitulatif, le serveur refuse la clôture et le refus s'affiche ; lui aussi se règle au back-office.
   L'opération `waitsFor` les gestes en attente de la tournée, réclamations exclues : l'ordre sans la cascade (`dependsOn` ferait disparaître la
   clôture derrière un refus sans rapport) ; le serveur juge l'état réel. « Clôture en attente d'envoi » jusqu'à l'accusé, puis « Tournée
   clôturée » et retour seul ; refus affiché, nouvel essai. Une clôture écrite ferme les gestes de l'arrêt.
-- **E2E** : `driver-return.yaml`, `depot-return.yaml`, `driver-breaks.yaml`, `driver-complete.yaml` (Maestro, écrits, à lancer en phase 10).
+- **E2E** : `driver-return.yaml`, `depot-return.yaml`, `driver-breaks.yaml`, `driver-complete.yaml` (Maestro, écrits, à lancer en phase 10) ;
+  `frontend/e2e/package-anomalies.spec.ts` (Playwright).
 - **Synchronisation** : `operations[].waitsFor` (ordre seul : une opération refusée n'emporte pas la suivante, contrairement à
   `dependsOn`) ; `sentAtDevice` au niveau de l'envoi donne l'écart d'horloge de l'appareil (activités, clôture de tournée) ; migration
   locale 4 (`outbox.waits_for`). Après un renvoi une à une, l'envoi s'arrête au premier `retry`.
@@ -255,21 +309,26 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Pause / reprise d'une prestation : aucun workflow ne la prévoit — non implémentée.
 - Statut de réclamation par défaut : à choisir au back-office avant la première réclamation du chauffeur.
 - Règle de pause : conservée provisoirement et paramétrable (2026-11-01) ; sa conformité au droit applicable reste à valider.
-- Une pause qui passe minuit pendant un service de nuit est `open_overnight` dès 0 h, même courte : définition retenue, à revoir
-  si les services de nuit en font une fausse alerte.
-- Une activité corrigée mais laissée ouverte n'est plus signalée (relue) : elle reste ouverte tant que personne ne la termine.
+- Une activité corrigée mais laissée ouverte reste signalée (l'oubli demeure), au filtre `anomaly=1` aussi, tant que personne ne la termine.
 - Liste des temps à l'échelle de l'organisation : l'heure officielle se calcule en PHP, chaque lecture parcourt les activités reçues
   sur la période. Un index `driver_activities (organization_id, started_at)` éviterait de relire toute l'organisation ; à valider
   (table existante).
 - Clôture de tournée : une fois terminée, le dépôt peut clore le retour sans la déclaration du chauffeur (`terminal_tour_statuses`, règle
   existante) ; un colis encore dans le camion devient alors « non retrouvé ». Un chargement antérieur arrivé après la clôture reste refusé.
-- Gestes antérieurs à la clôture : une tournée terminée sans heure de fin (back-office) les refuse tous, rien à comparer ; une horloge
-  qui retarde sans `sentAtDevice` connu peut faire passer un geste postérieur pour antérieur.
-- Index sur `order_service_packages.updated_at` (relu à chaque synchronisation du dépôt) : table existante, à valider.
-- Colis non retrouvé : aucune issue au back-office (API de résolution) ; il reste hors du stock et servi au dépôt jusqu'à sa
-  confirmation.
-- Tournée en cours sans `actual_start_at` (statut posé au back-office) : la fin du déchargement est refusée tant qu'elle n'a
-  pas d'heure de départ ou de statut terminal.
+- Gestes antérieurs à la clôture, chargement antérieur à une anomalie : une tournée terminée sans heure de fin (back-office) les refuse tous, rien à comparer. Une heure
+  plus ancienne que `mobile.driver.max_offline_days` à la réception n'est pas une preuve. **Limite résiduelle** : dans cette fenêtre, sans `sentAtDevice` connu (ancien client),
+  une horloge qui retarde peut encore faire passer un geste postérieur pour antérieur ; aucun contrôle côté serveur ne peut le voir.
+- Colis confirmé après une sortie de stock : ni le retour d'un article sorti à la confirmation de sa commande, ni un colis réapparu
+  après régularisation ne recréditent le stock comptable : aucune action métier ne le fait, un mouvement d'entrée reste à la main ; rien ne le rattache
+  à la correction. Un colis rectifié ainsi puis perdu de nouveau ne ressort donc pas : `approvedRegularization` le compte encore (`settled`), l'écran le dit avant de décider.
+- Demande de correction née d'une régularisation : visible au portail client (elle porte sur son stock), avant toute décision. Texte neutre (motif, commentaire,
+  annulation) : ni code-barres, ni identifiant d'anomalie, ni motif interne. Reste visible : article, emplacement, quantités, statut, dates, et le commentaire du
+  valideur, en texte libre (`reviewComment` : la réponse adressée au client, recopiée aussi en note d'enquête en cas de refus) ; le mouvement approuvé au portail, avec
+  l'identifiant de la demande (jamais de l'anomalie). Une étape de suivi n'est publiée que si l'organisation l'a décrite (`tracking_event_definitions`) : c'est son texte.
+  Rien n'empêche la même personne de décider puis d'approuver (`stock_adjustment_requests.review`, règle existante).
+- Colis livré alors qu'une anomalie « introuvable » reste ouverte (geste antérieur à la clôture synchronisé après) : une note le dit, l'anomalie
+  reste à résoudre à la main, sans confirmation de ligne ; elle ne se régularise plus.
+- Colis imbriqués : une anomalie porte sur un colis ; les enfants d'un colis perdu ont chacun leur anomalie et leurs articles.
 - Écart d'horloge (`sentAtDevice`) : activités et clôture de tournée ; les exécutions de service gardent leurs règles.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.

@@ -188,7 +188,7 @@ class OrderController extends Controller
         $organizationId = $this->guardOrder($order);
         $this->authorize('delete', $order);
 
-        if (! $order->allowsContentChanges() || app(ReceptionMembership::class)->blocksDeletion($order)) {
+        if (! $order->allowsContentChanges() || app(ReceptionMembership::class)->blocksDeletion($order) || $order->packages()->whereHas('anomalies')->exists()) {
             return ApiResponse::error('Une commande engagée ne se supprime pas : annulez-la.', 409);
         }
 

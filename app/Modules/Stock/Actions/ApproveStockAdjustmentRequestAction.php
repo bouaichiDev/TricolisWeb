@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Stock\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Stock\Contracts\StockAdjustmentApprovalGuard;
 use App\Modules\Stock\DTOs\CreateStockMovementData;
 use App\Modules\Stock\Enums\StockAdjustmentRequestStatus;
+use App\Modules\Stock\Events\StockAdjustmentRequestReviewed;
 use App\Modules\Stock\Exceptions\StockConflict;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Modules\Stock\Models\StockBalance;
@@ -35,6 +37,9 @@ use Illuminate\Validation\ValidationException;
  * delta = 0 → aucun mouvement, la demande est acceptée telle quelle
  * ```
  *
+ * Avant d'écrire, le crochet `StockAdjustmentApprovalGuard` peut refuser (409) : une demande
+ * dont l'origine interdit de corriger un stock qui a bougé. Le stock ignore laquelle.
+ *
  * Aucune écriture de balance ici : tout passe par `CreateStockMovementAction`,
  * qui refuse d'elle-même de descendre sous zéro ou sous le réservé (409).
  *
@@ -48,6 +53,7 @@ final readonly class ApproveStockAdjustmentRequestAction
         private StockAdjustmentSettings $settings,
         private StockScopeGuard $guard,
         private WriteAuditLog $audit,
+        private StockAdjustmentApprovalGuard $approvals,
     ) {}
 
     public function execute(StockAdjustmentRequest $request, ?string $locationId, ?string $reviewComment, AuditContext $context, string $now): StockAdjustmentRequest
@@ -60,7 +66,9 @@ final readonly class ApproveStockAdjustmentRequestAction
             }
 
             $location = $this->location($locked, $locationId, $context->organizationId);
-            $delta = Money::round(Money::subtract((string) $locked->requested_quantity, $this->lockedQuantity($locked, $location)), 3);
+            $current = $this->lockedQuantity($locked, $location);
+            $this->approvals->assertApprovable($locked, $current);
+            $delta = Money::round(Money::subtract((string) $locked->requested_quantity, $current), 3);
             $movement = bccomp($delta, '0', 3) === 0 ? null : $this->move($locked, $location, $delta, $context, $now);
 
             $locked->update([
@@ -76,6 +84,7 @@ final readonly class ApproveStockAdjustmentRequestAction
                 ['status' => StockAdjustmentRequestStatus::PENDING->value],
                 ['status' => StockAdjustmentRequestStatus::APPROVED->value, 'stock_location_id' => $location->id, 'stock_movement_id' => $movement?->id, 'delta' => $delta],
                 null, $context->ipAddress);
+            StockAdjustmentRequestReviewed::dispatch($locked, $context);
 
             return $locked;
         });

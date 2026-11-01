@@ -61,6 +61,7 @@ export function AddActivityDialog({ open, settings, onOpenChange }: AddActivityD
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <FormErrorSummary message={formError} />
           <SelectField form={form} name="driverId" label={t('driverTimes.form.driver')} options={drivers.options} required />
+          {drivers.truncated ? <p role="status" className="text-xs text-warning">{t('driverTimes.filters.truncated', { label: t('driverTimes.form.driver'), shown: drivers.truncated.shown, total: drivers.truncated.total })}</p> : null}
           <SelectField
             form={form}
             name="type"

@@ -7,10 +7,13 @@ namespace App\Modules\Tours\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Services\AnomalyFieldNotes;
+use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturnLine;
 use App\Shared\Support\AuditContext;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,11 +28,14 @@ use Illuminate\Support\Facades\DB;
  * véhicule) : le dernier audit dit sur quelle tournée il est. Rechargé sur une
  * tournée dont il était déjà revenu, le colis repart pour un nouveau cycle : sa
  * ligne de retour est remise à zéro (l'ancien cycle reste à l'audit), pour ne
- * pas le dire déjà confirmé alors qu'il est dans le camion.
+ * pas le dire déjà confirmé alors qu'il est dans le camion. Une anomalie le
+ * retient (`AnomalyStockHold`), sauf si l'appareil dit, heure plausible à l'appui
+ * (`$physicallyAt`), qu'il était déjà chargé quand elle s'est ouverte : c'est un fait
+ * physique, et il explique l'anomalie, qu'une note en informe.
  */
 final readonly class LoadServicePackage
 {
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(private WriteAuditLog $audit, private AnomalyFieldNotes $notes) {}
 
     /** La tournée sur laquelle la ligne a été chargée en dernier (audit de chargement). */
     public static function loadedOn(OrderServicePackage $line): ?string
@@ -39,9 +45,9 @@ final readonly class LoadServicePackage
         return $on['tourId'] ?? null;
     }
 
-    public function execute(OrderServicePackage $line, Tour $tour, string $ready, string $loaded, AuditContext $context): OrderServicePackage
+    public function execute(OrderServicePackage $line, Tour $tour, string $ready, string $loaded, AuditContext $context, ?CarbonInterface $physicallyAt = null): OrderServicePackage
     {
-        return DB::transaction(function () use ($line, $tour, $ready, $loaded, $context): OrderServicePackage {
+        return DB::transaction(function () use ($line, $tour, $ready, $loaded, $context, $physicallyAt): OrderServicePackage {
             $locked = OrderServicePackage::whereKey($line->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === $loaded) {
@@ -55,6 +61,8 @@ final readonly class LoadServicePackage
             if ($locked->status !== $ready) {
                 throw new ServicePackageConflict($locked, 'Ce colis n’est pas prêt : attendez sa préparation au dépôt, ou laissez-le.');
             }
+            // Passé en anomalie depuis sa préparation : il ne part pas avant la décision d'un responsable.
+            $explained = AnomalyStockHold::assertCirculates($locked, $physicallyAt);
 
             $locked->forceFill(['status' => $loaded])->save();
             TourReturnLine::where('order_service_package_id', $locked->id)->whereHas('tourReturn', static fn ($return) => $return->where('tour_id', $tour->id))->update([
@@ -63,6 +71,7 @@ final readonly class LoadServicePackage
             ]);
             $this->audit->execute($context->organizationId, $context->user, 'order_service_package.loaded', $locked,
                 ['status' => $ready], ['status' => $loaded, 'tourId' => $tour->id, 'vehicleId' => $tour->vehicle_id], null, $context->ipAddress);
+            $this->notes->loadedBeforeOpening($explained, $tour, $physicallyAt, $context);
 
             return $locked;
         });

@@ -94,4 +94,14 @@ describe('chargement du camion', () => {
 
     expect(await screen.findByText('1/3 chargés')).toBeOnTheScreen()
   })
+
+  it('dit la raison du serveur sur un chargement en conflit, pas « un autre agent »', async () => {
+    const f = await fixture()
+    const id = await f.commands.load((await f.view())!, (await f.view())!.lines.find((line) => line.package.barcode === 'B-1')!)
+    await f.outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', message: 'Ce colis est en anomalie : un responsable doit statuer avant de le remettre en circulation.', current: { preparation: 'prepared' } }])
+    await render(<AppProvider services={f.services}><LoadingScreen id="T1" /></AppProvider>)
+
+    expect(await screen.findByText('Ce colis est en anomalie : un responsable doit statuer avant de le remettre en circulation.')).toBeOnTheScreen()
+    expect(screen.queryByText(/un autre agent/)).toBeNull()
+  })
 })

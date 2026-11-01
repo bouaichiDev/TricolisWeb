@@ -37,6 +37,7 @@ use App\Modules\Orders\Models\Service;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Organizations\Models\Subscription;
+use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\Platform\Models\AccessRequest;
 use App\Modules\Platform\Models\PlatformSetting;
 use App\Modules\Pricing\Models\PriceList;
@@ -92,6 +93,7 @@ use App\Policies\OrganizationApiConfigurationPolicy;
 use App\Policies\OrganizationMailConfigurationPolicy;
 use App\Policies\OrganizationPolicy;
 use App\Policies\OrganizationUserPolicy;
+use App\Policies\PackageAnomalyPolicy;
 use App\Policies\PlatformSettingPolicy;
 use App\Policies\PriceListPolicy;
 use App\Policies\PricingVariablePolicy;
@@ -177,6 +179,7 @@ class AuthServiceProvider extends ServiceProvider
         StockMovement::class => StockMovementPolicy::class,
         StockReservation::class => StockReservationPolicy::class,
         StockAdjustmentRequest::class => StockAdjustmentRequestPolicy::class,
+        PackageAnomaly::class => PackageAnomalyPolicy::class,
         CustomerImportConfiguration::class => CustomerImportConfigurationPolicy::class,
         CustomerApiConfiguration::class => CustomerApiConfigurationPolicy::class,
         CustomerExportConfiguration::class => CustomerExportConfigurationPolicy::class,

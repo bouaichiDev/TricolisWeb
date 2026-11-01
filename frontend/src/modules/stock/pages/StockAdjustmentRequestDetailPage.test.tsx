@@ -36,6 +36,14 @@ describe('fiche d’une demande de correction', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('née d’une régularisation : dit son origine et, si le stock a bougé, ce qu’il reste à faire', async () => {
+    serveAdjustment(adjustmentDetail({ currentQuantity: '45.000', drift: '-5.000', origin: { kind: 'package_anomaly', anomalyId: 'A1', barcode: 'B-1' } }))
+    render()
+
+    expect(await screen.findByText('Anomalie du colis B-1')).toBeInTheDocument()
+    expect(screen.getByText(/rejetez-la puis régularisez de nouveau/)).toBeInTheDocument()
+  })
+
   /** `drift` est calculé par le serveur : l'écran ne fait que le signaler. */
   it('alerte quand le stock a bougé depuis la demande', async () => {
     serveAdjustment(adjustmentDetail({ currentQuantity: '45.000', drift: '-5.000' }))

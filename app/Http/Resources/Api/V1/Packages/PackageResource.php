@@ -44,6 +44,14 @@ class PackageResource extends JsonResource
                 'orderLineId' => $allocation->order_line_id,
                 'quantity' => $allocation->quantity,
             ])),
+            // Sur le détail : le stock comptable n'en est pas changé, l'écran le dit à part.
+            // Une anomalie ouverte, sinon la régularisation qui le retient encore hors du stock.
+            'inAnomaly' => $this->when($this->relationLoaded('currentAnomaly'), fn (): bool => ($this->currentAnomaly ?? $this->regularizedHold) !== null),
+            'anomaly' => $this->when($this->relationLoaded('currentAnomaly'), function (): ?array {
+                $anomaly = $this->currentAnomaly ?? $this->regularizedHold;
+
+                return $anomaly === null ? null : ['id' => $anomaly->id, 'type' => $anomaly->anomaly_type, 'status' => $anomaly->status];
+            }),
             'createdAt' => $this->created_at,
             'updatedAt' => $this->updated_at,
         ];

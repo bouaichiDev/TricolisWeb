@@ -15,7 +15,9 @@ import type { CompletionView } from './types'
  * La clôture d'une tournée vue de l'appareil : où elle en est, si elle est
  * proposée, et le récapitulatif montré avant de la confirmer. Rien n'est confirmé
  * localement. La tournée peut déjà avoir quitté l'appareil (terminée sans retour,
- * le serveur ne la sert plus) : l'accusé reste lisible dans l'outbox.
+ * le serveur ne la sert plus) : l'accusé reste lisible dans l'outbox. Une tournée partie et
+ * pas terminée se clôture même servie en retour seul : en cours mais trop ancienne (avant la
+ * veille), le serveur la sert ainsi et accepte sa clôture.
  */
 export class CompletionRepository {
   private readonly cache: EntityCache
@@ -47,7 +49,7 @@ export class CompletionRepository {
 
     return {
       tourId, number: tour.number, state,
-      offered: departed && !finished && tour.returnOnly !== true && state.kind !== 'pending' && state.kind !== 'accepted',
+      offered: departed && !finished && state.kind !== 'pending' && state.kind !== 'accepted',
       summary: completionSummary({
         inventory, referentials, stops: await this.delivery.stops(tourId), activities: (await this.activities.state()).open,
         from: departing && departure ? departure : tour.status,

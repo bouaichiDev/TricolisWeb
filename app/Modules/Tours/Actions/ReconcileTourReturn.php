@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\PackageAnomalies\Services\ReturnAnomalies;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Models\TourReturnLine;
@@ -26,12 +27,14 @@ use Illuminate\Validation\ValidationException;
  * retrouvés, motif exigé —, états différents entre chauffeur et dépôt, colis
  * confirmés sans scan du chauffeur. Un colis non retrouvé garde son état et sa
  * ligne de retour, sans confirmation : c'est la donnée durable de ce manque ; il
- * reste hors du stock et peut encore être confirmé plus tard. Le statut de la
- * tournée n'est pas modifié. Un retour déjà clos ne réécrit rien.
+ * reste hors du stock et peut encore être confirmé plus tard. Une anomalie de colis
+ * s'ouvre pour lui (`ReturnAnomalies`) : un responsable enquête et décide, le stock
+ * comptable ne bouge pas. Le statut de la tournée n'est pas modifié. Un retour déjà
+ * clos ne réécrit rien.
  */
 final readonly class ReconcileTourReturn
 {
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(private WriteAuditLog $audit, private ReturnAnomalies $anomalies) {}
 
     /**
      * @param  array{returnable: list<string>, unloaded: string, returned: string, delivered: string}  $codes  codes `order_service_package` (configuration)
@@ -62,7 +65,7 @@ final readonly class ReconcileTourReturn
                 ]]);
             }
 
-            $notFound->each(static fn (OrderServicePackage $line) => self::keepMissing($return, $line, $codes['returnable']));
+            $notFound->each(fn (OrderServicePackage $line) => $this->anomalies->missing($tour, $line, self::keepMissing($return, $line, $codes['returnable']), $reason, $context));
             $lines = $return->lines()->with('orderServicePackage.package:id,barcode')->get();
             $list = static fn (callable $keep): array => $lines->filter($keep)
                 ->map(static fn (TourReturnLine $line): string => $barcode($line->orderServicePackage, $line->order_service_package_id))->sort()->values()->all();
@@ -88,12 +91,14 @@ final readonly class ReconcileTourReturn
      *
      * @param  list<string>  $returnable
      */
-    private static function keepMissing(TourReturn $return, OrderServicePackage $line, array $returnable): void
+    private static function keepMissing(TourReturn $return, OrderServicePackage $line, array $returnable): TourReturnLine
     {
         $row = TourReturnLine::firstOrNew(['tour_return_id' => $return->id, 'order_service_package_id' => $line->id], ['package_id' => $line->package_id]);
         if (in_array($line->status, $returnable, true)) {
             $row->fill([...TourReturnLine::NO_UNLOAD, ...TourReturnLine::NO_CONFIRMATION]);
         }
         $row->save();
+
+        return $row;
     }
 }

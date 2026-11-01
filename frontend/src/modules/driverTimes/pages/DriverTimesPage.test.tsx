@@ -18,6 +18,16 @@ const pick = async (label: RegExp, option: RegExp) => {
 }
 
 describe('écran des temps des chauffeurs', () => {
+  it('dit qu’une liste de filtres est tronquée, au lieu de la laisser croire complète', async () => {
+    serveTimes([row()])
+    server.use(http.get(`${API}/drivers`, () => HttpResponse.json(paginated([{ id: DRIVER_ID, code: 'DRV-01', name: 'Ali Ben Salah', providerId: PROVIDER_ID }], { total: 240 }))))
+
+    renderWithProviders(<DriverTimesPage />, { membership: withPermissions(ALL) })
+
+    expect(await screen.findByText('Chauffeur : seuls 1 sur 240 sont proposés. Affinez le fournisseur ou la période.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Fournisseur : seuls/)).toBeNull()
+  })
+
   it('montre les lignes, leur anomalie et la note sur la règle provisoire', async () => {
     serveTimes([
       row(),

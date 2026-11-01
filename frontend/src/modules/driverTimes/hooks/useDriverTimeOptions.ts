@@ -10,6 +10,13 @@ import { usePermissions } from '@/shared/hooks/usePermission'
 
 const STALE = 5 * 60 * 1000
 
+/**
+ * Les listes proposées s'arrêtent à 100 lignes, et aucune recherche asynchrone n'existe pour un filtre :
+ * au-delà, on le dit au lieu de laisser croire que la liste est complète.
+ */
+const truncation = (data?: { data: unknown[]; meta: { total: number } }) =>
+  data !== undefined && data.meta.total > data.data.length ? { shown: data.data.length, total: data.meta.total } : null
+
 /** Les chauffeurs proposés, ceux du fournisseur choisi s'il y en a un. */
 export function useDriverOptions(providerId?: string) {
   const filters = { page: 1, perPage: 100, sort: 'name', direction: 'asc' as const, providerId }
@@ -17,6 +24,7 @@ export function useDriverOptions(providerId?: string) {
 
   return {
     isLoading: query.isPending,
+    truncated: truncation(query.data),
     options: (query.data?.data ?? []).map((driver) => ({ value: driver.id, label: driver.name, hint: driver.code })),
   }
 }
@@ -34,6 +42,7 @@ export function useFilterProviderOptions() {
   return {
     enabled,
     isLoading: enabled && query.isPending,
+    truncated: truncation(query.data),
     options: (query.data?.data ?? []).map((provider) => ({ value: provider.id, label: provider.name, hint: provider.code })),
   }
 }
@@ -48,6 +57,7 @@ export function useFilterTourOptions(from: string, to: string) {
   return {
     enabled,
     isLoading: enabled && query.isPending,
+    truncated: truncation(query.data),
     options: (query.data?.data ?? []).map((tour) => ({ value: tour.id, label: tour.tourNumber })),
   }
 }

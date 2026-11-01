@@ -6,10 +6,10 @@ namespace App\Modules\ProviderPortal\Actions;
 
 use App\Modules\ProviderPortal\Services\ProviderResourceScope;
 use App\Modules\ProviderPortal\Services\ProviderTourScope;
+use App\Modules\Tours\Actions\AdvanceTourStop;
 use App\Modules\Tours\Actions\UpdateTourAction;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Enums\TourStatus;
-use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +34,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class ExecuteProviderTour
 {
     /** Un arrêt dans l'un de ces états n'empêche plus de terminer. */
-    public const array CLOSED_STOPS = [TourStopStatus::COMPLETED, TourStopStatus::SKIPPED, TourStopStatus::CANCELLED];
+    public const array CLOSED_STOPS = AdvanceTourStop::CLOSED;
 
     public function __construct(
         private ProviderTourScope $tours,
@@ -94,12 +94,7 @@ final readonly class ExecuteProviderTour
                 $this->fail(self::RESERVED);
             }
 
-            $open = $tour->stops()
-                ->whereNotIn('status', array_map(static fn (TourStopStatus $status): string => $status->value, self::CLOSED_STOPS))
-                ->lockForUpdate()
-                ->exists();
-
-            if ($open) {
+            if (AdvanceTourStop::openStops($tour)->lockForUpdate()->exists()) {
                 $this->fail('Des arrêts ne sont ni terminés ni passés : terminez-les d’abord.');
             }
 

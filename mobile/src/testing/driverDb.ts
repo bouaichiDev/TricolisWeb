@@ -109,13 +109,15 @@ export async function driverDb(db: Db = openNodeDb(), options: { activities?: Ac
       ],
       transitions: [
         { source: 'tour', from: 'planned', to: 'in_progress' },
+        { source: 'tour', from: 'in_progress', to: 'completed' },
         { source: 'order_service', from: 'planned', to: 'failed' },
         { source: 'order_service', from: 'in_progress', to: 'completed' },
       ],
       settings: {
         loading: { ready: 'prepared', loaded: 'loaded' }, departure: { target: 'in_progress' },
+        completion: { target: 'completed', allowWithAnomalies: true, requireReason: true, closedStops: ['completed', 'skipped', 'cancelled'], settledServices: ['cancelled', 'invoiced'] },
         claims: { types: [{ code: 'damaged', label: 'Article abîmé' }, { code: 'missing', label: 'Article manquant' }] },
-        delivery: { delivered: 'delivered', outcomes: ['delivered', 'refused', 'not_delivered'], serviceOutcomes: ['completed', 'failed', 'customer_no_response'] },
+        delivery: { delivered: 'delivered', outcomes: ['delivered', 'refused', 'not_delivered'], serviceOutcomes: ['completed', 'failed', 'customer_no_response'], serviceFinal: ['completed', 'failed', 'customer_no_response'] },
         preparation: { pending: 'pending', ready: 'prepared' },
         returns: returnSettings,
         activities: activityTypes, breaks: breakSettings, anomalies: anomalySettings,

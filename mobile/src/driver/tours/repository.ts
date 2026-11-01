@@ -4,8 +4,13 @@ import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
-export const LOAD = 'tour.package.load'
-export const DEPART = 'tour.depart'
+import { completionState, withClosure } from '../completion/overlay'
+import { CompletionRepository } from '../completion/repository'
+import type { CompletionView } from '../completion/types'
+
+import { DEPART, LOAD } from './operations'
+
+export { DEPART, LOAD } from './operations'
 
 const SCOPE = 'driver'
 const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
@@ -33,6 +38,8 @@ export interface DriverTourView extends TourRow {
   departing: boolean
   /** Le dernier départ a été refusé par le serveur (message) : le chargement est rouvert. */
   departRefused: string | null
+  /** Une clôture attend l'envoi : la tournée n'est pas confirmée terminée. */
+  closing: boolean
 }
 
 /**
@@ -43,10 +50,17 @@ export interface DriverTourView extends TourRow {
 export class DriverRepository {
   private readonly cache: EntityCache
   private readonly outbox: Outbox
+  private readonly completions: CompletionRepository
 
   constructor(db: Db) {
     this.cache = new EntityCache(db)
     this.outbox = new Outbox(db)
+    this.completions = new CompletionRepository(db)
+  }
+
+  /** La clôture de la tournée : son état, et le récapitulatif avant de la confirmer. */
+  completion(id: string): Promise<CompletionView> {
+    return this.completions.view(id)
   }
 
   async list(): Promise<DriverTourView[]> {
@@ -92,13 +106,15 @@ export class DriverRepository {
     const departed = departs.filter((operation) => operation.status === 'accepted').map((operation) => operation.result?.data as Partial<TourRow> | undefined).at(-1)
 
     return {
-      ...tour, ...(departed?.actualStartAt ? { actualStartAt: departed.actualStartAt, status: departed.status ?? tour.status } : {}), lines,
+      // Le départ accepté ne vaut que tant que le cache l'ignore : il ne ramène pas « en cours » une tournée terminée depuis.
+      ...withClosure(departed?.actualStartAt && !tour.actualStartAt ? { ...tour, actualStartAt: departed.actualStartAt, status: departed.status ?? tour.status } : tour, operations), lines,
       manifest: {
         total: lines.length, loaded, toLoad, notReady: codes.ready === '' ? 0 : lines.length - loaded - toLoad,
         waiting: lines.filter((line) => line.local?.kind === 'pending').length, conflicts: lines.filter((line) => line.local?.kind === 'conflict').length,
       },
       departing: lastDepart?.status === 'pending',
       departRefused: lastDepart?.status === 'rejected' || lastDepart?.status === 'conflict' ? (lastDepart.result?.message ?? '') : null,
+      closing: completionState(operations).kind === 'pending',
     }
   }
 }

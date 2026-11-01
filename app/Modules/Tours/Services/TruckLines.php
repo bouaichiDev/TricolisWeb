@@ -74,6 +74,22 @@ final class TruckLines
     }
 
     /**
+     * Comme `inTruck`, en comptant aussi un colis sans aucun chargement audité
+     * mais planifié sur cette tournée (même règle que `guard`) : à la clôture,
+     * dans le doute, un colis est dans le camion plutôt qu'au stock.
+     *
+     * @param  list<string>  $returnable
+     * @return Collection<int, OrderServicePackage>
+     */
+    public static function onBoard(Tour $tour, array $returnable): Collection
+    {
+        $lines = self::of($tour)->with('package:id,barcode')->whereIn('status', $returnable)->get();
+        $on = self::loadedOn($lines->modelKeys());
+
+        return $lines->filter(static fn (OrderServicePackage $line): bool => ($on[$line->id] ?? $tour->id) === $tour->id)->values();
+    }
+
+    /**
      * Les lignes dont le dernier chargement est sur l'une de ces tournées (même
      * organisation), avec cette tournée. Une ligne rechargée ailleurs n'y est plus.
      *

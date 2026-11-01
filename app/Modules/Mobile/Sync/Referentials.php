@@ -7,6 +7,8 @@ namespace App\Modules\Mobile\Sync;
 use App\Modules\Drivers\Support\ActivityTypes;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Statuses\Models\StatusTransition;
+use App\Modules\Tours\Actions\AdvanceTourStop;
+use App\Modules\Tours\Enums\TourStopStatus;
 use App\Shared\Database\MorphMap;
 
 /**
@@ -59,6 +61,14 @@ final class Referentials
                     'loaded' => (string) config('mobile.driver.loading.loaded', 'loaded'),
                 ],
                 'departure' => ['target' => (string) config('mobile.driver.depart_status', 'in_progress')],
+                // Les règles de la clôture par le chauffeur : l'appareil montre le même récapitulatif hors ligne.
+                'completion' => [
+                    'target' => (string) config('mobile.driver.complete_status', 'completed'),
+                    'allowWithAnomalies' => (bool) config('mobile.driver.completion.allow_with_anomalies', true),
+                    'requireReason' => (bool) config('mobile.driver.completion.require_reason', true),
+                    'closedStops' => array_map(static fn (TourStopStatus $status): string => $status->value, AdvanceTourStop::CLOSED),
+                    'settledServices' => array_values((array) config('mobile.driver.completion.settled_services')),
+                ],
                 'claims' => ['types' => collect((array) config('mobile.driver.claim_types'))
                     ->map(static fn (string $label, string $code): array => ['code' => $code, 'label' => $label])->values()->all()],
                 'delivery' => [

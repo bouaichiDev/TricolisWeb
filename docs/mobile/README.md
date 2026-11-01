@@ -211,9 +211,25 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   depuis avant la période ; `page`, `perPage`), `GET /api/v1/driver-activities/settings` (types, règle, seuil),
   `GET /api/v1/driver-activities/{id}/history` (permission `drivers.view`, pas `audit.view` : qui contrôle les temps n'ouvre pas
   tout le journal de l'organisation).
-- **E2E** : `driver-return.yaml`, `depot-return.yaml`, `driver-breaks.yaml` (Maestro, écrits, à lancer en phase 10).
+- **Clôture de tournée** (`tour.complete` {`tourId`, `reason`, `acknowledgedAnomalies`} → `CompleteDriverTour`, audit
+  `tour.completed_by_driver`) : cible `mobile.driver.complete_status`, transition du référentiel (`in_progress → completed`, semée),
+  `actual_end_at` = heure de l'appareil corrigée de son écart connu, sinon serveur (absente, en avance, avant le départ). Réservée :
+  `retry` ; réaffectée : `not_found` ; déjà terminée : rendue sans rien écrire. **Bloquant** : un arrêt ni terminé, ni passé, ni annulé
+  (règle partagée avec le portail, `AdvanceTourStop::openStops`). **Acceptable avec motif** (`mobile.driver.completion`,
+  `allow_with_anomalies`, `require_reason`, servis dans `settings.completion`), listé à l'audit (`TourCompletionAnomalies`) : `on_truck`,
+  `refused`, `return_not_submitted`, `open_services`, `open_activities`, `missing`. Un type absent de `acknowledgedAnomalies` (récapitulatif
+  de l'appareil) est refusé : le chauffeur le lit et recommence, sans liste cette fois. Clôturer ne réconcilie rien et ne change aucun colis ;
+  s'il en reste dans le camion, le retour commence (`tour_returns`) : sans cela la tournée terminée les rendrait au stock.
+- **Gestes antérieurs à la clôture** (`DriverEventTime`) : livraison, preuve, arrêts, services, prestations et réclamations d'une heure
+  d'appareil au plus `actual_end_at` + `clock_skew_minutes` s'appliquent encore, sur la tournée terminée du même chauffeur, à un arrêt fermé
+  s'il a été atteint. Postérieurs ou sans heure : `not_found`. Départ et chargement restent refusés, comme une tournée annulée ou réaffectée.
+- **Clôture sur l'appareil** (`mobile/src/driver/completion`) : récapitulatif calculé hors ligne, `CompleteTourSheet`, motif si anomalies.
+  L'opération `waitsFor` les gestes en attente de la tournée, réclamations exclues : l'ordre sans la cascade (`dependsOn` ferait disparaître la
+  clôture derrière un refus sans rapport) ; le serveur juge l'état réel. « Clôture en attente d'envoi » jusqu'à l'accusé, puis « Tournée
+  clôturée » et retour seul ; refus affiché, nouvel essai. Une clôture écrite ferme les gestes de l'arrêt.
+- **E2E** : `driver-return.yaml`, `depot-return.yaml`, `driver-breaks.yaml`, `driver-complete.yaml` (Maestro, écrits, à lancer en phase 10).
 - **Synchronisation** : `operations[].waitsFor` (ordre seul : une opération refusée n'emporte pas la suivante, contrairement à
-  `dependsOn`) ; `sentAtDevice` au niveau de l'envoi donne l'écart d'horloge de l'appareil (activités seulement) ; migration
+  `dependsOn`) ; `sentAtDevice` au niveau de l'envoi donne l'écart d'horloge de l'appareil (activités, clôture de tournée) ; migration
   locale 4 (`outbox.waits_for`). Après un renvoi une à une, l'envoi s'arrête au premier `retry`.
 
 ## Décisions ouvertes
@@ -245,13 +261,16 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Liste des temps à l'échelle de l'organisation : l'heure officielle se calcule en PHP, chaque lecture parcourt les activités reçues
   sur la période. Un index `driver_activities (organization_id, started_at)` éviterait de relire toute l'organisation ; à valider
   (table existante).
-- Terminer la tournée depuis le mobile : le retour ne change pas le statut de la tournée.
+- Clôture de tournée : une fois terminée, le dépôt peut clore le retour sans la déclaration du chauffeur (`terminal_tour_statuses`, règle
+  existante) ; un colis encore dans le camion devient alors « non retrouvé ». Un chargement antérieur arrivé après la clôture reste refusé.
+- Gestes antérieurs à la clôture : une tournée terminée sans heure de fin (back-office) les refuse tous, rien à comparer ; une horloge
+  qui retarde sans `sentAtDevice` connu peut faire passer un geste postérieur pour antérieur.
 - Index sur `order_service_packages.updated_at` (relu à chaque synchronisation du dépôt) : table existante, à valider.
 - Colis non retrouvé : aucune issue au back-office (API de résolution) ; il reste hors du stock et servi au dépôt jusqu'à sa
   confirmation.
 - Tournée en cours sans `actual_start_at` (statut posé au back-office) : la fin du déchargement est refusée tant qu'elle n'a
   pas d'heure de départ ou de statut terminal.
-- Écart d'horloge (`sentAtDevice`) : activités seulement ; les exécutions de service gardent leurs règles.
+- Écart d'horloge (`sentAtDevice`) : activités et clôture de tournée ; les exécutions de service gardent leurs règles.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

@@ -3,7 +3,7 @@ import type { TourLineRow, TourRow } from '@/depot/tours/types'
 import type { TargetOperation } from '@/offline/outbox'
 
 import { DELIVER } from '../delivery/overlay'
-import { LOAD } from '../tours/repository'
+import { LOAD } from '../tours/operations'
 
 import type { ReturnCodes, ReturnStep, TourReturn, TruckLine, UnloadState } from './types'
 

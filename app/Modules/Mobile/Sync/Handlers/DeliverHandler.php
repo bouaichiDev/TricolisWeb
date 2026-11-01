@@ -36,7 +36,7 @@ final readonly class DeliverHandler implements OperationHandler
             'reason' => ['nullable', 'string', 'max:500'],
         ])->validate();
 
-        $tour = $this->lines->driverTour($context, $data['tourId']);
+        $tour = $this->lines->driverTour($context, $data['tourId'], $operation);
         $line = $this->lines->line($tour, $data['servicePackageId'] ?? null, $data['packageBarcode'] ?? null);
         $stop = $this->lines->reachedStop($tour, $line->order_service_id);
         $row = fn (): array => $this->tours->lines($tour->organization_id, null, [$tour->id], $line->id)[0] ?? [];

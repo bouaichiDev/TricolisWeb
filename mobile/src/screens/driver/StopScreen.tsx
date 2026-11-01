@@ -60,6 +60,7 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
       </View>
       {stop.waiting ? <Banner tone="info" message={fr.delivery.waiting[stop.waiting]} /> : null}
       {stop.refused !== null ? <Banner tone="danger" message={fr.delivery.refused(stop.refused)} /> : null}
+      {stop.closing ? <Banner tone="info" message={fr.completion.stopClosing} testID="stop-closing" /> : null}
       {stop.next.arrive ? <Button label={fr.delivery.arrive} onPress={() => { void act(() => delivery.commands.arrive(stop)) }} testID="stop-arrive" /> : null}
       <StopPackages
         lines={stop.lines}
@@ -75,6 +76,7 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
           key={service.id}
           service={service}
           reached={reached}
+          locked={stop.closing}
           referentials={referentials}
           outcomes={codes.serviceOutcomes ?? []}
           label={(code) => statusLabel(referentials, 'order_service', code)}

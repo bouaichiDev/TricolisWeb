@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  * sont notés dans l'audit `tour.return_submitted` ; un colis livré n'est pas
  * attendu en retour. Un retour déjà soumis ne réécrit rien (rejeu, double
  * appui) : la première déclaration fait foi. Le statut de la tournée n'est pas
- * modifié (le back-office la termine). Une tournée pas encore partie
+ * modifié (le chauffeur la termine par `tour.complete`, ou le back-office). Une tournée pas encore partie
  * (`TourDeparture::hasDeparted`) n'a pas de fin de déchargement : refus.
  */
 final readonly class SubmitTourReturn

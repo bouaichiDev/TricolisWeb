@@ -52,7 +52,7 @@ final readonly class ProofHandler implements OperationHandler
             throw ValidationException::withMessages(['signerInformed' => ['Le signataire doit être informé avant de signer.']]);
         }
 
-        $tour = $this->lines->driverTour($context, $data['tourId']);
+        $tour = $this->lines->driverTour($context, $data['tourId'], $operation);
         $stop = $this->lines->reachedStop($tour, $data['orderServiceId']);
         $service = OrderService::findOrFail($data['orderServiceId']);
         $at = ApplyOperations::deviceTime($operation['occurredAtDevice'] ?? null) ?? now();

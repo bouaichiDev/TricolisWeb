@@ -50,7 +50,7 @@ final readonly class ClaimHandler implements OperationHandler
             'photoSha256s' => ['array', 'max:5'], 'photoSha256s.*' => ['string', 'size:64'],
         ])->validate();
 
-        $tour = $this->lines->driverTour($context, $data['tourId']);
+        $tour = $this->lines->driverTour($context, $data['tourId'], $operation);
         $this->lines->serviceStop($tour, $data['orderServiceId']);
         $service = OrderService::with('order:id,customer_id')->findOrFail($data['orderServiceId']);
         if ($this->defaults->chosen(MorphMap::CLAIM) === null && DefaultStatuses::columnDefault('claims') === null) {

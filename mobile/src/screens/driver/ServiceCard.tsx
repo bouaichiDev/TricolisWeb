@@ -9,6 +9,8 @@ import { Banner, Button, radius, spacing, TextField, usePalette } from '@/ui'
 interface ServiceCardProps {
   service: ServiceView
   reached: boolean
+  /** La clôture de la tournée attend l'envoi : plus de fin de prestation ni de réclamation à saisir. */
+  locked?: boolean
   referentials: Referentials | null
   outcomes: string[]
   label: (code: string) => string
@@ -27,7 +29,7 @@ const minutes = (from: string, to: string) => Math.round((new Date(to).getTime()
  * (sans transition configurée, rien n'est proposé), preuve de livraison. Le
  * statut du service ne dépend pas de la livraison des colis.
  */
-export function ServiceCard({ service, reached, referentials, outcomes, label, onStart, onEnd, onClose, onProof, onClaim }: ServiceCardProps) {
+export function ServiceCard({ service, reached, locked = false, referentials, outcomes, label, onStart, onEnd, onClose, onProof, onClaim }: ServiceCardProps) {
   const palette = usePalette()
   const [choosing, setChoosing] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -61,7 +63,7 @@ export function ServiceCard({ service, reached, referentials, outcomes, label, o
       {service.instructions ? <Text style={{ color: palette.muted }}>{service.instructions}</Text> : null}
       {service.timed && reached && !startedAt && !final ? <Button label={fr.delivery.start} variant="secondary" onPress={onStart} testID={`start-${service.id}`} /> : null}
       {startedAt ? <Text style={{ color: palette.text }}>{fr.delivery.started(startedAt)}</Text> : null}
-      {service.timed && startedAt && !endedAt ? <Button label={fr.delivery.end} variant="secondary" onPress={onEnd} testID={`end-${service.id}`} /> : null}
+      {service.timed && startedAt && !endedAt && !locked ? <Button label={fr.delivery.end} variant="secondary" onPress={onEnd} testID={`end-${service.id}`} /> : null}
       {duration !== null && endedAt ? <Text style={{ color: palette.text }}>{fr.delivery.duration(duration)}</Text> : null}
       {service.pendingStatus ? <Text style={{ color: palette.warning }}>{fr.delivery.outcomePending(label(service.pendingStatus))}</Text> : null}
       {reached && !service.pendingStatus && offered.length === 0 ? <Text style={{ color: palette.muted }}>{fr.delivery.noOutcome}</Text> : null}
@@ -80,7 +82,7 @@ export function ServiceCard({ service, reached, referentials, outcomes, label, o
       {service.refused !== null ? <Text style={{ color: palette.danger }}>{fr.delivery.refused(service.refused)}</Text> : null}
       {service.pendingClaims > 0 ? <Text style={{ color: palette.warning }}>{fr.service.claim.pending(service.pendingClaims)}</Text> : null}
       {service.claimRefused !== null ? <Text style={{ color: palette.danger }}>{fr.service.claim.refused(service.claimRefused)}</Text> : null}
-      <Button label={fr.service.claim.open} variant="secondary" onPress={onClaim} testID={`claim-${service.id}`} />
+      {locked ? null : <Button label={fr.service.claim.open} variant="secondary" onPress={onClaim} testID={`claim-${service.id}`} />}
     </View>
   )
 }

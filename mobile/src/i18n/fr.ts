@@ -1,9 +1,11 @@
 import { activities } from './fr.activities'
+import { completion } from './fr.completion'
 import { delivery } from './fr.delivery'
 import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
 import { returns } from './fr.returns'
 import { service } from './fr.service'
+import { sync } from './fr.sync'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
 export const fr = {
@@ -43,40 +45,7 @@ export const fr = {
     switchToDepot: 'Passer au dépôt',
     openSync: 'Synchronisation',
   },
-  sync: {
-    title: 'Synchronisation',
-    syncNow: 'Synchroniser',
-    running: 'Synchronisation…',
-    never: 'Jamais synchronisé',
-    lastSync: (at: string) => `Dernière synchronisation : ${at}`,
-    retryIn: (seconds: number) => `Nouvelle tentative dans ${seconds} s`,
-    counts: { pending: 'En attente', conflict: 'En conflit', rejected: 'Refusées', accepted: 'Envoyées' },
-    journal: 'Journal',
-    emptyJournal: 'Aucune opération pour l’instant.',
-    statuses: { pending: 'En attente', accepted: 'Envoyée', rejected: 'Refusée', conflict: 'Conflit', resolved: 'Conflit tranché' },
-    errors: {
-      network: 'Serveur injoignable. Les opérations restent sur l’appareil.',
-      server: 'Le serveur rencontre un problème. Nouvelle tentative plus tard.',
-      scope: 'Un périmètre ne vous est plus ouvert : il a été retiré de l’appareil.',
-      auth: 'Session expirée.',
-      revoked: 'Accès fermé.',
-      invalid: 'Une demande a été refusée par le serveur : mettez l’application à jour si cela se répète.',
-    },
-    /** Libellés des types d'opérations ; un type absent s'affiche tel quel. */
-    types: {
-      'device.heartbeat': 'Signal de l’appareil',
-      'reception.package.check': 'Constat d’un colis',
-      'reception.package.photo': 'Photo d’un colis',
-      'reception.close': 'Clôture d’une réception',
-      'package.store': 'Rangement d’un colis',
-      'tour.package.prepare': 'Préparation d’un colis',
-      'tour.package.photo': 'Photo de préparation',
-      'driver.activity.start': 'Début d’activité (service, pause, attente)',
-      'driver.activity.end': 'Fin d’activité',
-    } as Record<string, string>,
-    conflictsHint: 'Une opération en conflit n’a rien écrasé : la valeur du serveur est conservée.',
-    keepServer: 'Garder la valeur du serveur',
-  },
+  sync,
   receptions: {
     title: 'Réceptions',
     open: 'Réceptions',
@@ -192,6 +161,7 @@ export const fr = {
     },
   },
   driver,
+  completion,
   delivery,
   service,
   returns,

@@ -8,6 +8,7 @@ use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Services\MobileAccess;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Actions\AdvanceTourStop;
+use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
 use App\Modules\Tours\Services\TruckLines;
@@ -29,18 +30,31 @@ final readonly class TourLines
 
     /**
      * La tournée du chauffeur du compte : être son chauffeur affecté (relu au
-     * moment de l'application) est l'autorisation. Réaffectée ou terminée, elle
-     * « n'existe » plus pour lui.
+     * moment de l'application) est l'autorisation. Réaffectée ou annulée, elle
+     * « n'existe » plus pour lui. Terminée aussi, sauf pour une opération passée
+     * en `$operation` dont l'heure précède la clôture (`DriverEventTime`) : ce qui
+     * a eu lieu avant reste à enregistrer, quand il arrive.
+     *
+     * @param  array<string, mixed>|null  $operation
      */
-    public function driverTour(CurrentMobileContext $context, string $tourId): Tour
+    public function driverTour(CurrentMobileContext $context, string $tourId, ?array $operation = null): Tour
     {
         $driver = $context->driver();
         if ($driver === null || ! $context->can(MobileAccess::DRIVER)) {
             throw new AccessDeniedHttpException('Seul le chauffeur de la tournée la charge.');
         }
 
-        return $this->drivers->assigned(Tour::query(), $context->organizationId(), $driver->id)->whereKey($tourId)->first()
-            ?? throw new NotFoundHttpException('Tournée introuvable.');
+        $active = $this->drivers->assigned(Tour::query(), $context->organizationId(), $driver->id)->whereKey($tourId)->first();
+        if ($active !== null) {
+            return $active;
+        }
+
+        $closed = $operation === null ? null : Tour::where('organization_id', $context->organizationId())->where('driver_id', $driver->id)->whereKey($tourId)->first();
+        if ($closed !== null && DriverEventTime::precedesClosure($closed, (array) $operation)) {
+            return $closed;
+        }
+
+        throw new NotFoundHttpException('Tournée introuvable.');
     }
 
     /**
@@ -51,9 +65,20 @@ final readonly class TourLines
      */
     public function driverReturnTour(CurrentMobileContext $context, string $tourId): Tour
     {
+        return $this->ownTour($context, $tourId, 'Seul le chauffeur de la tournée la décharge.');
+    }
+
+    /** La tournée du chauffeur du compte, pour la terminer : même règle, une clôture hors ligne n'est pas perdue. */
+    public function driverTourToClose(CurrentMobileContext $context, string $tourId): Tour
+    {
+        return $this->ownTour($context, $tourId, 'Seul le chauffeur de la tournée la termine.');
+    }
+
+    private function ownTour(CurrentMobileContext $context, string $tourId, string $denied): Tour
+    {
         $driver = $context->driver();
         if ($driver === null || ! $context->can(MobileAccess::DRIVER)) {
-            throw new AccessDeniedHttpException('Seul le chauffeur de la tournée la décharge.');
+            throw new AccessDeniedHttpException($denied);
         }
 
         return Tour::where('organization_id', $context->organizationId())->where('driver_id', $driver->id)->whereKey($tourId)->first()
@@ -62,13 +87,16 @@ final readonly class TourLines
 
     /**
      * L'arrêt **atteint** (arrivé ou en cours) où ce service est planifié,
-     * activement, sur la tournée : on ne livre ni ne clôt avant d'être arrivé.
+     * activement, sur la tournée : on ne livre ni ne clôt avant d'être arrivé. Sur
+     * une tournée clôturée, l'arrêt est fermé : il a été atteint s'il a été terminé,
+     * ou si une arrivée y a été notée avant qu'il soit passé.
      */
     public function reachedStop(Tour $tour, string $orderServiceId): TourStop
     {
         $stop = $this->serviceStop($tour, $orderServiceId);
 
-        if (! in_array($stop->status, AdvanceTourStop::COMPLETE_FROM, true)) {
+        $reachedBefore = DriverEventTime::closed($tour) && ($stop->status === TourStopStatus::COMPLETED || $stop->actual_arrival_at !== null);
+        if (! $reachedBefore && ! in_array($stop->status, AdvanceTourStop::COMPLETE_FROM, true)) {
             throw ValidationException::withMessages(['stopId' => ['Déclarez votre arrivée à l’arrêt avant de livrer.']]);
         }
 

@@ -6,6 +6,7 @@ use App\Modules\Mobile\Sync\Handlers\ClaimHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseServiceHandler;
+use App\Modules\Mobile\Sync\Handlers\CompleteTourHandler;
 use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\DeliverHandler;
 use App\Modules\Mobile\Sync\Handlers\DepartHandler;
@@ -64,6 +65,7 @@ return [
         PreparePhotoHandler::class,
         LoadHandler::class,
         DepartHandler::class,
+        CompleteTourHandler::class,
         StopArriveHandler::class,
         StopCompleteHandler::class,
         StopSkipHandler::class,
@@ -102,6 +104,16 @@ return [
         'service_outcomes' => ['completed', 'failed', 'customer_no_response'],
         // Statut de la tournée au départ (référentiel `tour`) : sans transition depuis l'état actuel, pas de départ.
         'depart_status' => 'in_progress',
+        // Statut de la tournée à la clôture par le chauffeur (référentiel `tour`) : sans transition depuis l'état actuel, pas de clôture.
+        'complete_status' => 'completed',
+        // Clôture avec anomalies (colis dans le camion, retour non déclaré, service sans issue, activité ouverte, colis non
+        // retrouvé) : permise, avec motif, listée à l'audit. Les arrêts ouverts bloquent toujours. Les services dans un statut
+        // `settled_services` ne regardent plus le chauffeur : ce ne sont pas des services sans issue.
+        'completion' => [
+            'allow_with_anomalies' => (bool) env('MOBILE_COMPLETION_ALLOW_ANOMALIES', true),
+            'require_reason' => (bool) env('MOBILE_COMPLETION_REQUIRE_REASON', true),
+            'settled_services' => ['cancelled', 'invoiced'],
+        ],
         // Statut posé au démarrage d'une prestation, si la transition existe au référentiel.
         'service_started' => 'in_progress',
         // Statuts que le chauffeur ne modifie plus (issue posée).

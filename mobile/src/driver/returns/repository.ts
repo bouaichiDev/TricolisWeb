@@ -5,7 +5,8 @@ import { Outbox } from '@/offline/outbox'
 
 import { stopRank } from '@/depot/tours/overlay'
 
-import { DEPART } from '../tours/repository'
+import { withClosure } from '../completion/overlay'
+import { DEPART } from '../tours/operations'
 
 import { findLine, groupLines, hasDeparted, returnCodes } from './inventory'
 import { returnStep, truckLines } from './overlay'
@@ -28,12 +29,13 @@ export class ReturnRepository {
   }
 
   async inventory(tourId: string): Promise<TruckInventory | null> {
-    const tour = await this.cache.get<TourRow & { return?: TourReturn | null }>('tour', tourId, SCOPE)
-    if (tour === null) return null
+    const cached = await this.cache.get<TourRow & { return?: TourReturn | null }>('tour', tourId, SCOPE)
+    if (cached === null) return null
 
     const rows = (await this.cache.list<TourLineRow>('tour_package', SCOPE, tourId))
       .sort((a, b) => stopRank(a) - stopRank(b) || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tourId }, ['pending', 'conflict', 'rejected', 'accepted'])
+    const tour = withClosure(cached, operations)
     const codes = returnCodes(await this.cache.referential())
     const lines = truckLines(rows, operations, codes)
 

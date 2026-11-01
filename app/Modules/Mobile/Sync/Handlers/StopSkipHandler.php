@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync\Handlers;
 
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Mobile\Sync\DriverEventTime;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
 use Carbon\CarbonInterface;
@@ -24,6 +25,6 @@ final readonly class StopSkipHandler extends StopHandler
 
     protected function advance(Tour $tour, string $stopId, CarbonInterface $at, array $data, CurrentMobileContext $context): TourStop
     {
-        return $this->advance->skip($tour, $stopId, (string) $data['reason'], $context->auditContext());
+        return $this->advance->skip($tour, $stopId, (string) $data['reason'], $context->auditContext(), DriverEventTime::closed($tour));
     }
 }

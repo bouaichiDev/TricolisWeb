@@ -24,6 +24,7 @@ export function DriverTourListScreen() {
         >
           <Text style={[styles.number, { color: palette.text }]}>{tour.number}</Text>
           <Text style={{ color: palette.muted }}>{tour.date ? new Date(`${tour.date}T00:00:00`).toLocaleDateString('fr-FR') : ''}</Text>
+          {tour.closing ? <Text style={{ color: palette.warning }}>{fr.completion.listPending}</Text> : null}
           {tour.returnOnly ? <Text style={{ color: palette.warning, fontWeight: '600' }}>{fr.driver.returnToFinish}</Text> : (
             <>
               <Text style={{ color: palette.text }}>{fr.driver.manifest(tour.manifest.loaded, tour.manifest.total)}</Text>

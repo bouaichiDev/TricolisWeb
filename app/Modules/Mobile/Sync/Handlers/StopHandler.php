@@ -46,7 +46,7 @@ abstract readonly class StopHandler implements OperationHandler
             'tourId' => ['required', 'string', 'ulid'], 'stopId' => ['required', 'string', 'ulid'], ...$this->rules(),
         ])->validate();
 
-        $tour = $this->lines->driverTour($context, $data['tourId']);
+        $tour = $this->lines->driverTour($context, $data['tourId'], $operation);
         $at = (ApplyOperations::deviceTime($operation['occurredAtDevice'] ?? null) ?? now())->utc();
 
         return DB::transaction(function () use ($tour, $data, $at, $context): OperationResult {

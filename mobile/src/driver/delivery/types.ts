@@ -93,6 +93,8 @@ export interface StopView extends StopFields {
   /** Gestes offerts maintenant, l'attente de l'appareil comprise. */
   next: { arrive: boolean; complete: boolean; skip: boolean }
   refused: string | null
+  /** La clôture de la tournée attend l'envoi : plus aucun geste ne se saisit ici. */
+  closing: boolean
 }
 
 export interface ProofInput {

@@ -42,7 +42,7 @@ readonly class ServiceStartHandler implements OperationHandler
             'photoSha256s' => ['array', 'max:5'], 'photoSha256s.*' => ['string', 'size:64'],
         ])->validate();
 
-        $tour = $this->lines->driverTour($context, $data['tourId']);
+        $tour = $this->lines->driverTour($context, $data['tourId'], $operation);
         $stop = $this->lines->reachedStop($tour, $data['orderServiceId']);
         $service = OrderService::findOrFail($data['orderServiceId']);
         $at = ApplyOperations::deviceTime($operation['occurredAtDevice'] ?? null);

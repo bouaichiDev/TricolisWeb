@@ -36,7 +36,7 @@ final readonly class CloseServiceHandler implements OperationHandler
             'reason' => ['nullable', 'string', 'max:500'],
         ])->validate();
 
-        $tour = $this->lines->driverTour($context, $data['tourId']);
+        $tour = $this->lines->driverTour($context, $data['tourId'], $operation);
         $stop = $this->lines->reachedStop($tour, $data['orderServiceId']);
         $this->close->execute(OrderService::findOrFail($data['orderServiceId']), $data['status'], $data['reason'] ?? null,
             array_values((array) config('mobile.driver.service_outcomes')), $context->auditContext(), array_values((array) config('mobile.driver.service_final')));

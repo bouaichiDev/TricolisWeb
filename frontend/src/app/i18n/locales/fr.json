@@ -157,6 +157,7 @@
     "types": "Types",
     "providers": "Fournisseurs",
     "drivers": "Chauffeurs",
+    "driverTimes": "Temps des chauffeurs",
     "vehicles": "Véhicules",
     "transport": "Transport",
     "planning": "Planification",
@@ -2027,6 +2028,105 @@
     },
     "location": "Adresse et contact",
     "locationHint": "Un fournisseur porte une adresse et un contact. Les listes sont celles de votre organisation."
+  },
+  "driverTimes": {
+    "title": "Temps des chauffeurs",
+    "subtitle": "Services, pauses et attentes déclarés, leurs anomalies et leurs corrections.",
+    "ruleNote": "Règle opérationnelle provisoire, paramétrable : elle ne vaut pas validation de conformité légale.",
+    "add": "Ajouter une activité",
+    "empty": "Aucune activité sur cette période.",
+    "open": "En cours",
+    "filters": {
+      "driver": "Chauffeur",
+      "provider": "Fournisseur",
+      "tour": "Tournée",
+      "type": "Type",
+      "from": "Du",
+      "to": "Au",
+      "anomalies": "Anomalies seulement",
+      "anomaliesHint": "Ajoute les activités restées ouvertes depuis avant la période."
+    },
+    "fields": {
+      "driver": "Chauffeur",
+      "provider": "Fournisseur",
+      "tour": "Tournée",
+      "type": "Type",
+      "start": "Début officiel",
+      "end": "Fin officielle",
+      "duration": "Durée",
+      "source": "Source des heures",
+      "anomaly": "Anomalie"
+    },
+    "anomaly": {
+      "long_break": "Pause longue",
+      "open_overnight": "Ouverte la nuit",
+      "explain": {
+        "long_break": "Pause au-delà de {{minutes}} min : un responsable peut corriger l’heure.",
+        "open_overnight": "Pause ouverte depuis un jour précédent : un responsable peut corriger l’heure.",
+        "open_overnight_activity": "Activité ouverte depuis un jour précédent : un responsable peut corriger l’heure."
+      }
+    },
+    "timeSource": {
+      "backoffice": "Back-office",
+      "device": "Appareil",
+      "device_corrected": "Appareil corrigé de l’écart d’horloge",
+      "server": "Réception serveur"
+    },
+    "details": {
+      "title": "{{type}} de {{driver}}",
+      "times": "Heures",
+      "official": "Heure officielle",
+      "device": "Heure de l’appareil",
+      "received": "Réception serveur",
+      "corrected": "Corrigée au back-office",
+      "correct": "Corriger les heures"
+    },
+    "summary": {
+      "title": "Résumé du jour : {{date}}",
+      "work": "Service",
+      "breaks": "Pauses",
+      "shortBreaks": "Dont pauses courtes",
+      "waiting": "Attentes",
+      "service": "Prestations",
+      "drivingAndOther": "Conduite et autres (déduit)",
+      "workedWithoutBreak": "Travaillé sans pause complète",
+      "reminderDue": "Pause à rappeler : {{duration}} min après {{after}} min de travail.",
+      "anomalies": "Anomalies du jour",
+      "unavailable": "Aucun résumé pour ce jour."
+    },
+    "history": {
+      "title": "Historique",
+      "empty": "Aucune correction : les heures sont celles déclarées.",
+      "system": "Système",
+      "reason": "Motif",
+      "actions": {
+        "driver_activity.corrected": "Correction",
+        "driver_activity.created": "Création au back-office"
+      },
+      "fields": {
+        "type": "Type",
+        "officialStart": "Début officiel",
+        "officialEnd": "Fin officielle",
+        "source": "Origine",
+        "timeSource": "Source des heures"
+      }
+    },
+    "form": {
+      "correctTitle": "Corriger {{type}} de {{driver}}",
+      "correctHint": "Le motif et les anciennes heures restent à l’audit. Les heures sont celles de votre poste.",
+      "correctSubmit": "Enregistrer la correction",
+      "addTitle": "Ajouter une activité oubliée",
+      "addHint": "Le motif reste à l’audit. Les heures sont celles de votre poste.",
+      "addSubmit": "Ajouter",
+      "driver": "Chauffeur",
+      "type": "Type",
+      "startedAt": "Début",
+      "endedAt": "Fin",
+      "endedAtHint": "Vide, l’activité reste ouverte.",
+      "reason": "Motif",
+      "reasonRequired": "Précisez le motif de la correction.",
+      "endBeforeStart": "La fin doit suivre le début."
+    }
   },
   "drivers": {
     "title": "Chauffeurs",

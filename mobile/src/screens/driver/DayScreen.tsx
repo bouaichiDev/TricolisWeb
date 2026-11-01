@@ -2,10 +2,12 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
 import { daySummaries } from '@/driver/activities/summary'
 import { formatMinutes, formatTime, minutesOf } from '@/driver/activities/time'
-import type { ActivityView, DaySummary } from '@/driver/activities/types'
+import type { ActivitySettings, ActivityView, DaySummary } from '@/driver/activities/types'
 import { useActivities, useMinuteTick } from '@/driver/activities/useActivities'
 import { fr } from '@/i18n/fr'
 import { Banner, font, radius, Screen, spacing, usePalette } from '@/ui'
+
+import { ActivityAlert } from './ActivityAlert'
 
 const text = fr.activities
 const systemClock = () => new Date()
@@ -17,7 +19,7 @@ function durationLabel(view: ActivityView, now: Date) {
   return view.end === null ? text.running(duration) : text.official(duration)
 }
 
-function ActivityLine({ view, now }: { view: ActivityView; now: Date }) {
+function ActivityLine({ view, settings, now }: { view: ActivityView; settings: ActivitySettings; now: Date }) {
   const palette = usePalette()
 
   return (
@@ -26,14 +28,15 @@ function ActivityLine({ view, now }: { view: ActivityView; now: Date }) {
       <Text style={{ color: view.provisional ? palette.warning : palette.muted }}>{durationLabel(view, now)}</Text>
       {view.corrected ? <Text style={{ color: palette.muted }}>{text.corrected(view.correctionReason)}</Text> : null}
       {view.timeSource === 'device_corrected' ? <Text style={{ color: palette.muted }}>{text.deviceCorrected}</Text> : null}
+      <ActivityAlert view={view} settings={settings} now={now} />
     </View>
   )
 }
 
-function DaySection({ summary, heading, now, testID }: { summary: DaySummary; heading: string; now: Date; testID: string }) {
+function DaySection({ summary, settings, heading, now, testID }: { summary: DaySummary; settings: ActivitySettings; heading: string; now: Date; testID: string }) {
   const palette = usePalette()
   const totals = [
-    [text.totals.work, summary.work], [text.totals.breaks, summary.breaks], [text.totals.waiting, summary.waiting],
+    [text.totals.work, summary.work], [text.totals.breaks, summary.breaks], [text.totals.shortBreaks, summary.shortBreaks], [text.totals.waiting, summary.waiting],
     [text.totals.service, summary.service], [text.totals.drivingAndOther, summary.drivingAndOther],
   ] as const
   const date = new Date(`${summary.day}T00:00:00`).toLocaleDateString('fr-FR')
@@ -46,7 +49,7 @@ function DaySection({ summary, heading, now, testID }: { summary: DaySummary; he
           <Banner tone={summary.provisional ? 'warning' : 'info'} message={summary.provisional ? text.dayProvisional : text.dayOfficial} testID={`${testID}-state`} />
           {totals.map(([label, minutes]) => <Text key={label} style={{ color: palette.text }}>{text.total(label, formatMinutes(minutes))}</Text>)}
           <Text style={{ color: palette.muted }}>{text.deduced}</Text>
-          {summary.activities.map((view) => <ActivityLine key={view.activityId} view={view} now={now} />)}
+          {summary.activities.map((view) => <ActivityLine key={view.activityId} view={view} settings={settings} now={now} />)}
         </>
       )}
     </View>
@@ -72,8 +75,8 @@ export function DayScreen({ clock = systemClock }: { clock?: () => Date }) {
   return (
     <Screen title={text.dayTitle}>
       {state.settings.work === null || state.settings.break === null ? <Banner tone="warning" message={text.notConfigured} testID="day-not-configured" /> : null}
-      <DaySection summary={today} heading={text.today} now={now} testID="day-today" />
-      <DaySection summary={yesterday} heading={text.yesterday} now={now} testID="day-yesterday" />
+      <DaySection summary={today} settings={state.settings} heading={text.today} now={now} testID="day-today" />
+      <DaySection summary={yesterday} settings={state.settings} heading={text.yesterday} now={now} testID="day-yesterday" />
     </Screen>
   )
 }

@@ -22,6 +22,7 @@ export function activitySettings(referentials: Referentials | null): ActivitySet
   const settings = referentials?.settings ?? {}
   const served = types(settings.activities)
   const breaks = (settings.breaks ?? {}) as Partial<BreakSettings>
+  const longBreak = ((settings.anomalies ?? {}) as { longBreakMinutes?: unknown }).longBreakMinutes
 
   return {
     types: served,
@@ -29,6 +30,7 @@ export function activitySettings(referentials: Referentials | null): ActivitySet
     break: served.find((type) => type.role === 'break')?.code ?? null,
     breaks: positive(breaks.afterMinutes) && positive(breaks.durationMinutes)
       ? { afterMinutes: breaks.afterMinutes!, durationMinutes: breaks.durationMinutes! } : null,
+    longBreakMinutes: positive(longBreak) ? (longBreak as number) : null,
   }
 }
 

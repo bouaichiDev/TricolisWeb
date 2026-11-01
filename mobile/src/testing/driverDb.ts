@@ -29,6 +29,7 @@ export const activityTypes = [
   { code: 'waiting', label: 'Attente', exclusive: true, role: null },
 ]
 export const breakSettings = { afterMinutes: 240, durationMinutes: 45 }
+export const anomalySettings = { longBreakMinutes: 120 }
 
 /** Une activité servie, officielle et close par défaut. */
 export const activityRow = (id: string, type: string, start: string, end: string | null, extra: Partial<ActivityRow> = {}): ActivityRow => ({
@@ -117,7 +118,7 @@ export async function driverDb(db: Db = openNodeDb(), options: { activities?: Ac
         delivery: { delivered: 'delivered', outcomes: ['delivered', 'refused', 'not_delivered'], serviceOutcomes: ['completed', 'failed', 'customer_no_response'] },
         preparation: { pending: 'pending', ready: 'prepared' },
         returns: returnSettings,
-        activities: activityTypes, breaks: breakSettings,
+        activities: activityTypes, breaks: breakSettings, anomalies: anomalySettings,
       },
     })
   })

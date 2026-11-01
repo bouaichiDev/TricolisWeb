@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Drivers\Models;
 
+use App\Modules\Organizations\Models\Organization;
 use App\Modules\Tours\Models\Tour;
 use App\Shared\Database\Concerns\HasUlid;
 use Carbon\CarbonInterface;
@@ -153,6 +154,20 @@ class DriverActivity extends Model
     {
         return ! $at->gt($received->copy()->addMinutes((int) config('mobile.driver.clock_skew_minutes')))
             && ! $at->lt($received->copy()->subDays((int) config('mobile.driver.max_offline_days')));
+    }
+
+    /** Le fuseau de son organisation : celui des jours de travail et des anomalies. */
+    public function organizationTimezone(): string
+    {
+        return (string) ($this->organization?->timezone ?? config('app.timezone'));
+    }
+
+    /**
+     * @return BelongsTo<Organization, $this>
+     */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class, 'organization_id');
     }
 
     /**

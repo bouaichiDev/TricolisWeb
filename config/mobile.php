@@ -138,6 +138,8 @@ return [
         'work_activity' => 'work',
         'break_activity' => 'break',
         'max_activity_minutes' => (int) env('MOBILE_MAX_ACTIVITY_MINUTES', 960),
+        // Au-delà, une pause est signalée au back-office et sur l'appareil (`ActivityAnomaly`) : une alerte, jamais une correction.
+        'long_break_minutes' => (int) env('MOBILE_LONG_BREAK_MINUTES', 120),
     ],
     // Retour de tournée au dépôt (codes `order_service_package`) : se déchargent les colis encore dans le camion ;
     // le scan du chauffeur pose « déchargé » (à confirmer), la confirmation du dépôt « retourné ». Un colis livré

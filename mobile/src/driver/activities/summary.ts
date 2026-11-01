@@ -1,3 +1,4 @@
+import { shortBreaks } from './breakReminder'
 import { waitingTypes } from './settings'
 import { localDay, minutesOf, startOfDay } from './time'
 import type { ActivitySettings, ActivityView, DaySummary, ServiceTime } from './types'
@@ -10,11 +11,13 @@ function summarize(views: ActivityView[], settings: ActivitySettings, services: 
 
   const work = total([settings.work])
   const breaks = total([settings.break])
+  const short = settings.break === null || settings.breaks === null ? [] : shortBreaks(activities, settings.breaks, settings.break, now)
   const waiting = total(waitingTypes(settings).map((type) => type.code))
   const service = services.filter((entry) => sessions.dayOf(entry.startedAt) === day).reduce((sum, entry) => sum + entry.durationMinutes, 0)
 
   return {
     day, work, breaks, waiting, service,
+    shortBreaks: short.reduce((sum, view) => sum + minutesOf(view, now), 0),
     drivingAndOther: Math.max(0, work - breaks - waiting - service),
     provisional: activities.some((view) => view.provisional || view.end === null),
     activities,

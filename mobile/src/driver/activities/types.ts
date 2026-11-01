@@ -52,6 +52,8 @@ export interface ActivitySettings {
   work: string | null
   break: string | null
   breaks: BreakSettings | null
+  /** Le seuil de l'alerte de pause longue (`settings.anomalies`) ; `null` tant qu'il n'est pas servi. */
+  longBreakMinutes: number | null
 }
 
 /**
@@ -100,6 +102,8 @@ export interface Reminder {
   afterMinutes: number
   durationMinutes: number
   workedWithoutBreakMinutes: number
+  /** Les pauses closes trop courtes pour remettre à zéro, déduites du compteur en cours. */
+  shortBreakMinutes: number
   due: boolean
   /** Le compteur repose sur des heures de l'appareil pas encore confirmées. */
   provisional: boolean
@@ -110,6 +114,8 @@ export interface DaySummary {
   day: string
   work: number
   breaks: number
+  /** Dont pauses closes trop courtes pour remettre le compteur à zéro. */
+  shortBreaks: number
   /** Les activités exclusives autres que la pause (attente…). */
   waiting: number
   service: number

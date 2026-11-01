@@ -188,12 +188,29 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - **Résumé du jour** : une pause, une attente ou une prestation compte le jour du service qui la contient (service de nuit),
   sinon le jour où elle commence. La règle de pause s'évalue par service (`breakRule` : le dernier du jour ;
   `breakRuleBySession`).
-- **Règle de pause** : `mobile.breaks` (45 min après 4 h), servie et en cache ; rappel jamais bloquant. Compteur remis à
-  zéro par une pause d'au moins 45 min, pauses plus courtes déduites, attente comptée comme travail. Ne remplace pas les
-  obligations légales.
+- **Règle de pause** : `mobile.breaks` (45 min après 4 h), servie et en cache ; rappel jamais bloquant. Règle
+  opérationnelle provisoire et paramétrable : elle ne vaut pas validation de conformité légale. Compteur remis à zéro par une
+  pause close d'au moins 45 min ; pauses plus courtes comptées à part (`shortBreakMinutes` : celles du compteur dans
+  `breakRule`, toutes celles du jour dans le résumé) et déduites ; attente comptée comme travail. Une pause encore ouverte,
+  même toute la nuit, ne remet rien à zéro et n'est pas courte ; une fois close, une pause anormalement longue remet le compteur
+  à zéro comme une autre : l'anomalie alerte, la correction motivée rétablit la vraie durée. Serveur et appareil calculent pareil.
+- **Anomalies** (`ActivityAnomaly`, calculée à la lecture, jamais écrite ; `anomaly` sur chaque ligne, `anomalyCount` par jour) :
+  `open_overnight`, activité encore ouverte commencée un jour précédent au fuseau de l'organisation (pause et autres types
+  exclusifs : une attente oubliée la nuit compte comme du travail et empêche toute pause) ; `long_break`, pause au-delà de
+  `mobile.driver.long_break_minutes` (120, `MOBILE_LONG_BREAK_MINUTES`, servi dans `settings.anomalies`), pas l'attente, dont
+  la longueur est un fait du terrain. Le service n'est jamais signalé (service de nuit). Une activité passée par le back-office a
+  été relue : plus d'anomalie. Rien n'est fermé ni corrigé automatiquement. L'appareil calcule la même chose hors ligne (au jour
+  de l'appareil) et l'affiche sans rien bloquer (accueil, ma journée).
 - **Back-office** : `GET /api/v1/drivers/{driver}/activities`, `POST` (activité oubliée) et `PATCH /api/v1/driver-activities/{id}`
   (motif, audit, chevauchement et heures à venir refusés), permission `drivers.correct_activities`. Un chauffeur qui a des temps enregistrés ne se supprime
-  pas. Pas d'écran back-office.
+  pas.
+- **Écran des temps** (`frontend/src/modules/driverTimes`, `/driver-times`, permission `drivers.view`) : filtres chauffeur,
+  fournisseur, tournée, période, type, anomalies (dans l'URL), détail (appareil, officiel, source, résumé du jour, historique), correction
+  et ajout motivés (`drivers.correct_activities`). API : `GET /api/v1/driver-activities` (`from`, `to` obligatoires, 31 jours au plus,
+  à l'heure officielle de début ; `driverId`, `providerId`, `tourId`, `type`, `anomaly=1`, qui ajoute les activités restées ouvertes
+  depuis avant la période ; `page`, `perPage`), `GET /api/v1/driver-activities/settings` (types, règle, seuil),
+  `GET /api/v1/driver-activities/{id}/history` (permission `drivers.view`, pas `audit.view` : qui contrôle les temps n'ouvre pas
+  tout le journal de l'organisation).
 - **E2E** : `driver-return.yaml`, `depot-return.yaml`, `driver-breaks.yaml` (Maestro, écrits, à lancer en phase 10).
 - **Synchronisation** : `operations[].waitsFor` (ordre seul : une opération refusée n'emporte pas la suivante, contrairement à
   `dependsOn`) ; `sentAtDevice` au niveau de l'envoi donne l'écart d'horloge de l'appareil (activités seulement) ; migration
@@ -221,9 +238,14 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
 - Pause / reprise d'une prestation : aucun workflow ne la prévoit — non implémentée.
 - Statut de réclamation par défaut : à choisir au back-office avant la première réclamation du chauffeur.
-- Règle de pause : interprétation à valider par le métier et au regard du droit applicable.
+- Règle de pause : conservée provisoirement et paramétrable (2026-11-01) ; sa conformité au droit applicable reste à valider.
+- Une pause qui passe minuit pendant un service de nuit est `open_overnight` dès 0 h, même courte : définition retenue, à revoir
+  si les services de nuit en font une fausse alerte.
+- Une activité corrigée mais laissée ouverte n'est plus signalée (relue) : elle reste ouverte tant que personne ne la termine.
+- Liste des temps à l'échelle de l'organisation : l'heure officielle se calcule en PHP, chaque lecture parcourt les activités reçues
+  sur la période. Un index `driver_activities (organization_id, started_at)` éviterait de relire toute l'organisation ; à valider
+  (table existante).
 - Terminer la tournée depuis le mobile : le retour ne change pas le statut de la tournée.
-- Écran back-office de correction des temps : API seule pour l'instant.
 - Index sur `order_service_packages.updated_at` (relu à chaque synchronisation du dépôt) : table existante, à valider.
 - Colis non retrouvé : aucune issue au back-office (API de résolution) ; il reste hors du stock et servi au dépôt jusqu'à sa
   confirmation.

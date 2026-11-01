@@ -122,6 +122,16 @@ final class MenuCatalogue
                 permission: 'vehicles.view',
                 parent: 'resources',
             ),
+            new MenuEntry(
+                code: 'driver-times',
+                labelKey: 'nav.driverTimes',
+                icon: 'Clock',
+                section: MenuSection::RESOURCES,
+                position: 26,
+                route: '/driver-times',
+                permission: 'drivers.view',
+                parent: 'resources',
+            ),
 
             // Exploitation — Phase 2. Les référentiels de colis sont
             // gouvernés par `packages.*` : `PermissionSeeder` ne leur donne

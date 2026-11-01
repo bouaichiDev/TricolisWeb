@@ -46,7 +46,7 @@ it('résume chaque jour : service, pauses, attentes, prestations, conduite et au
 
     expect($data['activities'])->toHaveCount(6)
         ->and($days['2026-10-31'])->toMatchArray(['minutes' => ['work' => 360, 'break' => 30, 'waiting' => 15], 'serviceMinutes' => 20, 'drivingAndOtherMinutes' => 295])
-        ->and($days['2026-10-31']['breakRule'])->toBe(['afterMinutes' => 240, 'durationMinutes' => 45, 'workedWithoutBreakMinutes' => 330, 'due' => true])
+        ->and($days['2026-10-31']['breakRule'])->toBe(['afterMinutes' => 240, 'durationMinutes' => 45, 'workedWithoutBreakMinutes' => 330, 'due' => true, 'shortBreakMinutes' => 30])
         ->and($days['2026-10-30'])->toMatchArray(['minutes' => ['work' => 480, 'break' => 45, 'waiting' => 0], 'drivingAndOtherMinutes' => 435])
         ->and($days['2026-10-30']['breakRule'])->toMatchArray(['workedWithoutBreakMinutes' => 195, 'due' => false])
         ->and($days['2026-10-29']['minutes']['work'])->toBe(300);

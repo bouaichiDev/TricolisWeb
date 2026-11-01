@@ -11,6 +11,8 @@ import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, font, radius, spacing, usePalette } from '@/ui'
 
+import { ActivityAlert } from './ActivityAlert'
+
 const text = fr.activities
 const systemClock = () => new Date()
 
@@ -82,7 +84,12 @@ export function ActivityCard({ clock = systemClock }: { clock?: () => Date }) {
       <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>{text.title}</Text>
       {!configured ? <Banner tone="warning" message={text.notConfigured} testID="activities-not-configured" /> : null}
       {state.open.length === 0 ? <Text style={{ color: palette.muted }} testID="activity-off-duty">{text.offDuty}</Text> : null}
-      {state.open.map((view) => <OpenLine key={view.activityId} view={view} now={now} />)}
+      {state.open.map((view) => (
+        <View key={view.activityId} style={styles.openBlock}>
+          <OpenLine view={view} now={now} />
+          <ActivityAlert view={view} settings={state.settings} now={now} />
+        </View>
+      ))}
       {reminder?.due ? (
         <>
           <Banner tone="warning" message={text.reminder(formatMinutes(reminder.durationMinutes), formatMinutes(reminder.afterMinutes))} testID="break-reminder" />
@@ -113,4 +120,5 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
   heading: { fontSize: font.heading, fontWeight: '600' },
   open: { fontWeight: '600' },
+  openBlock: { gap: spacing.xs },
 })

@@ -12,7 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Une activité du chauffeur au back-office : la ligne servie à l'appareil
  * (heures de l'appareil, de réception, officielles et leur source), plus le
- * chauffeur et l'auteur de la correction.
+ * chauffeur, l'auteur de la correction et le jour de son début officiel au fuseau
+ * de l'organisation (`day`).
  *
  * @mixin DriverActivity
  */
@@ -31,6 +32,7 @@ class DriverActivityResource extends JsonResource
             'driverId' => $activity->driver_id,
             'correctedBy' => $activity->corrected_by,
             'correctedAt' => $activity->corrected_at?->toIso8601String(),
+            'day' => $activity->officialStart()->copy()->setTimezone($activity->organizationTimezone())->toDateString(),
         ];
     }
 }

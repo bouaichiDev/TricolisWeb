@@ -29,7 +29,9 @@ use Illuminate\Support\Collection;
  * maintenant. Une activité qui passe minuit compte tout entière le jour où elle
  * commence, et ce qui commence pendant un service compte le jour de ce service
  * (`WorkSessions`) : le résumé suit la journée de travail, pas le calendrier.
- * `activities` sont celles que comptent les jours de la période.
+ * `activities` sont celles que comptent les jours de la période ; chaque jour
+ * cite les siennes (`activityIds`), ses pauses courtes (`shortBreakMinutes`) et
+ * ses anomalies (`anomalyCount`, `ActivityAnomaly`).
  */
 final readonly class DriverDay
 {
@@ -48,7 +50,7 @@ final readonly class DriverDay
 
         $sessions = WorkSessions::around($driver, $start, $end, $timezone);
         $horizon = $sessions->horizon($end);
-        $activities = DriverActivity::where('organization_id', $driver->organization_id)->where('driver_id', $driver->id)
+        $activities = DriverActivity::with('organization:id,timezone')->where('organization_id', $driver->organization_id)->where('driver_id', $driver->id)
             ->where('started_at', '>=', WorkSessions::earliestReceipt($start))->where('started_at', '<', WorkSessions::latestReceipt($horizon))->get()
             ->filter(static fn (DriverActivity $activity): bool => in_array($sessions->dayOfActivity($activity), $keys, true))
             ->sortBy(static fn (DriverActivity $activity): int => $activity->officialStart()->getTimestamp())->values();
@@ -81,6 +83,9 @@ final readonly class DriverDay
             'date' => $date, 'minutes' => array_map(static fn (int $value): int => (int) round($value / 60), $seconds),
             'serviceMinutes' => (int) round($serviceSeconds / 60), 'drivingAndOtherMinutes' => (int) round($other / 60),
             'openActivities' => $activities->filter(static fn (DriverActivity $activity): bool => $activity->isOpen())->count(),
+            'shortBreakMinutes' => (int) round(BreakRule::shortBreaks($activities)->sum(static fn (DriverActivity $break): int => BreakRule::seconds($break, null)) / 60),
+            'anomalyCount' => $activities->filter(static fn (DriverActivity $activity): bool => ActivityAnomaly::of($activity) !== null)->count(),
+            'activityIds' => $activities->pluck('id')->values()->all(),
             'breakRule' => $rules === [] ? BreakRule::evaluate(collect()) : Arr::except(end($rules), 'startedAt'),
             'breakRuleBySession' => $rules,
         ];

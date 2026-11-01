@@ -1,6 +1,7 @@
 import { Route } from 'react-router-dom'
 
 import { guarded } from './guarded'
+import { DriverTimesPage } from '@/modules/driverTimes/pages/DriverTimesPage'
 import { DriverCreatePage } from '@/modules/drivers/pages/DriverCreatePage'
 import { DriverDetailPage } from '@/modules/drivers/pages/DriverDetailPage'
 import { DriverEditPage } from '@/modules/drivers/pages/DriverEditPage'
@@ -68,6 +69,12 @@ export const fleetRoutes = [
     key="driver-edit"
     path="/drivers/:id/edit"
     element={guarded('drivers.update', <DriverEditPage />, { organizationOnly: true })}
+  />,
+
+  <Route
+    key="driver-times"
+    path="/driver-times"
+    element={guarded('drivers.view', <DriverTimesPage />, { organizationOnly: true })}
   />,
 
   <Route

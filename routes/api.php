@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentLinkController;
 use App\Http\Controllers\Api\V1\Drivers\DriverActivityController;
 use App\Http\Controllers\Api\V1\Drivers\DriverController;
+use App\Http\Controllers\Api\V1\Drivers\DriverTimesController;
 use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
@@ -347,6 +348,10 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::get('drivers/{driver}/activities', [DriverActivityController::class, 'index'])->name('drivers.activities.index');
         Route::post('drivers/{driver}/activities', [DriverActivityController::class, 'store'])->name('drivers.activities.store');
         Route::patch('driver-activities/{driverActivity}', [DriverActivityController::class, 'update'])->name('driver-activities.update');
+        // L'ecran des temps : toute l'organisation, ses reglages, et l'historique d'une activite.
+        Route::get('driver-activities', [DriverTimesController::class, 'index'])->name('driver-activities.index');
+        Route::get('driver-activities/settings', [DriverTimesController::class, 'settings'])->name('driver-activities.settings');
+        Route::get('driver-activities/{driverActivity}/history', [DriverTimesController::class, 'history'])->name('driver-activities.history');
         Route::apiResource('drivers', DriverController::class)->except(['create', 'edit']);
         Route::apiResource('vehicles', VehicleController::class)->except(['create', 'edit']);
         Route::apiResource('services', ServiceController::class)->except(['create', 'edit']);

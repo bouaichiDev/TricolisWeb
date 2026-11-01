@@ -82,6 +82,8 @@ final class Referentials
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),
                     'durationMinutes' => (int) config('mobile.breaks.duration_minutes', 45),
                 ],
+                // Le seuil de l'alerte de pause longue : l'appareil calcule l'anomalie hors ligne, comme le serveur.
+                'anomalies' => ['longBreakMinutes' => (int) config('mobile.driver.long_break_minutes', 120)],
                 // Activités que le chauffeur déclare ; les exclusives (pause, attente) ne s'ouvrent pas ensemble.
                 'activities' => ActivityTypes::settings(),
             ],

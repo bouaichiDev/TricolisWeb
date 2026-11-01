@@ -32,7 +32,7 @@ it('compte au jour de la prise de service une pause prise après minuit', functi
     $days = collect(($this->days)('2026-10-29', '2026-10-30')['days'])->keyBy('date');
 
     expect($days['2026-10-29'])->toMatchArray(['minutes' => ['work' => 480, 'break' => 45, 'waiting' => 0], 'serviceMinutes' => 0, 'drivingAndOtherMinutes' => 435, 'openActivities' => 0])
-        ->and($days['2026-10-29']['breakRule'])->toBe(['afterMinutes' => 240, 'durationMinutes' => 45, 'workedWithoutBreakMinutes' => 255, 'due' => true])
+        ->and($days['2026-10-29']['breakRule'])->toBe(['afterMinutes' => 240, 'durationMinutes' => 45, 'workedWithoutBreakMinutes' => 255, 'due' => true, 'shortBreakMinutes' => 0])
         ->and($days['2026-10-30'])->toMatchArray(['minutes' => ['work' => 0, 'break' => 0, 'waiting' => 0], 'drivingAndOtherMinutes' => 0])
         ->and($days['2026-10-30']['breakRule'])->toMatchArray(['workedWithoutBreakMinutes' => 0, 'due' => false]);
 });
@@ -68,7 +68,7 @@ it('évalue la règle de pause service par service, le dernier du jour faisant f
     $day = collect(($this->days)('2026-10-30', '2026-10-30')['days'])->sole();
 
     expect($day)->toMatchArray(['minutes' => ['work' => 360, 'break' => 10, 'waiting' => 0], 'drivingAndOtherMinutes' => 350, 'openActivities' => 1])
-        ->and($day['breakRule'])->toBe(['afterMinutes' => 240, 'durationMinutes' => 45, 'workedWithoutBreakMinutes' => 50, 'due' => false])
+        ->and($day['breakRule'])->toBe(['afterMinutes' => 240, 'durationMinutes' => 45, 'workedWithoutBreakMinutes' => 50, 'due' => false, 'shortBreakMinutes' => 10])
         ->and(collect($day['breakRuleBySession'])->map(static fn (array $rule): array => [$rule['startedAt'], $rule['workedWithoutBreakMinutes'], $rule['due']])->all())->toBe([
             ['2026-10-30T05:00:00+00:00', 300, true], ['2026-10-30T13:00:00+00:00', 50, false],
         ]);

@@ -152,6 +152,7 @@ class PermissionSeeder extends Seeder
         ['code' => 'drivers.create', 'name' => 'Créer un chauffeur', 'module' => 'drivers', 'action' => 'create'],
         ['code' => 'drivers.update', 'name' => 'Modifier un chauffeur', 'module' => 'drivers', 'action' => 'update'],
         ['code' => 'drivers.delete', 'name' => 'Supprimer un chauffeur', 'module' => 'drivers', 'action' => 'delete'],
+        ['code' => 'drivers.correct_activities', 'name' => 'Corriger les temps des chauffeurs', 'module' => 'drivers', 'action' => 'correct_activities'],
 
         // Un seul module pour tous les référentiels de type : un référentiel
         // ajouté par l'organisme serait sinon inaccessible jusqu'à ce qu'on lui
@@ -171,6 +172,7 @@ class PermissionSeeder extends Seeder
         ['code' => 'tours.update', 'name' => 'Modifier une tournée', 'module' => 'tours', 'action' => 'update'],
         ['code' => 'tours.delete', 'name' => 'Supprimer une tournée', 'module' => 'tours', 'action' => 'delete'],
         ['code' => 'tours.prepare', 'name' => 'Préparer les colis d’une tournée au dépôt', 'module' => 'tours', 'action' => 'prepare'],
+        ['code' => 'tours.receive_returns', 'name' => 'Réceptionner les retours de tournée au dépôt', 'module' => 'tours', 'action' => 'receive_returns'],
 
         ['code' => 'tour_stops.view', 'name' => 'Voir les arrêts', 'module' => 'tour_stops', 'action' => 'view'],
         ['code' => 'tour_stops.create', 'name' => 'Créer un arrêt', 'module' => 'tour_stops', 'action' => 'create'],

@@ -28,6 +28,7 @@ use App\Modules\Customers\Models\CustomerSite;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentLink;
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Drivers\Models\DriverActivity;
 use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
 use App\Modules\Fleet\Models\Vehicle;
@@ -67,6 +68,8 @@ use App\Modules\Tours\Models\ServiceExecution;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourPeriod;
 use App\Modules\Tours\Models\TourPeriodAssignment;
+use App\Modules\Tours\Models\TourReturn;
+use App\Modules\Tours\Models\TourReturnLine;
 use App\Modules\Tours\Models\TourStop;
 use App\Modules\Tours\Models\TourStopService;
 use App\Modules\Tracking\Models\TrackingEvent;
@@ -137,6 +140,8 @@ final class MorphMap
 
     public const string DRIVER = 'driver';
 
+    public const string DRIVER_ACTIVITY = 'driver_activity';
+
     public const string VEHICLE = 'vehicle';
 
     public const string ENTITY_ADDRESS = 'entity_address';
@@ -154,6 +159,10 @@ final class MorphMap
     public const string TOUR_STOP_SERVICE = 'tour_stop_service';
 
     public const string SERVICE_EXECUTION = 'service_execution';
+
+    public const string TOUR_RETURN = 'tour_return';
+
+    public const string TOUR_RETURN_LINE = 'tour_return_line';
 
     public const string TOUR_PERIOD = 'tour_period';
 
@@ -256,6 +265,7 @@ final class MorphMap
             self::PACKAGE_ORDER_LINE => PackageOrderLine::class,
             self::PROVIDER => Provider::class,
             self::DRIVER => Driver::class,
+            self::DRIVER_ACTIVITY => DriverActivity::class,
             self::VEHICLE => Vehicle::class,
             self::ENTITY_ADDRESS => EntityAddress::class,
             self::ENTITY_CONTACT => EntityContact::class,
@@ -265,6 +275,8 @@ final class MorphMap
             self::TOUR_STOP => TourStop::class,
             self::TOUR_STOP_SERVICE => TourStopService::class,
             self::SERVICE_EXECUTION => ServiceExecution::class,
+            self::TOUR_RETURN => TourReturn::class,
+            self::TOUR_RETURN_LINE => TourReturnLine::class,
             self::TOUR_PERIOD => TourPeriod::class,
             self::TOUR_PERIOD_ASSIGNMENT => TourPeriodAssignment::class,
             self::TRACKING_EVENT => TrackingEvent::class,

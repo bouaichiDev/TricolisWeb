@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import type { ReactNode } from 'react'
 import { StyleSheet, Text } from 'react-native'
 
 import type { Space } from '@/auth/types'
@@ -9,9 +10,10 @@ import { Button, font, Screen, usePalette } from '@/ui'
 /**
  * Accueil d'un espace (dépôt ou tournée). Les écrans métier arrivent aux
  * phases suivantes ; celui-ci montre ce que la session ouvre et l'état de la
- * synchronisation.
+ * synchronisation. `children` : le contenu propre à l'espace (le temps de
+ * travail du chauffeur), sous l'en-tête.
  */
-export function HomeScreen({ space }: { space: Space }) {
+export function HomeScreen({ space, children }: { space: Space; children?: ReactNode }) {
   const { state, session } = useSession()
   const { snapshot } = useSync()
   const router = useRouter()
@@ -46,12 +48,16 @@ export function HomeScreen({ space }: { space: Space }) {
       ) : (
         <Text style={[styles.item, { color: palette.text }]}>{profile.driver ? fr.home.driver(profile.driver.name) : ''}</Text>
       )}
+      {children}
       {space === 'depot' ? (
         <>
           <Button label={fr.receptions.open} onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
           <Button label={fr.stock.open} onPress={() => router.push('/depot/packages')} testID="open-stock" />
           {profile.permissions.includes('tours.prepare')
             ? <Button label={fr.tours.open} onPress={() => router.push('/depot/tours')} testID="open-tours" />
+            : null}
+          {profile.permissions.includes('tours.receive_returns')
+            ? <Button label={fr.depotReturns.open} onPress={() => router.push('/depot/returns')} testID="open-returns" />
             : null}
         </>
       ) : <Button label={fr.driver.open} onPress={() => router.push('/driver/tours')} testID="open-driver-tours" />}

@@ -4,10 +4,14 @@ declare(strict_types=1);
 use App\Modules\Mobile\Sync\Handlers\CheckReceptionPackageHandler;
 use App\Modules\Mobile\Sync\Handlers\ClaimHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
+use App\Modules\Mobile\Sync\Handlers\CloseReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseServiceHandler;
+use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\DeliverHandler;
 use App\Modules\Mobile\Sync\Handlers\DepartHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
+use App\Modules\Mobile\Sync\Handlers\DriverActivityEndHandler;
+use App\Modules\Mobile\Sync\Handlers\DriverActivityStartHandler;
 use App\Modules\Mobile\Sync\Handlers\LoadHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
@@ -19,6 +23,8 @@ use App\Modules\Mobile\Sync\Handlers\StopArriveHandler;
 use App\Modules\Mobile\Sync\Handlers\StopCompleteHandler;
 use App\Modules\Mobile\Sync\Handlers\StopSkipHandler;
 use App\Modules\Mobile\Sync\Handlers\StorePackageHandler;
+use App\Modules\Mobile\Sync\Handlers\SubmitReturnHandler;
+use App\Modules\Mobile\Sync\Handlers\UnloadHandler;
 
 /*
 |--------------------------------------------------------------------------
@@ -67,12 +73,22 @@ return [
         ServiceEndHandler::class,
         ProofHandler::class,
         ClaimHandler::class,
+        UnloadHandler::class,
+        SubmitReturnHandler::class,
+        ConfirmReturnHandler::class,
+        CloseReturnHandler::class,
+        DriverActivityStartHandler::class,
+        DriverActivityEndHandler::class,
     ],
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
         'storable_location_statuses' => ['active'],
         // Codes du référentiel `order_service_package` : à préparer, et prêt (posé d'un geste par le scan).
         'preparation' => ['pending' => 'pending', 'ready' => 'prepared'],
+        // La préparation s'arrête au chargement : ces codes ne se posent pas à la préparation (chaîne de garde)…
+        'prepare_refused_targets' => ['loaded', 'unloaded', 'returned', 'delivered', 'refused', 'not_delivered'],
+        // … et ceux-ci ne se re-préparent pas. « Retourné » se re-prépare : le colis est au dépôt, il peut repartir.
+        'prepare_refused_sources' => ['loaded', 'unloaded', 'delivered', 'refused', 'not_delivered'],
         // Codes d'une ligne de service : colis parti pour de bon (livré), ou dans un camion tant que sa tournée est active.
         'gone_statuses' => ['delivered'],
         'in_truck_statuses' => ['loaded', 'refused', 'not_delivered'],
@@ -110,6 +126,36 @@ return [
             'customer_dispute' => 'Litige avec le client',
             'other' => 'Autre',
         ],
+        // Activités déclarées par le chauffeur (`driver_activities.activity_type`) : une seule ouverte par type ;
+        // les types exclusifs (pause, attente) ne s'ouvrent ni ne se chevauchent entre eux. Heures de l'appareil
+        // officielles si ordonnées, pas en avance (`clock_skew_minutes`), d'une durée plausible et pas plus anciennes
+        // que `max_offline_days` à la réception ; un écart d'horloge connu (`sentAtDevice`) les corrige d'abord.
+        'max_offline_days' => (int) env('MOBILE_MAX_OFFLINE_DAYS', 7),
+        'activities' => ['work' => 'Service', 'break' => 'Pause', 'waiting' => 'Attente'],
+        'exclusive_activities' => ['break', 'waiting'],
+        // Rôles des types dans le résumé du jour : le service borne la journée de travail (prise → fin), la pause
+        // remet à zéro le compteur de la règle `mobile.breaks` quand elle dure assez.
+        'work_activity' => 'work',
+        'break_activity' => 'break',
+        'max_activity_minutes' => (int) env('MOBILE_MAX_ACTIVITY_MINUTES', 960),
+    ],
+    // Retour de tournée au dépôt (codes `order_service_package`) : se déchargent les colis encore dans le camion ;
+    // le scan du chauffeur pose « déchargé » (à confirmer), la confirmation du dépôt « retourné ». Un colis livré
+    // ne se décharge pas. États constatés au déchargement, et ceux qui exigent un motif.
+    'returns' => [
+        'returnable' => ['loaded', 'refused', 'not_delivered'],
+        'unloaded' => 'unloaded',
+        'returned' => 'returned',
+        'conditions' => ['ok' => 'Bon état', 'damaged' => 'Endommagé'],
+        'reason_conditions' => ['damaged'],
+        // Fenêtre des tournées parties sans retour commencé : les N derniers jours. Un retour commencé est servi à tout âge.
+        'window_days' => (int) env('MOBILE_RETURNS_WINDOW_DAYS', 7),
+        // Statuts de tournée terminaux (référentiel `tour`) : le retour se clôt sans attendre la déclaration du chauffeur.
+        'terminal_tour_statuses' => ['completed', 'cancelled'],
+        // Statuts qui disent à eux seuls qu'une tournée est partie, pour les instantanés (sans heure de départ posée).
+        'departed_tour_statuses' => ['in_progress', 'completed'],
+        // Les chargements d'une tournée se cherchent dans l'audit à partir de sa date moins cette marge (jours).
+        'audit_margin_days' => (int) env('MOBILE_RETURNS_AUDIT_MARGIN_DAYS', 30),
     ],
     'breaks' => [
         'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),

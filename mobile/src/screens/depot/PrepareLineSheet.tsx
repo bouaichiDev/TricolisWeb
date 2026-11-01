@@ -11,7 +11,7 @@ import { PhotoCapture } from './PhotoCapture'
 
 interface PrepareLineSheetProps {
   line: LineView | null
-  /** Les états proposés : ceux du référentiel `order_service_package`, sauf « à préparer ». */
+  /** Les états proposés : les cibles servies (`settings.prepare.targets`), sauf « à préparer ». */
   statuses: Referentials['statuses']
   onSave: (status: string, comment: string | null, photo?: Photo) => Promise<void>
   onClose: () => void

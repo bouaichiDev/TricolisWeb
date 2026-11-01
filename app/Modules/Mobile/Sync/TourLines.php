@@ -10,6 +10,7 @@ use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Actions\AdvanceTourStop;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Services\TruckLines;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -43,6 +44,23 @@ final readonly class TourLines
     }
 
     /**
+     * La tournée du chauffeur du compte, pour en faire le retour : être son
+     * chauffeur affecté (relu au moment de l'application) suffit, quels que
+     * soient son statut et sa date. Un colis descend du camion même d'une tournée
+     * terminée ou ancienne, et une opération hors ligne n'est pas perdue pour autant.
+     */
+    public function driverReturnTour(CurrentMobileContext $context, string $tourId): Tour
+    {
+        $driver = $context->driver();
+        if ($driver === null || ! $context->can(MobileAccess::DRIVER)) {
+            throw new AccessDeniedHttpException('Seul le chauffeur de la tournée la décharge.');
+        }
+
+        return Tour::where('organization_id', $context->organizationId())->where('driver_id', $driver->id)->whereKey($tourId)->first()
+            ?? throw new NotFoundHttpException('Tournée introuvable.');
+    }
+
+    /**
      * L'arrêt **atteint** (arrivé ou en cours) où ce service est planifié,
      * activement, sur la tournée : on ne livre ni ne clôt avant d'être arrivé.
      */
@@ -63,6 +81,22 @@ final readonly class TourLines
         return TourStop::where('tour_id', $tour->id)
             ->whereHas('services', static fn (Builder $planned) => $planned->where('is_active_assignment', true)->where('order_service_id', $orderServiceId))->first()
             ?? throw new NotFoundHttpException('Ce service n’est pas (ou plus) dans cette tournée.');
+    }
+
+    /**
+     * Une tournée d'un dépôt servi (relu au moment de l'application), pour en
+     * réceptionner le retour : le droit d'abord, puis le périmètre. Quel que
+     * soit son état — un colis revient même d'une tournée terminée.
+     */
+    public function returnTour(CurrentMobileContext $context, string $tourId, string $permission): Tour
+    {
+        if (! $context->can($permission)) {
+            throw new AccessDeniedHttpException('Vous n’avez pas le droit de réceptionner les retours de tournée.');
+        }
+
+        return ($context->depotIds() === [] ? null
+            : Tour::where('organization_id', $context->organizationId())->whereIn('depot_id', $context->depotIds())->whereKey($tourId)->first())
+            ?? throw new NotFoundHttpException('Tournée introuvable.');
     }
 
     public function tour(CurrentMobileContext $context, string $tourId, string $permission): Tour
@@ -92,6 +126,24 @@ final readonly class TourLines
             ->whereHas('tourStop', static fn (Builder $stop) => $stop->where('tour_id', $tour->id)))
             ->when($lineId !== null, static fn ($query) => $query->whereKey($lineId),
                 static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->where('barcode', trim((string) $barcode))))
+            ->limit(2)->get();
+
+        if ($found->count() > 1) {
+            throw ValidationException::withMessages(['packageBarcode' => ['Plusieurs colis portent ce code dans la tournée : choisissez-le dans la liste.']]);
+        }
+
+        return $found->first() ?? throw new NotFoundHttpException('Ce colis n’est pas (ou plus) dans cette tournée.');
+    }
+
+    /**
+     * Le colis à décharger, par sa ligne ou son code-barres : d'un service
+     * actif de la tournée, ou chargé dessus avant une replanification
+     * (`TruckLines`) — il est dans ce camion, il doit pouvoir en descendre.
+     */
+    public function truckLine(Tour $tour, ?string $lineId, ?string $barcode): OrderServicePackage
+    {
+        $found = TruckLines::of($tour)->when($lineId !== null, static fn ($query) => $query->whereKey($lineId),
+            static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->where('barcode', trim((string) $barcode))))
             ->limit(2)->get();
 
         if ($found->count() > 1) {

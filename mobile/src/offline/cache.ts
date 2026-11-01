@@ -16,6 +16,10 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   tours: { type: 'tour', snapshot: true, children: 'tourPackages' },
   tourPackages: { type: 'tour_package', parent: 'tourId' },
   tourStops: { type: 'tour_stop', parent: 'tourId', snapshot: true },
+  // Retours de tournée du dépôt : lignes imbriquées, liste servie entière (un retour clôturé en sort, sauf colis manquants).
+  tourReturns: { type: 'tour_return', snapshot: true },
+  // Activités du chauffeur (service, pauses, attentes) : depuis la veille, plus celles encore ouvertes, liste entière.
+  driverActivities: { type: 'driver_activity', snapshot: true },
 }
 
 type Row = { id: string } & Record<string, unknown>

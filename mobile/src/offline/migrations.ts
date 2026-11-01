@@ -16,6 +16,8 @@ import type { Db } from './db'
  *   démarrer hors ligne. Le jeton, lui, reste dans le stockage sécurisé.
  * - (3) `entities` clé `(type, id, scope)` : une même entité servie au dépôt et
  *   au chauffeur (compte qui a les deux espaces) garde une copie par espace.
+ * - (4) `outbox.waits_for` : les opérations à attendre pour l'ordre seul (leur
+ *   refus ne fait pas tomber celle-ci, à la différence de `depends_on`).
  */
 const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS outbox (
@@ -72,6 +74,7 @@ const MIGRATIONS: string[] = [
    DROP TABLE entities;
    ALTER TABLE entities_by_scope RENAME TO entities;
    CREATE INDEX IF NOT EXISTS entities_parent ON entities (parent_id, scope);`,
+  "ALTER TABLE outbox ADD COLUMN waits_for TEXT NOT NULL DEFAULT '[]';",
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Tournée — racine de l'agrégat de planification.
@@ -153,6 +154,16 @@ class Tour extends Model
     public function periods(): HasMany
     {
         return $this->hasMany(TourPeriod::class, 'tour_id');
+    }
+
+    /**
+     * Le retour au dépôt (fin du déchargement, rapprochement), s'il a commencé.
+     *
+     * @return HasOne<TourReturn, $this>
+     */
+    public function tourReturn(): HasOne
+    {
+        return $this->hasOne(TourReturn::class, 'tour_id');
     }
 
     /**

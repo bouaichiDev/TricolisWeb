@@ -29,7 +29,8 @@ describe('isolation des espaces Dépôt et Chauffeur dans le cache', () => {
 
   it('migre un cache existant sans perdre ses entités', async () => {
     const db = openNodeDb()
-    await db.exec(`CREATE TABLE entities (type TEXT NOT NULL, id TEXT NOT NULL, scope TEXT NOT NULL, parent_id TEXT, data TEXT NOT NULL, PRIMARY KEY (type, id));
+    await db.exec(`CREATE TABLE outbox (operation_id TEXT);
+      CREATE TABLE entities (type TEXT NOT NULL, id TEXT NOT NULL, scope TEXT NOT NULL, parent_id TEXT, data TEXT NOT NULL, PRIMARY KEY (type, id));
       INSERT INTO entities VALUES ('tour', 'T1', 'depot:D1', NULL, '{"id":"T1"}'); PRAGMA user_version = 2;`)
 
     await migrate(db)

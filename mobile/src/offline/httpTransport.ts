@@ -7,6 +7,8 @@ interface HttpOptions {
   baseUrl: string
   token: () => Promise<string | null>
   fetchFn?: typeof fetch
+  /** L'horloge de l'appareil, lue à chaque envoi : le serveur en déduit son écart (`sentAtDevice`). */
+  now?: () => Date
 }
 
 /**
@@ -17,7 +19,7 @@ interface HttpOptions {
  * réponse illisible (portail Wi-Fi captif) → `network`. NetInfo n'est qu'un
  * indice : seule une réponse du serveur prouve qu'il est joignable.
  */
-export function httpTransport({ baseUrl, token, fetchFn = fetch }: HttpOptions): SyncTransport {
+export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new Date() }: HttpOptions): SyncTransport {
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown | FormData): Promise<T> {
     const bearer = await token()
     if (bearer === null) throw new TransportError('auth', 'Session absente.')
@@ -53,7 +55,7 @@ export function httpTransport({ baseUrl, token, fetchFn = fetch }: HttpOptions):
 
   return {
     push: async (operations: OutgoingOperation[]) =>
-      (await call<{ results: PushResult[] }>('POST', 'sync/operations', { protocol: PROTOCOL, operations })).results,
+      (await call<{ results: PushResult[] }>('POST', 'sync/operations', { protocol: PROTOCOL, sentAtDevice: now().toISOString(), operations })).results,
     bootstrap: (scope: string, after?: string | null) =>
       call<BootstrapPage>('GET', `sync/bootstrap?scope=${encodeURIComponent(scope)}${after ? `&after=${encodeURIComponent(after)}` : ''}`),
     uploadMedia: async ({ sha256, path, operationId }) => {

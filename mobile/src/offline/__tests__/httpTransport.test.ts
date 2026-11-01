@@ -12,16 +12,16 @@ function transport(response: Response | Error, token: string | null = 'jeton') {
     return response
   }) as unknown as typeof fetch
 
-  return { calls, sync: httpTransport({ baseUrl: 'https://api.test', token: async () => token, fetchFn }) }
+  return { calls, sync: httpTransport({ baseUrl: 'https://api.test', token: async () => token, fetchFn, now: () => new Date('2026-11-04T08:00:00Z') }) }
 }
 
 describe('transport HTTP du protocole', () => {
-  it('envoie le lot avec le protocole et le jeton', async () => {
+  it('envoie le lot avec le protocole, l’heure de l’appareil et le jeton', async () => {
     const { calls, sync } = transport(json(200, { results: [{ operationId: 'a', result: 'accepted' }] }))
 
     expect(await sync.push([])).toEqual([{ operationId: 'a', result: 'accepted' }])
     expect(calls[0].url).toBe('https://api.test/api/v1/mobile/sync/operations')
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ protocol: 1, operations: [] })
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ protocol: 1, sentAtDevice: '2026-11-04T08:00:00.000Z', operations: [] })
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer jeton')
   })
 

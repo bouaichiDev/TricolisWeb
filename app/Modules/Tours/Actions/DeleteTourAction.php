@@ -7,9 +7,11 @@ namespace App\Modules\Tours\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourPeriodAssignment;
+use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Models\TourStopService;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Supprime une tournée et tout son agrégat.
@@ -26,6 +28,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Les cascades restent déclarées comme filet de sécurité, jamais comme
  * mécanisme nominal.
+ *
+ * Une tournée qui a un retour au dépôt ne se supprime pas : il porte la chaîne
+ * de garde de ses colis (déchargés, confirmés, non retrouvés).
  */
 final readonly class DeleteTourAction
 {
@@ -34,6 +39,10 @@ final readonly class DeleteTourAction
     public function execute(Tour $tour, AuditContext $context): void
     {
         DB::transaction(function () use ($tour, $context): void {
+            if (TourReturn::where('tour_id', $tour->id)->exists()) {
+                throw ValidationException::withMessages(['tour' => ['Cette tournée a un retour au dépôt enregistré : annulez-la plutôt que de la supprimer.']]);
+            }
+
             $stopIds = $tour->stops()->pluck('id');
             $periodIds = $tour->periods()->pluck('id');
             $serviceIds = TourStopService::whereIn('tour_stop_id', $stopIds)->pluck('id');

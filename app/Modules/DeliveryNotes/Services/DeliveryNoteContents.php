@@ -7,6 +7,8 @@ namespace App\Modules\DeliveryNotes\Services;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Packages\Models\PackageOrderLine;
+use App\Modules\Statuses\Models\Status;
+use App\Shared\Database\MorphMap;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -27,6 +29,10 @@ use Illuminate\Database\Eloquent\Collection;
  * Un article éclaté entre deux colis apparaît **deux fois**, une par colis,
  * avec sa quantité dans chacun. C'est ce qu'on veut sur un bon de livraison :
  * il sert à contrôler des colis à leur ouverture, pas à totaliser une commande.
+ *
+ * L'état d'un colis s'imprime par son **libellé** du référentiel : un code
+ * (« unloaded », « returned ») n'a rien à faire sur un papier remis au client.
+ * Un code sans libellé reste imprimé tel quel, plutôt que rien.
  */
 final readonly class DeliveryNoteContents
 {
@@ -35,6 +41,8 @@ final readonly class DeliveryNoteContents
      */
     public function packages(OrderService $service): array
     {
+        $labels = Status::where('source', MorphMap::ORDER_SERVICE_PACKAGE)->pluck('label', 'code');
+
         return $this->links($service)
             ->map(fn (OrderServicePackage $link): array => [
                 'reference' => $link->package?->reference,
@@ -49,7 +57,7 @@ final readonly class DeliveryNoteContents
                 'width' => $this->decimal($link->package?->width, 3),
                 'height' => $this->decimal($link->package?->height, 3),
                 'handlingInstructions' => $link->handling_instructions,
-                'status' => $link->status ?? $link->package?->status,
+                'status' => $labels->get((string) $link->status) ?? $link->status ?? $link->package?->status,
             ])
             ->values()
             ->all();

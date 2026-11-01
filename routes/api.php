@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\V1\Dashboard\DashboardWidgetController;
 use App\Http\Controllers\Api\V1\Depots\DepotUserController;
 use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentLinkController;
+use App\Http\Controllers\Api\V1\Drivers\DriverActivityController;
 use App\Http\Controllers\Api\V1\Drivers\DriverController;
 use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
@@ -341,6 +342,11 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
             Route::post('{providerUser}/resend-invitation', [ProviderPortalUserController::class, 'resendInvitation'])->name('resend');
         });
         Route::apiResource('providers', ProviderController::class)->except(['create', 'edit']);
+        // Les temps declares par le chauffeur (service, pauses, attentes) : liste et resume par jour,
+        // creation et correction motivees et auditees.
+        Route::get('drivers/{driver}/activities', [DriverActivityController::class, 'index'])->name('drivers.activities.index');
+        Route::post('drivers/{driver}/activities', [DriverActivityController::class, 'store'])->name('drivers.activities.store');
+        Route::patch('driver-activities/{driverActivity}', [DriverActivityController::class, 'update'])->name('driver-activities.update');
         Route::apiResource('drivers', DriverController::class)->except(['create', 'edit']);
         Route::apiResource('vehicles', VehicleController::class)->except(['create', 'edit']);
         Route::apiResource('services', ServiceController::class)->except(['create', 'edit']);

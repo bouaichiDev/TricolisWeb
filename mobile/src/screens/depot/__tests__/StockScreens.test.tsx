@@ -98,6 +98,28 @@ describe('colis du dépôt', () => {
     expect((await fixture.outbox.nextBatch(5))[0]).toMatchObject({ type: 'package.store', payload: { packageId: 'KB-1', locationId: 'L2', expectedLocationId: null } })
   })
 
+  it('un colis déchargé sorti du stock (tombstone) ne casse ni la recherche, ni le rangement, ni la fiche', async () => {
+    const fixture = await stockFixture()
+    await fixture.db.transaction((tx) => new EntityCache(fixture.db).remove(tx, 'package', 'KB-1', 'depot:D1'))
+
+    const search = await render(<AppProvider services={fixture.services}><PackageSearchScreen /></AppProvider>)
+    expect(await screen.findByTestId('package-B-2')).toBeOnTheScreen()
+    expect(screen.queryByTestId('package-B-1')).toBeNull()
+    await scan('B-1')
+    expect(screen.getByTestId('scan-notice')).toHaveTextContent('Le colis B-1 n’est pas dans ce dépôt.')
+    await search.unmount()
+
+    const store = await render(<AppProvider services={fixture.services}><StoreScreen depotId="D1" /></AppProvider>)
+    await scan('LOC-A02')
+    await scan('B-1')
+    expect(screen.getByTestId('scan-notice')).toHaveTextContent('Le colis B-1 n’est pas dans ce dépôt.')
+    expect(await fixture.outbox.counts()).toMatchObject({ pending: 0 })
+    await store.unmount()
+
+    await render(<AppProvider services={fixture.services}><PackageDetailScreen id="KB-1" depotId="D1" /></AppProvider>)
+    expect(await screen.findByText('Colis introuvable sur l’appareil : synchronisez.')).toBeOnTheScreen()
+  })
+
   it('n’offre ni rangement ni étiquette sans le droit', async () => {
     const fixture = await stockFixture(['mobile.depot.access'])
     await render(<AppProvider services={fixture.services}><PackageDetailScreen id="KB-2" depotId="D1" /></AppProvider>)

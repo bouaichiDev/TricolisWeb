@@ -157,6 +157,48 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - **Chiffrement local** des photos et signatures : AES-256-GCM, clé dans le Keychain / Keystore, effacement après accusé.
 - **E2E** : `mobile/e2e/driver-service.yaml` (Maestro, phase 10).
 
+## Phase 8 — retours dépôt, pauses et temps de travail
+
+- **Inventaire camion** (`mobile/src/driver/returns`) : à livrer, à retourner, endommagés / exceptions, déchargés à
+  confirmer, retournés ; calculé sur l'appareil depuis les lignes en cache et les opérations en attente.
+- **Retour en deux temps** (`tour_returns`, `tour_return_lines`, tables nouvelles) : le chauffeur décharge
+  (`tour.package.unload` : état, motif, photos) et déclare la fin (`tour.return.submit`, motif si des colis restent, refusé
+  avant le départ : heure de départ posée, ou statut en cours ou terminal) ; le dépôt confirme chaque colis (`depot.return.confirm`,
+  emplacement facultatif) puis clôture (`depot.return.close`, motif si des colis manquent ; seulement si le chauffeur a
+  déclaré la fin et que la tournée est partie, ou si son statut est terminal, `mobile.returns.terminal_tour_statuses`).
+  Permission `tours.receive_returns`. Instantané dépôt `tourReturns` : retours commencés à tout âge, tournées parties sans
+  retour commencé dans la fenêtre, retours clos dont un colis reste à confirmer.
+- **Retour d'une tournée terminée ou ancienne** : le chauffeur y garde le déchargement (`driverReturnTour` : chauffeur,
+  organisation, accès), jamais la livraison ; l'instantané la sert avec `returnOnly: true` tant que le retour n'est pas clos.
+  Un colis replanifié après chargement reste servi (`replanned: true`, arrêt vide) : il est dans ce camion.
+- **Colis non retrouvé** : la clôture crée sa ligne de retour, sans confirmation (`missing`). Hors du stock, confirmable plus
+  tard (`afterReconciliation`). Un colis déchargé n'est au stock qu'une fois confirmé. Une tournée terminée ou annulée sans
+  retour rend ses colis au stock (portail fournisseur). Une tournée qui a un retour ne se supprime pas.
+- **Chaîne de garde** : codes `unloaded` et `returned` ajoutés au référentiel `order_service_package` (seeder, lus par
+  `mobile.returns`). Un colis ne se décharge que du camion où il a été chargé en dernier ; un statut ne régresse jamais ;
+  la confirmation du dépôt peut précéder le scan du chauffeur. Écarts audités (`tour.return_reconciled`), jamais effacés. La
+  préparation s'arrête au chargement (`mobile.depot.prepare_refused_targets`, `prepare_refused_sources`, servis dans
+  `settings.prepare`) ; un colis retourné se re-prépare, et un nouveau cycle sur la même tournée remplace le précédent.
+- **Activités** (`driver_activities`, table nouvelle ; `driver.activity.start` / `end`) : service, pause, attente, types et
+  rôles servis (`settings.activities`). Heures de l'appareil officielles si ordonnées, sans avance d'horloge et plausibles
+  (`max_activity_minutes`, `max_offline_days`), sinon heures serveur ; une durée locale s'affiche « provisoire ». Conduite et
+  autres = déduit. Écart d'horloge : `sentAtDevice` au niveau du lot donne `clock_offset_seconds` (au-delà de
+  `clock_skew_minutes`), heures officielles = appareil + écart (`device_corrected`). Une heure tombée dans une activité close
+  bascule sur l'heure serveur au lieu d'être refusée ; une activité ouverte qui gêne reste refusée.
+- **Résumé du jour** : une pause, une attente ou une prestation compte le jour du service qui la contient (service de nuit),
+  sinon le jour où elle commence. La règle de pause s'évalue par service (`breakRule` : le dernier du jour ;
+  `breakRuleBySession`).
+- **Règle de pause** : `mobile.breaks` (45 min après 4 h), servie et en cache ; rappel jamais bloquant. Compteur remis à
+  zéro par une pause d'au moins 45 min, pauses plus courtes déduites, attente comptée comme travail. Ne remplace pas les
+  obligations légales.
+- **Back-office** : `GET /api/v1/drivers/{driver}/activities`, `POST` (activité oubliée) et `PATCH /api/v1/driver-activities/{id}`
+  (motif, audit, chevauchement et heures à venir refusés), permission `drivers.correct_activities`. Un chauffeur qui a des temps enregistrés ne se supprime
+  pas. Pas d'écran back-office.
+- **E2E** : `driver-return.yaml`, `depot-return.yaml`, `driver-breaks.yaml` (Maestro, écrits, à lancer en phase 10).
+- **Synchronisation** : `operations[].waitsFor` (ordre seul : une opération refusée n'emporte pas la suivante, contrairement à
+  `dependsOn`) ; `sentAtDevice` au niveau de l'envoi donne l'écart d'horloge de l'appareil (activités seulement) ; migration
+  locale 4 (`outbox.waits_for`). Après un renvoi une à une, l'envoi s'arrête au premier `retry`.
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -179,6 +221,15 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
 - Pause / reprise d'une prestation : aucun workflow ne la prévoit — non implémentée.
 - Statut de réclamation par défaut : à choisir au back-office avant la première réclamation du chauffeur.
+- Règle de pause : interprétation à valider par le métier et au regard du droit applicable.
+- Terminer la tournée depuis le mobile : le retour ne change pas le statut de la tournée.
+- Écran back-office de correction des temps : API seule pour l'instant.
+- Index sur `order_service_packages.updated_at` (relu à chaque synchronisation du dépôt) : table existante, à valider.
+- Colis non retrouvé : aucune issue au back-office (API de résolution) ; il reste hors du stock et servi au dépôt jusqu'à sa
+  confirmation.
+- Tournée en cours sans `actual_start_at` (statut posé au back-office) : la fin du déchargement est refusée tant qu'elle n'a
+  pas d'heure de départ ou de statut terminal.
+- Écart d'horloge (`sentAtDevice`) : activités seulement ; les exécutions de service gardent leurs règles.
 
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.

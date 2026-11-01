@@ -15,9 +15,13 @@ use Illuminate\Database\Seeder;
  * spécification mobile, puis « chargé » (le chauffeur a pris le colis dans
  * son camion : transfert de responsabilité), puis livré, refusé ou non livré.
  * Manquant, endommagé, refusé et non livré exigent un commentaire
- * (`requires_reason`), réglable à l'écran des statuts.
+ * (`requires_reason`), réglable à l'écran des statuts. Au retour de tournée :
+ * « déchargé » (scanné par le chauffeur, à confirmer par le dépôt) puis
+ * « retourné au dépôt » (confirmé) — données, pas schéma (`mobile.returns`).
  *
- * Comme `StatusSeeder` : une ligne existante n'est jamais réécrite.
+ * Comme `StatusSeeder` : une ligne existante n'est jamais réécrite. Le numéro
+ * d'un code ajouté suit son rang, sauf s'il est déjà pris dans la source
+ * (statut créé à l'écran) : il prend alors le suivant libre.
  */
 class PreparationStatusSeeder extends Seeder
 {
@@ -32,6 +36,9 @@ class PreparationStatusSeeder extends Seeder
         'delivered' => ['Livré', false],
         'refused' => ['Refusé', true],
         'not_delivered' => ['Non livré', true],
+        // Retour au dépôt : scan de déchargement, puis confirmation physique.
+        'unloaded' => ['Déchargé, à confirmer', false],
+        'returned' => ['Retourné au dépôt', false],
     ];
 
     public function run(): void
@@ -40,10 +47,21 @@ class PreparationStatusSeeder extends Seeder
 
         foreach (self::CODES as $code => [$label, $requiresReason]) {
             $rank++;
-            Status::firstOrCreate(
-                ['source' => MorphMap::ORDER_SERVICE_PACKAGE, 'code' => $code],
-                ['status' => $rank, 'label' => $label, 'position' => $rank * 10, 'requires_reason' => $requiresReason],
-            );
+            $existing = Status::where('source', MorphMap::ORDER_SERVICE_PACKAGE)->where('code', $code)->exists();
+            if (! $existing) {
+                Status::create([
+                    'source' => MorphMap::ORDER_SERVICE_PACKAGE, 'code' => $code, 'status' => $this->number($rank),
+                    'label' => $label, 'position' => $rank * 10, 'requires_reason' => $requiresReason,
+                ]);
+            }
         }
+    }
+
+    /** Le rang, ou le premier numéro libre après le plus grand de la source (`statuses_source_status_unique`). */
+    private function number(int $rank): int
+    {
+        $taken = Status::where('source', MorphMap::ORDER_SERVICE_PACKAGE);
+
+        return (clone $taken)->where('status', $rank)->exists() ? (int) $taken->max('status') + 1 : $rank;
     }
 }

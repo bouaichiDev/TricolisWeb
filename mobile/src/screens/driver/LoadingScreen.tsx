@@ -19,7 +19,8 @@ const SOURCE = 'order_service_package'
  * Charger le camion : chaque scan charge un colis prêt de la tournée (en
  * attente d'envoi, jamais réputé confirmé), le manifeste suit. Un colis déjà
  * chargé, pas prêt, ou d'une autre tournée est signalé sans rien écrire.
- * Valider le chargement envoie le départ (partiel avec motif).
+ * Valider le chargement envoie le départ (partiel avec motif). Une tournée en
+ * retour seul ne se charge plus : elle mène à son camion.
  */
 export function LoadingScreen({ id }: { id: string }) {
   const { driver } = useServices()
@@ -37,7 +38,8 @@ export function LoadingScreen({ id }: { id: string }) {
   const codes = referentials?.settings.loading as { ready?: string; loaded?: string } | undefined
   const label = (code: string) => statusLabel(referentials, SOURCE, code)
   const started = tour.actualStartAt != null
-  const open = !tour.departing && !started
+  const returnOnly = tour.returnOnly === true
+  const open = !tour.departing && !started && !returnOnly
   // Le départ suit le cycle de vie de la base : sans transition depuis l'état de la tournée, pas de bouton, un message.
   const target = (referentials?.settings.departure as { target?: string } | undefined)?.target
   const departable = referentials?.transitions.some((edge) => edge.source === 'tour' && edge.from === tour.status && edge.to === target) ?? false
@@ -68,13 +70,15 @@ export function LoadingScreen({ id }: { id: string }) {
     <Screen
       title={tour.number}
       subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}
-      footer={open && departable ? <Button label={fr.driver.depart.open} onPress={() => setDeparting(true)} testID="depart-open" />
+      footer={returnOnly ? <Button label={fr.returns.open} variant="secondary" onPress={() => router.push(`/driver/truck/${tour.id}`)} testID="open-truck" />
+        : open && departable ? <Button label={fr.driver.depart.open} onPress={() => setDeparting(true)} testID="depart-open" />
         : <Button label={fr.driver.stops} variant="secondary" onPress={() => router.push(`/driver/stops/${tour.id}`)} testID="open-stops" />}
     >
       <Text style={{ color: palette.text, fontWeight: '600' }}>{fr.driver.manifest(tour.manifest.loaded, tour.manifest.total)}</Text>
       {tour.manifest.toLoad > 0 ? <Text style={{ color: palette.text }}>{fr.driver.toLoad(tour.manifest.toLoad)}</Text> : null}
       {tour.manifest.notReady > 0 ? <Text style={{ color: palette.warning }}>{fr.driver.notReady(tour.manifest.notReady)}</Text> : null}
       {tour.manifest.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.driver.waiting(tour.manifest.waiting)}</Text> : null}
+      {returnOnly ? <Banner tone="info" message={fr.driver.returnOnly} testID="tour-return-only" /> : null}
       {tour.departing ? <Banner tone="info" message={fr.driver.departing} /> : null}
       {started ? <Banner tone="info" message={fr.driver.departed} /> : null}
       {open && !departable ? <Banner tone="warning" message={fr.driver.notDepartable(statusLabel(referentials, 'tour', tour.status))} testID="not-departable" /> : null}

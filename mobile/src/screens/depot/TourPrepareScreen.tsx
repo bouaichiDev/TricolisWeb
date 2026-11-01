@@ -3,6 +3,7 @@ import { Text } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import { statusLabel, useReferentials } from '@/depot/receptions/useReceptions'
+import { prepareRules } from '@/depot/tours/prepareRules'
 import type { LineView } from '@/depot/tours/types'
 import { useTour } from '@/depot/tours/useTours'
 import { fr } from '@/i18n/fr'
@@ -20,8 +21,9 @@ const same = (a: string | null, b: string) => (a ?? '').trim().toLowerCase() ===
 /**
  * Préparer une tournée : scanner un colis le marque prêt d'un geste ;
  * scanner un emplacement n'affiche que ses colis ; toucher un colis ouvre sa
- * fiche (manquant, endommagé, commentaire, photo). Tout s'écrit sur
- * l'appareil puis part à la synchronisation.
+ * fiche (manquant, endommagé, commentaire, photo). Un colis figé (`frozenSources`)
+ * ne s'ouvre pas : l'écran dit pourquoi. Tout s'écrit sur l'appareil puis part à
+ * la synchronisation.
  */
 export function TourPrepareScreen({ id }: { id: string }) {
   const { tours } = useServices()
@@ -36,10 +38,17 @@ export function TourPrepareScreen({ id }: { id: string }) {
 
   if (tour === null) return loading ? null : <Screen title={fr.tours.title}><Banner tone="warning" message={fr.tours.notFound} /></Screen>
 
-  const ready = (referentials?.settings.preparation as { ready?: string; pending?: string } | undefined)
-  const statuses = (referentials?.statuses ?? []).filter((entry) => entry.source === SOURCE && entry.code !== ready?.pending)
+  const rules = prepareRules(referentials)
   const label = (code: string) => statusLabel(referentials, SOURCE, code)
   const shown = filter === null ? tour.lines : tour.lines.filter((line) => same(line.locationCode, filter))
+
+  /** La fiche d'un colis, si la préparation peut encore y toucher. */
+  function open(line: LineView) {
+    if (!rules.known) return setNotice(fr.tours.notConfigured)
+    if (rules.frozen.includes(line.shown)) return setNotice(fr.tours.frozen(line.package.barcode ?? line.package.id, label(line.shown)))
+    setNotice(null)
+    setEditing(line)
+  }
 
   async function afterWrite() {
     await reload()
@@ -54,8 +63,8 @@ export function TourPrepareScreen({ id }: { id: string }) {
       setNotice(null)
       // Seul un colis encore à préparer se prépare d'un geste : une anomalie, un conflit ou un colis déjà prêt
       // s'ouvrent dans leur fiche — jamais effacés par un scan.
-      if (ready?.ready === undefined || found[0].shown !== ready.pending || found[0].local?.kind === 'conflict') return setEditing(found[0])
-      await tours.commands.prepare(tour!, found[0], ready.ready, null)
+      if (rules.ready === null || found[0].shown !== rules.pending || found[0].local?.kind === 'conflict') return open(found[0])
+      await tours.commands.prepare(tour!, found[0], rules.ready, null)
       return afterWrite()
     }
     const place = tour!.lines.find((line) => same(line.locationCode, code))
@@ -75,6 +84,7 @@ export function TourPrepareScreen({ id }: { id: string }) {
 
   return (
     <Screen title={tour.number} subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}>
+      {!rules.known ? <Banner tone="warning" message={fr.tours.notConfigured} testID="prepare-not-configured" /> : null}
       <Text style={{ color: palette.text }}>{fr.tours.progress(tour.progress.ready, tour.progress.total)}</Text>
       {tour.progress.anomalies > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.anomalies(tour.progress.anomalies)}</Text> : null}
       {tour.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.waiting(tour.progress.waiting)}</Text> : null}
@@ -91,12 +101,12 @@ export function TourPrepareScreen({ id }: { id: string }) {
           <TourLineItem
             line={line}
             label={label}
-            onOpen={setEditing}
+            onOpen={open}
             onKeepServer={async (operationId) => { await tours.commands.keepServerValue(operationId); await afterWrite() }}
           />
         </Fragment>
       ))}
-      <PrepareLineSheet line={editing} statuses={statuses} onSave={save} onClose={() => setEditing(null)} />
+      <PrepareLineSheet line={editing} statuses={rules.statuses} onSave={save} onClose={() => setEditing(null)} />
       <CameraScanner visible={camera} onCode={(code) => { setCamera(false); void scanned(code) }} onClose={() => setCamera(false)} />
     </Screen>
   )

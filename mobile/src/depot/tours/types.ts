@@ -9,6 +9,8 @@ export interface TourRow {
   plannedEndAt: string | null
   /** Heure du départ : renseignée, la tournée est partie (le chargement est clos). */
   actualStartAt?: string | null
+  /** Côté chauffeur : on décharge et on déclare seulement, on n'y livre plus (absent : non). */
+  returnOnly?: boolean
   status: string
   driver: { name: string } | null
   vehicle: { registration: string } | null
@@ -19,7 +21,8 @@ export interface TourLineRow {
   [key: string]: unknown
   id: string
   tourId: string
-  stop: { id: string; sequence: number; name: string | null; city: string | null }
+  /** Tout est nul pour une ligne replanifiée (`replanned`) : son service n'est plus sur cette tournée. */
+  stop: { id: string | null; sequence: number | null; name: string | null; city: string | null }
   service: { id: string; number: string | null; name: string | null }
   order: { number: string | null; customer: { code: string | null; name: string | null } }
   package: { id: string; barcode: string | null; reference: string | null; weight: number | null; length: number | null; width: number | null; height: number | null }
@@ -30,6 +33,11 @@ export interface TourLineRow {
   /** Autres tournées du dépôt à préparer qui portent le même colis. */
   alsoOn: string[]
   updatedAt: string | null
+  /** Côté chauffeur : chargée sur cette tournée, son service a été replanifié ailleurs ; le colis reste dans ce camion. */
+  replanned?: boolean
+  /** Côté chauffeur : l'état constaté au déchargement, tant que le colis est revenu ; rechargé, il repart sans. */
+  unloadCondition?: string | null
+  unloadReason?: string | null
 }
 
 /** Ce que l'appareil sait de plus que le serveur : une préparation en attente, ou en conflit. */

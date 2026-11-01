@@ -132,6 +132,8 @@ describe('dépendances et médias refusés', () => {
     server.invalidFor.add(first)
 
     await engine.run()
+    // Le renvoi s'arrête au premier `retry` (celle qui dépendait de la fautive) : la suite part au passage suivant.
+    await engine.run()
 
     const journal = new Map((await outbox.journal()).map((entry) => [entry.operationId, entry]))
     expect(journal.get(second)).toMatchObject({ status: 'rejected', message: 'Une opération dont celle-ci dépend n’a pas été acceptée.' })

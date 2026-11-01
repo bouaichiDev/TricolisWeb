@@ -76,3 +76,10 @@ it('garde le statut du service indépendant de la livraison des colis', function
 
     expect($this->service->fresh()->status)->toBe(OrderServiceStatus::PLANNED);
 });
+
+it('enregistre les heures de l’appareil en UTC, quel que soit le décalage envoyé', function (): void {
+    $start = now()->subMinutes(30)->setTimezone('Europe/Zurich');
+    ($this->push)([($this->op)('tour.service.start', $start->toIso8601String())]);
+
+    expect(ServiceExecution::sole()->started_at_device->toIso8601String())->toBe($start->copy()->utc()->toIso8601String());
+});

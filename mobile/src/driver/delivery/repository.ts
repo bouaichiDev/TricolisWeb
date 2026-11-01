@@ -1,5 +1,5 @@
 import { overlayLines } from '@/depot/tours/overlay'
-import type { TourLineRow } from '@/depot/tours/types'
+import type { TourLineRow, TourRow } from '@/depot/tours/types'
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
@@ -15,7 +15,8 @@ const SCOPE = 'driver'
  * Les arrêts d'une tournée du chauffeur lus sur l'appareil, dans l'ordre :
  * état de l'arrêt, colis à livrer (recouverts des livraisons saisies),
  * services (début, fin, issue, preuve saisis). Rien n'est confirmé
- * localement : tout ce qui attend l'envoi est marqué comme tel.
+ * localement : tout ce qui attend l'envoi est marqué comme tel. Une tournée en
+ * retour seul n'a plus d'arrêt à montrer, quel que soit son statut.
  */
 export class DeliveryRepository {
   private readonly cache: EntityCache
@@ -27,6 +28,7 @@ export class DeliveryRepository {
   }
 
   async stops(tourId: string): Promise<StopView[]> {
+    if ((await this.cache.get<TourRow>('tour', tourId, SCOPE))?.returnOnly === true) return []
     const stops = (await this.cache.list<StopRow>('tour_stop', SCOPE, tourId)).sort((a, b) => a.sequence - b.sequence)
     const lines = await this.cache.list<TourLineRow>('tour_package', SCOPE, tourId)
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tourId }, ['pending', 'conflict', 'rejected', 'accepted'])

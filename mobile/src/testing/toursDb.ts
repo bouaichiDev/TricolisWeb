@@ -35,9 +35,15 @@ export async function toursDb(db: Db = openNodeDb()) {
         { source: 'order_service_package', code: 'prepared', label: 'Prêt', position: 20, requiresReason: false },
         { source: 'order_service_package', code: 'missing', label: 'Manquant', position: 30, requiresReason: true },
         { source: 'order_service_package', code: 'damaged', label: 'Endommagé', position: 40, requiresReason: true },
+        { source: 'order_service_package', code: 'loaded', label: 'Chargé', position: 50, requiresReason: false },
+        { source: 'order_service_package', code: 'unloaded', label: 'Déchargé, à confirmer', position: 80, requiresReason: false },
+        { source: 'order_service_package', code: 'returned', label: 'Retourné au dépôt', position: 90, requiresReason: false },
       ],
       transitions: [],
-      settings: { preparation: { pending: 'pending', ready: 'prepared' } },
+      settings: {
+        preparation: { pending: 'pending', ready: 'prepared' },
+        prepare: { targets: ['pending', 'prepared', 'missing', 'damaged'], frozenSources: ['loaded', 'unloaded', 'delivered', 'refused', 'not_delivered'] },
+      },
     })
   })
   const repository = new TourRepository(db)

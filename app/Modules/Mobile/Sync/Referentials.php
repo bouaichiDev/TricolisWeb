@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\Drivers\Support\ActivityTypes;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Statuses\Models\StatusTransition;
 use App\Shared\Database\MorphMap;
@@ -48,6 +49,11 @@ final class Referentials
                     'pending' => (string) config('mobile.depot.preparation.pending', 'pending'),
                     'ready' => (string) config('mobile.depot.preparation.ready', 'prepared'),
                 ],
+                // Ce que la préparation peut poser (les codes actifs moins ceux d'après le chargement), et les états qu'elle ne touche plus.
+                'prepare' => [
+                    'targets' => $statuses->where('source', MorphMap::ORDER_SERVICE_PACKAGE)->pluck('code')->diff((array) config('mobile.depot.prepare_refused_targets'))->values()->all(),
+                    'frozenSources' => array_values((array) config('mobile.depot.prepare_refused_sources')),
+                ],
                 'loading' => [
                     'ready' => (string) config('mobile.driver.loading.ready', 'prepared'),
                     'loaded' => (string) config('mobile.driver.loading.loaded', 'loaded'),
@@ -62,10 +68,22 @@ final class Referentials
                     'serviceStarted' => (string) config('mobile.driver.service_started'),
                     'serviceFinal' => array_values((array) config('mobile.driver.service_final')),
                 ],
+                // Retour au dépôt : codes « à décharger », « déchargé », « retourné », et états constatés au déchargement.
+                'returns' => [
+                    'returnable' => array_values((array) config('mobile.returns.returnable')),
+                    'unloaded' => (string) config('mobile.returns.unloaded'), 'returned' => (string) config('mobile.returns.returned'),
+                    'terminalTourStatuses' => array_values((array) config('mobile.returns.terminal_tour_statuses')),
+                    'departedTourStatuses' => array_values((array) config('mobile.returns.departed_tour_statuses')),
+                    'conditions' => collect((array) config('mobile.returns.conditions'))->map(static fn (string $label, string $code): array => [
+                        'code' => $code, 'label' => $label, 'requiresReason' => in_array($code, (array) config('mobile.returns.reason_conditions'), true),
+                    ])->values()->all(),
+                ],
                 'breaks' => [
                     'afterMinutes' => (int) config('mobile.breaks.after_minutes', 240),
                     'durationMinutes' => (int) config('mobile.breaks.duration_minutes', 45),
                 ],
+                // Activités que le chauffeur déclare ; les exclusives (pause, attente) ne s'ouvrent pas ensemble.
+                'activities' => ActivityTypes::settings(),
             ],
         ];
     }

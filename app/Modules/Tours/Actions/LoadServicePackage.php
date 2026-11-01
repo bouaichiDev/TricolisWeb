@@ -9,6 +9,7 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Models\TourReturnLine;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +22,10 @@ use Illuminate\Support\Facades\DB;
  * préparation, faite hors ligne au dépôt, peut arriver après. Un colis déjà
  * chargé **sur cette tournée** ne réécrit rien ; chargé sur une autre (service
  * réaffecté), conflit. Chaque chargement est audité (qui, quand, tournée,
- * véhicule) : le dernier audit dit sur quelle tournée il est.
+ * véhicule) : le dernier audit dit sur quelle tournée il est. Rechargé sur une
+ * tournée dont il était déjà revenu, le colis repart pour un nouveau cycle : sa
+ * ligne de retour est remise à zéro (l'ancien cycle reste à l'audit), pour ne
+ * pas le dire déjà confirmé alors qu'il est dans le camion.
  */
 final readonly class LoadServicePackage
 {
@@ -53,6 +57,10 @@ final readonly class LoadServicePackage
             }
 
             $locked->forceFill(['status' => $loaded])->save();
+            TourReturnLine::where('order_service_package_id', $locked->id)->whereHas('tourReturn', static fn ($return) => $return->where('tour_id', $tour->id))->update([
+                'unloaded_at' => null, 'unloaded_at_device' => null, 'unloaded_by' => null, 'unload_condition' => null, 'unload_reason' => null,
+                'confirmed_at' => null, 'confirmed_at_device' => null, 'confirmed_by' => null, 'confirm_condition' => null, 'confirm_reason' => null, 'stock_location_id' => null,
+            ]);
             $this->audit->execute($context->organizationId, $context->user, 'order_service_package.loaded', $locked,
                 ['status' => $ready], ['status' => $loaded, 'tourId' => $tour->id, 'vehicleId' => $tour->vehicle_id], null, $context->ipAddress);
 

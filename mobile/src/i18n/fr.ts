@@ -1,5 +1,8 @@
+import { activities } from './fr.activities'
 import { delivery } from './fr.delivery'
+import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
+import { returns } from './fr.returns'
 import { service } from './fr.service'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
@@ -68,6 +71,8 @@ export const fr = {
       'package.store': 'Rangement d’un colis',
       'tour.package.prepare': 'Préparation d’un colis',
       'tour.package.photo': 'Photo de préparation',
+      'driver.activity.start': 'Début d’activité (service, pause, attente)',
+      'driver.activity.end': 'Fin d’activité',
     } as Record<string, string>,
     conflictsHint: 'Une opération en conflit n’a rien écrasé : la valeur du serveur est conservée.',
     keepServer: 'Garder la valeur du serveur',
@@ -162,8 +167,10 @@ export const fr = {
     progress: (ready: number, total: number) => `${ready}/${total} prêts`,
     anomalies: (count: number) => (count === 1 ? '1 colis signalé' : `${count} colis signalés`),
     waiting: (count: number) => (count === 1 ? '1 préparation en attente d’envoi' : `${count} préparations en attente d’envoi`),
-    stop: (sequence: number, name: string | null, city: string | null) => `Arrêt ${sequence} · ${[name, city].filter(Boolean).join(', ')}`,
+    stop: (sequence: number | null, name: string | null, city: string | null) => `Arrêt ${sequence ?? '—'} · ${[name, city].filter(Boolean).join(', ')}`,
     alsoOn: (numbers: string[]) => `Aussi sur ${numbers.join(', ')}`,
+    notConfigured: 'La préparation n’est pas à jour sur cet appareil : synchronisez.',
+    frozen: (code: string, label: string) => `Le colis ${code} est « ${label} » : il ne se prépare plus.`,
     otherTour: (code: string, numbers: string[]) => `Le colis ${code} est sur la tournée ${numbers.join(', ')}, pas sur celle-ci.`,
     unknown: (code: string) => `Le colis ${code} n’est dans aucune tournée du dépôt.`,
     ambiguous: (code: string) => `Plusieurs colis portent le code ${code} dans cette tournée : choisissez-le dans la liste.`,
@@ -187,4 +194,7 @@ export const fr = {
   driver,
   delivery,
   service,
+  returns,
+  depotReturns,
+  activities,
 } as const

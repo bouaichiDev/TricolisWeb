@@ -65,3 +65,38 @@ it('ne rend pas la réponse d’une opération enregistrée dans une autre organ
 
     expect(($this->push)([$operation])[0])->toMatchArray(['result' => 'rejected', 'code' => 'operation_id_taken']);
 });
+
+it('accepte plus de 20 dépendances, jusqu’à la taille d’un lot', function (): void {
+    $firsts = array_map(fn (): array => ($this->op)(), range(1, 25));
+    $dependent = ($this->op)(null, array_column($firsts, 'operationId'));
+
+    $results = ($this->push)([...$firsts, $dependent]);
+
+    expect(end($results)['result'])->toBe('accepted');
+    config(['mobile.sync.max_operations' => 3]);
+    $this->withHeaders($this->headers)->postJson('/api/v1/mobile/sync/operations', ['protocol' => 1, 'operations' => [$dependent]])->assertUnprocessable();
+});
+
+it('fait attendre une opération `waitsFor` tant que l’autre n’a pas de réponse enregistrée, sans la lier à son résultat', function (): void {
+    $retried = ($this->op)('boom');
+    $next = ($this->op)(null, [], ['waitsFor' => [$retried['operationId']]]);
+
+    [$alone] = ($this->push)([$next]);
+    $sameBatch = ($this->push)([$retried, $next]);
+    $refused = ($this->op)('missing', [], ['operationId' => $retried['operationId']]);
+    $after = ($this->push)([$refused, $next]);
+
+    expect($alone)->toMatchArray(['result' => 'retry', 'code' => 'dependency_pending'])
+        ->and(collect($sameBatch)->pluck('code')->all())->toBe(['server_error', 'held'])
+        ->and(collect($after)->pluck('result')->all())->toBe(['rejected', 'accepted'])
+        ->and(MobileOperation::count())->toBe(2);
+});
+
+it('retrouve une attente `waitsFor` levée par un envoi précédent', function (): void {
+    $refused = ($this->op)('missing');
+    ($this->push)([$refused]);
+
+    [$next] = ($this->push)([($this->op)(null, [], ['waitsFor' => [$refused['operationId']]])]);
+
+    expect($next['result'])->toBe('accepted');
+});

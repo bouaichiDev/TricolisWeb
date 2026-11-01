@@ -28,7 +28,7 @@ beforeEach(function (): void {
 it('donne au rôle agent de dépôt la consultation, le constat, le rangement, la préparation et l’application, rien d’autre', function (): void {
     $codes = Role::where('organization_id', $this->org->id)->where('code', RoleSeeder::DEPOT_AGENT_CODE)->firstOrFail()->permissions()->pluck('code')->sort()->values()->all();
 
-    expect($codes)->toBe(['mobile.depot.access', 'packages.store', 'receptions.check', 'receptions.view', 'tours.prepare']);
+    expect($codes)->toBe(['mobile.depot.access', 'packages.store', 'receptions.check', 'receptions.view', 'tours.prepare', 'tours.receive_returns']);
 });
 
 it('rattache un agent à deux dépôts et le borne à eux', function (): void {

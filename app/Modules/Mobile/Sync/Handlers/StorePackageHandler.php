@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync\Handlers;
 
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Mobile\Sync\DepotLocations;
 use App\Modules\Mobile\Sync\DepotStock;
 use App\Modules\Mobile\Sync\OperationHandler;
 use App\Modules\Mobile\Sync\OperationResult;
@@ -86,21 +87,12 @@ final readonly class StorePackageHandler implements OperationHandler
     }
 
     /**
-     * Un emplacement de ce dépôt où l'on peut ranger, par identifiant, sinon
-     * par code-barres, sinon par code — un code-barres scanné l'emporte sur le
-     * code d'un autre emplacement.
+     * Un emplacement de ce dépôt où l'on peut ranger (`DepotLocations`).
      *
      * @param  array<string, mixed>  $data
      */
     private function location(string $depotId, array $data): StockLocation
     {
-        $code = trim((string) ($data['locationBarcode'] ?? ''));
-        $open = static fn () => StockLocation::where('depot_id', $depotId)->whereIn('status', (array) config('mobile.depot.storable_location_statuses'));
-
-        $found = isset($data['locationId'])
-            ? $open()->whereKey($data['locationId'])->first()
-            : ($open()->where('barcode', $code)->first() ?? $open()->where('location_code', $code)->first());
-
-        return $found ?? throw ValidationException::withMessages(['location' => ['Emplacement inconnu ou fermé dans ce dépôt.']]);
+        return DepotLocations::storable($depotId, $data['locationId'] ?? null, $data['locationBarcode'] ?? null);
     }
 }

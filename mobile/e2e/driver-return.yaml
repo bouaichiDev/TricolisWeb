@@ -1,0 +1,63 @@
+# Parcours de bout en bout de la phase 8 : au retour au dépôt, le chauffeur
+# ouvre le camion de sa tournée, coupe le réseau, décharge d'un scan un colis
+# refusé en le déclarant endommagé (motif), puis déclare la fin du déchargement
+# avec un motif pour les colis qui restent ; il rétablit le réseau, synchronise,
+# et voit le déchargement déclaré, en attente de confirmation du dépôt.
+# Préalables : driver-delivery.yaml (un colis refusé R-2 sur la tournée T-MOI,
+# un colis encore chargé), le seeder de démo mobile (phase 10). Exécution en phase 10.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "open-driver-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "open-truck"
+- assertVisible: "À retourner.*"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "scan-field"
+- inputText: "R-2"
+- pressKey: Enter
+- tapOn:
+    id: "unload-condition-damaged"
+- tapOn:
+    id: "unload-reason"
+- inputText: "Carton enfoncé"
+- tapOn:
+    id: "unload-save"
+- assertVisible:
+    id: "truck-pending-R-2"
+- tapOn:
+    id: "return-submit-open"
+- tapOn:
+    id: "return-reason"
+- inputText: "Colis restants relivrés demain"
+- tapOn:
+    id: "return-submit"
+- assertVisible: "Fin du déchargement en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- tapOn:
+    id: "open-driver-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "open-truck"
+- assertVisible: "Déchargement déclaré — en attente de confirmation du dépôt"

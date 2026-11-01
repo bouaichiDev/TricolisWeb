@@ -1,4 +1,4 @@
-import { overlayLines } from '@/depot/tours/overlay'
+import { overlayLines, stopRank } from '@/depot/tours/overlay'
 import type { LineView, TourLineRow, TourRow } from '@/depot/tours/types'
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
@@ -79,7 +79,7 @@ export class DriverRepository {
 
   private async view(tour: TourRow): Promise<DriverTourView> {
     const rows = (await this.cache.list<TourLineRow>('tour_package', SCOPE, tour.id))
-      .sort((a, b) => a.stop.sequence - b.stop.sequence || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
+      .sort((a, b) => stopRank(a) - stopRank(b) || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations, LOAD)
     const codes = await this.codes()

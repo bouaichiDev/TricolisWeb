@@ -151,7 +151,11 @@ export class SyncEngine {
     }
   }
 
-  /** Un lot refusé en bloc : chaque opération seule, la fautive est rejetée sur l'appareil. */
+  /**
+   * Un lot refusé en bloc : chaque opération seule, la fautive est rejetée sur
+   * l'appareil. Comme le serveur dans un lot, on s'arrête au premier `retry` :
+   * le reste est retenu (`held`), sans envoi ni tentative comptée.
+   */
   private async send(batch: OutgoingOperation[]): Promise<PushResult[]> {
     try {
       return await this.options.transport.push(batch)
@@ -161,7 +165,10 @@ export class SyncEngine {
         return [{ operationId: batch[0].operationId, result: 'rejected', code: 'invalid_request', message: 'Opération refusée par le serveur.' }]
       }
       const results: PushResult[] = []
-      for (const operation of batch) results.push(...(await this.send([operation])))
+      for (const operation of batch) {
+        const held = results.some((result) => result.result === 'retry')
+        results.push(...(held ? [{ operationId: operation.operationId, result: 'retry', code: 'held' } as const] : await this.send([operation])))
+      }
       return results
     }
   }

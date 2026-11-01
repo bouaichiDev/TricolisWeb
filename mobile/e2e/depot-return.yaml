@@ -1,0 +1,68 @@
+# Parcours de bout en bout de la phase 8 : au dépôt, un agent qui réceptionne
+# les retours ouvre le retour de la tournée T-MOI, coupe le réseau, confirme
+# d'un scan le colis R-2 déchargé par le chauffeur en le constatant endommagé
+# (motif) et le range en A-01, puis clôture le retour avec un motif pour le
+# colis resté manquant ; il rétablit le réseau, synchronise, et le retour sort
+# de la liste. Préalables : driver-return.yaml (fin du déchargement déclarée),
+# un compte de dépôt avec le droit `tours.receive_returns`, le seeder de démo
+# mobile (phase 10). Exécution en phase 10.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-returns"
+- assertVisible: "Déchargement déclaré"
+- tapOn:
+    id: "return-T-MOI"
+- assertVisible: "À confirmer.*"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "scan-field"
+- inputText: "R-2"
+- pressKey: Enter
+- tapOn:
+    id: "confirm-condition-damaged"
+- tapOn:
+    id: "confirm-reason"
+- inputText: "Coin enfoncé"
+- tapOn:
+    id: "confirm-location"
+- inputText: "A-01"
+- tapOn:
+    id: "confirm-save"
+- assertVisible: "Confirmation « Endommagé » en attente d’envoi"
+- tapOn:
+    id: "return-close-open"
+- assertVisible: ".*colis attendus? non confirmés? :"
+- tapOn:
+    id: "close-reason"
+- inputText: "Colis introuvable au déchargement"
+- tapOn:
+    id: "close-submit"
+- assertVisible: "Clôture en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- tapOn:
+    id: "open-returns"
+# Clos avec un colis manquant : le retour reste servi, le colis peut encore être retrouvé.
+- assertVisible:
+    id: "return-T-MOI"
+- assertVisible: ".*colis manquants.*"

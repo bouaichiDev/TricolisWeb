@@ -7,6 +7,9 @@ export const PREPARE_PHOTO = 'tour.package.photo'
 
 const targets = (operation: TargetOperation, line: TourLineRow) => operation.payload.servicePackageId === line.id
 
+/** Le rang d'une ligne dans la tournée : une ligne sans arrêt (replanifiée) vient après les autres. */
+export const stopRank = (line: TourLineRow) => line.stop.sequence ?? Number.MAX_SAFE_INTEGER
+
 /** Une préparation acceptée plus récente que le cache (les lignes n'ont pas de version : `updatedAt`). */
 function newer(row: TourLineRow, operation: TargetOperation): TourLineRow {
   const data = operation.result?.data as Partial<TourLineRow> | undefined

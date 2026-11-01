@@ -22,7 +22,8 @@ use Illuminate\Support\Collection;
  * autres dépôts.
  *
  * Le téléchargement enchaîne les pages de réceptions puis celles des colis du
- * dépôt (curseur `packages:…`) ; la première page porte les emplacements.
+ * dépôt (curseur `packages:…`) ; la première page porte les emplacements,
+ * les tournées à préparer et les retours de tournée (instantanés).
  */
 final class DepotFeed
 {
@@ -33,12 +34,15 @@ final class DepotFeed
     /** Sans droit de préparer : des listes vides, qui vident l'appareil (instantanés). */
     private const array NO_TOURS = ['tours' => [], 'tourPackages' => []];
 
-    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours) {}
+    /** Sans droit de réceptionner les retours (`tours.receive_returns`) : une liste vide, de même. */
+    private const array NO_RETURNS = ['tourReturns' => []];
+
+    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns) {}
 
     /**
      * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
      */
-    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true): array
+    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true, bool $withReturns = true): array
     {
         if ($after !== null && str_starts_with($after, self::PACKAGES)) {
             $stock = $this->stock->page($organizationId, $depotId, substr($after, strlen(self::PACKAGES)) ?: null, $size);
@@ -55,7 +59,8 @@ final class DepotFeed
 
         return [
             'entities' => $after === null
-                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS)]
+                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+                    ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
                 : $entities,
             'complete' => false,
             'next' => $more ? $receptions->last()?->id : self::PACKAGES,
@@ -65,7 +70,7 @@ final class DepotFeed
     /**
      * @return array{upserts: array<string, list<array<string, mixed>>>, tombstones: list<array{type: string, id: string}>}
      */
-    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true): array
+    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true, bool $withReturns = true): array
     {
         $inScope = Reception::with('customer:id,code,name')->where('organization_id', $organizationId)->where('depot_id', $depotId)
             ->where('updated_at', '>=', $since)->orderBy('id')->get();
@@ -80,6 +85,7 @@ final class DepotFeed
             'upserts' => [
                 ...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId),
                 ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+                ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS),
             ],
             'tombstones' => $stock['tombstones'],
         ];

@@ -21,19 +21,22 @@ use Illuminate\Validation\ValidationException;
  * La ligne n'a pas de version : l'état vu par qui prépare (`$expectedStatus`)
  * en tient lieu. Changé entre-temps (un autre agent), conflit — jamais
  * d'écrasement. Le même état ne réécrit rien. Chaque préparation est auditée
- * (qui, quand, de → vers, commentaire). Les états `$frozen` (chargé : le
- * colis a quitté le dépôt) ne se posent pas et ne se changent pas ici.
+ * (qui, quand, de → vers, commentaire). La préparation s'arrête au chargement :
+ * les états `$refusedTargets` (posés plus tard dans la chaîne de garde) ne se
+ * posent pas ici, et un colis dans un état `$refusedSources` ne se re-prépare
+ * pas. Un colis retourné au dépôt, lui, peut repartir.
  */
 final readonly class PrepareServicePackage
 {
     public function __construct(private WriteAuditLog $audit) {}
 
     /**
-     * @param  list<string>  $frozen
+     * @param  list<string>  $refusedTargets
+     * @param  list<string>  $refusedSources
      */
-    public function execute(OrderServicePackage $line, string $status, ?string $comment, ?string $expectedStatus, AuditContext $context, array $frozen = []): OrderServicePackage
+    public function execute(OrderServicePackage $line, string $status, ?string $comment, ?string $expectedStatus, AuditContext $context, array $refusedTargets = [], array $refusedSources = []): OrderServicePackage
     {
-        if (in_array($status, $frozen, true)) {
+        if (in_array($status, $refusedTargets, true)) {
             throw ValidationException::withMessages(['status' => ['Cet état ne se pose pas à la préparation.']]);
         }
 
@@ -44,12 +47,12 @@ final readonly class PrepareServicePackage
             throw ValidationException::withMessages(['comment' => ["Précisez la raison : le commentaire est obligatoire pour « {$code->label} »."]]);
         }
 
-        return DB::transaction(function () use ($line, $status, $comment, $expectedStatus, $context, $frozen): OrderServicePackage {
+        return DB::transaction(function () use ($line, $status, $comment, $expectedStatus, $context, $refusedSources): OrderServicePackage {
             $locked = OrderServicePackage::whereKey($line->getKey())->lockForUpdate()->firstOrFail();
             $current = $locked->status;
 
-            if (in_array($current, $frozen, true)) {
-                throw ValidationException::withMessages(['status' => ['Ce colis est déjà chargé : sa préparation ne se modifie plus.']]);
+            if (in_array($current, $refusedSources, true)) {
+                throw ValidationException::withMessages(['status' => ['Ce colis a quitté la préparation (chargé, déchargé ou livré) : son état ne se modifie plus ici.']]);
             }
 
             if ($current === $status) {

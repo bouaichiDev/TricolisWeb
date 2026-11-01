@@ -45,7 +45,7 @@ final readonly class PrepareHandler implements OperationHandler
 
         try {
             $this->prepare->execute($line, $data['status'], $data['comment'] ?? null, $data['expectedStatus'] ?? null, $context->auditContext(),
-                [(string) config('mobile.driver.loading.loaded', 'loaded')]);
+                array_values((array) config('mobile.depot.prepare_refused_targets')), array_values((array) config('mobile.depot.prepare_refused_sources')));
         } catch (ServicePackageConflict $conflict) {
             return OperationResult::conflict($this->lines->row($tour, $line), $conflict->getMessage());
         }

@@ -12,6 +12,7 @@ use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\ApplyOperations;
 use App\Modules\Mobile\Sync\DepotFeed;
 use App\Modules\Mobile\Sync\DriverTours;
+use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Referentials;
 use App\Modules\Mobile\Sync\ScopeResolver;
@@ -35,7 +36,8 @@ class SyncController extends Controller
         $cursor = SyncCursor::now();
         $after = $request->query('after');
         $page = $scope['kind'] === 'depot'
-            ? $depots->page($context->organizationId(), $scope['depotId'], is_string($after) ? $after : null, (int) config('mobile.sync.page_size', 500), $context->can(PrepareHandler::PERMISSION))
+            ? $depots->page($context->organizationId(), $scope['depotId'], is_string($after) ? $after : null, (int) config('mobile.sync.page_size', 500),
+                $context->can(PrepareHandler::PERMISSION), $context->can(ConfirmReturnHandler::PERMISSION))
             : ['entities' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'complete' => true, 'next' => null];
 
         return response()->json([
@@ -57,7 +59,7 @@ class SyncController extends Controller
         $since = SyncCursor::decode((string) $request->query('since', ''));
         $cursor = SyncCursor::now();
         $changes = $scope['kind'] === 'depot'
-            ? $depots->changes($context->organizationId(), $scope['depotId'], $since, $context->can(PrepareHandler::PERMISSION))
+            ? $depots->changes($context->organizationId(), $scope['depotId'], $since, $context->can(PrepareHandler::PERMISSION), $context->can(ConfirmReturnHandler::PERMISSION))
             : ['upserts' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'tombstones' => []];
 
         return response()->json(['protocol' => (int) config('mobile.protocol', 1), 'referentials' => $referentials->all(), ...$changes, 'cursor' => $cursor]);
@@ -76,6 +78,6 @@ class SyncController extends Controller
         /** @var list<array<string, mixed>> $operations */
         $operations = $request->validated('operations');
 
-        return response()->json(['protocol' => (int) config('mobile.protocol', 1), 'results' => $apply->execute($operations, $context)]);
+        return response()->json(['protocol' => (int) config('mobile.protocol', 1), 'results' => $apply->execute($operations, $context, $request->validated('sentAtDevice'))]);
     }
 }

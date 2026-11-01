@@ -6,8 +6,10 @@ namespace App\Modules\Drivers\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Drivers\Models\DriverActivity;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Supprime un chauffeur.
@@ -16,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  * référencé par une tournée. Le module Tours n'existe pas encore : le contrôle
  * sera ajouté avec la phase Planification, et il devra l'être avant que les
  * tournées ne soient exploitées.
+ *
+ * Un chauffeur qui a déclaré des temps (pauses, service, attentes) ne se
+ * supprime pas : ce sont des relevés de temps de travail à conserver.
  */
 final readonly class DeleteDriverAction
 {
@@ -24,6 +29,10 @@ final readonly class DeleteDriverAction
     public function execute(Driver $driver, AuditContext $context): void
     {
         DB::transaction(function () use ($driver, $context): void {
+            if (DriverActivity::where('driver_id', $driver->id)->exists()) {
+                throw ValidationException::withMessages(['driver' => ['Ce chauffeur a des temps de travail enregistrés : désactivez-le plutôt que de le supprimer.']]);
+            }
+
             $this->audit->execute(
                 $context->organizationId,
                 $context->user,

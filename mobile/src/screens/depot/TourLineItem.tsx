@@ -27,6 +27,7 @@ export function TourLineItem({ line, label, onOpen, onKeepServer }: TourLineItem
         <Text style={{ color: palette.muted }}>{`${fr.stock.location(line.locationCode)} · ${line.order.customer.name ?? ''}`}</Text>
         <Text style={{ color: palette.text }}>{label(line.shown)}</Text>
         {local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.receptions.pendingBadge}</Text> : null}
+        {line.replanned === true ? <Text style={{ color: palette.warning }}>{fr.returns.replanned}</Text> : null}
         {line.alsoOn.length > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.alsoOn(line.alsoOn)}</Text> : null}
         {local?.kind === 'rejected' ? <Text style={{ color: palette.danger }}>{fr.tours.rejected(label(local.proposed), local.message)}</Text> : null}
       </Pressable>

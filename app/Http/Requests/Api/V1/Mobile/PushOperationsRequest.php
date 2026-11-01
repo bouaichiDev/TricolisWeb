@@ -9,6 +9,9 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Un lot d'opérations du protocole mobile (version 1, 200 opérations au
  * plus). La forme est validée ici ; le sens, par chaque gestionnaire.
+ * `sentAtDevice` (facultatif) : l'heure de l'appareil à l'envoi, d'où le serveur
+ * déduit l'écart de son horloge (`ApplyOperations`). Une opération peut dépendre
+ * de tout un lot : une fin de déchargement cite chacun de ses colis.
  */
 class PushOperationsRequest extends FormRequest
 {
@@ -26,6 +29,7 @@ class PushOperationsRequest extends FormRequest
 
         return [
             'protocol' => ['required', 'integer', 'in:'.config('mobile.protocol', 1)],
+            'sentAtDevice' => ['nullable', 'date'],
             'operations' => ['required', 'array', 'min:1', "max:{$max}"],
             'operations.*.operationId' => ['required', 'uuid', 'distinct'],
             'operations.*.type' => ['required', 'string', 'max:64'],
@@ -33,8 +37,10 @@ class PushOperationsRequest extends FormRequest
             'operations.*.target.type' => ['nullable', 'string', 'max:64'],
             'operations.*.target.id' => ['nullable', 'string', 'max:26'],
             'operations.*.payload' => ['nullable', 'array'],
-            'operations.*.dependsOn' => ['nullable', 'array', 'max:20'],
+            'operations.*.dependsOn' => ['nullable', 'array', "max:{$max}"],
             'operations.*.dependsOn.*' => ['uuid'],
+            'operations.*.waitsFor' => ['nullable', 'array', "max:{$max}"],
+            'operations.*.waitsFor.*' => ['uuid'],
             'operations.*.occurredAtDevice' => ['nullable', 'date'],
             'operations.*.entityVersion' => ['nullable', 'integer', 'min:1'],
         ];

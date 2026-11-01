@@ -5,8 +5,10 @@ import { TransportError } from '../transport'
  * Un faux serveur qui respecte le protocole : un `operationId` n'est appliqué
  * qu'une fois (le renvoi rend la réponse gardée) ; une dépendance inconnue
  * fait attendre (`retry dependency_pending`) et retient la suite du lot
- * (`held`), une dépendance refusée fait rejeter ; les curseurs avancent. Des pannes se programment : réponse perdue
- * après application, réseau coupé, jeton expiré, conflit forcé.
+ * (`held`), une dépendance refusée fait rejeter, `waitsFor` n'attend qu'une
+ * réponse enregistrée, quelle qu'elle soit ; les curseurs avancent. Des pannes
+ * se programment : réponse perdue après application, réseau coupé, jeton expiré,
+ * conflit forcé, refus métier forcé.
  */
 export class FakeServer implements SyncTransport {
   readonly applied: OutgoingOperation[] = []
@@ -16,6 +18,8 @@ export class FakeServer implements SyncTransport {
   pushCalls = 0
   failNext: 'network' | 'lose-response' | 'auth' | 'revoked' | 'invalid' | null = null
   conflictFor = new Set<string>()
+  /** Refusées par le serveur, réponse enregistrée (`invalid`). */
+  rejectFor = new Set<string>()
   /** Un lot qui contient l'une de ces opérations est refusé en bloc (422). */
   invalidFor = new Set<string>()
   settings: Record<string, unknown> = {}
@@ -40,15 +44,17 @@ export class FakeServer implements SyncTransport {
       const known = this.journal.get(op.operationId)
       if (known) return known
       const outcomes = op.dependsOn.map((id) => (accepted.has(id) ? 'accepted' : this.journal.get(id)?.result))
-      if (outcomes.includes(undefined)) {
+      if (outcomes.includes(undefined) || (op.waitsFor ?? []).some((id) => !this.journal.has(id))) {
         held = true
         return { operationId: op.operationId, result: 'retry', code: 'dependency_pending' }
       }
       const result: PushResult = outcomes.some((outcome) => outcome !== 'accepted')
         ? { operationId: op.operationId, result: 'rejected', code: 'dependency_failed' }
-        : this.conflictFor.has(op.operationId)
-          ? { operationId: op.operationId, result: 'conflict', code: 'conflict', current: { version: 9 } }
-          : { operationId: op.operationId, result: 'accepted', version: 2 }
+        : this.rejectFor.has(op.operationId)
+          ? { operationId: op.operationId, result: 'rejected', code: 'invalid', message: 'Refusée par le serveur.' }
+          : this.conflictFor.has(op.operationId)
+            ? { operationId: op.operationId, result: 'conflict', code: 'conflict', current: { version: 9 } }
+            : { operationId: op.operationId, result: 'accepted', version: 2 }
       if (result.result === 'accepted') {
         accepted.add(op.operationId)
         this.applied.push(op)

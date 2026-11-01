@@ -23,12 +23,16 @@ use Throwable;
  *   rend sa réponse, sans rien réécrire ; sinon : `operation_id_taken`.
  * - Une dépendance rejetée rejette l'opération (`dependency_failed`) ; une
  *   dépendance encore inconnue (envoi précédent en `retry`) donne `retry`.
+ *   `waitsFor` tient l'ordre sans lier les résultats (`OperationDependencies`).
  * - Chaque opération a sa transaction : l'écriture métier et son entrée au
  *   journal sont validées ensemble, ou pas du tout.
  * - Refus métier (validation, introuvable, interdit) : rejet définitif, enregistré.
  *   Panne imprévue : `retry`, **non** enregistrée — l'appareil renverra.
  * - Après un `retry`, le reste du lot répond `retry` sans être appliqué :
  *   l'ordre de l'appareil est tenu.
+ * - L'écart d'horloge de l'appareil (`sentAtDevice`) est posé sur chaque
+ *   opération (`clockOffsetSeconds`, secondes à ajouter à ses heures) : calculé
+ *   ici, jamais reçu de l'appareil. Absent : ancien client, écart inconnu.
  */
 final readonly class ApplyOperations
 {
@@ -40,8 +44,10 @@ final readonly class ApplyOperations
      * @param  list<array<string, mixed>>  $operations
      * @return list<array<string, mixed>>
      */
-    public function execute(array $operations, CurrentMobileContext $context): array
+    public function execute(array $operations, CurrentMobileContext $context, mixed $sentAtDevice = null): array
     {
+        $sentAt = self::deviceTime($sentAtDevice);
+        $offset = $sentAt === null ? null : (int) $sentAt->diffInSeconds(now(), false);
         $accepted = [];
         $results = [];
         $held = false;
@@ -49,7 +55,7 @@ final readonly class ApplyOperations
         foreach ($operations as $operation) {
             $response = $held
                 ? self::retry((string) $operation['operationId'], 'held', 'Une opération précédente doit d’abord passer.')
-                : $this->one($operation, $context, $accepted);
+                : $this->one([...$operation, 'clockOffsetSeconds' => $offset], $context, $accepted);
             $accepted[$operation['operationId']] = $response['result'] === OperationResult::ACCEPTED;
             $held = $held || $response['result'] === self::RETRY;
             $results[] = $response;
@@ -97,17 +103,12 @@ final readonly class ApplyOperations
      */
     private function resolve(array $operation, CurrentMobileContext $context, array $accepted): OperationResult|array
     {
-        foreach ((array) ($operation['dependsOn'] ?? []) as $dependency) {
-            $outcome = $accepted[$dependency] ?? MobileOperation::where('operation_id', $dependency)->where('user_id', $context->user()->id)
-                ->where('organization_id', $context->organizationId())->value('result');
-
-            if ($outcome === null) {
-                return self::retry((string) $operation['operationId'], 'dependency_pending', 'Une opération dont celle-ci dépend n’est pas encore arrivée.');
-            }
-
-            if ($outcome !== true && $outcome !== OperationResult::ACCEPTED) {
-                return OperationResult::rejected('dependency_failed', 'Une opération dont celle-ci dépend n’a pas été acceptée.');
-            }
+        $verdict = OperationDependencies::verdict($operation, $context, $accepted);
+        if ($verdict === OperationDependencies::PENDING) {
+            return self::retry((string) $operation['operationId'], 'dependency_pending', 'Une opération dont celle-ci dépend n’est pas encore arrivée.');
+        }
+        if ($verdict === OperationDependencies::FAILED) {
+            return OperationResult::rejected('dependency_failed', 'Une opération dont celle-ci dépend n’a pas été acceptée.');
         }
 
         $handler = $this->registry->find((string) $operation['type']);
@@ -172,11 +173,14 @@ final readonly class ApplyOperations
         return ['operationId' => $id, 'result' => self::RETRY, 'code' => $code, 'message' => $message];
     }
 
-    /** L'heure de l'appareil, si elle est plausible : une horloge déréglée ne fait pas échouer l'envoi. */
+    /**
+     * L'heure de l'appareil, si elle est plausible : une horloge déréglée ne fait pas échouer l'envoi.
+     * En UTC : Eloquent écrit l'heure telle quelle, sans convertir un décalage (« 07:42+01:00 » serait stocké 07:42).
+     */
     public static function deviceTime(mixed $value): ?Carbon
     {
         try {
-            $at = is_string($value) ? Carbon::parse($value) : null;
+            $at = is_string($value) ? Carbon::parse($value)->utc() : null;
         } catch (Throwable) {
             return null;
         }

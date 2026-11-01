@@ -2,7 +2,7 @@ import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
-import { overlayLines, progressOf } from './overlay'
+import { overlayLines, progressOf, stopRank } from './overlay'
 import type { LineView, PreparationCodes, TourLineRow, TourRow, TourView } from './types'
 
 const scope = (depotId: string) => `depot:${depotId}`
@@ -56,7 +56,7 @@ export class TourRepository {
 
   private async view(tour: TourRow): Promise<TourView> {
     const rows = (await this.cache.list<TourLineRow>('tour_package', scope(tour.depotId), tour.id))
-      .sort((a, b) => a.stop.sequence - b.stop.sequence || (a.service.number ?? '').localeCompare(b.service.number ?? '') || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
+      .sort((a, b) => stopRank(a) - stopRank(b) || (a.service.number ?? '').localeCompare(b.service.number ?? '') || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations)
     return { ...tour, lines, progress: progressOf(lines, await this.codes()) }

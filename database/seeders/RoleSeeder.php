@@ -47,8 +47,11 @@ class RoleSeeder extends Seeder
 
     public const string DEPOT_AGENT_CODE = 'DEPOT_AGENT';
 
-    /** L'agent de dépôt constate les réceptions, range les colis et prépare les tournées de ses dépôts ; clôturer reste à l'encadrement. */
-    private const array DEPOT_AGENT_PERMISSIONS = ['receptions.view', 'receptions.check', 'packages.store', 'tours.prepare', 'mobile.depot.access'];
+    /**
+     * L'agent de dépôt constate les réceptions, range les colis, prépare les tournées de ses dépôts et réceptionne leurs
+     * retours ; clôturer une réception reste à l'encadrement.
+     */
+    private const array DEPOT_AGENT_PERMISSIONS = ['receptions.view', 'receptions.check', 'packages.store', 'tours.prepare', 'tours.receive_returns', 'mobile.depot.access'];
 
     /** Le chauffeur n'ouvre rien au back-office : seulement l'espace chauffeur de l'application. */
     private const array DRIVER_PERMISSIONS = ['mobile.driver.access'];

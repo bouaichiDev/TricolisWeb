@@ -30,6 +30,9 @@ interface FakeOptions {
   tours?: AppServices['tours']
   driver?: AppServices['driver']
   delivery?: AppServices['delivery']
+  returns?: AppServices['returns']
+  activities?: AppServices['activities']
+  depotReturns?: AppServices['depotReturns']
   labels?: AppServices['labels']
   referentials?: Referentials | null
 }
@@ -86,6 +89,9 @@ export function fakeServices(options: FakeOptions = {}) {
     tours: options.tours ?? { get repository() { return unset() }, get commands() { return unset() } },
     driver: options.driver ?? { get repository() { return unset() }, get commands() { return unset() } },
     delivery: options.delivery ?? { get repository() { return unset() }, get commands() { return unset() } },
+    returns: options.returns ?? { get repository() { return unset() }, get commands() { return unset() } },
+    activities: options.activities ?? { get repository() { return unset() }, get commands() { return unset() } },
+    depotReturns: options.depotReturns ?? { get repository() { return unset() }, get commands() { return unset() } },
     labels: options.labels ?? { print: async () => unset() },
     referentials: async () => options.referentials ?? null,
   }

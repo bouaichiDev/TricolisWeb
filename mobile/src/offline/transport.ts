@@ -8,9 +8,11 @@ export type PushOutcome = 'accepted' | 'rejected' | 'conflict' | 'retry'
 export interface OutgoingOperation {
   operationId: string
   type: string
-  target: { type: string; id: string } | null
+  target: { type: string; id?: string } | null
   payload: Record<string, unknown>
   dependsOn: string[]
+  /** L'ordre seul : ces opérations doivent avoir une réponse du serveur, quelle qu'elle soit. */
+  waitsFor?: string[]
   occurredAtDevice: string
   entityVersion: number | null
 }

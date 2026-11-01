@@ -146,3 +146,38 @@ it('garde le commentaire ajouté sur un état inchangé', function (): void {
     expect($result['result'])->toBe('accepted')
         ->and(AuditLog::where('action', 'order_service_package.noted')->sole()->new_values)->toMatchArray(['status' => 'damaged', 'comment' => 'Angle écrasé aussi']);
 });
+
+it('refuse à la préparation tout état posé après le chargement', function (string $status): void {
+    [$result] = ($this->push)([($this->op)(['status' => $status, 'comment' => 'x'])]);
+
+    expect($result['code'])->toBe('invalid')->and($this->line->fresh()->status)->toBe('pending');
+})->with(['loaded', 'unloaded', 'returned', 'delivered', 'refused', 'not_delivered']);
+
+it('ne re-prépare pas un colis parti ou déchargé', function (string $status): void {
+    $this->line->update(['status' => $status]);
+
+    [$result] = ($this->push)([($this->op)(['expectedStatus' => $status])]);
+
+    expect($result['code'])->toBe('invalid')->and($this->line->fresh()->status)->toBe($status);
+})->with(['loaded', 'unloaded', 'delivered', 'refused', 'not_delivered']);
+
+it('re-prépare un colis retourné au dépôt', function (): void {
+    $this->line->update(['status' => 'returned']);
+
+    [$result] = ($this->push)([($this->op)(['expectedStatus' => 'returned'])]);
+
+    expect($result['result'])->toBe('accepted')->and($this->line->fresh()->status)->toBe('prepared');
+});
+
+it('suit la configuration, et sert à l’appareil les états qu’il peut proposer', function (): void {
+    config(['mobile.depot.prepare_refused_targets' => ['damaged'], 'mobile.depot.prepare_refused_sources' => ['prepared']]);
+    $settings = $this->withHeaders(MobileUsers::headers($this, 'agent@depot.test'))->getJson('/api/v1/mobile/sync/bootstrap?scope=depot:'.$this->tour->depot_id)->json('referentials.settings.prepare');
+    [$target] = ($this->push)([($this->op)(['status' => 'damaged', 'comment' => 'x'])]);
+    [$loaded] = ($this->push)([($this->op)(['status' => 'loaded'])]);
+    $this->line->update(['status' => 'prepared']);
+    [$source] = ($this->push)([($this->op)(['status' => 'missing', 'comment' => 'x', 'expectedStatus' => 'prepared'])]);
+
+    expect($target['code'])->toBe('invalid')->and($loaded['result'])->toBe('accepted')->and($source['code'])->toBe('invalid')
+        ->and($settings['frozenSources'])->toBe(['prepared'])
+        ->and($settings['targets'])->toContain('prepared', 'missing', 'pending')->not->toContain('damaged');
+});

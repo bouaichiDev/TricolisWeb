@@ -17,6 +17,8 @@ export const driver = {
   departed: 'Tournée partie.',
   notDepartable: (status: string) => `Cette tournée est « ${status} » : elle doit d’abord être planifiée au back-office. Demandez au planificateur.`,
   stops: 'Arrêts de la tournée',
+  returnToFinish: 'Retour à terminer',
+  returnOnly: 'Cette tournée est à décharger : plus rien à livrer.',
   departRefused: (message: string) => `Départ refusé par le serveur${message ? ` : ${message}` : ''}. Vérifiez puis repartez.`,
   depart: {
     open: 'Valider le chargement et partir',

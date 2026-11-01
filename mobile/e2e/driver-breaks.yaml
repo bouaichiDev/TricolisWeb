@@ -1,0 +1,60 @@
+# Parcours de bout en bout de la phase 8 : à l'accueil de l'espace chauffeur, le
+# chauffeur coupe le réseau, prend son service, commence une pause (provisoire,
+# en attente d'envoi), reprend, déclare une attente, la termine ; il voit sa
+# journée en provisoire, rétablit le réseau, synchronise et voit ses activités
+# confirmées par le serveur. Les identifiants viennent des rôles (service,
+# pause), pas des codes ; l'attente garde le code configuré (`waiting`).
+# Préalables : un compte chauffeur sans activité ouverte (seeder de démo mobile,
+# phase 10). Écrit, pas encore exécuté : exécution reportée à la phase 10.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "chauffeur@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+# Les types d'activité arrivent avec les référentiels : le bouton attend le premier téléchargement.
+- extendedWaitUntil:
+    visible:
+      id: "activity-start-work"
+    timeout: 30000
+- assertVisible: "Hors service"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "activity-start-work"
+- assertVisible: "Service en cours depuis.*"
+- assertVisible: "provisoire — en attente d’envoi"
+- tapOn:
+    id: "activity-start-break"
+- assertVisible: "Pause en cours depuis.*"
+- tapOn:
+    id: "activity-end-break"
+- tapOn:
+    id: "activity-start-waiting"
+- assertVisible: "Attente en cours depuis.*"
+- tapOn:
+    id: "activity-end-waiting"
+- tapOn:
+    id: "open-day"
+- assertVisible: "Aujourd’hui.*"
+- assertVisible: "Provisoire : des durées.*"
+- setAirplaneMode: disabled
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- assertVisible: "Service en cours depuis.*"
+- assertNotVisible: "provisoire — en attente d’envoi"
+- tapOn:
+    id: "activity-end-work"
+- assertVisible: "Hors service"

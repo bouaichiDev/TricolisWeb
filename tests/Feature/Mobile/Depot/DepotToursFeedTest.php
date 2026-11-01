@@ -73,7 +73,7 @@ it('sert à chaque changement la liste complète des tournées, préparation com
 it('sert au référentiel les états de préparation', function (): void {
     $statuses = collect(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('referentials.statuses'))->where('source', 'order_service_package');
 
-    expect($statuses->pluck('code')->sort()->values()->all())->toBe(['damaged', 'delivered', 'loaded', 'missing', 'not_delivered', 'pending', 'prepared', 'refused'])
+    expect($statuses->pluck('code')->sort()->values()->all())->toBe(['damaged', 'delivered', 'loaded', 'missing', 'not_delivered', 'pending', 'prepared', 'refused', 'returned', 'unloaded'])
         ->and($statuses->where('requiresReason', true)->pluck('code')->sort()->values()->all())->toBe(['damaged', 'missing', 'not_delivered', 'refused'])
         ->and(($this->get)("sync/bootstrap?scope=depot:{$this->depot->id}")->json('referentials.settings.preparation'))->toBe(['pending' => 'pending', 'ready' => 'prepared']);
 });

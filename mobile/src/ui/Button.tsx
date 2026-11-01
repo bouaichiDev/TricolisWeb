@@ -9,9 +9,11 @@ interface ButtonProps {
   busy?: boolean
   disabled?: boolean
   testID?: string
+  /** Lu par le lecteur d'écran quand le libellé seul est ambigu (plusieurs « Décharger » à l'écran). */
+  accessibilityLabel?: string
 }
 
-export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, testID }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, testID, accessibilityLabel }: ButtonProps) {
   const palette = usePalette()
   const inactive = disabled || busy
   const background = variant === 'primary' ? palette.primary : variant === 'danger' ? palette.danger : palette.surface
@@ -20,7 +22,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy }}
       disabled={inactive}
       onPress={onPress}

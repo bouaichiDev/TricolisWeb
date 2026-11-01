@@ -1,54 +1,15 @@
 import type { Db } from './db'
-import type { OutgoingOperation, PushResult } from './transport'
 import { newOperationId } from './ids'
+import { type JournalEntry, type NewOperation, type OperationRow, type OutboxRow, type OutboxStatus, type TargetOperation, toOutgoing, toTargetOperation } from './outboxRows'
+import type { OutgoingOperation, PushResult } from './transport'
+
+export type { JournalEntry, NewOperation, OutboxStatus, TargetOperation }
 
 /** Refus temporaires tolérés avant d'abandonner une opération. */
 export const MAX_RETRIES = 20
 
 /** Ce que le serveur répondrait à une opération dont une dépendance n'a pas été acceptée. */
 const DEPENDENCY_FAILED = JSON.stringify({ result: 'rejected', code: 'dependency_failed', message: 'Une opération dont celle-ci dépend n’a pas été acceptée.' })
-
-/** `resolved` : un conflit que l'agent a tranché en gardant la valeur du serveur. */
-export type OutboxStatus = 'pending' | 'accepted' | 'rejected' | 'conflict' | 'resolved'
-
-export interface NewOperation {
-  type: string
-  target?: { type: string; id: string } | null
-  payload: Record<string, unknown>
-  dependsOn?: string[]
-  entityVersion?: number | null
-}
-
-export interface JournalEntry {
-  operationId: string
-  type: string
-  status: OutboxStatus
-  occurredAt: string
-  message: string | null
-}
-
-/** Une opération telle que l'écran la recouvre sur l'état serveur. */
-export interface TargetOperation {
-  operationId: string
-  type: string
-  status: OutboxStatus
-  payload: Record<string, unknown>
-  entityVersion: number | null
-  result: PushResult | null
-  /** Heure de l'appareil quand l'opération a été faite. */
-  occurredAt: string
-}
-
-interface OutboxRow {
-  operation_id: string
-  type: string
-  target_type: string | null
-  target_id: string | null
-  payload: string
-  depends_on: string
-  entity_version: number | null
-  occurred_at: string
-}
 
 /**
  * Les opérations écrites hors ligne, dans l'ordre où elles ont été faites.
@@ -65,32 +26,33 @@ export class Outbox {
     const id = newOperationId()
     const at = this.now().toISOString()
     await (tx ?? this.db).run(
-      `INSERT INTO outbox (operation_id, type, target_type, target_id, payload, depends_on, entity_version, occurred_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO outbox (operation_id, type, target_type, target_id, payload, depends_on, waits_for, entity_version, occurred_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, operation.type, operation.target?.type ?? null, operation.target?.id ?? null, JSON.stringify(operation.payload),
-        JSON.stringify(operation.dependsOn ?? []), operation.entityVersion ?? null, at, at],
+        JSON.stringify(operation.dependsOn ?? []), JSON.stringify(operation.waitsFor ?? []), operation.entityVersion ?? null, at, at],
     )
     return id
   }
 
-  /** Les prochaines opérations à envoyer ; une opération dont le média n'est pas encore envoyé attend. */
+  /**
+   * Les prochaines opérations à envoyer ; une opération dont le média n'est pas
+   * encore envoyé attend, et celles qui la citent avec elle. `waitsFor` ne garde
+   * que les opérations encore en attente sur l'appareil : abandonnée ici depuis,
+   * l'une d'elles n'arrivera jamais au serveur, qui ferait attendre sans fin.
+   */
   async nextBatch(limit: number): Promise<OutgoingOperation[]> {
     const rows = await this.db.all<OutboxRow>(
-      `SELECT * FROM outbox WHERE status = 'pending'
+      `SELECT *, (SELECT json_group_array(waited.value) FROM json_each(outbox.waits_for) AS waited
+           JOIN outbox AS other ON other.operation_id = waited.value AND other.status = 'pending') AS still_waiting
+       FROM outbox WHERE status = 'pending'
          AND NOT EXISTS (SELECT 1 FROM media WHERE media.operation_id = outbox.operation_id AND media.status = 'pending')
          AND NOT EXISTS (SELECT 1 FROM json_each(outbox.depends_on) AS dependency
            JOIN media AS held ON held.operation_id = dependency.value AND held.status = 'pending')
+         AND NOT EXISTS (SELECT 1 FROM json_each(outbox.waits_for) AS waited
+           JOIN media AS held ON held.operation_id = waited.value AND held.status = 'pending')
        ORDER BY seq LIMIT ?`, [limit])
 
-    return rows.map((row) => ({
-      operationId: row.operation_id,
-      type: row.type,
-      target: row.target_type !== null && row.target_id !== null ? { type: row.target_type, id: row.target_id } : null,
-      payload: JSON.parse(row.payload) as Record<string, unknown>,
-      dependsOn: JSON.parse(row.depends_on) as string[],
-      occurredAtDevice: row.occurred_at,
-      entityVersion: row.entity_version,
-    }))
+    return rows.map(toOutgoing)
   }
 
   /**
@@ -149,15 +111,22 @@ export class Outbox {
 
   /** Les opérations d'une cible dans ces statuts, dans l'ordre où elles ont été faites. */
   async forTarget(tx: Db | undefined, target: { type: string; id: string }, statuses: OutboxStatus[]): Promise<TargetOperation[]> {
-    const rows = await (tx ?? this.db).all<{ operation_id: string; type: string; status: OutboxStatus; payload: string; entity_version: number | null; result: string | null; occurred_at: string }>(
+    const rows = await (tx ?? this.db).all<OperationRow>(
       `SELECT operation_id, type, status, payload, entity_version, result, occurred_at FROM outbox
        WHERE target_type = ? AND target_id = ? AND status IN (${statuses.map(() => '?').join(', ')}) ORDER BY seq`,
       [target.type, target.id, ...statuses],
     )
-    return rows.map((row) => ({
-      operationId: row.operation_id, type: row.type, status: row.status, payload: JSON.parse(row.payload) as Record<string, unknown>,
-      entityVersion: row.entity_version, result: row.result === null ? null : (JSON.parse(row.result) as PushResult), occurredAt: row.occurred_at,
-    }))
+    return rows.map(toTargetOperation)
+  }
+
+  /** Les opérations de ces types dans ces statuts, dans l'ordre où elles ont été faites (cibles sans identifiant). */
+  async ofTypes(tx: Db | undefined, types: string[], statuses: OutboxStatus[]): Promise<TargetOperation[]> {
+    const rows = await (tx ?? this.db).all<OperationRow>(
+      `SELECT operation_id, type, status, payload, entity_version, result, occurred_at FROM outbox
+       WHERE type IN (${types.map(() => '?').join(', ')}) AND status IN (${statuses.map(() => '?').join(', ')}) ORDER BY seq`,
+      [...types, ...statuses],
+    )
+    return rows.map(toTargetOperation)
   }
 
   /** Un conflit tranché : la valeur du serveur est gardée, l'opération ne s'affiche plus. */

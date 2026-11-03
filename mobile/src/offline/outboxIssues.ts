@@ -1,7 +1,7 @@
 import type { Db } from './db'
 import { newOperationId } from './ids'
 import { type OperationContext, operationContext } from './operationContext'
-import { PARKED, parkedParams } from './outboxHolds'
+import { STUCK, stuckParams } from './outboxHolds'
 import type { OutboxStatus } from './outboxRows'
 import type { PushResult } from './transport'
 
@@ -18,6 +18,8 @@ export interface Issue {
   /** La valeur du serveur, quand il l'a donnée. */
   current: unknown
   media: { sha256: string; path: string; status: string }[]
+  /** Le prochain essai automatique de ses fichiers en échec, s'il y en a un. */
+  retryAt: string | null
   /** Un nouvel envoi a un sens : rien de ce qu'elle a vu n'est dépassé, ni rien dont elle dépend en suspens. */
   resendable: boolean
   /** On peut la retirer de la liste. Pas une preuve refusée : elle reste lisible. */
@@ -57,26 +59,34 @@ export class OutboxIssues {
 
   async list(): Promise<Issue[]> {
     const rows = await this.db.all<IssueRow>(
-      `SELECT * FROM outbox WHERE status IN ('conflict', 'rejected') OR (${PARKED}) ORDER BY seq DESC`, parkedParams(this.now()))
+      `SELECT * FROM outbox WHERE status IN ('conflict', 'rejected') OR ${STUCK} ORDER BY seq DESC`, stuckParams(this.now()))
     if (rows.length === 0) return []
 
-    const media = await this.db.all<{ sha256: string; path: string; status: string; operation_id: string }>(
-      `SELECT sha256, path, status, operation_id FROM media WHERE operation_id IN (${rows.map(() => '?').join(', ')})`, rows.map((row) => row.operation_id))
+    const media = await this.db.all<{ sha256: string; path: string; status: string; operation_id: string; next_attempt_at: string | null }>(
+      `SELECT sha256, path, status, operation_id, next_attempt_at FROM media WHERE operation_id IN (${rows.map(() => '?').join(', ')})`, rows.map((row) => row.operation_id))
     const statuses = await this.statusesOf(rows.flatMap((row) => JSON.parse(row.depends_on) as string[]))
 
     return Promise.all(rows.map(async (row) => {
       const result = parse(row)
-      const files = media.filter((entry) => entry.operation_id === row.operation_id).map(({ sha256, path, status }) => ({ sha256, path, status }))
+      const own = media.filter((entry) => entry.operation_id === row.operation_id)
+      const files = own.map(({ sha256, path, status }) => ({ sha256, path, status }))
+      const retries = own.flatMap((entry) => (entry.status === 'pending' && entry.next_attempt_at !== null ? [entry.next_attempt_at] : [])).sort()
       const blocked = (JSON.parse(row.depends_on) as string[]).some((id) => IN_SUSPENSE.includes(statuses.get(id) as OutboxStatus))
 
       return {
         operationId: row.operation_id, type: row.type, status: row.status, occurredAt: row.occurred_at, payload: JSON.parse(row.payload) as Record<string, unknown>,
         context: row.context === null ? await operationContext(this.db, this.described(row)) : (JSON.parse(row.context) as OperationContext),
         code: result?.code ?? null, message: result?.message ?? null, current: result?.current ?? null, media: files,
+        retryAt: row.status === 'pending' ? retries[0] ?? null : null,
         resendable: row.status !== 'pending' && result?.code !== GONE_FILE && !sawOldState(row) && !blocked,
         dismissible: row.status === 'conflict' || (row.status === 'rejected' && files.length === 0),
       }
     }))
+  }
+
+  /** Les opérations en attente à montrer « à traiter » : le compteur de l'accueil, sans tout relire. */
+  async stuck(): Promise<number> {
+    return (await this.db.first<{ total: number }>(`SELECT COUNT(*) AS total FROM outbox WHERE ${STUCK}`, stuckParams(this.now())))?.total ?? 0
   }
 
   /** Ce qu'un changement de compte effacerait, fichiers d'un conflit écarté compris : jamais sans le dire. */
@@ -97,9 +107,12 @@ export class OutboxIssues {
       [this.now().toISOString(), operationId])
   }
 
-  /** Retenter tout de suite une opération mise à l'écart. */
+  /** Retenter tout de suite une opération mise à l'écart ou retenue par un fichier : le délai repart de zéro. Deux appuis valent un. */
   async retryNow(operationId: string): Promise<void> {
-    await this.db.run("UPDATE outbox SET attempts = 0, retry_since = NULL, updated_at = ? WHERE operation_id = ? AND status = 'pending'", [this.now().toISOString(), operationId])
+    await this.db.transaction(async (tx) => {
+      const { changes } = await tx.run("UPDATE outbox SET attempts = 0, retry_since = NULL, updated_at = ? WHERE operation_id = ? AND status = 'pending'", [this.now().toISOString(), operationId])
+      if (changes > 0) await tx.run("UPDATE media SET failures = 0, next_attempt_at = NULL WHERE operation_id = ? AND status = 'pending'", [operationId])
+    })
   }
 
   /**
@@ -130,7 +143,7 @@ export class OutboxIssues {
           [id, row.type, row.target_type, row.target_id, row.payload, JSON.stringify(dependsOn), row.waits_for, row.entity_version, row.occurred_at, at, row.context],
         )
         await tx.run("UPDATE outbox SET status = 'resolved', updated_at = ? WHERE operation_id = ?", [at, row.operation_id])
-        await tx.run("UPDATE media SET operation_id = ?, attempts = 0, status = CASE WHEN document_id IS NULL THEN 'pending' ELSE 'uploaded' END WHERE operation_id = ?", [id, row.operation_id])
+        await tx.run("UPDATE media SET operation_id = ?, attempts = 0, failures = 0, next_attempt_at = NULL, status = CASE WHEN document_id IS NULL THEN 'pending' ELSE 'uploaded' END WHERE operation_id = ?", [id, row.operation_id])
       }
       return fresh.get(operationId) as string
     })

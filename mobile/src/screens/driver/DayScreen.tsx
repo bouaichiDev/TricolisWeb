@@ -4,6 +4,7 @@ import { daySummaries } from '@/driver/activities/summary'
 import { formatMinutes, formatTime, minutesOf } from '@/driver/activities/time'
 import type { ActivitySettings, ActivityView, DaySummary } from '@/driver/activities/types'
 import { useActivities, useMinuteTick } from '@/driver/activities/useActivities'
+import { formatPlainDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { Banner, font, radius, Screen, spacing, usePalette } from '@/ui'
 
@@ -39,7 +40,7 @@ function DaySection({ summary, settings, heading, now, testID }: { summary: DayS
     [text.totals.work, summary.work], [text.totals.breaks, summary.breaks], [text.totals.shortBreaks, summary.shortBreaks], [text.totals.waiting, summary.waiting],
     [text.totals.service, summary.service], [text.totals.drivingAndOther, summary.drivingAndOther],
   ] as const
-  const date = new Date(`${summary.day}T00:00:00`).toLocaleDateString('fr-FR')
+  const date = formatPlainDate(summary.day)
 
   return (
     <View style={[styles.section, { backgroundColor: palette.surface, borderColor: palette.border }]} testID={testID}>

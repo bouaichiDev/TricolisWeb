@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native'
 
+import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
+import { MEDIA_FAILED } from '@/offline/outboxHolds'
 import type { Referentials } from '@/offline/transport'
 import { issueSubject, issueValues } from '@/sync/issueLabels'
 import type { QueuedIssue } from '@/sync/issueQueue'
@@ -21,12 +23,14 @@ export function IssueCard({ issue, referentials, actions }: { issue: QueuedIssue
   const subject = issueSubject(issue.context)
   const { server, local } = issueValues(issue, referentials)
   const decided = issue.status === 'pending'
+  const stuckFile = issue.code === MEDIA_FAILED
+  const state = stuckFile && decided ? fr.issues.mediaStuck : fr.issues.statuses[issue.status as keyof typeof fr.issues.statuses]
 
   return (
     <View style={[styles.card, { backgroundColor: palette.surface, borderColor: decided ? palette.border : palette.warning }]} testID={`issue-${id}`}>
-      <Text style={[styles.type, { color: palette.text }]}>{`${fr.sync.types[issue.type] ?? issue.type} · ${fr.issues.statuses[issue.status as keyof typeof fr.issues.statuses]}`}</Text>
+      <Text style={[styles.type, { color: palette.text }]}>{`${fr.sync.types[issue.type] ?? issue.type} · ${state}`}</Text>
       {subject !== '' ? <Text style={{ color: palette.text }} testID={`issue-subject-${id}`}>{subject}</Text> : null}
-      <Text style={{ color: palette.muted }}>{fr.issues.at(new Date(issue.occurredAt).toLocaleString('fr-FR'))}</Text>
+      <Text style={{ color: palette.muted }}>{fr.issues.at(formatDateTime(issue.occurredAt))}</Text>
       {issue.message ? <Text style={{ color: palette.danger }}>{issue.message}</Text> : null}
       {server !== '' ? <Text style={{ color: palette.text }} testID={`issue-server-${id}`}>{fr.issues.server(server)}</Text> : null}
       {local !== '' ? <Text style={{ color: palette.text }} testID={`issue-local-${id}`}>{fr.issues.local(local)}</Text> : null}
@@ -34,6 +38,7 @@ export function IssueCard({ issue, referentials, actions }: { issue: QueuedIssue
       {issue.media.map((file, index) => (
         <Button key={file.sha256} label={fr.issues.viewFile(index + 1)} variant="secondary" onPress={() => actions.viewFile(file.path)} testID={`issue-view-${id}-${index}`} />
       ))}
+      {decided && issue.retryAt !== null ? <Text style={{ color: palette.muted }} testID={`issue-next-try-${id}`}>{fr.issues.nextTry(formatDateTime(issue.retryAt))}</Text> : null}
       {issue.deferred ? <Text style={{ color: palette.muted }} testID={`issue-deferred-${id}`}>{fr.issues.deferred}</Text> : null}
       {!issue.resendable && !decided ? <Text style={{ color: palette.muted }}>{fr.issues.redo}</Text> : null}
       {decided ? <Button label={fr.issues.retryNow} variant="secondary" onPress={() => actions.retryNow(id)} testID={`issue-retry-${id}`} /> : null}

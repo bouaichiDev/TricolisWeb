@@ -29,6 +29,7 @@ interface FakeOptions {
   mediaKeys?: AppServices['mediaKeys']
   openProof?: AppServices['openProof']
   counts?: Partial<Record<OutboxStatus, number>>
+  stuck?: number
   journal?: JournalEntry[]
   reports?: SyncReport[]
   /** Module des réceptions (sur une vraie base Node) et référentiels, pour les écrans du dépôt. */
@@ -38,6 +39,7 @@ interface FakeOptions {
   driver?: AppServices['driver']
   delivery?: AppServices['delivery']
   returns?: AppServices['returns']
+  restitutions?: AppServices['restitutions']
   activities?: AppServices['activities']
   depotReturns?: AppServices['depotReturns']
   labels?: AppServices['labels']
@@ -87,6 +89,7 @@ export function fakeServices(options: FakeOptions = {}) {
       journal: async () => options.journal ?? [],
       resolve: async (_tx: undefined, operationId: string) => { resolved.push(operationId) },
     },
+    stuck: async () => options.stuck ?? 0,
     onSessionEnd: (reason) => { void session.end(reason) },
     schedule: () => () => undefined,
   })
@@ -100,12 +103,13 @@ export function fakeServices(options: FakeOptions = {}) {
     driver: options.driver ?? { get repository() { return unset() }, get commands() { return unset() } },
     delivery: options.delivery ?? { get repository() { return unset() }, get commands() { return unset() } },
     returns: options.returns ?? { get repository() { return unset() }, get commands() { return unset() } },
+    restitutions: options.restitutions ?? { get repository() { return unset() }, get commands() { return unset() } },
     activities: options.activities ?? { get repository() { return unset() }, get commands() { return unset() } },
     depotReturns: options.depotReturns ?? { get repository() { return unset() }, get commands() { return unset() } },
     labels: options.labels ?? { print: async () => unset() },
     referentials: async () => options.referentials ?? null,
     issues: options.issues ?? { get list() { return unset() }, get defer() { return unset() }, get dismiss() { return unset() }, get resend() { return unset() }, get retryNow() { return unset() } },
-    diagnostics: options.diagnostics ?? { read: async () => ({ passes: 0, durationMs: 0, bytesSent: 0, bytesReceived: 0, failures: {}, windowDays: 7, lastDurationMs: null, lastSuccessAt: null, lastFailure: null, queue: 0, issues: 0, mediaFiles: 0, mediaBytes: 0 }) },
+    diagnostics: options.diagnostics ?? { read: async () => ({ passes: 0, durationMs: 0, bytesSent: 0, bytesReceived: 0, failures: {}, windowDays: 7, lastDurationMs: null, lastSuccessAt: null, lastFailure: null, queue: 0, issues: 0, mediaFiles: 0, mediaBytes: 0, purgedOperations: 0, purgedFiles: 0 }) },
     mediaKeys: options.mediaKeys ?? { lost: async () => false, renew: async () => undefined },
     openProof: options.openProof ?? (async () => unset()),
   }

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { ClaimInput, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
@@ -49,7 +49,7 @@ export function ClaimSheet({ service, types, onSave, onClose }: ClaimSheetProps)
 
   return (
     <Modal visible={service !== null} animationType="slide" onRequestClose={close}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.service.claim.title}</Text>
         <Text style={{ color: palette.muted }}>{fr.service.claim.type}</Text>
         <View style={styles.row}>
@@ -70,7 +70,7 @@ export function ClaimSheet({ service, types, onSave, onClose }: ClaimSheetProps)
         {error ? <Banner tone="danger" message={error} testID="claim-error" /> : null}
         <Button label={fr.service.claim.save} busy={busy} onPress={() => { void save() }} testID="claim-save" />
         <Button label={fr.service.claim.cancel} variant="secondary" onPress={close} />
-      </ScrollView>
+      </SheetScroll>
       <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
     </Modal>
   )

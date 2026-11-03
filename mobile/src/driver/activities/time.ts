@@ -1,16 +1,14 @@
+import { dayOf, formatTime, startOfZoneDay } from '@/i18n/dates'
+
 import type { ActivityView } from './types'
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-/** Le jour local d'un instant, `AAAA-MM-JJ` (fuseau de l'appareil). */
-export function localDay(at: Date): string {
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
-}
+/** Le jour d'un instant, `AAAA-MM-JJ`, dans le fuseau d'affichage : les durées du jour et les heures montrées parlent du même jour. */
+export const localDay = dayOf
 
-/** Le début du jour local d'un instant, décalé de `days` jours. */
-export function startOfDay(at: Date, days = 0): Date {
-  return new Date(at.getFullYear(), at.getMonth(), at.getDate() + days)
-}
+/** Le début du jour d'un instant, décalé de `days` jours. */
+export const startOfDay = startOfZoneDay
 
 /**
  * Les millisecondes d'une activité (en cours : jusqu'à `now`), à partir de
@@ -40,8 +38,4 @@ export function formatMinutes(minutes: number): string {
   return total % 60 === 0 ? `${total / 60} h` : `${Math.floor(total / 60)} h ${pad(total % 60)}`
 }
 
-/** L'heure locale d'un instant ISO, « 08:05 ». */
-export function formatTime(iso: string): string {
-  const at = new Date(iso)
-  return Number.isNaN(at.getTime()) ? '—' : `${pad(at.getHours())}:${pad(at.getMinutes())}`
-}
+export { formatTime }

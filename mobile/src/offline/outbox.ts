@@ -1,7 +1,7 @@
 import type { Db } from './db'
 import { newOperationId } from './ids'
 import { operationContext } from './operationContext'
-import { heldOperations, MAX_RETRIES, PARK_MS, PARKED, parkedParams } from './outboxHolds'
+import { heldOperations, MAX_RETRIES, MEDIA_FAILED, PARK_MS, PARKED, parkedParams } from './outboxHolds'
 import { type JournalEntry, type NewOperation, type OperationRow, type OutboxRow, type OutboxStatus, type TargetOperation, toOutgoing, toTargetOperation } from './outboxRows'
 import type { OutgoingOperation, PushResult } from './transport'
 
@@ -12,6 +12,7 @@ export { MAX_RETRIES, PARK_MS }
 export const GIVE_UP_DAYS = 7
 const DAY = 86_400_000
 const PURGE_SLICE = 1000
+const MEDIA_GAVE_UP = 'Une photo de ce geste ne part pas depuis plusieurs jours : elle reste sur l’appareil, renvoyez-la ou signalez-le à votre responsable.'
 
 /** Ce que le serveur répondrait à une opération dont une dépendance n'a pas été acceptée. */
 const DEPENDENCY_FAILED = JSON.stringify({ result: 'rejected', code: 'dependency_failed', message: 'Une opération dont celle-ci dépend n’a pas été acceptée.' })
@@ -84,7 +85,7 @@ export class Outbox {
         await tx.run('UPDATE outbox SET status = ?, result = ?, attempts = attempts + ?, retry_since = CASE WHEN ? THEN COALESCE(retry_since, ?) ELSE retry_since END, updated_at = ? WHERE operation_id = ?',
           [retry ? 'pending' : result.result, JSON.stringify(result), retry && result.code === 'held' ? 0 : 1, own ? 1 : 0, at, at, result.operationId])
         if (own) {
-          const gaveUp: PushResult = { operationId: result.operationId, result: 'rejected', code: 'too_many_retries', message: 'Refusée après trop de tentatives.' }
+          const gaveUp: PushResult = { operationId: result.operationId, result: 'rejected', code: 'too_many_retries', message: result.code === MEDIA_FAILED ? MEDIA_GAVE_UP : 'Refusée après trop de tentatives.' }
           await tx.run("UPDATE outbox SET status = 'rejected', result = ? WHERE operation_id = ? AND status = 'pending' AND attempts >= ? AND retry_since <= ?",
             [JSON.stringify(gaveUp), result.operationId, MAX_RETRIES, giveUpBefore])
         }

@@ -1,3 +1,4 @@
+import { DEFAULT_MEDIA_RETRY } from '../mediaBackoff'
 import { SyncEngine } from '../syncEngine'
 import { MAX_RETRIES } from '../outboxHolds'
 import { TransportError } from '../transport'
@@ -80,21 +81,29 @@ describe('un média en échec', () => {
   })
 
   it('refusé trop souvent, il devient visible à traiter et ne se retente plus à chaque passage ; le renvoi manuel reprend', async () => {
+    const clock = { now: new Date('2026-11-03T08:00:00Z') }
     const { db, issues, proof } = await withPhoto()
     let tried = 0
     const engine = new SyncEngine({
-      db, scopes: () => [],
+      db, scopes: () => [], now: () => clock.now,
       transport: fakeTransport({ uploadMedia: async () => { tried++; throw new TransportError('server', 'HTTP 403') } }),
     })
+    const passAfter = async (ms: number) => {
+      await engine.run()
+      clock.now = new Date(clock.now.getTime() + ms)
+    }
 
-    for (let i = 0; i < MAX_RETRIES; i++) await engine.run()
+    for (let i = 0; i < MAX_RETRIES; i++) await passAfter(DEFAULT_MEDIA_RETRY.capMs)
     expect(tried).toBe(MAX_RETRIES)
-    await engine.run()
-    expect(tried).toBe(MAX_RETRIES)
+    await passAfter(0)
+    expect(tried).toBe(MAX_RETRIES + 1)
+    // Mis à l'écart à ce rythme : même à l'heure de son fichier, il ne se retente plus à chaque passage.
+    await passAfter(0)
+    expect(tried).toBe(MAX_RETRIES + 1)
 
     expect((await issues.list()).map((issue) => [issue.operationId, issue.code])).toEqual([[proof, 'media_failed']])
     await issues.retryNow(proof)
     await engine.run()
-    expect(tried).toBe(MAX_RETRIES + 1)
+    expect(tried).toBe(MAX_RETRIES + 2)
   })
 })

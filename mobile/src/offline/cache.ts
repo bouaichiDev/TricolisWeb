@@ -20,6 +20,8 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   tourReturns: { type: 'tour_return', snapshot: true },
   // Activités du chauffeur (service, pauses, attentes) : depuis la veille, plus celles encore ouvertes, liste entière.
   driverActivities: { type: 'driver_activity', snapshot: true },
+  // Colis du dernier chargement du chauffeur, resté dans son camion alors que la tournée lui a échappé : liste entière.
+  truckRestitutions: { type: 'truckRestitution', snapshot: true },
 }
 
 type Row = { id: string } & Record<string, unknown>
@@ -120,9 +122,9 @@ export class EntityCache {
     }
   }
 
-  /** Les périmètres présents sur l'appareil (cache ou curseur). */
+  /** Les périmètres présents sur l'appareil (cache, curseur ou téléchargement en cours). */
   async scopes(): Promise<string[]> {
-    const rows = await this.db.all<{ scope: string }>('SELECT scope FROM entities UNION SELECT scope FROM sync_state')
+    const rows = await this.db.all<{ scope: string }>('SELECT scope FROM entities UNION SELECT scope FROM sync_state UNION SELECT scope FROM bootstrap_checkpoints')
     return rows.map((row) => row.scope)
   }
 
@@ -130,12 +132,14 @@ export class EntityCache {
   async dropScope(tx: Db, scope: string): Promise<void> {
     await tx.run('DELETE FROM entities WHERE scope = ?', [scope])
     await tx.run('DELETE FROM sync_state WHERE scope = ?', [scope])
+    await tx.run('DELETE FROM bootstrap_checkpoints WHERE scope = ?', [scope])
   }
 
   /** Efface tout le cache et les curseurs (un autre compte sur l'appareil). */
   async clear(tx: Db): Promise<void> {
     await tx.run('DELETE FROM entities')
     await tx.run('DELETE FROM sync_state')
+    await tx.run('DELETE FROM bootstrap_checkpoints')
     await tx.run('DELETE FROM referentials')
   }
 

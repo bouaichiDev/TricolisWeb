@@ -1,9 +1,6 @@
-# Parcours de bout en bout de la phase 1 : connexion d'un agent de dépôt,
-# arrivée dans l'espace Dépôt, synchronisation manuelle, déconnexion.
-# Préalables : API locale (php artisan serve --host=0.0.0.0), compte de démo
-# `depot.agent@demo.test` / `password` (seeder de démo mobile, phase 10),
-# build de développement installé (npx expo run:android), puis
-# `maestro test e2e/`. Exécution reportée à la phase 10 (Ruling du registre).
+# Connexion d'un agent de dépôt, arrivée dans l'espace Dépôt, synchronisation
+# manuelle, déconnexion. Préalables et ordre : docs/mobile/tests-terrain.md.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp:
@@ -25,7 +22,7 @@ appId: com.tricolis.mobile
     id: "sync-now"
 - extendedWaitUntil:
     visible: "Dernière synchronisation.*"
-    timeout: 20000
+    timeout: 60000
 - assertVisible: "En attente"
 - back
 - tapOn:

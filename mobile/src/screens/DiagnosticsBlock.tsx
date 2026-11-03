@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import type { DiagnosticsView } from '@/offline/diagnostics'
 import { useServices } from '@/runtime/AppProvider'
@@ -27,9 +28,10 @@ export function DiagnosticsBlock() {
       {data.lastDurationMs !== null ? <Text style={{ color: palette.muted }}>{text.lastPass(seconds(data.lastDurationMs))}</Text> : null}
       <Text style={{ color: palette.muted }}>{text.traffic(text.bytes(data.bytesSent), text.bytes(data.bytesReceived))}</Text>
       <Text style={{ color: palette.muted }}>{failures === '' ? text.noFailure : text.failures(failures)}</Text>
-      {data.lastSuccessAt !== null ? <Text style={{ color: palette.muted }}>{text.lastSuccess(new Date(data.lastSuccessAt).toLocaleString('fr-FR'))}</Text> : null}
+      {data.lastSuccessAt !== null ? <Text style={{ color: palette.muted }}>{text.lastSuccess(formatDateTime(data.lastSuccessAt))}</Text> : null}
       <Text style={{ color: palette.muted }}>{text.queue(data.queue, data.issues)}</Text>
       <Text style={{ color: palette.muted }}>{text.media(data.mediaFiles, text.bytes(data.mediaBytes))}</Text>
+      {data.purgedOperations + data.purgedFiles > 0 ? <Text style={{ color: palette.muted }} testID="diagnostics-purged">{text.purged(data.purgedOperations, data.purgedFiles)}</Text> : null}
     </View>
   )
 }

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text } from 'react-native'
+import { Modal, StyleSheet, Text } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { ProofInput, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
@@ -61,7 +61,7 @@ export function ProofSheet({ service, onSave, onClose }: ProofSheetProps) {
 
   return (
     <Modal visible={service !== null} animationType="slide" onRequestClose={close}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.delivery.proof.title}</Text>
         <Text style={{ color: palette.muted }}>{service?.name ?? ''}</Text>
         <TextField label={fr.delivery.proof.recipient} value={recipient} onChangeText={setRecipient} testID="proof-recipient" />
@@ -79,7 +79,7 @@ export function ProofSheet({ service, onSave, onClose }: ProofSheetProps) {
         {error ? <Banner tone="danger" message={error} testID="proof-error" /> : null}
         <Button label={fr.delivery.proof.save} busy={busy} onPress={() => { void save() }} testID="proof-save" />
         <Button label={fr.delivery.proof.cancel} variant="secondary" onPress={close} />
-      </ScrollView>
+      </SheetScroll>
       <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
     </Modal>
   )

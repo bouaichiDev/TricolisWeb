@@ -126,7 +126,7 @@ describe('migration de l’outbox', () => {
     const db = openNodeDb()
     await migrate(db)
     await db.exec(`DROP INDEX outbox_target; ALTER TABLE outbox DROP COLUMN context; ALTER TABLE outbox DROP COLUMN retry_since; ALTER TABLE sync_state DROP COLUMN etag;
-      ALTER TABLE entities DROP COLUMN generation; ALTER TABLE outbox DROP COLUMN waits_for; PRAGMA user_version = 3;`)
+      ALTER TABLE entities DROP COLUMN generation; ALTER TABLE outbox DROP COLUMN waits_for; ALTER TABLE media DROP COLUMN failures; ALTER TABLE media DROP COLUMN next_attempt_at; PRAGMA user_version = 3;`)
     await db.run(`INSERT INTO outbox (operation_id, type, payload, depends_on, occurred_at, updated_at) VALUES ('ancienne', 'device.heartbeat', '{}', '["a"]', '2026-11-01', '2026-11-01')`)
 
     await expect(migrate(db)).resolves.toBe(SCHEMA_VERSION)

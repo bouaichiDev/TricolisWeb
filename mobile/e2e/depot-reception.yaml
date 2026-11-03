@@ -1,9 +1,7 @@
-# Parcours de bout en bout de la phase 2 : un agent de dépôt ouvre une
-# réception, scanne un colis, le constate abîmé avec commentaire, coupe le
-# réseau, constate un second colis (en attente), rétablit le réseau et
-# synchronise. Préalables : ceux de login-and-sync.yaml, plus une réception
-# IKEA-45879 de colis B-1, B-2 dans le dépôt de l'agent (seeder de démo
-# mobile, phase 10). Exécution reportée à la phase 10 (Ruling du registre).
+# Un agent de dépôt ouvre la réception IKEA-45879, scanne B-1 et le constate
+# abîmé avec commentaire, coupe le réseau, constate B-2 (en attente), rétablit le
+# réseau et synchronise. Préalables et ordre : docs/mobile/tests-terrain.md.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp:
@@ -16,6 +14,15 @@ appId: com.tricolis.mobile
 - inputText: "password"
 - tapOn:
     id: "login-submit"
+# Le premier téléchargement se termine avant d'aller plus loin : les listes se lisent sur l'appareil.
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
 - tapOn:
     id: "open-receptions"
 - tapOn:
@@ -32,7 +39,7 @@ appId: com.tricolis.mobile
     id: "condition-damaged"
 - tapOn:
     id: "check-comment"
-- inputText: "Carton enfoncé"
+- inputText: "Carton enfonce"
 - tapOn:
     id: "check-save"
 - setAirplaneMode: enabled
@@ -52,4 +59,8 @@ appId: com.tricolis.mobile
     id: "sync-now"
 - extendedWaitUntil:
     visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
     timeout: 30000

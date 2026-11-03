@@ -7,6 +7,7 @@ import { breakReminder } from '@/driver/activities/breakReminder'
 import { formatMinutes, formatTime, localDay, minutesOf } from '@/driver/activities/time'
 import type { ActivityView } from '@/driver/activities/types'
 import { useActivities, useMinuteTick } from '@/driver/activities/useActivities'
+import { formatDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, font, radius, spacing, usePalette } from '@/ui'
@@ -31,7 +32,7 @@ function OpenLine({ view, now }: { view: ActivityView; now: Date }) {
   return (
     <View testID={`activity-open-${view.activityId}`}>
       <Text style={[styles.open, { color: palette.text }]}>{text.open(view.label, formatMinutes(minutesOf(view, now)))}</Text>
-      {otherDay ? <Text style={{ color: palette.warning }}>{text.sinceDay(new Date(view.start).toLocaleDateString('fr-FR'), formatTime(view.start))}</Text> : null}
+      {otherDay ? <Text style={{ color: palette.warning }}>{text.sinceDay(formatDate(view.start), formatTime(view.start))}</Text> : null}
       {view.provisional ? <Text style={{ color: palette.muted }}>{text.pendingSend}</Text> : null}
     </View>
   )

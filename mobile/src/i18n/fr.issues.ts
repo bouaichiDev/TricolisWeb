@@ -12,6 +12,8 @@ export const issues = {
     stop: (sequence: number) => `Arrêt ${sequence}`,
     order: (number: string) => `Commande ${number}`,
   },
+  mediaStuck: 'Une photo ne part pas : nouvel essai automatique',
+  nextTry: (when: string) => `Prochain essai : ${when}`,
   at: (when: string) => `Saisie le ${when}`,
   server: (values: string) => `Sur le serveur : ${values}`,
   local: (values: string) => `Sur l’appareil : ${values}`,
@@ -46,5 +48,6 @@ export const diagnostics = {
   lastSuccess: (at: string) => `Dernier succès : ${at}`,
   queue: (pending: number, issues: number) => `En attente : ${pending} · À traiter : ${issues}`,
   media: (count: number, size: string) => `Fichiers sur l’appareil : ${count} (${size})`,
+  purged: (operations: number, files: number) => `Nettoyé sur l’appareil : ${operations} opérations envoyées · ${files} fichiers`,
   bytes: (value: number) => (value < 1024 * 1024 ? `${Math.round(value / 1024)} Ko` : `${(value / (1024 * 1024)).toFixed(1)} Mo`),
 } as const

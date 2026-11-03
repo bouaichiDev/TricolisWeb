@@ -1,0 +1,103 @@
+# Un colis chargé par le chauffeur (X-1) reste dans son camion alors que sa tournée
+# T-REPRISE a été réaffectée. Sur l'accueil, il coupe le réseau et restitue le colis
+# (en attente), sans jamais rouvrir la tournée ; il synchronise. Puis l'agent de dépôt
+# confirme le colis au retour de cette tournée. Indépendant de la tournée T-MOI.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "chauffeur@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "restitution-line-X-1"
+    timeout: 30000
+- assertVisible: "Colis à restituer \\(1\\)"
+- assertVisible: "Tournée T-REPRISE"
+- assertNotVisible:
+    id: "tour-T-REPRISE"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "restitution-open-X-1"
+- tapOn:
+    id: "restitution-condition-ok"
+- tapOn:
+    id: "restitution-save"
+- assertVisible:
+    id: "restitution-pending-X-1"
+- setAirplaneMode: disabled
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
+    timeout: 30000
+- assertNotVisible:
+    id: "restitution-pending-X-1"
+# Côté dépôt : le colis restitué attend sa confirmation physique.
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- tapOn:
+    id: "open-returns"
+- tapOn:
+    id: "return-T-REPRISE"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "scan-field"
+- inputText: "X-1"
+- pressKey: Enter
+- tapOn:
+    id: "confirm-condition-ok"
+- tapOn:
+    id: "confirm-save"
+- assertVisible: "Confirmation « Bon état » en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
+    timeout: 30000

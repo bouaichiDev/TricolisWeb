@@ -52,6 +52,24 @@ describe('ranger une photo', () => {
     expect(mockKeep).toHaveBeenCalledWith('file:///camera/p.jpg', 'jpg')
   })
 
+  it('une photo qui ne peut pas être gardée ne laisse aucune copie en clair : rien ne la cite, et l’écran dit de la reprendre', async () => {
+    mockSpace.available = 1024
+
+    await expect(storePhoto('file:///camera/p.jpg')).rejects.toBeInstanceOf(DiskFull)
+
+    expect(mockKeep).not.toHaveBeenCalled()
+    expect(mockFile.delete).toHaveBeenCalledTimes(1)
+  })
+
+  it('un coffre qui échoue efface aussi la photo réduite', async () => {
+    mockKeep.mockRejectedValueOnce(new Error('coffre'))
+
+    await expect(storePhoto('file:///camera/p.jpg')).rejects.toThrow('coffre')
+
+    // L'original après la réduction, puis la copie réduite.
+    expect(mockFile.delete).toHaveBeenCalledTimes(2)
+  })
+
   it('une signature en PNG n’est ni réduite ni recompressée', async () => {
     await storePhoto('file:///cache/sig.png', 'png')
 

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { LineView } from '@/depot/tours/types'
 import { fr } from '@/i18n/fr'
 import type { Referentials } from '@/offline/transport'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from './PhotoCapture'
@@ -54,7 +54,7 @@ export function PrepareLineSheet({ line, statuses, onSave, onClose }: PrepareLin
 
   return (
     <Modal visible={line !== null} animationType="slide" onRequestClose={close}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.tours.sheet.title(line?.package.barcode ?? '')}</Text>
         {line ? <Text style={{ color: palette.muted }}>{fr.tours.stop(line.stop.sequence, line.stop.name, line.stop.city)}</Text> : null}
         <View style={styles.row}>
@@ -67,7 +67,7 @@ export function PrepareLineSheet({ line, statuses, onSave, onClose }: PrepareLin
         {error ? <Banner tone="danger" message={error} testID="prepare-error" /> : null}
         <Button label={fr.tours.sheet.save} busy={busy} onPress={save} testID="prepare-save" />
         <Button label={fr.tours.sheet.cancel} variant="secondary" onPress={close} />
-      </ScrollView>
+      </SheetScroll>
       <PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />
     </Modal>
   )

@@ -1,6 +1,7 @@
 import { activityAnomaly } from '@/driver/activities/anomaly'
 import { elapsedMs, formatMinutes, localDay, startOfDay } from '@/driver/activities/time'
 import type { ActivitySettings, ActivityView } from '@/driver/activities/types'
+import { formatDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { Banner } from '@/ui'
 
@@ -11,7 +12,7 @@ function message(view: ActivityView, settings: ActivitySettings, now: Date): str
   if (anomaly === null) return null
   if (anomaly === 'open_overnight') {
     const started = new Date(view.start)
-    return text.openOvernight(view.label, localDay(started) === localDay(startOfDay(now, -1)) ? text.sinceYesterday : text.sinceDate(started.toLocaleDateString('fr-FR')))
+    return text.openOvernight(view.label, localDay(started) === localDay(startOfDay(now, -1)) ? text.sinceYesterday : text.sinceDate(formatDate(view.start)))
   }
   const duration = formatMinutes(elapsedMs(view, now) / 60_000)
   return view.end === null ? text.longBreakOpen(view.label, duration) : text.longBreakClosed(view.label, duration)

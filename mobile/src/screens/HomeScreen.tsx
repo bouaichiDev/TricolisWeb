@@ -22,7 +22,7 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
   if (state.status !== 'signedIn') return null
   const { profile } = state
   const other: Space = space === 'depot' ? 'driver' : 'depot'
-  const toHandle = snapshot.counts.conflict + snapshot.counts.rejected
+  const toHandle = snapshot.counts.conflict + snapshot.counts.rejected + snapshot.stuck
   const name = [profile.user.firstName, profile.user.lastName].filter(Boolean).join(' ') || profile.user.email
 
   return (
@@ -50,7 +50,6 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
       ) : (
         <Text style={[styles.item, { color: palette.text }]}>{profile.driver ? fr.home.driver(profile.driver.name) : ''}</Text>
       )}
-      {children}
       {space === 'depot' ? (
         <>
           <Button label={fr.receptions.open} onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
@@ -70,6 +69,8 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
         onPress={() => router.push('/sync')}
         testID="open-sync"
       />
+      {/* Le temps de travail et les restitutions viennent après : ils ne repoussent pas l'accès aux tournées sous le pli. */}
+      {children}
     </Screen>
   )
 }

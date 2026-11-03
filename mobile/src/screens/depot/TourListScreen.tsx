@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { useTourList } from '@/depot/tours/useTours'
+import { formatPlainDate, formatWallTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { radius, Screen, spacing, usePalette } from '@/ui'
 
 import { DepotPicker, useDepotChoice } from './DepotPicker'
 
 const when = (date: string | null, start: string | null) =>
-  [date ? new Date(`${date}T00:00:00`).toLocaleDateString('fr-FR') : null, start ? new Date(start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null]
+  [date ? formatPlainDate(date) : null, start ? formatWallTime(start) : null]
     .filter(Boolean).join(' · ')
 
 /** Les tournées du dépôt à préparer, lues sur l'appareil, avec leur progression. */

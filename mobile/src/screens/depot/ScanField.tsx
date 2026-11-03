@@ -9,7 +9,7 @@ import { TextField } from '@/ui'
  * code puis « Entrée ». Le champ garde le focus et se vide après chaque code,
  * pour enchaîner les colis sans toucher l'écran. Jamais désactivé.
  */
-export function ScanField({ onCode }: { onCode: (code: string) => void }) {
+export function ScanField({ onCode, autoFocus = true }: { onCode: (code: string) => void; autoFocus?: boolean }) {
   const [value, setValue] = useState('')
   const input = useRef<TextInputInstance>(null)
 
@@ -19,7 +19,7 @@ export function ScanField({ onCode }: { onCode: (code: string) => void }) {
       label={fr.receptions.scan}
       value={value}
       onChangeText={setValue}
-      autoFocus
+      autoFocus={autoFocus}
       autoCapitalize="characters"
       autoCorrect={false}
       submitBehavior="submit"

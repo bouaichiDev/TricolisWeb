@@ -1,10 +1,9 @@
-# Parcours de bout en bout de la phase 6 : le chauffeur parti ouvre les arrêts,
-# coupe le réseau, arrive à l'arrêt 1, livre un colis, chronomètre le montage,
-# enregistre la preuve (nom, signature tactile, signataire informé), rétablit le
-# réseau et synchronise. Préalables : le parcours driver-loading.yaml fait
-# (tournée partie), le cycle de vie des services activé
-# (`php artisan tricolis:service-lifecycle --apply`), et le seeder de démo mobile
-# (phase 10). Exécution reportée à la phase 10 (Maestro et seeder absents).
+# Le chauffeur parti ouvre l'arrêt 1, coupe le réseau, arrive, livre M-1, refuse
+# R-2 (motif), chronomètre la prestation, enregistre la preuve (nom, signature
+# tactile, signataire informé), termine l'arrêt, rétablit le réseau et synchronise.
+# M-3 reste dans le camion. Préalable : driver-loading.yaml, même session.
+# La signature se trace à des coordonnées d'écran, pavé de 27 à 47 % de la hauteur sur un 1080 x 2400 : à ajuster sur un autre écran.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp
@@ -21,26 +20,57 @@ appId: com.tricolis.mobile
     id: "stop-arrive"
 - assertVisible: "Arrivée en attente d’envoi"
 - tapOn:
-    id: "deliver-B-1"
+    id: "deliver-M-1"
+- scrollUntilVisible:
+    element:
+      id: "report-R-2"
+    direction: DOWN
+- tapOn:
+    id: "report-R-2"
+- tapOn:
+    id: "report-reason-R-2"
+- inputText: "Refuse par le client"
+- tapOn:
+    id: "report-R-2-refused"
+- scrollUntilVisible:
+    element: "Démarrer"
+    direction: DOWN
 - tapOn: "Démarrer"
+- scrollUntilVisible:
+    element: "Terminer la prestation"
+    direction: DOWN
 - tapOn: "Terminer la prestation"
+- tapOn:
+    id: "execution-save"
+- scrollUntilVisible:
+    element: "Preuve de livraison"
+    direction: DOWN
 - tapOn:
     text: "Preuve de livraison"
     index: 0
 - tapOn:
     id: "proof-recipient"
 - inputText: "Anne Dupont"
+- hideKeyboard
 - tapOn:
     id: "proof-informed"
 - swipe:
-    start: "20%,60%"
-    end: "70%,65%"
+    start: "20%,33%"
+    end: "70%,40%"
 - tapOn:
     id: "signature-capture"
 - tapOn:
     id: "proof-save"
 - assertVisible: "Preuve en attente d’envoi"
+- scrollUntilVisible:
+    element:
+      id: "stop-complete"
+    direction: DOWN
+- tapOn:
+    id: "stop-complete"
+- assertVisible: "Fin d’arrêt en attente d’envoi"
 - setAirplaneMode: disabled
+- back
 - back
 - back
 - back
@@ -50,4 +80,8 @@ appId: com.tricolis.mobile
     id: "sync-now"
 - extendedWaitUntil:
     visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
     timeout: 30000

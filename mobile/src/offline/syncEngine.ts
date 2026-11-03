@@ -1,13 +1,16 @@
+import { EntityCache } from './cache'
 import type { Db } from './db'
 import type { Diagnostics } from './diagnostics'
 import { MediaStore } from './media'
 import { type MediaFiles, MediaUploader } from './mediaUploader'
 import { Outbox } from './outbox'
 import { Puller } from './puller'
+import { applyRetention } from './retention'
 import type { OutgoingOperation, PushResult, SyncTransport, TransportFailure } from './transport'
 import { TransportError } from './transport'
 
 const BATCH = 200
+const STOPS_THE_PASS: TransportFailure[] = ['auth', 'revoked', 'upgrade']
 
 export interface SyncReport {
   pushed: number
@@ -31,13 +34,13 @@ interface EngineOptions extends MediaFiles {
   /** Les périmètres à tenir à jour (`depot:<id>`, `driver`). */
   scopes: () => string[]
   now?: () => Date
-  diagnostics?: Pick<Diagnostics, 'recordPass'>
+  diagnostics?: Pick<Diagnostics, 'recordPass'> & Partial<Pick<Diagnostics, 'recordPurge'>>
 }
 
 /**
  * Synchronise : d'abord l'envoi (médias, puis l'outbox dans l'ordre, par lots
- * de 200), puis la réception (`Puller`), enfin l'entretien (purge des opérations
- * accusées après une réception réussie).
+ * de 200), puis la réception (`Puller`), enfin l'entretien (`applyRetention`, après une
+ * réception réussie).
  *
  * Un passage à la fois. Une panne réseau ou d'authentification arrête le
  * passage sans rien perdre : l'outbox reste en attente, le curseur n'avance
@@ -46,6 +49,8 @@ interface EngineOptions extends MediaFiles {
  */
 export class SyncEngine {
   private readonly outbox: Outbox
+  private readonly media: MediaStore
+  private readonly cache: EntityCache
   private readonly uploader: MediaUploader
   private readonly puller: Puller
   private readonly clock: () => Date
@@ -54,7 +59,9 @@ export class SyncEngine {
   constructor(private readonly options: EngineOptions) {
     this.clock = options.now ?? (() => new Date())
     this.outbox = new Outbox(options.db, options.now)
-    this.uploader = new MediaUploader(new MediaStore(options.db), this.outbox, options.transport, options)
+    this.media = new MediaStore(options.db)
+    this.cache = new EntityCache(options.db)
+    this.uploader = new MediaUploader(this.media, this.outbox, options.transport, options, this.clock)
     this.puller = new Puller(options.db, options.transport, this.clock)
   }
 
@@ -86,16 +93,41 @@ export class SyncEngine {
       report.retried += await this.uploader.uploadAll()
       await this.push(report)
       await this.uploader.purgeAcknowledged()
-      for (const scope of scopes) report.pulled += await this.puller.pull(scope)
+      await this.pullAll(scopes, report)
       await this.puller.evictOutsideWindow()
       // Le cache vient de reprendre ce que montraient les opérations accusées : les plus anciennes peuvent partir.
-      if (scopes.length > 0) await this.outbox.purgeAccepted()
+      if (scopes.length > 0) await this.retain()
     } catch (error) {
       if (!(error instanceof TransportError)) throw error
       report.error = error.kind
     }
 
     return report
+  }
+
+  private retain(): Promise<void> {
+    return applyRetention({
+      cache: this.cache, outbox: this.outbox, media: this.media, deleteFile: this.options.deleteFile, now: this.clock,
+      record: this.options.diagnostics?.recordPurge?.bind(this.options.diagnostics),
+    })
+  }
+
+  /**
+   * Une panne temporaire d'un périmètre laisse avancer les autres ; elle reste
+   * signalée à la fin du passage, sans entretien. Seules une décision (session,
+   * accès, version) ou l'absence de réseau arrêtent : les suivants n'y pourraient rien.
+   */
+  private async pullAll(scopes: string[], report: SyncReport): Promise<void> {
+    let failure: TransportError | null = null
+    for (const scope of scopes) {
+      try {
+        report.pulled += await this.puller.pull(scope)
+      } catch (error) {
+        if (!(error instanceof TransportError) || STOPS_THE_PASS.includes(error.kind) || (error.kind === 'network' && error.reason === null)) throw error
+        failure ??= error
+      }
+    }
+    if (failure !== null) throw failure
   }
 
   private async push(report: SyncReport): Promise<void> {

@@ -1,3 +1,4 @@
+import { MEDIA_PASS_BUDGET_MS, mediaRetryDelay } from './mediaBackoff'
 import { MediaKeyLost, MediaTemporarilyUnavailable } from './mediaErrors'
 import { MediaStore, type PendingMedia } from './media'
 import type { Outbox } from './outbox'
@@ -17,11 +18,16 @@ export interface MediaFiles {
   deleteFile?: (path: string) => Promise<void>
   /** Ouvre un média chiffré pour l'envoi : une copie en clair temporaire, effacée par `release`. */
   openMedia?: (path: string) => Promise<{ uri: string; release: () => Promise<void>; size?: number }>
+  /** La gigue du délai de reprise ; une valeur fixe dans les tests. */
+  random?: () => number
 }
 
 const UNREADABLE = 'Ce fichier n’est plus lisible sur l’appareil : il est conservé, signalez-le à votre responsable.'
 const UNSENT = 'Une photo de ce geste ne passe pas : elle reste sur l’appareil et sera renvoyée.'
 const KEY_LOST = 'La clé de chiffrement de cet appareil a disparu : ce fichier est conservé mais illisible, signalez-le à votre responsable.'
+
+/** Rien à reprocher au fichier : réseau absent, ou débit du serveur. On laisse les médias pour ce passage, sans rien compter. */
+const notTheFile = (error: TransportError) => (error.kind === 'network' && error.reason !== 'timeout') || error.reason === 'rate_limited'
 
 /**
  * L'envoi des médias, avant les opérations qui les citent. Un fichier disparu ou
@@ -29,19 +35,27 @@ const KEY_LOST = 'La clé de chiffrement de cet appareil a disparu : ce fichier 
  * de la file continue. Un fichier refusé tel quel (empreinte faussée en route, taille,
  * type) est retenté aux passages suivants, puis abandonné au bout de `MEDIA_REFUSALS` refus.
  *
- * Une panne pendant l'envoi ne retient que l'opération qui attend ce fichier : les autres
- * partent et la réception a lieu. Le réseau : on laisse les médias pour ce passage, sans rien
- * compter contre l'opération. Un refus du serveur ou d'un intermédiaire (5xx, pare-feu, 429) : compté
- * contre l'opération, qui finit à l'écart et visible « à traiter », comme tout refus temporaire.
- * Seule une décision (session, accès, version, périmètre) arrête le passage.
+ * Une panne qui peut venir du fichier (5xx, pare-feu, délai dépassé, imprévu) lui donne un
+ * délai durable (`mediaBackoff`) et compte contre son opération, seule retenue : elle finit
+ * visible « à traiter » (`MEDIA_ISSUE_AFTER`) et abandonnée seulement après des jours
+ * (`Outbox.record`), le fichier restant sur l'appareil. Une décision (session, accès,
+ * version, périmètre) arrête le passage ; un passage ne s'attarde pas sur les médias au-delà
+ * de `MEDIA_PASS_BUDGET_MS`, les opérations et la réception ont toujours leur tour.
  */
 export class MediaUploader {
-  constructor(private readonly media: MediaStore, private readonly outbox: Outbox, private readonly transport: SyncTransport, private readonly files: MediaFiles) {}
+  constructor(
+    private readonly media: MediaStore,
+    private readonly outbox: Outbox,
+    private readonly transport: SyncTransport,
+    private readonly files: MediaFiles,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
 
-  /** Rend le nombre de médias qui attendent un nouvel essai. */
+  /** Rend le nombre de médias tentés sans succès ou laissés pour le passage suivant ; ceux dont l'heure n'est pas venue n'y comptent pas. */
   async uploadAll(): Promise<number> {
     let waiting = 0
     let failuresInARow = 0
+    const startedAt = this.clock().getTime()
     const parked = await this.outbox.parked()
     const rejected = new Set<string>()
     const reject = async (media: PendingMedia, code: string, message: string) => {
@@ -49,9 +63,11 @@ export class MediaUploader {
       await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code, message }])
       rejected.add(media.operationId)
     }
+    const due = (await this.media.due(this.clock())).filter((media) => !parked.has(media.operationId))
 
-    for (const media of await this.media.pending()) {
-      if (rejected.has(media.operationId) || parked.has(media.operationId)) continue
+    for (const [index, media] of due.entries()) {
+      if (rejected.has(media.operationId)) continue
+      if (this.clock().getTime() - startedAt >= MEDIA_PASS_BUDGET_MS) return waiting + due.length - index
       let opened: Awaited<ReturnType<NonNullable<MediaFiles['openMedia']>>>
       try {
         if (!(await (this.files.fileExists ?? (async () => true))(media.path))) {
@@ -71,13 +87,14 @@ export class MediaUploader {
         failuresInARow = 0
       } catch (error) {
         if (!(error instanceof TransportError)) {
-          // Imprévu sur ce fichier seul : il retentera, les autres continuent.
+          // Imprévu sur ce fichier seul : il retentera à son heure, les autres continuent.
+          await this.failed(media)
           waiting++
           continue
         }
-        if (error.kind === 'network') return waiting + 1
-        if (error.kind === 'server') {
-          await this.outbox.record([{ operationId: media.operationId, result: 'retry', code: MEDIA_FAILED, message: UNSENT }])
+        if (notTheFile(error)) return waiting + 1
+        if (error.kind === 'server' || error.kind === 'network') {
+          await this.failed(media)
           waiting++
           if (++failuresInARow >= MEDIA_FAILURES_IN_A_ROW) return waiting
           continue
@@ -107,5 +124,10 @@ export class MediaUploader {
         // Fichier verrouillé ou déjà parti : on réessaiera au prochain passage, la synchronisation continue.
       }
     }
+  }
+
+  private async failed(media: PendingMedia): Promise<void> {
+    await this.media.markFailed(media.sha256, (failures) => new Date(this.clock().getTime() + mediaRetryDelay(failures, this.files.random)))
+    await this.outbox.record([{ operationId: media.operationId, result: 'retry', code: MEDIA_FAILED, message: UNSENT }])
   }
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import { MAX_PHOTOS } from '@/depot/returns/commands'
 import type { ConfirmInput, ReturnCondition, ReturnLineView } from '@/depot/returns/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from './PhotoCapture'
@@ -59,7 +59,7 @@ export function ConfirmReturnSheet({ line, conditions, onSave, onClose }: Confir
 
   return (
     <Modal visible={line !== null} animationType="slide" onRequestClose={close}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t.title(code)}</Text>
         {line ? <Text style={{ color: line.unloadedAt === null ? palette.warning : palette.muted }}>{t.driverSaid(said?.label ?? line.unloadCondition)}</Text> : null}
         <Text style={{ color: palette.muted }}>{t.condition}</Text>
@@ -74,7 +74,7 @@ export function ConfirmReturnSheet({ line, conditions, onSave, onClose }: Confir
         {error ? <Banner tone="danger" message={error} testID="confirm-error" /> : null}
         <Button label={t.save} busy={busy} onPress={() => { void save() }} testID="confirm-save" />
         <Button label={t.cancel} variant="secondary" onPress={close} />
-      </ScrollView>
+      </SheetScroll>
       <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
     </Modal>
   )

@@ -10,6 +10,8 @@ import { ActivityCommands } from '@/driver/activities/commands'
 import { ActivityRepository } from '@/driver/activities/repository'
 import { DeliveryCommands } from '@/driver/delivery/commands'
 import { DeliveryRepository } from '@/driver/delivery/repository'
+import { RestitutionCommands } from '@/driver/restitution/commands'
+import { RestitutionRepository } from '@/driver/restitution/repository'
 import { ReturnCommands } from '@/driver/returns/commands'
 import { ReturnRepository } from '@/driver/returns/repository'
 import { DriverCommands } from '@/driver/tours/commands'
@@ -18,6 +20,7 @@ import { TourRepository } from '@/depot/tours/repository'
 import { Session } from '@/auth/session'
 import type { Profile } from '@/auth/types'
 import { API_URL } from '@/config'
+import { setDisplayTimeZone } from '@/i18n/dates'
 import { EntityCache } from '@/offline/cache'
 import { openAppDb } from '@/offline/expoDb'
 import { httpTransport } from '@/offline/httpTransport'
@@ -33,6 +36,7 @@ import { scopesFor } from '@/sync/scopes'
 import { SyncRunner } from '@/sync/syncRunner'
 
 import { deviceInfo, secureSecrets } from './device'
+import { organizationTimeZone } from './displayZone'
 import { type LabelPrinter, labelPrinter } from './labels'
 import { clearPhotos } from './photos'
 import { mediaDiskBytes, mediaKeys, openMedia, secureMedia, sweepMedia } from './secureMedia'
@@ -54,6 +58,8 @@ export interface AppServices {
   driver: { repository: DriverRepository; commands: DriverCommands }
   delivery: { repository: DeliveryRepository; commands: DeliveryCommands }
   returns: { repository: ReturnRepository; commands: ReturnCommands }
+  /** Colis restés dans le camion d'une tournée qui a échappé au chauffeur. */
+  restitutions: { repository: RestitutionRepository; commands: RestitutionCommands }
   /** Service, pauses, attentes du chauffeur ; rappel de pause et résumé du jour. */
   activities: { repository: ActivityRepository; commands: ActivityCommands }
   /** Retours de tournée au dépôt : confirmation des colis, clôture. */
@@ -110,6 +116,10 @@ export async function createServices(): Promise<AppServices> {
     },
   })
 
+  // Le fuseau d'affichage suit les référentiels et la session : au démarrage, à chaque changement de session, à chaque passage terminé.
+  const applyTimeZone = async () => setDisplayTimeZone(organizationTimeZone(await cache.referential(), session.current))
+  session.subscribe(() => { void applyTimeZone().catch(() => undefined) })
+
   const engine = new SyncEngine({
     db,
     transport: httpTransport({ baseUrl: API_URL, token: () => session.token(), onTraffic: (sent, received) => diagnostics.traffic(sent, received) }),
@@ -121,7 +131,14 @@ export async function createServices(): Promise<AppServices> {
     diagnostics,
   })
 
-  const runner = new SyncRunner({ engine, outbox, onSessionEnd: (reason) => { void session.end(reason) } })
+  const runner = new SyncRunner({ engine, outbox, stuck: () => issues.stuck(), onSessionEnd: (reason) => { void session.end(reason) } })
+
+  let lastReport = runner.snapshot.lastReport
+  runner.subscribe((snapshot) => {
+    if (snapshot.lastReport === lastReport) return
+    lastReport = snapshot.lastReport
+    void applyTimeZone().catch(() => undefined)
+  })
 
   return {
     session, runner, engine,
@@ -135,6 +152,7 @@ export async function createServices(): Promise<AppServices> {
     driver: { repository: new DriverRepository(db), commands: new DriverCommands(db) },
     delivery: { repository: new DeliveryRepository(db), commands: new DeliveryCommands(db) },
     returns: { repository: new ReturnRepository(db), commands: new ReturnCommands(db) },
+    restitutions: { repository: new RestitutionRepository(db), commands: new RestitutionCommands(db) },
     activities: { repository: new ActivityRepository(db), commands: new ActivityCommands(db) },
     depotReturns: { repository: new DepotReturnRepository(db), commands: new DepotReturnCommands(db) },
     labels: labelPrinter(API_URL, () => session.token()),

@@ -3,15 +3,9 @@ import type { JournalEntry, OutboxStatus } from '@/offline/outbox'
 import type { SyncReport } from '@/offline/syncEngine'
 
 import { Debounce } from './debounce'
+import type { SyncSnapshot } from './syncSnapshot'
 
-export interface SyncSnapshot {
-  running: boolean
-  counts: Record<OutboxStatus, number>
-  journal: JournalEntry[]
-  lastReport: SyncReport | null
-  lastSyncAt: string | null
-  retryInMs: number | null
-}
+export type { SyncSnapshot }
 
 interface RunnerDeps {
   engine: { run(): Promise<SyncReport> }
@@ -20,6 +14,7 @@ interface RunnerDeps {
     journal(limit?: number): Promise<JournalEntry[]>
     resolve(tx: undefined, operationId: string): Promise<void>
   }
+  stuck?: () => Promise<number>
   /** Le serveur a refusé le jeton ou fermé l'accès : la session se termine. */
   onSessionEnd: (reason: 'expired' | 'revoked') => void
   now?: () => Date
@@ -51,7 +46,7 @@ export class SyncRunner {
   private cancelTick: (() => void) | null = null
   private readonly soon: Debounce
   private stopped = false
-  private state: SyncSnapshot = { running: false, counts: EMPTY, journal: [], lastReport: null, lastSyncAt: null, retryInMs: null }
+  private state: SyncSnapshot = { running: false, counts: EMPTY, stuck: 0, journal: [], lastReport: null, lastSyncAt: null, retryInMs: null }
 
   constructor(private readonly deps: RunnerDeps) {
     this.soon = new Debounce((work, ms) => this.schedule(work, ms), () => this.clock().getTime(), DEBOUNCE_MS, MAX_WAIT_MS)
@@ -68,8 +63,8 @@ export class SyncRunner {
 
   /** Relit l'outbox (après une écriture locale, ou à l'ouverture d'un écran). */
   async refresh(): Promise<void> {
-    const [counts, journal] = await Promise.all([this.deps.outbox.counts(), this.deps.outbox.journal()])
-    this.update({ counts, journal })
+    const [counts, journal, stuck] = await Promise.all([this.deps.outbox.counts(), this.deps.outbox.journal(), this.deps.stuck?.() ?? 0])
+    this.update({ counts, journal, stuck })
   }
 
   /** Garder la valeur du serveur pour un conflit, depuis le journal. */

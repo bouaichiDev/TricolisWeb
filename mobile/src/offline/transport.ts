@@ -88,8 +88,15 @@ export interface SyncTransport {
  */
 export type TransportFailure = 'network' | 'auth' | 'revoked' | 'scope' | 'server' | 'invalid' | 'upgrade' | 'resync'
 
+/**
+ * Précise une panne temporaire, là où la classe ne suffit pas : un délai dépassé
+ * (`network`, mais le fichier envoyé est peut-être en cause) ou le débit du serveur
+ * (`server`, un 429 : rien à reprocher à ce qui était envoyé). La classe seule reste valable.
+ */
+export type TransportReason = 'timeout' | 'rate_limited'
+
 export class TransportError extends Error {
-  constructor(public readonly kind: TransportFailure, message: string = kind) {
+  constructor(public readonly kind: TransportFailure, message: string = kind, public readonly reason: TransportReason | null = null) {
     super(message)
     this.name = 'TransportError'
   }

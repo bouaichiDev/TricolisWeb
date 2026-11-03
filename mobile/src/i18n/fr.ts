@@ -4,6 +4,7 @@ import { delivery } from './fr.delivery'
 import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
 import { diagnostics, issues } from './fr.issues'
+import { restitution } from './fr.restitution'
 import { returns } from './fr.returns'
 import { service } from './fr.service'
 import { accountChange, boot, reload, storage } from './fr.storage'
@@ -173,6 +174,7 @@ export const fr = {
   delivery,
   service,
   returns,
+  restitution,
   depotReturns,
   activities,
 } as const

@@ -1,7 +1,7 @@
 import type { BootstrapPage, ChangesPage, EntityRows, OutgoingOperation, PushResult, SyncTransport } from '../transport'
 import { TransportError } from '../transport'
 
-const SNAPSHOT_KEYS = ['stockLocations', 'tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities']
+const SNAPSHOT_KEYS = ['stockLocations', 'tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'truckRestitutions']
 
 type Failure = 'network' | 'auth' | 'revoked' | 'invalid' | 'scope' | 'server' | 'upgrade'
 

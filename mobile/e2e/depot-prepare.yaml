@@ -1,9 +1,8 @@
-# Parcours de bout en bout de la phase 4 : un agent de dépôt ouvre la tournée
-# du jour, scanne un emplacement (filtre), prépare un colis d'un scan, coupe le
-# réseau, signale un second colis endommagé avec commentaire (en attente),
-# rétablit le réseau et synchronise. Préalables : ceux de depot-store.yaml,
-# plus une tournée T-JOUR du dépôt de l'agent dont un service actif porte B-1
-# et B-2 (seeder de démo mobile, phase 10). Exécution reportée à la phase 10.
+# Un agent de dépôt ouvre la tournée du jour T-JOUR, scanne l'emplacement A-01
+# (filtre), prépare B-1 d'un scan, coupe le réseau, signale B-2 endommagé avec
+# commentaire (en attente), rétablit le réseau et synchronise. Préalable :
+# depot-store.yaml (B-1 et B-2 rangés en A-01).
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp:
@@ -16,6 +15,14 @@ appId: com.tricolis.mobile
 - inputText: "password"
 - tapOn:
     id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
 - tapOn:
     id: "open-tours"
 - tapOn:
@@ -36,7 +43,7 @@ appId: com.tricolis.mobile
     id: "status-damaged"
 - tapOn:
     id: "prepare-comment"
-- inputText: "Carton éventré"
+- inputText: "Carton eventre"
 - tapOn:
     id: "prepare-save"
 - assertVisible: "1 colis signalé"
@@ -49,4 +56,8 @@ appId: com.tricolis.mobile
     id: "sync-now"
 - extendedWaitUntil:
     visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
     timeout: 30000

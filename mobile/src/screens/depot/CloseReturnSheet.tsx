@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { CloseReport, ReturnLineView } from '@/depot/returns/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 const t = fr.depotReturns.close
@@ -50,7 +50,7 @@ export function CloseReturnSheet({ visible, report, onSubmit, onCancel }: CloseR
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t.title}</Text>
         {report.blocked !== null ? <Banner tone="danger" message={t.blocked[report.blocked]} testID="close-blocked" /> : null}
         {list('missing', t.missing(report.missing.length), report.missing)}
@@ -62,7 +62,7 @@ export function CloseReturnSheet({ visible, report, onSubmit, onCancel }: CloseR
         {error ? <Banner tone="danger" message={error} testID="close-error" /> : null}
         <Button label={t.confirm} busy={busy} disabled={report.blocked !== null} onPress={() => { void confirm() }} testID="close-submit" />
         <Button label={t.cancel} variant="secondary" onPress={onCancel} />
-      </ScrollView>
+      </SheetScroll>
     </Modal>
   )
 }

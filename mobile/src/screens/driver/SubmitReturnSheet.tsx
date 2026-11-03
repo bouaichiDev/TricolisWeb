@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text } from 'react-native'
+import { Modal, StyleSheet, Text } from 'react-native'
 
 import type { TruckLine } from '@/driver/returns/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 interface SubmitReturnSheetProps {
@@ -39,7 +39,7 @@ export function SubmitReturnSheet({ visible, remaining, refused, label, onSubmit
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.returns.submit.title}</Text>
         {refused !== null ? <Banner tone="danger" message={fr.returns.submit.refused(refused)} testID="return-submit-refused" /> : null}
         {remaining.length > 0 ? <Banner tone="warning" message={fr.returns.submit.remaining(remaining.length)} testID="return-remaining" /> : refused === null ? <Banner tone="info" message={fr.returns.submit.allOut} /> : null}
@@ -52,7 +52,7 @@ export function SubmitReturnSheet({ visible, remaining, refused, label, onSubmit
         {error ? <Banner tone="danger" message={error} testID="return-error" /> : null}
         <Button label={fr.returns.submit.confirm} busy={busy} onPress={() => { void confirm() }} testID="return-submit" />
         <Button label={fr.returns.submit.cancel} variant="secondary" onPress={onCancel} />
-      </ScrollView>
+      </SheetScroll>
     </Modal>
   )
 }

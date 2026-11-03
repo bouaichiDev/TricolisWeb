@@ -1,12 +1,9 @@
-# Parcours de bout en bout de la clôture de tournée (phase 8, complément) : le
-# chauffeur, parti, ouvre ses arrêts, coupe le réseau, ouvre « Terminer la
-# tournée », lit le récapitulatif (arrêts passés ou terminés, un colis resté dans
-# le camion), saisit le motif exigé et confirme. L'écran dit « Clôture en attente
-# d'envoi », jamais « clôturée ». Il rétablit le réseau, synchronise, voit « Tournée
-# clôturée » et la tournée passe en retour seul : le camion reste à décharger.
-# Préalables : driver-delivery.yaml (tournée T-MOI partie, un colis encore chargé,
-# arrêts fermés), le seeder de démo mobile (phase 10). Écrit, pas encore exécuté :
-# exécution reportée à la phase 10.
+# Le chauffeur, parti, ouvre ses arrêts (tous fermés), coupe le réseau, ouvre
+# « Terminer la tournée », lit le récapitulatif (M-3 encore dans le camion), saisit
+# le motif exigé et confirme. L'écran dit « Clôture en attente d'envoi », jamais
+# « clôturée ». Il rétablit le réseau, synchronise, et la tournée passe en retour
+# seul : le camion reste à décharger. Préalable : driver-return.yaml, même session.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp
@@ -27,7 +24,7 @@ appId: com.tricolis.mobile
     id: "complete-error"
 - tapOn:
     id: "complete-reason"
-- inputText: "Colis gardé pour demain"
+- inputText: "Colis garde pour demain"
 - tapOn:
     id: "complete-confirm"
 - assertVisible: "Clôture en attente d’envoi.*"
@@ -46,6 +43,9 @@ appId: com.tricolis.mobile
     visible: "Dernière synchronisation.*"
     timeout: 30000
 - back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
+    timeout: 30000
 - tapOn:
     id: "open-driver-tours"
 - assertVisible: "Retour à terminer"

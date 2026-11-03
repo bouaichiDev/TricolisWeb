@@ -137,6 +137,24 @@ describe('session mobile', () => {
     expect(secrets.has('mobile.token')).toBe(false)
   })
 
+  it('garde la session d’une fiche désactivée tant que des gestes attendent : la file part, et le jeton reste', async () => {
+    const { session, secrets } = setup([], { cached: profile('U1', ['driver']), token: 't1', me: profile('U1', []), pending: 2 })
+
+    await session.restore()
+
+    expect(session.current).toMatchObject({ status: 'signedIn', profile: { spaces: ['driver'] } })
+    expect(secrets.get('mobile.token')).toBe('t1')
+  })
+
+  it('une connexion sans aucun espace reste refusée, même avec une file en attente', async () => {
+    const { session, secrets } = setup([{ kind: 'ok', token: 't1', profile: profile('U1', []) }], { pending: 2, cached: profile('U1') })
+
+    await session.login({ email: 'a@b.test', password: 'x' })
+
+    expect(session.current).toMatchObject({ status: 'signedOut', notice: 'unassigned' })
+    expect(secrets.has('mobile.token')).toBe(false)
+  })
+
   it('ne reste pas bloquée au démarrage si le stockage échoue', async () => {
     const { session, secrets } = setup([], { token: 't1' })
     secrets.get = () => { throw new Error('Keystore indisponible') }

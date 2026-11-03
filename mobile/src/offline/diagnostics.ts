@@ -21,6 +21,9 @@ export interface DiagnosticsView extends Day {
   issues: number
   mediaFiles: number
   mediaBytes: number
+  /** Ce que la rétention locale a retiré depuis toujours : traçable, sans donnée métier. */
+  purgedOperations: number
+  purgedFiles: number
 }
 
 interface Store {
@@ -31,6 +34,7 @@ interface Store {
 const WINDOW_DAYS = 7
 const DAYS = 'diagnostics.days'
 const LAST = 'diagnostics.last'
+const PURGED = 'diagnostics.purged'
 
 const emptyDay = (): Day => ({ passes: 0, durationMs: 0, bytesSent: 0, bytesReceived: 0, failures: {} })
 
@@ -72,6 +76,12 @@ export class Diagnostics {
     await this.settings.set(LAST, { success: failure === null ? this.now().toISOString() : last?.success ?? null, durationMs, failure })
   }
 
+  /** Une purge de la rétention locale, ajoutée au total. */
+  async recordPurge(operations: number, files: number): Promise<void> {
+    const purged = await this.settings.get<{ operations: number; files: number }>(PURGED)
+    await this.settings.set(PURGED, { operations: (purged?.operations ?? 0) + operations, files: (purged?.files ?? 0) + files, at: this.now().toISOString() })
+  }
+
   async read(): Promise<DiagnosticsView> {
     const days = Object.values((await this.settings.get<Record<string, Day>>(DAYS)) ?? {})
     const last = await this.settings.get<{ success: string | null; durationMs: number; failure: string | null }>(LAST)
@@ -80,6 +90,7 @@ export class Diagnostics {
       bytesSent: total.bytesSent + day.bytesSent, bytesReceived: total.bytesReceived + day.bytesReceived,
       failures: Object.entries(day.failures).reduce((all, [kind, count]) => ({ ...all, [kind]: (all[kind] ?? 0) + count }), total.failures),
     }), emptyDay())
+    const purged = await this.settings.get<{ operations: number; files: number }>(PURGED)
     const counts = await this.db.first<{ queue: number; issues: number; files: number }>(
       `SELECT (SELECT COUNT(*) FROM outbox WHERE status = 'pending') AS queue,
          (SELECT COUNT(*) FROM outbox WHERE status IN ('conflict', 'rejected')) AS issues,
@@ -88,6 +99,7 @@ export class Diagnostics {
     return {
       ...sum, windowDays: WINDOW_DAYS, lastDurationMs: last?.durationMs ?? null, lastSuccessAt: last?.success ?? null, lastFailure: last?.failure ?? null,
       queue: counts?.queue ?? 0, issues: counts?.issues ?? 0, mediaFiles: counts?.files ?? 0, mediaBytes: await this.mediaDiskBytes().catch(() => 0),
+      purgedOperations: purged?.operations ?? 0, purgedFiles: purged?.files ?? 0,
     }
   }
 }

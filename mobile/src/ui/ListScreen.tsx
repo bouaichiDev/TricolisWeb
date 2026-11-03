@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { KeyboardSafe } from './KeyboardSafe'
 import { font, spacing, usePalette } from './theme'
 
 interface ListScreenProps<T> {
@@ -33,23 +34,25 @@ export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyEx
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
-      <FlatList
-        data={data}
-        renderItem={({ item, index }) => renderItem(item, index)}
-        keyExtractor={keyExtractor}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-        initialNumToRender={FIRST_ROWS}
-        ItemSeparatorComponent={Gap}
-        ListHeaderComponent={(
-          <View style={styles.header}>
-            <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{title}</Text>
-            {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
-            {header}
-          </View>
-        )}
-      />
-      {footer ? <View style={[styles.footer, { borderColor: palette.border }]}>{footer}</View> : null}
+      <KeyboardSafe>
+        <FlatList
+          data={data}
+          renderItem={({ item, index }) => renderItem(item, index)}
+          keyExtractor={keyExtractor}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+          initialNumToRender={FIRST_ROWS}
+          ItemSeparatorComponent={Gap}
+          ListHeaderComponent={(
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{title}</Text>
+              {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
+              {header}
+            </View>
+          )}
+        />
+        {footer ? <View style={[styles.footer, { borderColor: palette.border }]}>{footer}</View> : null}
+      </KeyboardSafe>
       {children}
     </SafeAreaView>
   )

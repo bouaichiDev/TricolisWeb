@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router'
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
 
 import { useDepotReturnList } from '@/depot/returns/useDepotReturns'
+import { formatPlainDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { Banner, radius, Screen, spacing, usePalette } from '@/ui'
 
 import { DepotPicker, useDepotChoice } from './DepotPicker'
 
 const t = fr.depotReturns
-const day = (date: string | null) => (date ? new Date(`${date}T00:00:00`).toLocaleDateString('fr-FR') : null)
+const day = (date: string | null) => (date ? formatPlainDate(date) : null)
 
 /**
  * Les retours de tournée du dépôt à rapprocher, lus sur l'appareil : le

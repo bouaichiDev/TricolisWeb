@@ -8,7 +8,8 @@ export interface Organization {
 /** Le profil servi par `auth/login` et `auth/me` : ce que la session ouvre. */
 export interface Profile {
   user: { id: string; firstName: string | null; lastName: string | null; email: string }
-  organization: { id: string; name: string | null }
+  /** `timezone` : son fuseau, si le serveur le donne ; à défaut, l'affichage reste sur celui de l'appareil. */
+  organization: { id: string; name: string | null; timezone?: string | null }
   device: { id: string }
   spaces: Space[]
   depots: { id: string; name: string; code: string | null }[]

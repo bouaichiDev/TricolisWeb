@@ -25,6 +25,10 @@ import type { Db } from './db'
  *   `sync_state.etag` : l'empreinte des instantanés du périmètre ;
  *   `entities.generation` : le téléchargement qui a servi la ligne, pour retirer
  *   ce qu'un téléchargement complet n'a plus servi.
+ * - (7) `media.failures`, `media.next_attempt_at` : le délai de reprise de chaque
+ *   fichier, qui survit au redémarrage.
+ * - (8) `bootstrap_checkpoints` : où en est le téléchargement d'un périmètre, écrit
+ *   dans la transaction de chaque page, pour le reprendre au jeton suivant.
  */
 const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS outbox (
@@ -87,6 +91,15 @@ const MIGRATIONS: string[] = [
    ALTER TABLE outbox ADD COLUMN retry_since TEXT;
    ALTER TABLE sync_state ADD COLUMN etag TEXT;
    ALTER TABLE entities ADD COLUMN generation INTEGER;`,
+  `ALTER TABLE media ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE media ADD COLUMN next_attempt_at TEXT;`,
+  `CREATE TABLE IF NOT EXISTS bootstrap_checkpoints (
+     scope TEXT PRIMARY KEY,
+     generation INTEGER NOT NULL,
+     next_token TEXT NOT NULL,
+     first_cursor TEXT NOT NULL,
+     started_at TEXT NOT NULL
+   );`,
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length

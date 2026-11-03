@@ -73,7 +73,7 @@ describe('passage en arrière-plan', () => {
 })
 
 describe('garder pour plus tard', () => {
-  const issue = (operationId: string) => ({ operationId, type: 't', status: 'rejected', occurredAt: '', payload: {}, context: {}, code: null, message: null, current: null, media: [], resendable: true, dismissible: true }) as Issue
+  const issue = (operationId: string) => ({ operationId, type: 't', status: 'rejected', occurredAt: '', payload: {}, context: {}, code: null, message: null, current: null, media: [], retryAt: null, resendable: true, dismissible: true }) as Issue
 
   function setup(ids: string[]) {
     const stored = new Map<string, unknown>()

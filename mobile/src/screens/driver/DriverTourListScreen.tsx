@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { useDriverTourList } from '@/driver/tours/useDriverTours'
+import { formatPlainDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { radius, Screen, spacing, usePalette } from '@/ui'
 
@@ -23,7 +24,7 @@ export function DriverTourListScreen() {
           testID={`tour-${tour.number}`}
         >
           <Text style={[styles.number, { color: palette.text }]}>{tour.number}</Text>
-          <Text style={{ color: palette.muted }}>{tour.date ? new Date(`${tour.date}T00:00:00`).toLocaleDateString('fr-FR') : ''}</Text>
+          <Text style={{ color: palette.muted }}>{formatPlainDate(tour.date)}</Text>
           {tour.closing ? <Text style={{ color: palette.warning }}>{fr.completion.listPending}</Text> : null}
           {tour.returnOnly ? <Text style={{ color: palette.warning, fontWeight: '600' }}>{fr.driver.returnToFinish}</Text> : (
             <>

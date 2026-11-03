@@ -49,6 +49,10 @@ export async function operationContext(db: Db, { target, payload }: Described): 
       const back = await row('tour_return', tourId) as { tourNumber?: string; lines?: { servicePackageId?: string; barcode?: string }[] } | null
       context.tour ??= text(back?.tourNumber)
       context.parcel = text(back?.lines?.find((entry) => entry.servicePackageId === payload.servicePackageId)?.barcode)
+      // Un colis à restituer : sa tournée n'est plus sur l'appareil, seule cette ligne dit de quoi il s'agit.
+      const restitution = await row('truckRestitution', payload.servicePackageId)
+      context.tour ??= text(restitution?.tourNumber)
+      context.parcel ??= text(restitution?.barcode)
     }
   }
 

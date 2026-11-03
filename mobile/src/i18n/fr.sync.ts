@@ -45,6 +45,7 @@ export const sync = {
     'tour.claim.create': 'Réclamation',
     'tour.package.unload': 'Déchargement d’un colis',
     'tour.return.submit': 'Fin du déchargement',
+    'tour.package.restitute': 'Restitution d’un colis',
     'depot.return.confirm': 'Confirmation d’un retour',
     'depot.return.close': 'Clôture d’un retour',
   } as Record<string, string>,

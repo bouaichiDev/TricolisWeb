@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text } from 'react-native'
+import { Modal, StyleSheet, Text } from 'react-native'
 
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 
 interface DepartSheetProps {
   visible: boolean
@@ -34,14 +34,14 @@ export function DepartSheet({ visible, missing, onDepart, onCancel }: DepartShee
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.driver.depart.title}</Text>
         {missing > 0 ? <Banner tone="warning" message={fr.driver.depart.missing(missing)} /> : null}
         {missing > 0 ? <TextField label={fr.driver.depart.reason} value={reason} onChangeText={setReason} multiline maxLength={500} testID="depart-reason" /> : null}
         {error ? <Banner tone="danger" message={error} testID="depart-error" /> : null}
         <Button label={fr.driver.depart.confirm} busy={busy} onPress={confirm} testID="depart-confirm" />
         <Button label={fr.driver.depart.cancel} variant="secondary" onPress={onCancel} />
-      </ScrollView>
+      </SheetScroll>
     </Modal>
   )
 }

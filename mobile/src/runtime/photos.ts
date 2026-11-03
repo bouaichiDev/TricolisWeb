@@ -50,8 +50,25 @@ async function shrunk(uri: string): Promise<string> {
  * lourd : une erreur claire (`storageMessage`), jamais une preuve écrite à moitié.
  */
 export async function storePhoto(uri: string, extension: 'jpg' | 'png' = 'jpg'): Promise<{ path: string; sha256: string }> {
-  ensureSpace()
-  return secureMedia().keep(extension === 'jpg' ? await shrunk(uri) : uri, extension)
+  let current = uri
+  try {
+    ensureSpace()
+    if (extension === 'jpg') current = await shrunk(uri)
+    return await secureMedia().keep(current, extension)
+  } catch (error) {
+    // Refusée : rien ne cite cette copie en clair, et l'écran dit de reprendre la photo. Elle ne reste pas dans le cache.
+    forget(current)
+    throw error
+  }
+}
+
+function forget(uri: string): void {
+  try {
+    const file = new File(uri)
+    if (file.exists) file.delete()
+  } catch {
+    // Le système vide son cache : on n'ajoute pas une seconde erreur à la première.
+  }
 }
 
 /** Un autre compte sur l'appareil : les photos du précédent ne restent pas. */

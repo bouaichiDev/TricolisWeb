@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import type { OutboxStatus } from '@/offline/outbox'
 import { useSync } from '@/runtime/AppProvider'
@@ -20,10 +21,10 @@ export function SyncScreen() {
   useEffect(() => { void runner.refresh() }, [runner])
 
   const error = snapshot.lastReport?.error ?? null
-  const toHandle = snapshot.counts.conflict + snapshot.counts.rejected
+  const toHandle = snapshot.counts.conflict + snapshot.counts.rejected + snapshot.stuck
   const status = snapshot.running
     ? fr.sync.running
-    : snapshot.lastSyncAt === null ? fr.sync.never : fr.sync.lastSync(new Date(snapshot.lastSyncAt).toLocaleString('fr-FR'))
+    : snapshot.lastSyncAt === null ? fr.sync.never : fr.sync.lastSync(formatDateTime(snapshot.lastSyncAt))
 
   return (
     <Screen
@@ -52,7 +53,7 @@ export function SyncScreen() {
       {snapshot.journal.map((entry) => (
         <View key={entry.operationId} style={[styles.entry, { borderColor: palette.border }]}>
           <Text style={{ color: palette.text }}>{`${fr.sync.types[entry.type] ?? entry.type} · ${fr.sync.statuses[entry.status]}`}</Text>
-          <Text style={{ color: palette.muted }}>{new Date(entry.occurredAt).toLocaleString('fr-FR')}</Text>
+          <Text style={{ color: palette.muted }}>{formatDateTime(entry.occurredAt)}</Text>
           {entry.message ? <Text style={{ color: palette.muted }}>{entry.message}</Text> : null}
           {entry.status === 'conflict'
             ? <Button label={fr.sync.keepServer} variant="secondary" onPress={() => { void runner.keepServerValue(entry.operationId) }} testID={`keep-${entry.operationId}`} />

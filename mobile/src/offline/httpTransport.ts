@@ -43,7 +43,7 @@ async function failureOf(status: number, read: () => Promise<string>): Promise<T
   if (status === 426 && code === 'upgrade_required') return new TransportError('upgrade', 'Application trop ancienne.')
   if (status === 410 && code === 'resync_required') return new TransportError('resync', 'Curseur trop ancien.')
   if (status === 422 && typeof body?.errors === 'object' && body.errors !== null) return new TransportError('invalid', 'HTTP 422')
-  return new TransportError('server', `HTTP ${status}`)
+  return new TransportError('server', `HTTP ${status}`, status === 429 ? 'rate_limited' : null)
 }
 
 /**
@@ -57,7 +57,7 @@ export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new
     if (bearer === null) throw new TransportError('auth', 'Session absente.')
     const sent = body === undefined || body instanceof FormData ? undefined : JSON.stringify(body)
 
-    return withTimeout(ms, () => new TransportError('network', 'Le serveur ne répond pas.'), async (signal) => {
+    return withTimeout(ms, () => new TransportError('network', 'Le serveur ne répond pas.', 'timeout'), async (signal) => {
       let response: Response
       try {
         response = await fetchFn(`${baseUrl}/api/v1/mobile/${path}`, {

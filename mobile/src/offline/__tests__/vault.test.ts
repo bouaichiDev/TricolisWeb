@@ -26,6 +26,31 @@ function memoryFs(): FileSystem & { files: Map<string, Uint8Array> } {
 
 const photo = new TextEncoder().encode('JFIF photo du constat — données personnelles du destinataire')
 
+describe('la première clé du coffre', () => {
+  it('deux chiffrements simultanés partagent une seule clé : aucun fichier scellé par une clé perdue', async () => {
+    const keys = memoryKeys()
+    const writes: string[] = []
+    const store: KeyStore = { get: keys.get, set: async (value) => { writes.push(value); await keys.set(value) } }
+    const vault = new MediaVault(store, random)
+    const [a, b] = await Promise.all([vault.encrypt(new Uint8Array([1])), vault.encrypt(new Uint8Array([2]))])
+
+    expect(writes).toHaveLength(1)
+    const again = new MediaVault(store, random)
+    expect([...await again.decrypt(a)]).toEqual([1])
+    expect([...await again.decrypt(b)]).toEqual([2])
+  })
+
+  it('une lecture en panne du trousseau n’est pas retenue : le geste suivant la retente', async () => {
+    const keys = memoryKeys()
+    let down = true
+    const vault = new MediaVault({ get: async () => { if (down) throw new Error('verrouillé'); return keys.get() }, set: keys.set }, random)
+
+    await expect(vault.encrypt(new Uint8Array([1]))).rejects.toThrow('Trousseau indisponible')
+    down = false
+    await expect(vault.encrypt(new Uint8Array([1]))).resolves.toBeInstanceOf(Uint8Array)
+  })
+})
+
 describe('chiffrement local des photos et signatures', () => {
   it('chiffre en AES-GCM : rien en clair, un nonce neuf à chaque fois, et retrouve l’original', async () => {
     const vault = new MediaVault(memoryKeys(), random)

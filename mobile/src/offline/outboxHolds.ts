@@ -11,6 +11,12 @@ export const parkedParams = (now: Date) => [MAX_RETRIES, new Date(now.getTime() 
 
 /** Le serveur n'a jamais vu l'opération : seul son fichier ne passe pas. */
 export const MEDIA_FAILED = 'media_failed'
+/** Échecs d'un même fichier avant que son opération se voie « à traiter » (quelques dizaines de minutes de reprises). */
+export const MEDIA_ISSUE_AFTER = 5
+
+/** Une opération en attente que l'agent doit voir : à l'écart, ou retenue par un fichier qui échoue sans cesse. */
+export const STUCK = `(${PARKED}) OR (status = 'pending' AND operation_id IN (SELECT operation_id FROM media WHERE status = 'pending' AND failures >= ?))`
+export const stuckParams = (now: Date) => [...parkedParams(now), MEDIA_ISSUE_AFTER]
 
 /**
  * Les opérations en attente qui ne peuvent pas partir maintenant : celles dont

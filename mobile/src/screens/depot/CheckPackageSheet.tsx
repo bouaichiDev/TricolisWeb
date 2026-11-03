@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { Condition, Finding, PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from './PhotoCapture'
@@ -54,7 +54,7 @@ export function CheckPackageSheet({ pkg, onSave, onClose }: CheckPackageSheetPro
 
   return (
     <Modal visible={pkg !== null} animationType="slide" onRequestClose={() => { reset(); onClose() }}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.receptions.check.title(pkg?.barcode ?? '')}</Text>
         {pkg?.description ? <Text style={{ color: palette.muted }}>{pkg.description}</Text> : null}
         <View style={styles.row}>
@@ -72,7 +72,7 @@ export function CheckPackageSheet({ pkg, onSave, onClose }: CheckPackageSheetPro
         {error ? <Banner tone="danger" message={error} testID="check-error" /> : null}
         <Button label={fr.receptions.check.save} busy={busy} onPress={save} testID="check-save" />
         <Button label={fr.receptions.check.cancel} variant="secondary" onPress={() => { reset(); onClose() }} />
-      </ScrollView>
+      </SheetScroll>
       <PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />
     </Modal>
   )

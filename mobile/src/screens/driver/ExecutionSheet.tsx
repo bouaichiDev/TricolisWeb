@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { Article, ItemResult, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, radius, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, radius, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
 
@@ -67,7 +67,7 @@ export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps
 
   return (
     <Modal visible={service !== null} animationType="slide" onRequestClose={close}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.service.report.title(service?.name ?? null)}</Text>
         {articles.map((article) => (
           <View key={article.orderLineId} style={[styles.article, { borderColor: palette.border }]}>
@@ -83,7 +83,7 @@ export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps
         {error ? <Banner tone="danger" message={error} testID="execution-error" /> : null}
         <Button label={fr.service.report.save} busy={busy} onPress={() => { void save() }} testID="execution-save" />
         <Button label={fr.service.report.cancel} variant="secondary" onPress={close} />
-      </ScrollView>
+      </SheetScroll>
       <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
     </Modal>
   )

@@ -71,7 +71,7 @@ describe('écran de synchronisation', () => {
     mockPush.mockClear()
     const fake = fakeServices({
       counts: { conflict: 1, rejected: 2 },
-      diagnostics: { read: async () => ({ passes: 12, durationMs: 34_000, bytesSent: 2048, bytesReceived: 3 * 1024 * 1024, failures: { network: 2 }, windowDays: 7, lastDurationMs: 1500, lastSuccessAt: '2026-11-01T08:00:00Z', lastFailure: 'network', queue: 4, issues: 3, mediaFiles: 5, mediaBytes: 4096 }) },
+      diagnostics: { read: async () => ({ passes: 12, durationMs: 34_000, bytesSent: 2048, bytesReceived: 3 * 1024 * 1024, failures: { network: 2 }, windowDays: 7, lastDurationMs: 1500, lastSuccessAt: '2026-11-01T08:00:00Z', lastFailure: 'network', queue: 4, issues: 3, mediaFiles: 5, mediaBytes: 4096, purgedOperations: 3, purgedFiles: 2 }) },
     })
     await render(<AppProvider services={fake.services}><SyncScreen /></AppProvider>)
 
@@ -80,6 +80,7 @@ describe('écran de synchronisation', () => {
     expect(screen.getByText('Pannes : network 2')).toBeOnTheScreen()
     expect(screen.getByText('En attente : 4 · À traiter : 3')).toBeOnTheScreen()
     expect(screen.getByText('Fichiers sur l’appareil : 5 (4 Ko)')).toBeOnTheScreen()
+    expect(screen.getByTestId('diagnostics-purged')).toHaveTextContent('Nettoyé sur l’appareil : 3 opérations envoyées · 2 fichiers')
 
     await fireEvent.press(screen.getByTestId('open-issues'))
     expect(mockPush).toHaveBeenCalledWith('/issues')

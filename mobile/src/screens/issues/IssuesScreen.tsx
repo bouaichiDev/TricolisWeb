@@ -36,7 +36,8 @@ export function IssuesScreen() {
       await work()
       await reload()
       await runner.refresh()
-      if (send) runner.syncSoon()
+      // Un geste de l'agent : ni délai de reprise ni attente, le passage part maintenant.
+      if (send) void runner.sync()
     } catch {
       setFailed(true)
     } finally {

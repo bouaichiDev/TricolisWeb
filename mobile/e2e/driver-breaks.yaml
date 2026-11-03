@@ -1,11 +1,9 @@
-# Parcours de bout en bout de la phase 8 : à l'accueil de l'espace chauffeur, le
-# chauffeur coupe le réseau, prend son service, commence une pause (provisoire,
-# en attente d'envoi), reprend, déclare une attente, la termine ; il voit sa
-# journée en provisoire, rétablit le réseau, synchronise et voit ses activités
-# confirmées par le serveur. Les identifiants viennent des rôles (service,
-# pause), pas des codes ; l'attente garde le code configuré (`waiting`).
-# Préalables : un compte chauffeur sans activité ouverte (seeder de démo mobile,
-# phase 10). Écrit, pas encore exécuté : exécution reportée à la phase 10.
+# À l'accueil de l'espace chauffeur, le chauffeur coupe le réseau, prend son
+# service, commence une pause (provisoire, en attente d'envoi), reprend, déclare une
+# attente, la termine ; il voit sa journée en provisoire, rétablit le réseau,
+# synchronise et voit ses activités confirmées par le serveur. Les identifiants
+# viennent des rôles (service, pause) ; l'attente garde le code configuré (`waiting`).
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp:
@@ -22,7 +20,7 @@ appId: com.tricolis.mobile
 - extendedWaitUntil:
     visible:
       id: "activity-start-work"
-    timeout: 30000
+    timeout: 60000
 - assertVisible: "Hors service"
 - setAirplaneMode: enabled
 - tapOn:
@@ -58,3 +56,15 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "activity-end-work"
 - assertVisible: "Hors service"
+# La fin de service part avant le parcours suivant, qui efface l'application.
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
+    timeout: 30000

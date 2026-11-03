@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text } from 'react-native'
+import { Modal, StyleSheet, Text } from 'react-native'
 
 import type { CompletionView } from '@/driver/completion/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
 
 import { CompletionSummaryList } from './CompletionSummaryList'
@@ -46,7 +46,7 @@ export function CompleteTourSheet({ visible, view, label, onConfirm, onCancel }:
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <ScrollView contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
+      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.completion.title(view.number ?? '')}</Text>
         {refused !== null ? <Banner tone="danger" message={fr.completion.refused(refused)} testID="complete-refused" /> : null}
         {summary !== null ? <CompletionSummaryList summary={summary} label={label} /> : <Banner tone="warning" message={fr.driver.notFound} />}
@@ -55,7 +55,7 @@ export function CompleteTourSheet({ visible, view, label, onConfirm, onCancel }:
         {error ? <Banner tone="danger" message={error} testID="complete-error" /> : null}
         <Button label={fr.completion.confirm} busy={busy} disabled={blocked} onPress={() => { void confirm() }} testID="complete-confirm" />
         <Button label={fr.completion.cancel} variant="secondary" onPress={onCancel} testID="complete-cancel" />
-      </ScrollView>
+      </SheetScroll>
     </Modal>
   )
 }

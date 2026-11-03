@@ -28,6 +28,7 @@ const fromBase64 = (text: string) => Uint8Array.from(atob(text), (char) => char.
  */
 export class MediaVault {
   private key: Uint8Array | null = null
+  private loading: Promise<Uint8Array> | null = null
 
   constructor(
     private readonly keys: KeyStore,
@@ -60,8 +61,14 @@ export class MediaVault {
     await this.create()
   }
 
-  private async secret(): Promise<Uint8Array> {
-    if (this.key !== null) return this.key
+  /** Une seule lecture à la fois : deux premiers chiffrements simultanés créeraient deux clés, et les fichiers de la première seraient perdus. */
+  private secret(): Promise<Uint8Array> {
+    if (this.key !== null) return Promise.resolve(this.key)
+    this.loading ??= this.load().finally(() => { this.loading = null })
+    return this.loading
+  }
+
+  private async load(): Promise<Uint8Array> {
     const stored = await this.stored()
     if (stored !== null) {
       this.key = fromBase64(stored)

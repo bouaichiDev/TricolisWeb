@@ -71,6 +71,17 @@ describe('délais réseau', () => {
     expect(seen[0].aborted).toBe(true)
   })
 
+  it('un délai dépassé se distingue d’un serveur injoignable, sans changer de classe', async () => {
+    const unreachable = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: (async () => { throw new TypeError('réseau') }) as unknown as typeof fetch })
+    const limited = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: (async () => json(429, {})) as unknown as typeof fetch })
+    const silent = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: never([]), timeouts: { json: 5, media: 5 } })
+    const upload = { sha256: 'a', path: 'file:///a.jpg', operationId: 'op' }
+
+    await expect(silent.uploadMedia(upload)).rejects.toMatchObject({ kind: 'network', reason: 'timeout', message: 'Le serveur ne répond pas.' })
+    await expect(unreachable.uploadMedia(upload)).rejects.toMatchObject({ kind: 'network', reason: null, message: 'Serveur injoignable.' })
+    await expect(limited.uploadMedia(upload)).rejects.toMatchObject({ kind: 'server', reason: 'rate_limited' })
+  })
+
   it('une réponse dont le corps n’arrive jamais finit aussi en `network`', async () => {
     const fetchFn = (async () => ({ ok: true, status: 200, text: () => new Promise(() => undefined) })) as unknown as typeof fetch
     const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn, timeouts: { json: 5, media: 5 } })

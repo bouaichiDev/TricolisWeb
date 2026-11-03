@@ -3,6 +3,8 @@ import { ActivityRepository } from '@/driver/activities/repository'
 import type { ActivityRow } from '@/driver/activities/types'
 import { DeliveryCommands } from '@/driver/delivery/commands'
 import { DeliveryRepository } from '@/driver/delivery/repository'
+import { RestitutionCommands } from '@/driver/restitution/commands'
+import { RestitutionRepository } from '@/driver/restitution/repository'
 import { ReturnCommands } from '@/driver/returns/commands'
 import { ReturnRepository } from '@/driver/returns/repository'
 import { DriverCommands } from '@/driver/tours/commands'
@@ -21,6 +23,11 @@ export const returnSettings = {
   terminalTourStatuses: ['completed', 'cancelled'], departedTourStatuses: ['in_progress', 'completed'],
   conditions: [{ code: 'ok', label: 'Bon état', requiresReason: false }, { code: 'damaged', label: 'Endommagé', requiresReason: true }],
 }
+
+/** Une ligne de `truckRestitutions`, seulement les champs du contrat : la tournée T-OLD n'est pas servie. */
+export const restitutionRow = (servicePackageId: string, barcode: string, extra: Record<string, unknown> = {}) => ({
+  id: servicePackageId, servicePackageId, packageId: `K${barcode}`, barcode, tourId: 'T-OLD', tourNumber: 'T-ANCIENNE', loadedAt: '2026-10-31T06:00:00Z', status: 'loaded', ...extra,
+})
 
 /** Les types d'activité et la règle de pause servis (`settings.activities`, `settings.breaks`). */
 export const activityTypes = [
@@ -127,6 +134,7 @@ export async function driverDb(db: Db = openNodeDb(), options: { activities?: Ac
   const repository = new DriverRepository(db)
   const delivery = { repository: new DeliveryRepository(db), commands: new DeliveryCommands(db) }
   const returns = { repository: new ReturnRepository(db), commands: new ReturnCommands(db) }
+  const restitutions = { repository: new RestitutionRepository(db), commands: new RestitutionCommands(db) }
   const activities = { repository: new ActivityRepository(db, options.now), commands: new ActivityCommands(db, options.now) }
-  return { db, cache, repository, commands: new DriverCommands(db), delivery, returns, activities, outbox: new Outbox(db), view: async (id = 'T1') => (await repository.detail(id))! }
+  return { db, cache, repository, commands: new DriverCommands(db), delivery, returns, restitutions, activities, outbox: new Outbox(db), view: async (id = 'T1') => (await repository.detail(id))! }
 }

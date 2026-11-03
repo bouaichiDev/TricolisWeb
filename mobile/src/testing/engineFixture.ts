@@ -9,10 +9,10 @@ import type { PushResult, SyncTransport } from '@/offline/transport'
 export const SHA = (n: number) => String(n).padStart(64, 'a')
 
 /** Une base migrée et ce qui la lit, pour les scénarios du moteur. */
-export async function engineFixture() {
+export async function engineFixture(now?: () => Date) {
   const db = openNodeDb()
   await migrate(db)
-  return { db, outbox: new Outbox(db), media: new MediaStore(db), issues: new OutboxIssues(db), cache: new EntityCache(db) }
+  return { db, outbox: new Outbox(db, now), media: new MediaStore(db), issues: new OutboxIssues(db, now), cache: new EntityCache(db) }
 }
 
 export const accept = (operations: { operationId: string }[]): PushResult[] => operations.map(({ operationId }) => ({ operationId, result: 'accepted' }))

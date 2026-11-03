@@ -1,3 +1,5 @@
+import { formatTime } from './dates'
+
 /** Textes de la tournée du chauffeur : arrêts, livraison, prestations, preuve. */
 export const delivery = {
   stops: 'Arrêts de la tournée',
@@ -5,7 +7,7 @@ export const delivery = {
   notFound: 'Arrêt introuvable sur l’appareil : synchronisez.',
   stop: (sequence: number, name: string | null) => `Arrêt ${sequence}${name ? ` · ${name}` : ''}`,
   address: (line1: string | null, postalCode: string | null, city: string | null) => [line1, [postalCode, city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-  window: (from: string | null, to: string | null) => (from ? `Créneau ${new Date(from).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${to ? ` – ${new Date(to).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}` : ''),
+  window: (from: string | null, to: string | null) => (from ? `Créneau ${formatTime(from)}${to ? ` – ${formatTime(to)}` : ''}` : ''),
   navigate: 'Itinéraire',
   call: (name: string) => `Appeler ${name}`,
   waiting: { arrive: 'Arrivée en attente d’envoi', complete: 'Fin d’arrêt en attente d’envoi', skip: 'Arrêt passé, en attente d’envoi' },
@@ -24,7 +26,7 @@ export const delivery = {
   services: 'Prestations',
   start: 'Démarrer',
   end: 'Terminer la prestation',
-  started: (at: string) => `Démarrée à ${new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
+  started: (at: string) => `Démarrée à ${formatTime(at)}`,
   duration: (minutes: number) => `Durée réelle : ${minutes} min`,
   noOutcome: 'Aucune issue configurée depuis cet état : à paramétrer au back-office.',
   outcomePending: (label: string) => `« ${label} » en attente d’envoi`,

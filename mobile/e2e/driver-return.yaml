@@ -1,10 +1,9 @@
-# Parcours de bout en bout de la phase 8 : au retour au dépôt, le chauffeur
-# ouvre le camion de sa tournée, coupe le réseau, décharge d'un scan un colis
-# refusé en le déclarant endommagé (motif), puis déclare la fin du déchargement
-# avec un motif pour les colis qui restent ; il rétablit le réseau, synchronise,
-# et voit le déchargement déclaré, en attente de confirmation du dépôt.
-# Préalables : driver-delivery.yaml (un colis refusé R-2 sur la tournée T-MOI,
-# un colis encore chargé), le seeder de démo mobile (phase 10). Exécution en phase 10.
+# Au retour au dépôt, le chauffeur ouvre le camion de T-MOI, coupe le réseau,
+# décharge d'un scan R-2 refusé en le déclarant endommagé (motif), puis déclare la
+# fin du déchargement avec un motif pour M-3 qui reste ; il rétablit le réseau,
+# synchronise, et voit le déchargement déclaré, en attente du dépôt.
+# Préalable : driver-service.yaml, même session. driver-complete.yaml vient après.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp
@@ -26,7 +25,7 @@ appId: com.tricolis.mobile
     id: "unload-condition-damaged"
 - tapOn:
     id: "unload-reason"
-- inputText: "Carton enfoncé"
+- inputText: "Carton enfonce"
 - tapOn:
     id: "unload-save"
 - assertVisible:
@@ -35,7 +34,7 @@ appId: com.tricolis.mobile
     id: "return-submit-open"
 - tapOn:
     id: "return-reason"
-- inputText: "Colis restants relivrés demain"
+- inputText: "Colis restants relivres demain"
 - tapOn:
     id: "return-submit"
 - assertVisible: "Fin du déchargement en attente d’envoi"
@@ -52,6 +51,9 @@ appId: com.tricolis.mobile
     visible: "Dernière synchronisation.*"
     timeout: 30000
 - back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
+    timeout: 30000
 - tapOn:
     id: "open-driver-tours"
 - tapOn:

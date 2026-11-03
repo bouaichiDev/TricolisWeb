@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { KeyboardSafe } from './KeyboardSafe'
 import { font, spacing, usePalette } from './theme'
 
 interface ScreenProps {
@@ -17,12 +18,14 @@ export function Screen({ title, subtitle, children, footer }: ScreenProps) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
-        {children}
-      </ScrollView>
-      {footer ? <View style={[styles.footer, { borderColor: palette.border }]}>{footer}</View> : null}
+      <KeyboardSafe>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{title}</Text>
+          {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
+          {children}
+        </ScrollView>
+        {footer ? <View style={[styles.footer, { borderColor: palette.border }]}>{footer}</View> : null}
+      </KeyboardSafe>
     </SafeAreaView>
   )
 }

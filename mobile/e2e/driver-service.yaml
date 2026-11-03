@@ -1,8 +1,10 @@
-# Parcours de bout en bout de la phase 7 : à un arrêt atteint, le chauffeur
-# démarre le montage, coupe le réseau, le termine en déclarant un article abîmé
-# (motif), déclare une réclamation « Article manquant », rétablit le réseau et
-# synchronise. Préalables : driver-delivery.yaml, un statut de réclamation par
-# défaut configuré, le seeder de démo mobile (phase 10). Exécution en phase 10.
+# À l'arrêt 2, le chauffeur arrive, livre M-4, démarre le montage, coupe le réseau,
+# le termine en déclarant un article abîmé (motif), déclare une réclamation « Article
+# manquant », termine l'arrêt, rétablit le réseau et synchronise. L'article a deux
+# unités : le compte rendu propose tout réalisé, on en retire une avant d'en déclarer une
+# abîmée. L'identifiant de l'article n'est pas connu à l'avance : `id` est une expression
+# régulière pour Maestro. Préalable : driver-delivery.yaml, même session.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
 - launchApp
@@ -13,20 +15,40 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "open-stops"
 - tapOn:
-    id: "stop-1"
+    id: "stop-2"
+- tapOn:
+    id: "stop-arrive"
+- tapOn:
+    id: "deliver-M-4"
+- scrollUntilVisible:
+    element: "Démarrer"
+    direction: DOWN
 - tapOn: "Démarrer"
 - setAirplaneMode: enabled
+- scrollUntilVisible:
+    element: "Terminer la prestation"
+    direction: DOWN
 - tapOn: "Terminer la prestation"
 - tapOn:
-    text: "Abîmé"
-    index: 0
+    id: "item-.*-done"
+- eraseText
 - inputText: "1"
 - tapOn:
-    text: "Motif"
-    index: 0
-- inputText: "Pied cassé"
+    id: "item-.*-damaged"
+- eraseText
+- inputText: "1"
+- tapOn:
+    id: "item-.*-reason"
+- inputText: "Pied casse"
+- scrollUntilVisible:
+    element:
+      id: "execution-save"
+    direction: DOWN
 - tapOn:
     id: "execution-save"
+- scrollUntilVisible:
+    element: "Signaler un problème"
+    direction: DOWN
 - tapOn:
     text: "Signaler un problème"
     index: 0
@@ -34,10 +56,24 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "claim-description"
 - inputText: "Visserie absente"
+- scrollUntilVisible:
+    element:
+      id: "claim-save"
+    direction: DOWN
 - tapOn:
     id: "claim-save"
+- scrollUntilVisible:
+    element: "1 réclamation en attente d’envoi"
+    direction: DOWN
 - assertVisible: "1 réclamation en attente d’envoi"
+- scrollUntilVisible:
+    element:
+      id: "stop-complete"
+    direction: DOWN
+- tapOn:
+    id: "stop-complete"
 - setAirplaneMode: disabled
+- back
 - back
 - back
 - back
@@ -47,4 +83,8 @@ appId: com.tricolis.mobile
     id: "sync-now"
 - extendedWaitUntil:
     visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "Synchronisation · En attente 0"
     timeout: 30000

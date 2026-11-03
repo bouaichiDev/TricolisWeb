@@ -169,6 +169,9 @@ export class Session {
 
   private async open(token: string, profile: Profile): Promise<void> {
     if (profile.spaces.length === 0) {
+      // Plus aucun espace (fiche désactivée) alors que des gestes attendent : la session reste, sur son profil en cache,
+      // le temps de les envoyer : ce qui est déjà fait sur le terrain ne reste pas bloqué sur l'appareil.
+      if (this.state.status === 'signedIn' && await this.deps.local.pendingCount() > 0) return
       await this.deps.api.logout(token)
       await this.deps.secrets.remove(TOKEN)
       return this.signedOut('unassigned')

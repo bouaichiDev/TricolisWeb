@@ -1,0 +1,72 @@
+import { useCallback, useRef, useState } from 'react'
+import { Text } from 'react-native'
+
+import { useReferentials } from '@/depot/receptions/useReceptions'
+import { fr } from '@/i18n/fr'
+import { useServices, useSync } from '@/runtime/AppProvider'
+import { useDeviceQuery } from '@/runtime/useDeviceQuery'
+import { Banner, ListScreen, usePalette } from '@/ui'
+
+import { IssueCard, type IssueActions } from './IssueCard'
+import { ProofPreview } from './ProofPreview'
+
+/**
+ * Tout ce qui attend une décision de l'agent : conflits et refus, sans plafond, avec
+ * le colis et la tournée en clair, la valeur du serveur et la sienne. Rien ne se
+ * tranche tout seul, et une preuve refusée reste lisible ici.
+ */
+export function IssuesScreen() {
+  const { issues } = useServices()
+  const { runner } = useSync()
+  const palette = usePalette()
+  const referentials = useReferentials()
+  const read = useCallback(() => issues.list(), [issues])
+  const { data, loading, reload } = useDeviceQuery(read, [])
+  const [failed, setFailed] = useState(false)
+  const [preview, setPreview] = useState<string | null>(null)
+
+  const acting = useRef(false)
+
+  async function act(work: () => Promise<unknown>, send = false) {
+    // Un double appui sur « Renvoyer » : un seul geste.
+    if (acting.current) return
+    acting.current = true
+    setFailed(false)
+    try {
+      await work()
+      await reload()
+      await runner.refresh()
+      if (send) runner.syncSoon()
+    } catch {
+      setFailed(true)
+    } finally {
+      acting.current = false
+    }
+  }
+
+  const actions: IssueActions = {
+    keepServer: (id) => { void act(() => issues.dismiss(id)) },
+    resend: (id) => { void act(() => issues.resend(id), true) },
+    later: (id) => { void act(() => issues.defer(id)) },
+    retryNow: (id) => { void act(() => issues.retryNow(id), true) },
+    viewFile: setPreview,
+  }
+
+  return (
+    <ListScreen
+      title={fr.issues.title}
+      header={(
+        <>
+          {data.length > 0 ? <Banner tone="info" message={fr.issues.hint} /> : null}
+          {!loading && data.length === 0 ? <Text style={{ color: palette.muted }} testID="issues-empty">{fr.issues.empty}</Text> : null}
+          {failed ? <Banner tone="danger" message={fr.issues.actionFailed} testID="issues-failed" /> : null}
+        </>
+      )}
+      data={data}
+      keyExtractor={(issue) => issue.operationId}
+      renderItem={(issue) => <IssueCard issue={issue} referentials={referentials} actions={actions} />}
+    >
+      <ProofPreview path={preview} onClose={() => setPreview(null)} />
+    </ListScreen>
+  )
+}

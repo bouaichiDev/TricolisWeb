@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\Validator;
  * facultatif du dépôt de la tournée (rangement), photos déjà envoyées. Droit
  * `tours.receive_returns`, tournée d'un dépôt servi, colis de ce camion ;
  * livré ou jamais chargé → conflit. Une photo ou un emplacement inconnu
- * refuse tout d'un bloc. La réponse est le retour de la tournée.
+ * refuse tout d'un bloc. La réponse est le retour avec ce seul colis : journalisée, elle ne
+ * porte pas tout le retour à chaque confirmation (95 Mo pour 1000 opérations sur 240 colis).
  */
 final readonly class ConfirmReturnHandler implements OperationHandler
 {
@@ -63,6 +64,6 @@ final readonly class ConfirmReturnHandler implements OperationHandler
             $this->media->execute($confirmed, $sha, 'return_photo', 'tour_return_line.photo_linked', $audit);
         }
 
-        return OperationResult::accepted($this->returns->row($tour));
+        return OperationResult::accepted($this->returns->rowOf($tour, $line));
     }
 }

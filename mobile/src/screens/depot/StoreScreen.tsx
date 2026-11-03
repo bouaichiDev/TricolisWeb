@@ -4,7 +4,8 @@ import { Text } from 'react-native'
 import type { StockLocationRow } from '@/depot/stock/types'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, Screen, usePalette } from '@/ui'
+import { storageMessage } from '@/runtime/storageMessage'
+import { Banner, Button, ListScreen, usePalette } from '@/ui'
 
 import { CameraScanner } from './CameraScanner'
 import { ScanField } from './ScanField'
@@ -41,24 +42,35 @@ export function StoreScreen({ depotId }: { depotId: string }) {
     if (shown === location.id) return setNotice({ tone: 'info', message: fr.stock.store.already(pkg.barcode ?? code) })
 
     await stock.commands.store(depotId, pkg, location)
-    setStored((codes) => [...codes, pkg.barcode ?? pkg.id])
+    setStored((codes) => [...codes.filter((known) => known !== (pkg.barcode ?? pkg.id)), pkg.barcode ?? pkg.id])
     setNotice(null)
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
+  }
+
+  function onScan(code: string) {
+    // Disque plein ou base occupée : l'agent doit savoir que ce rangement n'est pas enregistré.
+    scanned(code).catch((error: unknown) => setNotice({ tone: 'danger', message: storageMessage(error) }))
   }
 
   return (
-    <Screen
+    <ListScreen
       title={fr.stock.store.title}
       footer={location !== null ? <Button label={fr.stock.store.change} variant="secondary" onPress={() => setLocation(null)} testID="change-location" /> : null}
+      header={(
+        <>
+          <Text style={{ color: palette.text, fontWeight: '600' }}>{location === null ? fr.stock.store.scanLocation : fr.stock.store.location(location.code)}</Text>
+          <ScanField onCode={onScan} />
+          <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} />
+          {notice ? <Banner tone={notice.tone} message={notice.message} testID="scan-notice" /> : null}
+          {stored.length > 0 ? <Text style={{ color: palette.warning }}>{fr.stock.store.queued(stored.length)}</Text> : null}
+        </>
+      )}
+      data={stored}
+      keyExtractor={(code) => code}
+      renderItem={(code) => <Text style={{ color: palette.text }}>{code}</Text>}
     >
-      <Text style={{ color: palette.text, fontWeight: '600' }}>{location === null ? fr.stock.store.scanLocation : fr.stock.store.location(location.code)}</Text>
-      <ScanField onCode={(code) => { void scanned(code) }} />
-      <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} />
-      {notice ? <Banner tone={notice.tone} message={notice.message} testID="scan-notice" /> : null}
-      {stored.length > 0 ? <Text style={{ color: palette.warning }}>{fr.stock.store.queued(stored.length)}</Text> : null}
-      {stored.map((code, index) => <Text key={`${code}-${index}`} style={{ color: palette.text }}>{code}</Text>)}
-      <CameraScanner visible={camera} onCode={(code) => { setCamera(false); void scanned(code) }} onClose={() => setCamera(false)} />
-    </Screen>
+      <CameraScanner visible={camera} onCode={(code) => { setCamera(false); onScan(code) }} onClose={() => setCamera(false)} />
+    </ListScreen>
   )
 }

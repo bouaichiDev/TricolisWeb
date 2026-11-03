@@ -11,6 +11,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -27,9 +28,12 @@ use Throwable;
  * - Chaque opération a sa transaction : l'écriture métier et son entrée au
  *   journal sont validées ensemble, ou pas du tout.
  * - Refus métier (validation, introuvable, interdit) : rejet définitif, enregistré.
- *   Panne imprévue : `retry`, **non** enregistrée — l'appareil renverra.
+ *   Panne imprévue : `retry`, **non** enregistrée — l'appareil renverra. Une preuve
+ *   ou une livraison refusée laisse une copie minimisée à l'audit (`RejectedEvidence`).
  * - Après un `retry`, le reste du lot répond `retry` sans être appliqué :
- *   l'ordre de l'appareil est tenu.
+ *   l'ordre de l'appareil est tenu. De même une fois écoulé
+ *   `mobile.sync.time_budget_seconds` : un lot ne heurte pas la limite d'exécution
+ *   de PHP, et une opération au moins avance à chaque envoi.
  * - L'écart d'horloge de l'appareil (`sentAtDevice`) est posé sur chaque
  *   opération (`clockOffsetSeconds`, secondes à ajouter à ses heures) : calculé
  *   ici, jamais reçu de l'appareil. Absent : ancien client, écart inconnu.
@@ -38,7 +42,7 @@ final readonly class ApplyOperations
 {
     private const string RETRY = 'retry';
 
-    public function __construct(private OperationRegistry $registry) {}
+    public function __construct(private OperationRegistry $registry, private RejectedEvidence $evidence) {}
 
     /**
      * @param  list<array<string, mixed>>  $operations
@@ -51,13 +55,14 @@ final readonly class ApplyOperations
         $accepted = [];
         $results = [];
         $held = false;
+        $deadline = hrtime(true) + Config::integer('mobile.sync.time_budget_seconds', 20) * 1_000_000_000;
 
         foreach ($operations as $operation) {
             $response = $held
                 ? self::retry((string) $operation['operationId'], 'held', 'Une opération précédente doit d’abord passer.')
                 : $this->one([...$operation, 'clockOffsetSeconds' => $offset], $context, $accepted);
             $accepted[$operation['operationId']] = $response['result'] === OperationResult::ACCEPTED;
-            $held = $held || $response['result'] === self::RETRY;
+            $held = $held || $response['result'] === self::RETRY || hrtime(true) >= $deadline;
             $results[] = $response;
         }
 
@@ -154,13 +159,14 @@ final readonly class ApplyOperations
     {
         $response = $result->toResponse((string) $operation['operationId']);
 
-        MobileOperation::create([
+        $journal = MobileOperation::create([
             'operation_id' => $operation['operationId'], 'device_id' => $context->device()->id, 'user_id' => $context->user()->id,
             'organization_id' => $context->organizationId(), 'type' => $operation['type'],
             'target_type' => $operation['target']['type'] ?? null, 'target_id' => $operation['target']['id'] ?? null,
             'occurred_at_device' => self::deviceTime($operation['occurredAtDevice'] ?? null),
             'received_at' => now(), 'result' => $result->result, 'response' => $response, 'entity_version' => $result->version,
         ]);
+        $this->evidence->keep($operation, $result, $journal, $context);
 
         return $response;
     }

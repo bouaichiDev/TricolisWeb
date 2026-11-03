@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { statusLabel, useReceptionList, useReferentials } from '@/depot/receptions/useReceptions'
 import { fr } from '@/i18n/fr'
-import { radius, Screen, spacing, TextField, usePalette } from '@/ui'
+import { ListScreen, radius, spacing, TextField, usePalette } from '@/ui'
 
 import { DepotPicker, useDepotChoice } from './DepotPicker'
 
@@ -18,13 +18,20 @@ export function ReceptionListScreen() {
   const { data: receptions, loading } = useReceptionList(depotId, search)
 
   return (
-    <Screen title={fr.receptions.title} subtitle={depot?.name ?? null}>
-      <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
-      <TextField label={fr.receptions.search} value={search} onChangeText={setSearch} autoCorrect={false} testID="reception-search" />
-      {!loading && receptions.length === 0 ? <Text style={{ color: palette.muted }}>{fr.receptions.empty}</Text> : null}
-      {receptions.map((reception) => (
+    <ListScreen
+      title={fr.receptions.title}
+      subtitle={depot?.name ?? null}
+      header={(
+        <>
+          <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
+          <TextField label={fr.receptions.search} value={search} onChangeText={setSearch} autoCorrect={false} testID="reception-search" />
+          {!loading && receptions.length === 0 ? <Text style={{ color: palette.muted }}>{fr.receptions.empty}</Text> : null}
+        </>
+      )}
+      data={receptions}
+      keyExtractor={(reception) => reception.id}
+      renderItem={(reception) => (
         <Pressable
-          key={reception.id}
           accessibilityRole="button"
           onPress={() => router.push(`/depot/receptions/${reception.id}`)}
           style={[styles.item, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -36,8 +43,8 @@ export function ReceptionListScreen() {
           {reception.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.receptions.waiting(reception.progress.waiting)}</Text> : null}
           {reception.progress.conflicts > 0 ? <Text style={{ color: palette.warning }}>{fr.receptions.conflicts(reception.progress.conflicts)}</Text> : null}
         </Pressable>
-      ))}
-    </Screen>
+      )}
+    />
   )
 }
 

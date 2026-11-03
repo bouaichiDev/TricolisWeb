@@ -6,12 +6,12 @@ import type { TruckLine } from '@/driver/returns/types'
 import { useTruck } from '@/driver/returns/useReturns'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, Screen, usePalette } from '@/ui'
+import { Banner, Button, ListScreen, Screen, usePalette } from '@/ui'
 
 import { CameraScanner } from '../depot/CameraScanner'
 import { ScanField } from '../depot/ScanField'
 import { SubmitReturnSheet } from './SubmitReturnSheet'
-import { TruckGroups } from './TruckGroups'
+import { truckRowKey, TruckRowItem, truckRows } from './TruckGroups'
 import { UnloadSheet } from './UnloadSheet'
 
 const SOURCE = 'order_service_package'
@@ -49,7 +49,7 @@ export function TruckScreen({ tourId }: { tourId: string }) {
   async function afterWrite() {
     await reload()
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
   }
 
   function scanned(code: string) {
@@ -62,21 +62,27 @@ export function TruckScreen({ tourId }: { tourId: string }) {
   }
 
   return (
-    <Screen
+    <ListScreen
       title={fr.returns.title(tour.number)}
       subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}
       footer={open && step === 'open' && inventory.departed ? <Button label={fr.returns.submit.open} onPress={() => setSubmitting(true)} testID="return-submit-open" /> : null}
+      data={truckRows(inventory)}
+      keyExtractor={truckRowKey}
+      renderItem={(row) => <TruckRowItem row={row} inventory={inventory} label={label} open={open} onUnload={(line) => { setNotice(null); setUnloading(line) }} />}
+      header={(
+        <>
+          {!codes.known ? <Banner tone="warning" message={fr.returns.notConfigured} testID="returns-not-configured" /> : null}
+          {step !== 'open' ? <Banner tone={step === 'closed' ? 'success' : 'info'} message={fr.returns.step[step]} testID="return-step" /> : null}
+          {open && step === 'open' && !inventory.departed ? <Banner tone="info" message={fr.returns.submit.notDeparted} testID="return-not-departed" /> : null}
+          {inventory.submitRefused !== null ? <Banner tone="danger" message={fr.returns.submitRefused(inventory.submitRefused)} testID="return-refused" /> : null}
+          {inventory.lines.length === 0 ? <Text style={{ color: palette.muted }}>{fr.returns.empty}</Text> : null}
+          {open ? <ScanField onCode={scanned} /> : null}
+          {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
+          {notice ? <Banner tone="danger" message={notice} testID="truck-notice" /> : null}
+          {inventory.delivered > 0 ? <Text style={{ color: palette.muted }}>{fr.returns.delivered(inventory.delivered)}</Text> : null}
+        </>
+      )}
     >
-      {!codes.known ? <Banner tone="warning" message={fr.returns.notConfigured} testID="returns-not-configured" /> : null}
-      {step !== 'open' ? <Banner tone={step === 'closed' ? 'success' : 'info'} message={fr.returns.step[step]} testID="return-step" /> : null}
-      {open && step === 'open' && !inventory.departed ? <Banner tone="info" message={fr.returns.submit.notDeparted} testID="return-not-departed" /> : null}
-      {inventory.submitRefused !== null ? <Banner tone="danger" message={fr.returns.submitRefused(inventory.submitRefused)} testID="return-refused" /> : null}
-      {inventory.lines.length === 0 ? <Text style={{ color: palette.muted }}>{fr.returns.empty}</Text> : null}
-      {open ? <ScanField onCode={scanned} /> : null}
-      {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
-      {notice ? <Banner tone="danger" message={notice} testID="truck-notice" /> : null}
-      {inventory.delivered > 0 ? <Text style={{ color: palette.muted }}>{fr.returns.delivered(inventory.delivered)}</Text> : null}
-      <TruckGroups inventory={inventory} label={label} open={open} onUnload={(line) => { setNotice(null); setUnloading(line) }} />
       <UnloadSheet
         line={unloading}
         conditions={codes.conditions}
@@ -99,6 +105,6 @@ export function TruckScreen({ tourId }: { tourId: string }) {
         }}
       />
       <CameraScanner visible={camera} onCode={(code) => { setCamera(false); scanned(code) }} onClose={() => setCamera(false)} />
-    </Screen>
+    </ListScreen>
   )
 }

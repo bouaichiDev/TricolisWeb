@@ -6,6 +6,7 @@ import type { LineView } from '@/depot/tours/types'
 import { fr } from '@/i18n/fr'
 import type { Referentials } from '@/offline/transport'
 import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from './PhotoCapture'
 
@@ -45,7 +46,7 @@ export function PrepareLineSheet({ line, statuses, onSave, onClose }: PrepareLin
       await onSave(chosen.code, text, photo)
       close()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }

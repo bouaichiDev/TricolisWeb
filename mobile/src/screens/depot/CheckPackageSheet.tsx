@@ -5,6 +5,7 @@ import type { Photo } from '@/depot/receptions/commands'
 import type { Condition, Finding, PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
 import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from './PhotoCapture'
 
@@ -41,7 +42,7 @@ export function CheckPackageSheet({ pkg, onSave, onClose }: CheckPackageSheetPro
       await onSave(found, photo)
       reset()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }

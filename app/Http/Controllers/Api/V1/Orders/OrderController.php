@@ -13,6 +13,7 @@ use App\Http\Requests\Api\V1\Orders\UpdateOrderRequest;
 use App\Http\Requests\Api\V1\Orders\UpdateOrderStatusRequest;
 use App\Http\Resources\Api\V1\Orders\OrderDetailResource;
 use App\Http\Resources\Api\V1\Orders\OrderListResource;
+use App\Modules\Mobile\Sync\DeletedPackages;
 use App\Modules\Orders\Actions\ChangeOrderStatus;
 use App\Modules\Orders\Actions\CreateFullOrder;
 use App\Modules\Orders\Actions\DuplicateOrder;
@@ -178,8 +179,7 @@ class OrderController extends Controller
     /**
      * Supprimer une commande.
      *
-     * Permission requise : `orders.delete`. Seule une commande encore modifiable
-     * peut être supprimée ; au-delà, l'annulation est la bonne opération.
+     * Permission requise : `orders.delete`. Seule une commande encore modifiable peut être supprimée ; au-delà, l'annulation.
      *
      * @response 204
      */
@@ -192,7 +192,7 @@ class OrderController extends Controller
             return ApiResponse::error('Une commande engagée ne se supprime pas : annulez-la.', 409);
         }
 
-        $this->audit($request, $organizationId, 'deleted', $order, $order->toArray(), null);
+        $this->audit($request, $organizationId, 'deleted', $order, [...$order->toArray(), DeletedPackages::PACKAGE_IDS => $order->packages()->pluck('id')->all()], null);
         $order->delete();
 
         return ApiResponse::noContent();

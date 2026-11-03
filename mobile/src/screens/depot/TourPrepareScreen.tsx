@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import { Text } from 'react-native'
+import { useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import { statusLabel, useReferentials } from '@/depot/receptions/useReceptions'
@@ -8,7 +8,8 @@ import type { LineView } from '@/depot/tours/types'
 import { useTour } from '@/depot/tours/useTours'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, Screen, usePalette } from '@/ui'
+import { storageMessage } from '@/runtime/storageMessage'
+import { Banner, Button, ListScreen, Screen, spacing, usePalette } from '@/ui'
 
 import { CameraScanner } from './CameraScanner'
 import { PrepareLineSheet } from './PrepareLineSheet'
@@ -25,12 +26,12 @@ const same = (a: string | null, b: string) => (a ?? '').trim().toLowerCase() ===
  * ne s'ouvre pas : l'écran dit pourquoi. Tout s'écrit sur l'appareil puis part à
  * la synchronisation.
  */
-export function TourPrepareScreen({ id }: { id: string }) {
+export function TourPrepareScreen({ id, depotId }: { id: string; depotId?: string }) {
   const { tours } = useServices()
   const { runner } = useSync()
   const palette = usePalette()
   const referentials = useReferentials()
-  const { data: tour, loading, reload } = useTour(id)
+  const { data: tour, loading, reload } = useTour(id, depotId)
   const [notice, setNotice] = useState<string | null>(null)
   const [filter, setFilter] = useState<string | null>(null)
   const [editing, setEditing] = useState<LineView | null>(null)
@@ -53,7 +54,7 @@ export function TourPrepareScreen({ id }: { id: string }) {
   async function afterWrite() {
     await reload()
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
   }
 
   async function scanned(code: string) {
@@ -76,6 +77,11 @@ export function TourPrepareScreen({ id }: { id: string }) {
     setNotice(elsewhere.length > 0 ? fr.tours.otherTour(code, elsewhere) : fr.tours.unknown(code))
   }
 
+  function onScan(code: string) {
+    // Disque plein ou base occupée : l'agent doit savoir que ce scan n'est pas enregistré.
+    scanned(code).catch((error: unknown) => setNotice(storageMessage(error)))
+  }
+
   async function save(status: string, comment: string | null, photo?: Photo) {
     await tours.commands.prepare(tour!, editing!, status, comment, photo)
     setEditing(null)
@@ -83,18 +89,13 @@ export function TourPrepareScreen({ id }: { id: string }) {
   }
 
   return (
-    <Screen title={tour.number} subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}>
-      {!rules.known ? <Banner tone="warning" message={fr.tours.notConfigured} testID="prepare-not-configured" /> : null}
-      <Text style={{ color: palette.text }}>{fr.tours.progress(tour.progress.ready, tour.progress.total)}</Text>
-      {tour.progress.anomalies > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.anomalies(tour.progress.anomalies)}</Text> : null}
-      {tour.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.waiting(tour.progress.waiting)}</Text> : null}
-      <ScanField onCode={(code) => { void scanned(code) }} />
-      <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} />
-      {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}
-      {filter !== null ? <Text style={{ color: palette.text }}>{fr.tours.filter(filter)}</Text> : null}
-      {filter !== null ? <Button label={fr.tours.showAll} variant="secondary" onPress={() => setFilter(null)} /> : null}
-      {shown.map((line, index) => (
-        <Fragment key={line.id}>
+    <ListScreen
+      title={tour.number}
+      subtitle={fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}
+      data={shown}
+      keyExtractor={(line) => line.id}
+      renderItem={(line, index) => (
+        <View style={styles.line}>
           {index === 0 || shown[index - 1].stop.id !== line.stop.id
             ? <Text style={{ color: palette.muted, fontWeight: '600' }}>{fr.tours.stop(line.stop.sequence, line.stop.name, line.stop.city)}</Text>
             : null}
@@ -104,10 +105,26 @@ export function TourPrepareScreen({ id }: { id: string }) {
             onOpen={open}
             onKeepServer={async (operationId) => { await tours.commands.keepServerValue(operationId); await afterWrite() }}
           />
-        </Fragment>
-      ))}
+        </View>
+      )}
+      header={(
+        <>
+          {!rules.known ? <Banner tone="warning" message={fr.tours.notConfigured} testID="prepare-not-configured" /> : null}
+          <Text style={{ color: palette.text }}>{fr.tours.progress(tour.progress.ready, tour.progress.total)}</Text>
+          {tour.progress.anomalies > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.anomalies(tour.progress.anomalies)}</Text> : null}
+          {tour.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.waiting(tour.progress.waiting)}</Text> : null}
+          <ScanField onCode={onScan} />
+          <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} />
+          {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}
+          {filter !== null ? <Text style={{ color: palette.text }}>{fr.tours.filter(filter)}</Text> : null}
+          {filter !== null ? <Button label={fr.tours.showAll} variant="secondary" onPress={() => setFilter(null)} /> : null}
+        </>
+      )}
+    >
       <PrepareLineSheet line={editing} statuses={rules.statuses} onSave={save} onClose={() => setEditing(null)} />
-      <CameraScanner visible={camera} onCode={(code) => { setCamera(false); void scanned(code) }} onClose={() => setCamera(false)} />
-    </Screen>
+      <CameraScanner visible={camera} onCode={(code) => { setCamera(false); onScan(code) }} onClose={() => setCamera(false)} />
+    </ListScreen>
   )
 }
+
+const styles = StyleSheet.create({ line: { gap: spacing.md } })

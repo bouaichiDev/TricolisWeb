@@ -1,5 +1,7 @@
 import { gcm } from '@noble/ciphers/aes'
 
+import { MediaKeyLost, MediaTemporarilyUnavailable } from './mediaErrors'
+
 /** Le stockage de la clé : Keychain (iOS) / Keystore (Android) via `expo-secure-store`. */
 export interface KeyStore {
   get(): Promise<string | null>
@@ -18,11 +20,20 @@ const fromBase64 = (text: string) => Uint8Array.from(atob(text), (char) => char.
  * par installation créée au premier usage et gardée dans le stockage sécurisé
  * du système, jamais sur le disque ni dans la base. Chaque fichier scellé porte
  * sa version et son propre nonce ; l'étiquette GCM refuse toute altération.
+ *
+ * Une clé absente alors que des fichiers chiffrés existent n'est jamais remplacée
+ * en silence (tous deviendraient illisibles sans que personne le sache) : `MediaKeyLost`,
+ * jusqu'au choix explicite de `renewKey`. Un trousseau qui ne répond pas est
+ * une panne passagère, jamais une clé perdue.
  */
 export class MediaVault {
-  private key: Promise<Uint8Array> | null = null
+  private key: Uint8Array | null = null
 
-  constructor(private readonly keys: KeyStore, private readonly random: (size: number) => Uint8Array) {}
+  constructor(
+    private readonly keys: KeyStore,
+    private readonly random: (size: number) => Uint8Array,
+    private readonly sealedFilesExist: () => Promise<boolean> = async () => false,
+  ) {}
 
   async encrypt(plain: Uint8Array): Promise<Uint8Array> {
     const nonce = this.random(NONCE)
@@ -39,14 +50,39 @@ export class MediaVault {
     return gcm(await this.secret(), sealed.subarray(1, 1 + NONCE)).decrypt(sealed.subarray(1 + NONCE))
   }
 
-  private secret(): Promise<Uint8Array> {
-    this.key ??= (async () => {
-      const stored = await this.keys.get()
-      if (stored !== null) return fromBase64(stored)
-      const created = this.random(KEY)
-      await this.keys.set(toBase64(created))
-      return created
-    })()
-    return this.key
+  /** La clé a-t-elle disparu alors que des fichiers chiffrés restent ? */
+  async keyLost(): Promise<boolean> {
+    return (await this.stored()) === null && this.sealedFilesExist()
+  }
+
+  /** Repartir d'une nouvelle clé, en connaissance de cause : les anciens fichiers restent illisibles, et gardés. */
+  async renewKey(): Promise<void> {
+    await this.create()
+  }
+
+  private async secret(): Promise<Uint8Array> {
+    if (this.key !== null) return this.key
+    const stored = await this.stored()
+    if (stored !== null) {
+      this.key = fromBase64(stored)
+      return this.key
+    }
+    if (await this.sealedFilesExist()) throw new MediaKeyLost()
+    return this.create()
+  }
+
+  private async stored(): Promise<string | null> {
+    try {
+      return await this.keys.get()
+    } catch (error) {
+      throw new MediaTemporarilyUnavailable(`Trousseau indisponible : ${String(error)}`)
+    }
+  }
+
+  private async create(): Promise<Uint8Array> {
+    const created = this.random(KEY)
+    await this.keys.set(toBase64(created))
+    this.key = created
+    return created
   }
 }

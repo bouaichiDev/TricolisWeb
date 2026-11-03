@@ -47,9 +47,15 @@ export class DeliveryCommands {
     })
   }
 
-  /** Livré, refusé, non livré : un code du référentiel parmi ceux servis. */
+  /** Livré, refusé, non livré : un code du référentiel parmi ceux servis. Un conflit précédent sur ce colis est tranché par ce nouveau geste. */
   deliver(stop: StopView, line: LineView, status: string, reason: string | null): Promise<string> {
-    return this.enqueue(stop.tourId, DELIVER, { stopId: stop.id, servicePackageId: line.id, status, reason: reason?.trim() || null })
+    return this.db.transaction(async (tx) => {
+      if (line.local?.kind === 'conflict') await this.outbox.resolve(tx, line.local.operationId)
+      return this.outbox.enqueue(tx, {
+        type: DELIVER, target: { type: 'tour', id: stop.tourId },
+        payload: { tourId: stop.tourId, stopId: stop.id, servicePackageId: line.id, status, reason: reason?.trim() || null },
+      })
+    })
   }
 
   startService(stop: StopView, service: ServiceView): Promise<string> {
@@ -78,8 +84,16 @@ export class DeliveryCommands {
     })
   }
 
+  /** Après son début et sa fin encore en attente, retenue par une photo peut-être : l'ordre seul, le serveur juge du résultat. */
   closeService(stop: StopView, service: ServiceView, status: string, reason: string | null): Promise<string> {
-    return this.enqueue(stop.tourId, CLOSE, { stopId: stop.id, orderServiceId: service.id, status, reason: reason?.trim() || null })
+    const target = { type: 'tour', id: stop.tourId }
+    return this.db.transaction(async (tx) => {
+      const before = (await this.outbox.forTarget(tx, target, ['pending'])).filter((operation) => [START, END].includes(operation.type) && operation.payload.orderServiceId === service.id)
+      return this.outbox.enqueue(tx, {
+        type: CLOSE, target, waitsFor: before.map((operation) => operation.operationId),
+        payload: { tourId: stop.tourId, stopId: stop.id, orderServiceId: service.id, status, reason: reason?.trim() || null },
+      })
+    })
   }
 
   /** La preuve et ses médias, dans une transaction ; l'opération attend l'envoi de chaque média. */

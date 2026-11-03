@@ -13,14 +13,19 @@ interface StopPackagesProps {
   statuses: Referentials['statuses']
   label: (code: string) => string
   onDeliver: (line: LineView, status: string, reason: string | null) => Promise<void>
+  /** Ce colis peut encore monter dans le camion, la tournée partie. */
+  canReload: (line: LineView) => boolean
+  onReload: () => void
 }
 
 /**
  * Les colis de l'arrêt : seul un colis dans le camion (chargé) se livre, d'un
  * geste, ou se signale (refusé, non livré) avec le motif que le référentiel
- * exige. Une livraison saisie reste « en attente d'envoi ».
+ * exige. Une livraison saisie reste « en attente d'envoi ». Un colis que le serveur
+ * ne voit pas dans le camion (chargement refusé, dépôt hors ligne) mène au chargement :
+ * jamais d'impasse.
  */
-export function StopPackages({ lines, reached, codes, statuses, label, onDeliver }: StopPackagesProps) {
+export function StopPackages({ lines, reached, codes, statuses, label, onDeliver, canReload, onReload }: StopPackagesProps) {
   const palette = usePalette()
   const [reporting, setReporting] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -48,6 +53,12 @@ export function StopPackages({ lines, reached, codes, statuses, label, onDeliver
             <Text style={{ color: palette.muted }}>{label(line.shown)}</Text>
             {line.local?.kind === 'pending' ? <Text style={{ color: palette.warning }} testID={`line-pending-${code}`}>{fr.delivery.pending}</Text> : null}
             {line.local?.kind === 'rejected' || line.local?.kind === 'conflict' ? <Text style={{ color: palette.danger }}>{fr.delivery.refused(line.local.message ?? '')}</Text> : null}
+            {reached && canReload(line) ? (
+              <View style={styles.actions} testID={`reload-${code}`}>
+                <Text style={{ color: palette.warning }}>{fr.reload.stopHint}</Text>
+                <Button label={fr.reload.stopAction} variant="secondary" onPress={onReload} testID={`reload-open-${code}`} />
+              </View>
+            ) : null}
             {reached && inTruck && codes.delivered ? (
               <View style={styles.actions}>
                 <Button label={fr.delivery.deliver} onPress={() => { void onDeliver(line, codes.delivered!, null) }} testID={`deliver-${code}`} />

@@ -37,7 +37,7 @@ export function TourStopsScreen({ tourId }: { tourId: string }) {
     setCompleting(false)
     await Promise.all([reloadStops(), reloadTour(), reloadCompletion()])
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
   }
 
   return (

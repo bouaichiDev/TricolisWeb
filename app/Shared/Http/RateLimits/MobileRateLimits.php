@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * Débits de l'application mobile, comptés par appareil quand le jeton le
  * dit, par adresse sinon. La synchronisation a son propre compteur : un
  * rattrapage après une journée hors ligne ne doit pas bloquer la navigation.
+ * Les médias aussi : deux cents photos ne doivent pas bloquer la synchronisation.
  */
 final class MobileRateLimits
 {
@@ -30,6 +31,10 @@ final class MobileRateLimits
         RateLimiter::for('mobile-sync', static fn (Request $request): Limit => Limit::perMinute(
             Config::integer('mobile.rate_limits.sync_per_minute', 60),
         )->by('mobile-sync|'.self::caller($request)));
+
+        RateLimiter::for('mobile-media', static fn (Request $request): Limit => Limit::perMinute(
+            Config::integer('mobile.rate_limits.media_per_minute', 300),
+        )->by('mobile-media|'.self::caller($request)));
     }
 
     private static function caller(Request $request): string

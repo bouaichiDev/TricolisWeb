@@ -29,8 +29,9 @@ export class TourRepository {
     return Promise.all(tours.map((tour) => this.view(tour)))
   }
 
-  async detail(id: string): Promise<TourView | null> {
-    const tour = await this.cache.get<TourRow>('tour', id, 'depot:%')
+  /** `depotId` : la copie de ce dépôt, jamais celle, peut-être périmée, d'un autre. */
+  async detail(id: string, depotId?: string): Promise<TourView | null> {
+    const tour = await this.cache.get<TourRow>('tour', id, depotId === undefined ? 'depot:%' : scope(depotId))
     return tour === null ? null : this.view(tour)
   }
 

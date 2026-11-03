@@ -5,6 +5,7 @@ import type { Photo } from '@/depot/receptions/commands'
 import type { ClaimInput, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
 import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
 
@@ -40,7 +41,7 @@ export function ClaimSheet({ service, types, onSave, onClose }: ClaimSheetProps)
       await onSave({ claimType: chosen, description, orderLineId: article, photos })
       close()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }

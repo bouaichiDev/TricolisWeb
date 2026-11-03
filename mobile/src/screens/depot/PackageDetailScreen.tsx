@@ -16,7 +16,7 @@ export function PackageDetailScreen({ id, depotId }: { id: string; depotId: stri
   const { runner } = useSync()
   const { state } = useSession()
   const palette = usePalette()
-  const { data: pkg, loading, reload } = usePackage(id)
+  const { data: pkg, loading, reload } = usePackage(id, depotId)
   const [printing, setPrinting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 

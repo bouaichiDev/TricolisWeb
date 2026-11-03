@@ -7,7 +7,9 @@ namespace App\Modules\Mobile\Sync;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 
 /**
  * Ce qu'un dépôt télécharge : ses réceptions ouvertes (et celles clôturées
@@ -75,8 +77,8 @@ final class DepotFeed
         $inScope = Reception::with('customer:id,code,name')->where('organization_id', $organizationId)->where('depot_id', $depotId)
             ->where('updated_at', '>=', $since)->orderBy('id')->get();
         $packages = $this->packagesOf($inScope->pluck('id')->all())->merge(
-            ReceptionPackage::with('package:id,barcode,reference,description')->where('updated_at', '>=', $since)
-                ->whereHas('reception', static fn ($q) => $q->where('organization_id', $organizationId)->where('depot_id', $depotId))->get(),
+            self::withPackages(ReceptionPackage::where('updated_at', '>=', $since)
+                ->whereHas('reception', static fn ($q) => $q->where('organization_id', $organizationId)->where('depot_id', $depotId))->get()),
         )->unique('id')->values();
 
         $stock = $this->stock->changes($organizationId, $depotId, $since);
@@ -97,7 +99,20 @@ final class DepotFeed
      */
     private function packagesOf(array $receptionIds): Collection
     {
-        return ReceptionPackage::with('package:id,barcode,reference,description')->whereIn('reception_id', $receptionIds)->orderBy('id')->get();
+        return self::withPackages(ReceptionPackage::whereIn('reception_id', $receptionIds)->orderBy('id')->get());
+    }
+
+    /**
+     * Les colis de ces liens, par paquets (`mobile.sync.id_chunk`) : une réception en porte des centaines.
+     *
+     * @param  EloquentCollection<int, ReceptionPackage>  $links
+     * @return EloquentCollection<int, ReceptionPackage>
+     */
+    private static function withPackages(EloquentCollection $links): EloquentCollection
+    {
+        $links->chunk(Config::integer('mobile.sync.id_chunk'))->each(static fn (EloquentCollection $chunk) => $chunk->load('package:id,barcode,reference,description'));
+
+        return $links;
     }
 
     /**

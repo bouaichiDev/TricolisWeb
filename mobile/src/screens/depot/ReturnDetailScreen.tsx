@@ -56,7 +56,7 @@ export function ReturnDetailScreen({ tourId }: { tourId: string }) {
   async function afterWrite() {
     await reload()
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
   }
 
   async function scanned(code: string) {

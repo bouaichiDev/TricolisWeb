@@ -9,6 +9,7 @@ use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturnLine;
 use App\Modules\Tours\Services\TruckLines;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 
 /**
  * Les retours de tournée qu'un dépôt réceptionne (`tourReturns`, `ReturnTours`) :
@@ -26,6 +27,8 @@ use Illuminate\Support\Collection;
 final class DepotReturns
 {
     private const array WITH = ['driver:id,name', 'vehicle:id,registration_number', 'tourReturn.lines.stockLocation:id,location_code'];
+
+    private const array LINE_WITH = ['package:id,barcode', 'orderService:id,order_id', 'orderService.order:id,order_number,customer_id', 'orderService.order.customer:id,code,name'];
 
     /**
      * @return array{tourReturns: list<array<string, mixed>>}
@@ -55,6 +58,17 @@ final class DepotReturns
     }
 
     /**
+     * Le retour d'une tournée avec ce seul colis (réponse d'une confirmation) : ni ses
+     * autres colis, ni le calcul des lignes attendues.
+     *
+     * @return array<string, mixed>
+     */
+    public function rowOf(Tour $tour, OrderServicePackage $line): array
+    {
+        return ReturnRows::tour(Tour::with(self::WITH)->findOrFail($tour->id), collect([OrderServicePackage::with(self::LINE_WITH)->findOrFail($line->id)]));
+    }
+
+    /**
      * Par tournée, ses colis attendus ou revenus : chargés en dernier sur elle
      * et dans un état du retour (à décharger, déchargé, retourné), plus ceux
      * qui ont une ligne de son retour. Un colis livré n'est pas attendu.
@@ -69,13 +83,14 @@ final class DepotReturns
         }
         $codes = ReturnCodes::all();
         $states = [...$codes['returnable'], $codes['unloaded'], $codes['returned']];
-        $on = TruckLines::lastLoadedOn($tours);
+        $on = TruckLines::lastLoadedOn($tours, $states);
         $scanned = collect(); // ligne de service => tournée dont le retour la porte
         foreach ($tours as $tour) {
             $tour->tourReturn?->lines->each(static fn (TourReturnLine $line) => $scanned->put($line->order_service_package_id, $tour->id));
         }
-        $lines = OrderServicePackage::with(['package:id,barcode', 'orderService:id,order_id', 'orderService.order:id,order_number,customer_id', 'orderService.order.customer:id,code,name'])
-            ->whereIn('id', array_unique([...array_keys($on), ...$scanned->keys()->all()]))->get();
+        $lines = collect(array_chunk(array_unique([...array_keys($on), ...$scanned->keys()->all()]), Config::integer('mobile.sync.id_chunk')))
+            ->flatMap(static fn (array $ids) => OrderServicePackage::with(self::LINE_WITH)
+                ->whereIn('id', $ids)->get()->all());
 
         return $tours->mapWithKeys(static fn (Tour $tour): array => [$tour->id => $lines->filter(static fn (OrderServicePackage $line): bool => $scanned->get($line->id) === $tour->id
             || (($on[$line->id] ?? null) === $tour->id && in_array($line->status, $states, true)))->values()]);

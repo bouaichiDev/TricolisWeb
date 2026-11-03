@@ -3,6 +3,7 @@
 use App\Modules\Mobile\Models\MobileOperation;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
 use App\Modules\Organizations\Models\Organization;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\Mobile\TroubleHandler;
 use Tests\Support\MobileUsers;
@@ -64,6 +65,18 @@ it('ne rend pas la réponse d’une opération enregistrée dans une autre organ
     MobileOperation::query()->update(['organization_id' => Organization::factory()->create()->id]);
 
     expect(($this->push)([$operation])[0])->toMatchArray(['result' => 'rejected', 'code' => 'operation_id_taken']);
+});
+
+it('lit les dépendances d’un lot précédent en une seule requête', function (): void {
+    $firsts = array_map(fn (): array => ($this->op)(), range(1, 25));
+    ($this->push)($firsts);
+    $dependent = ($this->op)(null, array_column($firsts, 'operationId'));
+    DB::enableQueryLog();
+
+    [$result] = ($this->push)([$dependent]);
+    $reads = collect(DB::getQueryLog())->filter(static fn (array $query): bool => str_contains($query['query'], '`operation_id` in'));
+
+    expect($result['result'])->toBe('accepted')->and($reads)->toHaveCount(1);
 });
 
 it('accepte plus de 20 dépendances, jusqu’à la taille d’un lot', function (): void {

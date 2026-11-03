@@ -18,6 +18,13 @@ import type { Db } from './db'
  *   au chauffeur (compte qui a les deux espaces) garde une copie par espace.
  * - (4) `outbox.waits_for` : les opérations à attendre pour l'ordre seul (leur
  *   refus ne fait pas tomber celle-ci, à la différence de `depends_on`).
+ * - (5) index `outbox(target_type, target_id, seq)` : les écrans relisent les
+ *   opérations d'une cible après chaque geste (mesures en phase 9).
+ * - (6) `outbox.context` : colis, tournée… lisibles une fois l'entité partie ;
+ *   `outbox.retry_since` : depuis quand le serveur refuse temporairement ;
+ *   `sync_state.etag` : l'empreinte des instantanés du périmètre ;
+ *   `entities.generation` : le téléchargement qui a servi la ligne, pour retirer
+ *   ce qu'un téléchargement complet n'a plus servi.
  */
 const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS outbox (
@@ -75,6 +82,11 @@ const MIGRATIONS: string[] = [
    ALTER TABLE entities_by_scope RENAME TO entities;
    CREATE INDEX IF NOT EXISTS entities_parent ON entities (parent_id, scope);`,
   "ALTER TABLE outbox ADD COLUMN waits_for TEXT NOT NULL DEFAULT '[]';",
+  'CREATE INDEX IF NOT EXISTS outbox_target ON outbox (target_type, target_id, seq);',
+  `ALTER TABLE outbox ADD COLUMN context TEXT;
+   ALTER TABLE outbox ADD COLUMN retry_since TEXT;
+   ALTER TABLE sync_state ADD COLUMN etag TEXT;
+   ALTER TABLE entities ADD COLUMN generation INTEGER;`,
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length

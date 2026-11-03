@@ -31,7 +31,7 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - **Tables** : `mobile_devices` (appareil, révocable), `mobile_operations` (journal idempotent). Jeton Sanctum à
   capacités `mobile`, `device:<id>`, `org:<id>` ; à chaque requête `mobile.context` revérifie compte, appareil,
   appartenance, organisation et permission (`mobile.depot.access`, `mobile.driver.access`) — refus `403
-  mobile_access_revoked`.
+  access_revoked`.
 - **Application** (`mobile/`, Expo SDK 58) : `src/offline` (SQLite, outbox, cache, moteur, transport HTTP, délai de
   reprise 2ⁿ s plafonné à 5 min), `src/auth` (session : jeton en stockage sécurisé, profil en base locale pour démarrer
   hors ligne), `src/sync` (déclenchement : connexion, réseau retrouvé, premier plan, échec), `src/screens`, `src/ui`,
@@ -286,6 +286,44 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
   `dependsOn`) ; `sentAtDevice` au niveau de l'envoi donne l'écart d'horloge de l'appareil (activités, clôture de tournée) ; migration
   locale 4 (`outbox.waits_for`). Après un renvoi une à une, l'envoi s'arrête au premier `retry`.
 
+## Phase 9 — synchronisation avancée, conflits, performance, résilience
+
+Référence du protocole : [sync-protocol.md](sync-protocol.md). Plan et décisions : `docs/superpowers/plans/2026-11-01-application-mobile-phase-9.md`.
+
+- **Arbitrage** : le serveur décide sur son état courant, sans fusion automatique ni CRDT pour des événements de garde. Un lot
+  garde l'ordre de l'appareil ; `dependsOn` lie les résultats, `waitsFor` ne tient que l'ordre. La réponse enregistrée de l'envoi vaut accusé.
+- **Classes d'échec** : seules les réponses explicites décident (401 en JSON ; 403 `access_revoked` ou `scope_revoked` ; 426 `upgrade_required` ;
+  410 `resync_required` ; 422 avec ses `errors` de validation). Tout le reste (proxy, pare-feu, portail, maintenance, 429, 5xx, 400 `protocol_unsupported`) est temporaire :
+  rien n'est rejeté ni effacé. Un 426 arrête le passage et garde la file, avec un bandeau à l'accueil et à l'écran de synchronisation.
+- **Déclencheurs** : manuel, reconnexion et retour au premier plan immédiats ; après une saisie, 3 s d'attente et 15 s au plus ; minuterie de
+  5 min tant que l'application est active ; tâche de fond opportuniste, sans promesse de l'OS ni service de premier plan.
+- **Budget de temps du serveur** (`mobile.sync.time_budget_seconds`, 20 s) : au-delà, le reste du lot répond `retry/held`, une opération au moins
+  avance à chaque envoi, et l'appareil renvoie aussitôt dans le même passage.
+- **Conservation** : opérations accusées purgées après 7 jours, seulement après une réception réussie, par tranches de 1000. Conflits et refus ne
+  sont jamais purgés automatiquement. Après 20 refus temporaires une opération passe à l'écart (retentée à l'heure) ; elle n'est abandonnée qu'après
+  7 jours et 20 tentatives, avec renvoi possible depuis « À traiter » (`/issues`). À l'écart, elle retient ce qui la suit sur la même cible, pas les autres tournées.
+- **Média en échec** : ne retient que l'opération qui l'attend, le reste part et la réception a lieu. Panne réseau : on laisse les médias pour ce passage, sans rien compter. Refus du serveur ou d'un intermédiaire : compté contre
+  l'opération, avec les mêmes règles de mise à l'écart ; trois échecs de suite arrêtent les médias du passage. Fichier illisible ou disparu : seule l'opération est rejetée, le fichier reste.
+- **Grosse clôture** : `dependsOn` part sans les opérations déjà acceptées. Une réception ou un retour de centaines de colis se clôt donc sans dépasser la limite du serveur. Une panne pendant la découpe d'un lot refusé garde les réponses acquises.
+- **Convergence** : un bootstrap complet balaie ce que le serveur ne sert plus (jamais l'outbox ni les médias) ; il se refait sur un 410, et tous les 7 jours après le delta : interrompu, il n'empêche ni les nouveautés ni les autres périmètres
+  (`mobile.sync.max_delta_days`). Un colis supprimé arrive aussi par pierre tombale (`DeletedPackages`, d'après l'audit, à l'échelle de l'organisation, ULID seul).
+- **Fichiers** : `media.path` reconstruit depuis le répertoire courant (les chemins absolus changent entre deux mises à jour iOS) ; écriture atomique ; orphelins
+  balayés après 48 h ; photos ramenées à 2048 px et 10 Mo au plus ; disque plein annoncé clairement, sans rien perdre.
+- **Changement de compte** : les preuves et opérations en attente ne sont jamais effacées sans choix explicite ; une connexion s'arrête pour demander de les garder ou de les effacer.
+- **Preuve refusée** : `RejectedEvidence` garde à l'audit (`mobile_operation.rejected`) une copie minimisée d'une preuve ou livraison refusée (y compris `dependency_failed`) : champs listés,
+  chaînes limitées à 500 caractères, médias seulement comptés, dans la transaction du journal. L'appareil garde aussi la sienne.
+- **Charge après le départ** (dépôt hors ligne, préparation reçue en retard) : le scan reste ouvert et le serveur juge à nouveau sur son état courant.
+- **Colis manquant à la réception** : refusé à la préparation à « prêt » (`conflict`) tant qu'un constat plus récent ne le corrige pas. Un colis déjà préparé reste chargeable.
+- **Empreinte** : `changes` accepte `etag`, et les instantanés sont omis quand rien n'a changé (`snapshotsUnchanged`). Elle économise des octets, pas le calcul du serveur.
+  Le bootstrap n'en porte pas : le premier `changes` qui suit sert les instantanés une fois.
+- **Diagnostic** : `php artisan tricolis:mobile-sync-report --days=7` (rejets, conflits, débit du journal ; un `retry` n'est jamais journalisé donc n'y figure pas) ; compteurs sur l'écran de synchronisation, sans donnée métier.
+- **Index** : `driver_activities (organization_id, started_at)` pour l'écran des temps (1 jour : 873 → 17 ms). Rejetés après mesure, gain dans le bruit : `updated_at` de `reception_packages`, `package_order_lines` et `packages`.
+- **Prérequis de déploiement** : l'application embarque de nouveaux modules natifs (`expo-image-manipulator`, `expo-background-task`, `expo-task-manager`) : **nouveau build de développement obligatoire**. Point d'entrée `mobile/index.js` : la tâche de fond se définit avant le routeur.
+  Vérifier que gzip est actif (3,9 Mo → 165 Ko sur `changes`). MySQL de production en UTC ou fuseau de connexion posé : sur un fuseau à heure d'été, une heure inexistante fait échouer l'écriture d'un `TIMESTAMP` et l'opération reste en `retry` le temps du trou.
+- **Configuration** : `mobile.protocol_min`, `mobile.rate_limits.media_per_minute`, `mobile.sync.max_delta_days`, `mobile.sync.cursor_overlap_seconds`, `mobile.sync.time_budget_seconds`,
+  `mobile.sync.id_chunk`, `mobile.rejected_evidence` ; variables `MOBILE_PROTOCOL_MIN`, `MOBILE_MEDIA_RATE_LIMIT`, `MOBILE_SYNC_MAX_DELTA_DAYS`, `MOBILE_SYNC_CURSOR_OVERLAP`, `MOBILE_SYNC_TIME_BUDGET`, `MOBILE_SYNC_ID_CHUNK`.
+- **Non vérifié sans appareil** : tâche de fond, redimensionnement réel, `File.move`, espace disque, chiffrement sur Hermes, fluidité des longues listes. Côté serveur : FPM, nginx, réseau réel, appareils concurrents. Parcours Maestro en phase 10.
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -301,18 +339,15 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Impression ZPL directe (Bluetooth) : modèle d'imprimante à confirmer ; le ZPL est servi, l'application imprime le PDF.
 - Manifeste de chargement imprimable : aucun module existant ; le manifeste est à l'écran du chauffeur.
 - Capacité du véhicule au chargement : aucune donnée de capacité fiable sur les véhicules — non contrôlée.
-- Instantané des tournées renvoyé entier à chaque passage (pas d'horodatage) : empreinte / etag à la phase 9.
-- Cache de l'appareil : une entité servie par deux dépôts du même compte appartient au dernier synchronisé (clé
-  `(type, id)`) ; champs recopiés (code d'emplacement, numéro de réception, client) mis à jour seulement quand le colis
-  change — à traiter en phase 9.
+- Instantané des tournées recalculé à chaque passage (phase 9 : l'empreinte évite de le renvoyer, pas de le calculer ; 5 à 6 s par `changes` sur un gros dépôt).
+- Cache de l'appareil : la clé est `(type, id, périmètre)` depuis la migration locale 3, les dépôts ne se mélangent plus. Les champs recopiés (code d'emplacement, numéro de réception,
+  client) ne se mettent à jour que quand le colis change, ou au bootstrap complet tous les 7 jours.
 - Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
 - Pause / reprise d'une prestation : aucun workflow ne la prévoit — non implémentée.
 - Statut de réclamation par défaut : à choisir au back-office avant la première réclamation du chauffeur.
 - Règle de pause : conservée provisoirement et paramétrable (2026-11-01) ; sa conformité au droit applicable reste à valider.
 - Une activité corrigée mais laissée ouverte reste signalée (l'oubli demeure), au filtre `anomaly=1` aussi, tant que personne ne la termine.
-- Liste des temps à l'échelle de l'organisation : l'heure officielle se calcule en PHP, chaque lecture parcourt les activités reçues
-  sur la période. Un index `driver_activities (organization_id, started_at)` éviterait de relire toute l'organisation ; à valider
-  (table existante).
+- Liste des temps à l'échelle de l'organisation : l'heure officielle se calcule en PHP, chaque lecture parcourt les activités reçues sur la période (index posé en phase 9).
 - Clôture de tournée : une fois terminée, le dépôt peut clore le retour sans la déclaration du chauffeur (`terminal_tour_statuses`, règle
   existante) ; un colis encore dans le camion devient alors « non retrouvé ». Un chargement antérieur arrivé après la clôture reste refusé.
 - Gestes antérieurs à la clôture, chargement antérieur à une anomalie : une tournée terminée sans heure de fin (back-office) les refuse tous, rien à comparer. Une heure
@@ -331,6 +366,14 @@ Conception : `docs/superpowers/specs/2026-10-30-application-mobile-design.md` et
 - Colis imbriqués : une anomalie porte sur un colis ; les enfants d'un colis perdu ont chacun leur anomalie et leurs articles.
 - Écart d'horloge (`sentAtDevice`) : activités et clôture de tournée ; les exécutions de service gardent leurs règles.
 
+- Preuve refusée sur l'appareil : gardée sans issue autre que l'effacement au changement de compte ; règle de conservation à décider. Média d'un conflit tranché « garder le serveur » : reste sur le disque, compté et annoncé au changement de compte.
+- Journal `mobile_operations` : conservation à décider (conformité), comme les noms de destinataires gardés à l'audit des preuves refusées. Environ 1 à 1,3 Mo de données et 0,5 Mo d'index pour 1000 opérations ordinaires.
+- Chauffeur dont la tournée est réaffectée pendant une coupure : ses opérations reviennent `not_found`, visibles dans « À traiter », preuve gardée à l'audit. Y compris le déchargement d'un colis physiquement dans son camion : le dépôt le confirme directement.
+- `lastLoadedOn` lit toutes les lignes en état de retour : les lignes `returned` s'accumulent, à surveiller à long terme.
+- Grosse reprise `changes` (18 s sur le portable de mesure) proche du délai de 30 s de l'appareil sur un serveur plus lent. Même délai pour envoyer un lot de 200 opérations sur un réseau très lent : à vérifier sur appareil.
+- Retéléchargement périodique sans reprise : interrompu, il repart de la page 1 au passage suivant ; au-delà d'environ 30 000 colis, le débit de 60 pages par minute peut l'empêcher de finir, à vérifier sur volume réel.
+- Jeton stocké avec l'accessibilité par défaut : sur iOS verrouillé, un passage de fond peut échouer, sans perte.
+- Une photo qui expire sans cesse (panne réseau, 120 s) n'est pas comptée : l'opération reste en attente sans passer « à traiter ».
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.
 - Avertissement d'import quand une réception ne peut pas être créée (pas de dépôt).

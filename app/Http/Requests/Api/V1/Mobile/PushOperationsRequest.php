@@ -7,8 +7,8 @@ namespace App\Http\Requests\Api\V1\Mobile;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Un lot d'opérations du protocole mobile (version 1, 200 opérations au
- * plus). La forme est validée ici ; le sens, par chaque gestionnaire.
+ * Un lot d'opérations du protocole mobile (200 opérations au plus). La forme
+ * est validée ici ; le sens, par chaque gestionnaire.
  * `sentAtDevice` (facultatif) : l'heure de l'appareil à l'envoi, d'où le serveur
  * déduit l'écart de son horloge (`ApplyOperations`). Une opération peut dépendre
  * de tout un lot : une fin de déchargement cite chacun de ses colis.
@@ -28,7 +28,8 @@ class PushOperationsRequest extends FormRequest
         $max = (int) config('mobile.sync.max_operations', 200);
 
         return [
-            'protocol' => ['required', 'integer', 'in:'.config('mobile.protocol', 1)],
+            // La plage servie est vérifiée avant (`mobile.protocol`) : ici, seulement la forme.
+            'protocol' => ['required', 'integer'],
             'sentAtDevice' => ['nullable', 'date'],
             'operations' => ['required', 'array', 'min:1', "max:{$max}"],
             'operations.*.operationId' => ['required', 'uuid', 'distinct'],

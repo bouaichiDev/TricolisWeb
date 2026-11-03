@@ -11,8 +11,8 @@ export function useTourList(depotId: string | null) {
   return useDeviceQuery(read, [])
 }
 
-export function useTour(id: string) {
+export function useTour(id: string, depotId?: string) {
   const { tours } = useServices()
-  const read = useCallback((): Promise<TourView | null> => tours.repository.detail(id), [tours, id])
+  const read = useCallback((): Promise<TourView | null> => tours.repository.detail(id, depotId), [tours, id, depotId])
   return useDeviceQuery(read, null)
 }

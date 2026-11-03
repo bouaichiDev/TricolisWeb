@@ -5,6 +5,7 @@ import type { Photo } from '@/depot/receptions/commands'
 import type { ProofInput, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
 import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
 import { SignaturePad } from './SignaturePad'
@@ -52,7 +53,7 @@ export function ProofSheet({ service, onSave, onClose }: ProofSheetProps) {
       })
       close()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }

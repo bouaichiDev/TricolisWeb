@@ -6,6 +6,7 @@ use App\Modules\Documents\Models\DocumentLink;
 use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RolePermission;
+use App\Modules\Mobile\Models\MobileOperation;
 use App\Modules\Stock\Models\StockLocation;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\TourReturnLine;
@@ -128,4 +129,20 @@ it('ne double rien au rejeu ni à la seconde confirmation, et rattache la photo'
     expect($first['result'])->toBe('accepted')->and($replay)->toEqual($first)->and($again['result'])->toBe('accepted')
         ->and(($this->returned)()->count())->toBe(1)->and(TourReturnLine::sole()->confirm_condition)->toBe('ok')
         ->and(DocumentLink::where('entity_type', 'tour_return_line')->where('entity_id', TourReturnLine::sole()->id)->count())->toBe(1);
+});
+
+it('ne rend que le colis confirmé : le journal et la réponse ne portent pas tout le retour', function (): void {
+    ($this->s->line)('B-2')->update(['status' => 'prepared']);
+    ($this->as)('driver', [DriverLoading::operation('tour.package.load', $this->s->tour, ['packageBarcode' => 'B-2'])]);
+
+    [$result] = ($this->as)('depot', [($this->confirm)(['packageBarcode' => 'B-2'])]);
+    $stored = MobileOperation::where('operation_id', $result['operationId'])->sole()->response;
+
+    expect($result['result'])->toBe('accepted')->and($result['data']['version'])->not->toBeNull()
+        ->and(array_column($result['data']['lines'], 'barcode'))->toBe(['B-2'])
+        ->and($result['data']['lines'][0])->toMatchArray(['status' => 'returned', 'confirmCondition' => 'ok'])
+        ->and(array_column($stored['data']['lines'], 'barcode'))->toBe(['B-2']);
+    // Le flux, lui, sert toujours le retour entier.
+    $feed = $this->withHeaders($this->headers['depot'])->getJson("/api/v1/mobile/sync/bootstrap?scope=depot:{$this->depot->id}")->assertOk()->json('entities.tourReturns');
+    expect(array_column($feed[0]['lines'], 'barcode'))->toBe(['B-1', 'B-2']);
 });

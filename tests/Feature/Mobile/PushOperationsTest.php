@@ -46,16 +46,15 @@ it('rejette une opération dont la dépendance a été refusée, et un type inco
         ->and($results->pluck('code')->all())->toBe(['unknown_type', 'dependency_failed', 'dependency_pending']);
 });
 
-it('refuse un lot trop gros, un identifiant mal formé ou un autre protocole', function (string $case): void {
+it('refuse un lot trop gros ou un identifiant mal formé', function (string $case): void {
     $body = match ($case) {
         'trop gros' => ['protocol' => 1, 'operations' => array_map(fn () => ($this->op)(), range(1, 201))],
         'identifiant' => ['protocol' => 1, 'operations' => [($this->op)(['operationId' => 'abc'])]],
-        'protocole' => ['protocol' => 2, 'operations' => [($this->op)()]],
     };
 
     $this->withHeaders($this->headers)->postJson('/api/v1/mobile/sync/operations', $body)->assertUnprocessable();
     expect(MobileOperation::count())->toBe(0);
-})->with(['trop gros', 'identifiant', 'protocole']);
+})->with(['trop gros', 'identifiant']);
 
 it('ne laisse pas un autre compte réutiliser un operationId', function (): void {
     $op = ($this->op)();

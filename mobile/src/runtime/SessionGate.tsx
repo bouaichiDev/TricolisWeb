@@ -14,7 +14,7 @@ export function targetFor(state: SessionState, top: string | undefined): Href | 
   const { spaces } = state.profile
   if (top === 'depot' && spaces.includes('depot')) return null
   if (top === 'driver' && spaces.includes('driver')) return null
-  if (top === 'sync') return null
+  if (top === 'sync' || top === 'issues') return null
 
   return spaces.includes('depot') ? '/depot' : '/driver'
 }

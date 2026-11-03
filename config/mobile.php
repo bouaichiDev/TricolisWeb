@@ -42,17 +42,39 @@ use App\Modules\Mobile\Sync\Handlers\UnloadHandler;
 */
 
 return [
+    // Protocole courant, et le plus ancien encore servi : l'appareil plus ancien reçoit un 426 et garde sa file.
     'protocol' => 1,
+    'protocol_min' => (int) env('MOBILE_PROTOCOL_MIN', 1),
     'token_ttl_minutes' => (int) env('MOBILE_TOKEN_TTL_MINUTES', 43200),
     'rate_limits' => [
         'logins_per_minute' => (int) env('MOBILE_LOGIN_RATE_LIMIT', 30),
         'api_per_minute' => (int) env('MOBILE_RATE_LIMIT', 300),
         'sync_per_minute' => (int) env('MOBILE_SYNC_RATE_LIMIT', 60),
+        'media_per_minute' => (int) env('MOBILE_MEDIA_RATE_LIMIT', 300),
     ],
     'sync' => [
         'max_operations' => 200,
         'page_size' => 500,
         'max_media_kilobytes' => 10240,
+        // Durée maximale d'un lot, sous la limite de PHP (30 s sous FPM) : le reste répond `retry` / `held`, et l'appareil le renvoie.
+        'time_budget_seconds' => (int) env('MOBILE_SYNC_TIME_BUDGET', 20),
+        // Listes d'identifiants liées en paramètres : au-delà de quelques milliers, MySQL compare chaque ligne à toute la liste (57 s mesurées).
+        'id_chunk' => (int) env('MOBILE_SYNC_ID_CHUNK', 1000),
+        // Au-delà, plus de delta (410) : téléchargement initial du périmètre.
+        'max_delta_days' => (int) env('MOBILE_SYNC_MAX_DELTA_DAYS', 14),
+        // Recul du curseur rendu : une écriture validée après sa lecture n'est jamais manquée, une ligne re-servie la remplace.
+        'cursor_overlap_seconds' => (int) env('MOBILE_SYNC_CURSOR_OVERLAP', 120),
+    ],
+    // Preuve ou livraison refusée : ce qu'en garde l'audit (`mobile_operation.rejected`) : les champs listés, les médias seulement comptés.
+    'rejected_evidence' => [
+        'max_field_length' => 500,
+        'types' => [
+            'tour.stop.proof' => [
+                'fields' => ['orderServiceId', 'recipientName', 'signerInformed', 'noSignatureReason', 'remark'],
+                'media' => ['signature' => 'signatureSha256', 'photos' => 'photoSha256s'],
+            ],
+            'tour.package.deliver' => ['fields' => ['servicePackageId', 'packageBarcode', 'status', 'reason'], 'media' => []],
+        ],
     ],
     // Types d'opérations appliqués par le serveur ; chaque phase y ajoute les siens.
     'operations' => [

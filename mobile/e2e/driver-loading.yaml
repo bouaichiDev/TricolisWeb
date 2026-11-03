@@ -38,7 +38,7 @@ appId: com.tricolis.mobile
 - inputText: "B-2 pas prêt"
 - tapOn:
     id: "depart-confirm"
-- assertVisible: "Départ en attente d’envoi : le chargement est clos."
+- assertVisible: "Départ en attente d’envoi."
 - setAirplaneMode: disabled
 - back
 - back

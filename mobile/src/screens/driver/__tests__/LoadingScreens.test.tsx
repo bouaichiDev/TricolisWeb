@@ -60,7 +60,7 @@ describe('chargement du camion', () => {
     expect(await f.outbox.counts()).toMatchObject({ pending: 1 })
   })
 
-  it('part partiellement avec un motif, puis ne charge plus', async () => {
+  it('part partiellement avec un motif ; ce qui manque peut encore monter, le serveur jugera', async () => {
     const f = await fixture()
     await render(<AppProvider services={f.services}><LoadingScreen id="T1" /></AppProvider>)
     await screen.findByText('1/3 chargés')
@@ -72,8 +72,9 @@ describe('chargement du camion', () => {
     await fireEvent.changeText(screen.getByTestId('depart-reason'), 'B-2 pas prêt')
     await fireEvent.press(screen.getByTestId('depart-confirm'))
 
-    expect(await screen.findByText('Départ en attente d’envoi : le chargement est clos.')).toBeOnTheScreen()
-    expect(screen.queryByTestId('scan-field')).toBeNull()
+    expect(await screen.findByText('Départ en attente d’envoi.')).toBeOnTheScreen()
+    expect(screen.getByTestId('reload-open')).toBeOnTheScreen()
+    expect(screen.getByTestId('scan-field')).toBeOnTheScreen()
     expect((await f.outbox.nextBatch(5))[0]).toMatchObject({ type: 'tour.depart', payload: { partial: true, reason: 'B-2 pas prêt' } })
   })
 

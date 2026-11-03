@@ -21,6 +21,13 @@ export const profile = (patch: Partial<Profile> = {}): Profile => ({
 interface FakeOptions {
   outcomes?: LoginOutcome[]
   pending?: number
+  atRisk?: { operations: number; media: number }
+  /** Le profil déjà sur l'appareil. */
+  cached?: Profile | null
+  issues?: AppServices['issues']
+  diagnostics?: AppServices['diagnostics']
+  mediaKeys?: AppServices['mediaKeys']
+  openProof?: AppServices['openProof']
   counts?: Partial<Record<OutboxStatus, number>>
   journal?: JournalEntry[]
   reports?: SyncReport[]
@@ -42,8 +49,9 @@ export function fakeServices(options: FakeOptions = {}) {
   const outcomes = [...(options.outcomes ?? [])]
   const reports = [...(options.reports ?? [])]
   const logins: unknown[] = []
-  let cached: Profile | null = null
+  let cached: Profile | null = options.cached ?? null
   const secrets = new Map<string, string>()
+  const resets: number[] = []
 
   const api: AuthApi = {
     login: async (credentials) => { logins.push(credentials); return outcomes.shift() ?? { kind: 'offline' } },
@@ -56,9 +64,11 @@ export function fakeServices(options: FakeOptions = {}) {
     secrets: { get: async (k) => secrets.get(k) ?? null, set: async (k, v) => { secrets.set(k, v) }, remove: async (k) => { secrets.delete(k) } },
     local: {
       pendingCount: async () => options.pending ?? 0,
+      atRisk: async () => options.atRisk ?? { operations: 0, media: 0 },
       profile: async () => cached,
       saveProfile: async (p) => { cached = p },
-      resetForAccount: async () => undefined,
+      resetForAccount: async () => { resets.push(1) },
+      forgetPersonalData: async () => undefined,
     },
     device: async () => ({ deviceUid: 'device-uid-1', deviceName: 'Test', platform: 'android', appVersion: '1.0.0' }),
   })
@@ -94,6 +104,10 @@ export function fakeServices(options: FakeOptions = {}) {
     depotReturns: options.depotReturns ?? { get repository() { return unset() }, get commands() { return unset() } },
     labels: options.labels ?? { print: async () => unset() },
     referentials: async () => options.referentials ?? null,
+    issues: options.issues ?? { get list() { return unset() }, get defer() { return unset() }, get dismiss() { return unset() }, get resend() { return unset() }, get retryNow() { return unset() } },
+    diagnostics: options.diagnostics ?? { read: async () => ({ passes: 0, durationMs: 0, bytesSent: 0, bytesReceived: 0, failures: {}, windowDays: 7, lastDurationMs: null, lastSuccessAt: null, lastFailure: null, queue: 0, issues: 0, mediaFiles: 0, mediaBytes: 0 }) },
+    mediaKeys: options.mediaKeys ?? { lost: async () => false, renew: async () => undefined },
+    openProof: options.openProof ?? (async () => unset()),
   }
-  return { services, session, runner, logins, syncCalls, resolved }
+  return { services, session, runner, logins, syncCalls, resolved, resets }
 }

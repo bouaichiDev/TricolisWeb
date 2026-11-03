@@ -5,6 +5,7 @@ import { Modal, StyleSheet, View } from 'react-native'
 import { fr } from '@/i18n/fr'
 import type { Photo } from '@/depot/receptions/commands'
 import { storePhoto } from '@/runtime/photos'
+import { storageMessage } from '@/runtime/storageMessage'
 import { Banner, Button, spacing } from '@/ui'
 
 interface PhotoCaptureProps {
@@ -18,13 +19,18 @@ export function PhotoCapture({ visible, onTaken, onClose }: PhotoCaptureProps) {
   const [permission, requestPermission] = useCameraPermissions()
   const camera = useRef<CameraView>(null)
   const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
 
   async function take() {
     setBusy(true)
+    setFailure(null)
     try {
-      const picture = await camera.current?.takePictureAsync({ quality: 0.6, skipProcessing: false })
+      const picture = await camera.current?.takePictureAsync({ quality: 0.8, skipProcessing: false })
       if (picture?.uri) onTaken(await storePhoto(picture.uri))
       onClose()
+    } catch (error) {
+      // Disque plein, clé perdue : on le dit, l'écran reste ouvert et rien n'est compté comme pris.
+      setFailure(storageMessage(error))
     } finally {
       setBusy(false)
     }
@@ -42,6 +48,7 @@ export function PhotoCapture({ visible, onTaken, onClose }: PhotoCaptureProps) {
           </View>
         )}
         <View style={styles.footer}>
+          {failure ? <Banner tone="danger" message={failure} testID="photo-error" /> : null}
           {permission?.granted ? <Button label={fr.receptions.check.photo} busy={busy} onPress={take} /> : null}
           <Button label={fr.receptions.camera.close} variant="secondary" onPress={onClose} />
         </View>

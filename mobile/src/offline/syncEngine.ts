@@ -1,15 +1,13 @@
 import type { Db } from './db'
+import type { Diagnostics } from './diagnostics'
 import { MediaStore } from './media'
+import { type MediaFiles, MediaUploader } from './mediaUploader'
 import { Outbox } from './outbox'
 import { Puller } from './puller'
 import type { OutgoingOperation, PushResult, SyncTransport, TransportFailure } from './transport'
 import { TransportError } from './transport'
 
 const BATCH = 200
-
-
-/** Refus d'un même média par le serveur avant de l'abandonner. */
-const MEDIA_REFUSALS = 3
 
 export interface SyncReport {
   pushed: number
@@ -21,23 +19,25 @@ export interface SyncReport {
   error: TransportFailure | null
 }
 
-interface EngineOptions {
+interface Sent {
+  results: PushResult[]
+  /** La panne qui a interrompu la découpe d'un lot refusé : à relever une fois les réponses enregistrées. */
+  failure: TransportError | null
+}
+
+interface EngineOptions extends MediaFiles {
   db: Db
   transport: SyncTransport
   /** Les périmètres à tenir à jour (`depot:<id>`, `driver`). */
   scopes: () => string[]
   now?: () => Date
-  /** Le fichier d'un média est-il encore sur l'appareil ? */
-  fileExists?: (path: string) => Promise<boolean>
-  /** Efface un fichier de l'appareil (images d'une opération accusée). */
-  deleteFile?: (path: string) => Promise<void>
-  /** Ouvre un média chiffré pour l'envoi : une copie en clair temporaire, effacée par `release`. */
-  openMedia?: (path: string) => Promise<{ uri: string; release: () => Promise<void> }>
+  diagnostics?: Pick<Diagnostics, 'recordPass'>
 }
 
 /**
  * Synchronise : d'abord l'envoi (médias, puis l'outbox dans l'ordre, par lots
- * de 200), puis la réception (`Puller`).
+ * de 200), puis la réception (`Puller`), enfin l'entretien (purge des opérations
+ * accusées après une réception réussie).
  *
  * Un passage à la fois. Une panne réseau ou d'authentification arrête le
  * passage sans rien perdre : l'outbox reste en attente, le curseur n'avance
@@ -46,19 +46,34 @@ interface EngineOptions {
  */
 export class SyncEngine {
   private readonly outbox: Outbox
-  private readonly media: MediaStore
+  private readonly uploader: MediaUploader
   private readonly puller: Puller
+  private readonly clock: () => Date
   private running: Promise<SyncReport> | null = null
 
   constructor(private readonly options: EngineOptions) {
+    this.clock = options.now ?? (() => new Date())
     this.outbox = new Outbox(options.db, options.now)
-    this.media = new MediaStore(options.db)
-    this.puller = new Puller(options.db, options.transport, options.now ?? (() => new Date()))
+    this.uploader = new MediaUploader(new MediaStore(options.db), this.outbox, options.transport, options)
+    this.puller = new Puller(options.db, options.transport, this.clock)
   }
 
   run(): Promise<SyncReport> {
-    this.running ??= this.pass().finally(() => { this.running = null })
+    this.running ??= this.measured().finally(() => { this.running = null })
     return this.running
+  }
+
+  private async measured(): Promise<SyncReport> {
+    const startedAt = this.clock().getTime()
+    const record = (report: SyncReport | null) => this.options.diagnostics?.recordPass(report, this.clock().getTime() - startedAt).catch(() => undefined)
+    try {
+      const report = await this.pass()
+      await record(report)
+      return report
+    } catch (error) {
+      await record(null)
+      throw error
+    }
   }
 
   private async pass(): Promise<SyncReport> {
@@ -68,11 +83,13 @@ export class SyncEngine {
     try {
       await this.puller.dropStaleScopes(scopes)
       // Un média refusé mais encore retenté ne retient que son opération (`nextBatch`) ; un nouvel essai est programmé.
-      report.retried += await this.uploadMedia()
+      report.retried += await this.uploader.uploadAll()
       await this.push(report)
-      await this.purgeAcknowledged()
+      await this.uploader.purgeAcknowledged()
       for (const scope of scopes) report.pulled += await this.puller.pull(scope)
       await this.puller.evictOutsideWindow()
+      // Le cache vient de reprendre ce que montraient les opérations accusées : les plus anciennes peuvent partir.
+      if (scopes.length > 0) await this.outbox.purgeAccepted()
     } catch (error) {
       if (!(error instanceof TransportError)) throw error
       report.error = error.kind
@@ -81,95 +98,68 @@ export class SyncEngine {
     return report
   }
 
-  /**
-   * Les médias partent avant les opérations qui les citent ; une coupure
-   * arrête le passage avant tout envoi d'opération. Un fichier disparu de
-   * l'appareil fait rejeter sur l'appareil l'opération qui le citait. Un
-   * fichier refusé tel quel (empreinte faussée en route, taille, type) est
-   * retenté aux passages suivants, puis abandonné au bout de
-   * `MEDIA_REFUSALS` refus. Rend le nombre de médias qui attendent un nouvel essai.
-   */
-  private async uploadMedia(): Promise<number> {
-    let waiting = 0
-    const exists = this.options.fileExists ?? (async () => true)
-    for (const media of await this.media.pending()) {
-      if (!(await exists(media.path))) {
-        await this.media.markMissing(media.sha256)
-        await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_missing', message: 'Le fichier n’est plus sur l’appareil.' }])
-        continue
-      }
-      const opened = this.options.openMedia ? await this.options.openMedia(media.path) : { uri: media.path, release: async () => undefined }
-      try {
-        const { documentId } = await this.options.transport.uploadMedia({ ...media, path: opened.uri })
-        await this.media.markUploaded(media.sha256, documentId)
-      } catch (error) {
-        if (!(error instanceof TransportError) || error.kind !== 'invalid') throw error
-        if ((await this.media.markRefused(media.sha256)) < MEDIA_REFUSALS) {
-          waiting++
-          continue
-        }
-        await this.media.markMissing(media.sha256)
-        await this.outbox.record([{ operationId: media.operationId, result: 'rejected', code: 'media_refused', message: 'Photo refusée par le serveur.' }])
-      } finally {
-        // La copie en clair ne survit jamais à l'envoi, réussi ou non ; le fichier chiffré reste jusqu'à l'accusé.
-        await opened.release()
-      }
-    }
-    return waiting
-  }
-
-  /** Les images (signature, photos) restent sur l'appareil jusqu'à l'accusé de l'opération qui les cite. */
-  private async purgeAcknowledged(): Promise<void> {
-    if (this.options.deleteFile === undefined) return
-    for (const media of await this.media.acknowledged()) {
-      try {
-        await this.options.deleteFile(media.path)
-        await this.media.markPurged(media.sha256)
-      } catch {
-        // Fichier verrouillé ou déjà parti : on réessaiera au prochain passage, la synchronisation continue.
-      }
-    }
-  }
-
   private async push(report: SyncReport): Promise<void> {
     for (;;) {
       const batch = await this.outbox.nextBatch(BATCH)
       if (batch.length === 0) return
 
-      const results = await this.send(batch)
+      const { results, failure } = await this.send(batch)
       await this.outbox.record(results)
-      report.pushed += batch.length
+      const answered = new Set(results.map((result) => result.operationId))
+      const unanswered = batch.filter((operation) => !answered.has(operation.operationId)).length
+      const retried = results.filter((result) => result.result === 'retry')
+      // Le serveur n'a fait que s'arrêter sur son budget de temps : le lot a avancé, le reste repart aussitôt.
+      const again = unanswered === 0 && retried.length < results.length && retried.every((result) => result.code === 'held')
+
+      report.pushed += again ? batch.length - retried.length : batch.length
       results.forEach((result) => {
         if (result.result === 'accepted') report.accepted++
         if (result.result === 'rejected') report.rejected++
         if (result.result === 'conflict') report.conflicts++
-        if (result.result === 'retry') report.retried++
       })
-
-      // Le serveur a demandé de réessayer : on n'insiste pas dans ce passage.
-      if (results.some((result) => result.result === 'retry')) return
+      if (!again) {
+        // Sans réponse ou à réessayer : repartir à l'identique ne servirait à rien, on n'insiste pas dans ce passage.
+        report.retried += retried.length + unanswered
+        if (failure !== null) throw failure
+        return
+      }
     }
   }
 
   /**
    * Un lot refusé en bloc : chaque opération seule, la fautive est rejetée sur
    * l'appareil. Comme le serveur dans un lot, on s'arrête au premier `retry` :
-   * le reste est retenu (`held`), sans envoi ni tentative comptée.
+   * le reste est retenu (`held`), sans envoi ni tentative comptée. Une panne en
+   * cours de découpe (le débit du serveur, souvent) n'efface pas ce qui a déjà
+   * répondu : c'est enregistré, puis la panne arrête le passage, et le suivant
+   * repart de là au lieu de rejouer et de buter au même endroit.
    */
-  private async send(batch: OutgoingOperation[]): Promise<PushResult[]> {
+  private async send(batch: OutgoingOperation[]): Promise<Sent> {
     try {
-      return await this.options.transport.push(batch)
+      return { results: await this.options.transport.push(batch), failure: null }
     } catch (error) {
       if (!(error instanceof TransportError) || error.kind !== 'invalid') throw error
       if (batch.length === 1) {
-        return [{ operationId: batch[0].operationId, result: 'rejected', code: 'invalid_request', message: 'Opération refusée par le serveur.' }]
+        return { results: [{ operationId: batch[0].operationId, result: 'rejected', code: 'invalid_request', message: 'Opération refusée par le serveur.' }], failure: null }
       }
-      const results: PushResult[] = []
-      for (const operation of batch) {
-        const held = results.some((result) => result.result === 'retry')
-        results.push(...(held ? [{ operationId: operation.operationId, result: 'retry', code: 'held' } as const] : await this.send([operation])))
-      }
-      return results
+      return this.oneByOne(batch)
     }
+  }
+
+  private async oneByOne(batch: OutgoingOperation[]): Promise<Sent> {
+    const results: PushResult[] = []
+    for (const operation of batch) {
+      if (results.some((result) => result.result === 'retry')) {
+        results.push({ operationId: operation.operationId, result: 'retry', code: 'held' })
+        continue
+      }
+      try {
+        results.push(...(await this.send([operation])).results)
+      } catch (error) {
+        if (!(error instanceof TransportError)) throw error
+        return { results, failure: error }
+      }
+    }
+    return { results, failure: null }
   }
 }

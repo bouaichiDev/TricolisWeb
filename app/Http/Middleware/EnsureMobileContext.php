@@ -23,12 +23,13 @@ use Symfony\Component\HttpFoundation\Response;
  *   → appartenance active dans une organisation ouverte → permission mobile
  * ```
  *
- * Tout refus répond 403 `mobile_access_revoked` : l'application revient à la
- * connexion en gardant ses opérations en attente.
+ * Tout refus répond 403 `access_revoked` : l'application revient à la connexion
+ * en gardant ses opérations en attente. Le code est explicite : un 403 sans code
+ * (proxy, droit métier d'une route) n'est pas une révocation pour l'appareil.
  */
 final readonly class EnsureMobileContext
 {
-    public const string REVOKED = 'mobile_access_revoked';
+    public const string REVOKED = 'access_revoked';
 
     public function __construct(private CurrentMobileContext $context, private MobileAccess $access) {}
 

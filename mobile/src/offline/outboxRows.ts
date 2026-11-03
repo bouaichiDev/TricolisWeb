@@ -57,6 +57,8 @@ export interface OutboxRow {
   target_id: string | null
   payload: string
   depends_on: string
+  /** `depends_on` sans celles déjà acceptées, au moment de la lecture. */
+  still_depending: string
   /** Celles de `waits_for` encore en attente sur l'appareil, au moment de la lecture. */
   still_waiting: string
   entity_version: number | null
@@ -68,7 +70,7 @@ export const toOutgoing = (row: OutboxRow): OutgoingOperation => ({
   type: row.type,
   target: row.target_type === null ? null : row.target_id === null ? { type: row.target_type } : { type: row.target_type, id: row.target_id },
   payload: JSON.parse(row.payload) as Record<string, unknown>,
-  dependsOn: JSON.parse(row.depends_on) as string[],
+  dependsOn: JSON.parse(row.still_depending) as string[],
   waitsFor: JSON.parse(row.still_waiting) as string[],
   occurredAtDevice: row.occurred_at,
   entityVersion: row.entity_version,

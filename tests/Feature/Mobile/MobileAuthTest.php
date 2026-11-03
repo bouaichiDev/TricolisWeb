@@ -53,7 +53,7 @@ it('coupe l’accès à la requête suivante quand un maillon tombe', function (
     };
     app('auth')->forgetGuards();
 
-    $this->withHeaders($headers)->getJson('/api/v1/mobile/auth/me')->assertForbidden()->assertJsonPath('code', 'mobile_access_revoked');
+    $this->withHeaders($headers)->getJson('/api/v1/mobile/auth/me')->assertForbidden()->assertJsonPath('code', 'access_revoked');
 })->with(['appareil révoqué', 'compte désactivé', 'appartenance inactive']);
 
 it('sépare les jetons : mobile refusé par l’interne, interne refusé par le mobile', function (): void {
@@ -62,7 +62,7 @@ it('sépare les jetons : mobile refusé par l’interne, interne refusé par le 
     $this->withHeaders($mobile + ['X-Organization-Id' => $this->org->id])->getJson('/api/v1/orders')->assertForbidden();
     app('auth')->forgetGuards();
     $this->withHeaders(ProviderPortal::bearer(ProviderPortal::internalToken(authUser())))->getJson('/api/v1/mobile/auth/me')
-        ->assertForbidden()->assertJsonPath('code', 'mobile_access_revoked');
+        ->assertForbidden()->assertJsonPath('code', 'access_revoked');
 });
 
 it('freine les essais de mot de passe', function (): void {

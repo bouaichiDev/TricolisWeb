@@ -33,6 +33,13 @@ export function LoginScreen() {
     >
       {signedOut?.notice ? <Banner tone="warning" message={fr.login.notices[signedOut.notice]} testID="login-notice" /> : null}
       {signedOut && signedOut.pending > 0 ? <Banner tone="info" message={fr.login.pendingKept(signedOut.pending)} testID="login-pending" /> : null}
+      {signedOut?.accountChange ? (
+        <>
+          <Banner tone="danger" message={fr.accountChange.message(signedOut.accountChange.operations, signedOut.accountChange.media)} testID="login-account-change" />
+          <Button label={fr.accountChange.keep} onPress={() => { void session.cancelAccountChange() }} testID="login-account-keep" />
+          <Button label={fr.accountChange.confirm} variant="danger" onPress={() => { void session.confirmAccountChange() }} testID="login-account-confirm" />
+        </>
+      ) : null}
       {missing ? <Banner tone="danger" message={fr.login.required} /> : null}
       {signedOut?.error && !missing ? <Banner tone="danger" message={signedOut.error} testID="login-error" /> : null}
       <TextField

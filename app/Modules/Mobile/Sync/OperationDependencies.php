@@ -31,16 +31,21 @@ final class OperationDependencies
      */
     public static function verdict(array $operation, CurrentMobileContext $context, array $accepted): ?string
     {
-        $outcome = static fn (string $id): bool|string|null => $accepted[$id] ?? MobileOperation::where('operation_id', $id)->where('user_id', $context->user()->id)
-            ->where('organization_id', $context->organizationId())->value('result');
+        $waits = array_map(strval(...), (array) ($operation['waitsFor'] ?? []));
+        $depends = array_map(strval(...), (array) ($operation['dependsOn'] ?? []));
+        $earlier = array_values(array_diff([...$waits, ...$depends], array_keys($accepted)));
+        // Une seule lecture : une fin de déchargement cite chacun de ses colis, parfois deux cents.
+        $journal = $earlier === [] ? [] : MobileOperation::whereIn('operation_id', $earlier)->where('user_id', $context->user()->id)
+            ->where('organization_id', $context->organizationId())->pluck('result', 'operation_id')->all();
+        $outcome = static fn (string $id): bool|string|null => $accepted[$id] ?? $journal[$id] ?? null;
 
-        foreach ((array) ($operation['waitsFor'] ?? []) as $id) {
-            if ($outcome((string) $id) === null) {
+        foreach ($waits as $id) {
+            if ($outcome($id) === null) {
                 return self::PENDING;
             }
         }
-        foreach ((array) ($operation['dependsOn'] ?? []) as $id) {
-            $result = $outcome((string) $id);
+        foreach ($depends as $id) {
+            $result = $outcome($id);
             if ($result === null) {
                 return self::PENDING;
             }

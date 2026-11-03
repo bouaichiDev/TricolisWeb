@@ -114,7 +114,7 @@ describe('colis replanifié au camion', () => {
 
     const row = within(await screen.findByTestId('truck-line-R-9'))
     expect(row.getByText('Replanifié · IKEA')).toBeOnTheScreen()
-    expect(within(screen.getByTestId('group-toReturn')).getByTestId('truck-line-R-9')).toBeOnTheScreen()
+    expect(screen.getByTestId('group-toReturn-R-9')).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByTestId('return-submit-open'))
     expect(screen.getByTestId('return-remaining-R-9')).toHaveTextContent('R-9 · Chargé · replanifié')

@@ -11,8 +11,8 @@ export function usePackageSearch(depotId: string | null, query: string) {
   return useDeviceQuery(read, [])
 }
 
-export function usePackage(id: string) {
+export function usePackage(id: string, depotId?: string) {
   const { stock } = useServices()
-  const read = useCallback((): Promise<PackageView | null> => stock.repository.detail(id), [stock, id])
+  const read = useCallback((): Promise<PackageView | null> => stock.repository.detail(id, depotId), [stock, id, depotId])
   return useDeviceQuery(read, null)
 }

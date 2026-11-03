@@ -16,13 +16,14 @@ use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Referentials;
 use App\Modules\Mobile\Sync\ScopeResolver;
+use App\Modules\Mobile\Sync\SnapshotEtag;
 use App\Modules\Mobile\Sync\SyncCursor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Protocole de synchronisation mobile (version 1) : envoi d'opérations,
- * téléchargement initial, changements, médias.
+ * Protocole de synchronisation mobile (`docs/mobile/sync-protocol.md`) : envoi
+ * d'opérations, téléchargement initial, changements, médias.
  */
 class SyncController extends Controller
 {
@@ -51,18 +52,27 @@ class SyncController extends Controller
     /**
      * Ce qui a changé dans le périmètre depuis `since`, avec les référentiels
      * du moment (quelques dizaines de lignes) : un statut ajouté côté serveur
-     * arrive sans nouveau téléchargement initial.
+     * arrive sans nouveau téléchargement initial. Curseur trop ancien : 410.
+     * Les instantanés inchangés depuis `etag` ne repartent pas (`SnapshotEtag`).
      */
     public function changes(Request $request, CurrentMobileContext $context, ScopeResolver $scopes, Referentials $referentials, DepotFeed $depots, DriverTours $drivers): JsonResponse
     {
         $scope = $scopes->resolve((string) $request->query('scope', ''), $context);
         $since = SyncCursor::decode((string) $request->query('since', ''));
+        if (SyncCursor::isTooOld($since)) {
+            return response()->json(['message' => 'Ce curseur est trop ancien : refaites un téléchargement initial.', 'code' => 'resync_required'], JsonResponse::HTTP_GONE);
+        }
         $cursor = SyncCursor::now();
         $changes = $scope['kind'] === 'depot'
             ? $depots->changes($context->organizationId(), $scope['depotId'], $since, $context->can(PrepareHandler::PERMISSION), $context->can(ConfirmReturnHandler::PERMISSION))
             : ['upserts' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'tombstones' => []];
+        $etag = $request->query('etag');
 
-        return response()->json(['protocol' => (int) config('mobile.protocol', 1), 'referentials' => $referentials->all(), ...$changes, 'cursor' => $cursor]);
+        return response()->json([
+            'protocol' => (int) config('mobile.protocol', 1),
+            ...SnapshotEtag::apply($changes['upserts'], $referentials->all(), is_string($etag) ? $etag : null),
+            'tombstones' => $changes['tombstones'], 'cursor' => $cursor,
+        ]);
     }
 
     /** Un média hors ligne, dédoublonné par empreinte : 201 à la création, 200 au renvoi. */

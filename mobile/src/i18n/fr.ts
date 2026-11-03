@@ -3,8 +3,10 @@ import { completion } from './fr.completion'
 import { delivery } from './fr.delivery'
 import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
+import { diagnostics, issues } from './fr.issues'
 import { returns } from './fr.returns'
 import { service } from './fr.service'
+import { accountChange, boot, reload, storage } from './fr.storage'
 import { sync } from './fr.sync'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
@@ -46,6 +48,12 @@ export const fr = {
     openSync: 'Synchronisation',
   },
   sync,
+  issues,
+  diagnostics,
+  storage,
+  boot,
+  reload,
+  accountChange,
   receptions: {
     title: 'Réceptions',
     open: 'Réceptions',

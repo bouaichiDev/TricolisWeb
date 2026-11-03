@@ -53,8 +53,9 @@ export class StockRepository {
     return locations.find((location) => location.barcode?.toLowerCase() === wanted) ?? locations.find((location) => location.code.toLowerCase() === wanted) ?? null
   }
 
-  async detail(id: string): Promise<PackageView | null> {
-    const row = await this.cache.get<PackageRow>('package', id, 'depot:%')
+  /** `depotId` : la copie de ce dépôt, jamais celle, peut-être périmée, d'un autre. */
+  async detail(id: string, depotId?: string): Promise<PackageView | null> {
+    const row = await this.cache.get<PackageRow>('package', id, depotId === undefined ? 'depot:%' : scope(depotId))
     return row === null ? null : this.view(row)
   }
 

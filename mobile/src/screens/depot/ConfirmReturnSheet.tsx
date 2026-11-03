@@ -6,6 +6,7 @@ import { MAX_PHOTOS } from '@/depot/returns/commands'
 import type { ConfirmInput, ReturnCondition, ReturnLineView } from '@/depot/returns/types'
 import { fr } from '@/i18n/fr'
 import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
 
 import { PhotoCapture } from './PhotoCapture'
 
@@ -50,7 +51,7 @@ export function ConfirmReturnSheet({ line, conditions, onSave, onClose }: Confir
       await onSave({ condition: chosen.code, reason, locationCode: location.trim() === '' ? null : location, photos })
       close()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }

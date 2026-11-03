@@ -4,6 +4,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CloseReport, ReturnLineView } from '@/depot/returns/types'
 import { fr } from '@/i18n/fr'
 import { Banner, Button, font, spacing, TextField, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
 
 const t = fr.depotReturns.close
 
@@ -34,7 +35,7 @@ export function CloseReturnSheet({ visible, report, onSubmit, onCancel }: CloseR
       setReason('')
       setError(null)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }

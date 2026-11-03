@@ -1,12 +1,17 @@
 import type { Db } from './db'
 import { newOperationId } from './ids'
+import { operationContext } from './operationContext'
+import { heldOperations, MAX_RETRIES, PARK_MS, PARKED, parkedParams } from './outboxHolds'
 import { type JournalEntry, type NewOperation, type OperationRow, type OutboxRow, type OutboxStatus, type TargetOperation, toOutgoing, toTargetOperation } from './outboxRows'
 import type { OutgoingOperation, PushResult } from './transport'
 
 export type { JournalEntry, NewOperation, OutboxStatus, TargetOperation }
+export { MAX_RETRIES, PARK_MS }
 
-/** Refus temporaires tolérés avant d'abandonner une opération. */
-export const MAX_RETRIES = 20
+/** Refus temporaires continus, et en nombre, avant d'abandonner une opération (renvoi manuel possible). */
+export const GIVE_UP_DAYS = 7
+const DAY = 86_400_000
+const PURGE_SLICE = 1000
 
 /** Ce que le serveur répondrait à une opération dont une dépendance n'a pas été acceptée. */
 const DEPENDENCY_FAILED = JSON.stringify({ result: 'rejected', code: 'dependency_failed', message: 'Une opération dont celle-ci dépend n’a pas été acceptée.' })
@@ -25,41 +30,45 @@ export class Outbox {
   async enqueue(tx: Db | undefined, operation: NewOperation): Promise<string> {
     const id = newOperationId()
     const at = this.now().toISOString()
-    await (tx ?? this.db).run(
-      `INSERT INTO outbox (operation_id, type, target_type, target_id, payload, depends_on, waits_for, entity_version, occurred_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    const db = tx ?? this.db
+    const context = JSON.stringify(await operationContext(db, operation))
+    await db.run(
+      `INSERT INTO outbox (operation_id, type, target_type, target_id, payload, depends_on, waits_for, entity_version, occurred_at, updated_at, context)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, operation.type, operation.target?.type ?? null, operation.target?.id ?? null, JSON.stringify(operation.payload),
-        JSON.stringify(operation.dependsOn ?? []), JSON.stringify(operation.waitsFor ?? []), operation.entityVersion ?? null, at, at],
+        JSON.stringify(operation.dependsOn ?? []), JSON.stringify(operation.waitsFor ?? []), operation.entityVersion ?? null, at, at, context],
     )
     return id
   }
 
   /**
-   * Les prochaines opérations à envoyer ; une opération dont le média n'est pas
-   * encore envoyé attend, et celles qui la citent avec elle. `waitsFor` ne garde
-   * que les opérations encore en attente sur l'appareil : abandonnée ici depuis,
-   * l'une d'elles n'arrivera jamais au serveur, qui ferait attendre sans fin.
+   * Les prochaines opérations à envoyer ; ni celles retenues (média pas encore
+   * envoyé, mise à l'écart) ni leur descendance (`heldOperations`). `waitsFor` ne
+   * garde que les opérations encore en attente sur l'appareil : abandonnée ici
+   * depuis, l'une d'elles n'arrivera jamais au serveur, qui ferait attendre sans fin.
+   * `dependsOn` perd ses acceptées, déjà au journal du serveur : une clôture peut citer des
+   * centaines de gestes hors ligne, et le serveur n'en lit que `mobile.sync.max_operations`.
+   * Les autres restent citées, le serveur en juge ; celles en attente tiennent dans son lot.
    */
   async nextBatch(limit: number): Promise<OutgoingOperation[]> {
+    const held = await heldOperations(this.db, this.now())
     const rows = await this.db.all<OutboxRow>(
       `SELECT *, (SELECT json_group_array(waited.value) FROM json_each(outbox.waits_for) AS waited
-           JOIN outbox AS other ON other.operation_id = waited.value AND other.status = 'pending') AS still_waiting
-       FROM outbox WHERE status = 'pending'
-         AND NOT EXISTS (SELECT 1 FROM media WHERE media.operation_id = outbox.operation_id AND media.status = 'pending')
-         AND NOT EXISTS (SELECT 1 FROM json_each(outbox.depends_on) AS dependency
-           JOIN media AS held ON held.operation_id = dependency.value AND held.status = 'pending')
-         AND NOT EXISTS (SELECT 1 FROM json_each(outbox.waits_for) AS waited
-           JOIN media AS held ON held.operation_id = waited.value AND held.status = 'pending')
-       ORDER BY seq LIMIT ?`, [limit])
+           JOIN outbox AS other ON other.operation_id = waited.value AND other.status = 'pending') AS still_waiting,
+         (SELECT json_group_array(needed.value) FROM json_each(outbox.depends_on) AS needed
+           WHERE NOT EXISTS (SELECT 1 FROM outbox AS other WHERE other.operation_id = needed.value AND other.status = 'accepted')) AS still_depending
+       FROM outbox WHERE status = 'pending' ORDER BY seq LIMIT ?`, [limit + held.size])
 
-    return rows.map(toOutgoing)
+    return rows.filter((row) => !held.has(row.operation_id)).slice(0, limit).map(toOutgoing)
   }
 
   /**
-   * Enregistre la réponse du serveur ; `retry` laisse l'opération en attente.
-   * Au-delà de `MAX_RETRIES` refus temporaires qui lui sont propres (pas
-   * `held`, qui attend une autre opération), elle est rejetée sur l'appareil :
-   * elle ne bloque plus celles qui la suivent, et le journal le montre.
+   * Enregistre la réponse du serveur ; `retry` laisse l'opération en attente. Un
+   * refus temporaire ne la rejette jamais à cause d'un compteur : au-delà de
+   * `MAX_RETRIES` refus qui lui sont propres (pas `held`, qui attend une autre
+   * opération), elle passe à l'écart (retentée à l'heure, sans bloquer les
+   * suivantes) ; seule une panne continue de `GIVE_UP_DAYS` jours la fait
+   * abandonner, avec renvoi manuel possible.
    *
    * Une opération rejetée ou en conflit fait rejeter, sur l'appareil, celles
    * qui en dépendent — le serveur, qui ne connaît pas toujours la première
@@ -67,15 +76,17 @@ export class Outbox {
    */
   async record(results: PushResult[]): Promise<void> {
     const at = this.now().toISOString()
+    const giveUpBefore = new Date(this.now().getTime() - GIVE_UP_DAYS * DAY).toISOString()
     await this.db.transaction(async (tx) => {
       for (const result of results) {
         const retry = result.result === 'retry'
-        await tx.run('UPDATE outbox SET status = ?, result = ?, attempts = attempts + ?, updated_at = ? WHERE operation_id = ?',
-          [retry ? 'pending' : result.result, JSON.stringify(result), retry && result.code === 'held' ? 0 : 1, at, result.operationId])
-        if (retry) {
+        const own = retry && result.code !== 'held'
+        await tx.run('UPDATE outbox SET status = ?, result = ?, attempts = attempts + ?, retry_since = CASE WHEN ? THEN COALESCE(retry_since, ?) ELSE retry_since END, updated_at = ? WHERE operation_id = ?',
+          [retry ? 'pending' : result.result, JSON.stringify(result), retry && result.code === 'held' ? 0 : 1, own ? 1 : 0, at, at, result.operationId])
+        if (own) {
           const gaveUp: PushResult = { operationId: result.operationId, result: 'rejected', code: 'too_many_retries', message: 'Refusée après trop de tentatives.' }
-          await tx.run("UPDATE outbox SET status = 'rejected', result = ? WHERE operation_id = ? AND status = 'pending' AND attempts >= ?",
-            [JSON.stringify(gaveUp), result.operationId, MAX_RETRIES])
+          await tx.run("UPDATE outbox SET status = 'rejected', result = ? WHERE operation_id = ? AND status = 'pending' AND attempts >= ? AND retry_since <= ?",
+            [JSON.stringify(gaveUp), result.operationId, MAX_RETRIES, giveUpBefore])
         }
       }
       await this.failDependents(tx, at)
@@ -94,6 +105,12 @@ export class Outbox {
       )
       if (changes === 0) return
     }
+  }
+
+  /** Les opérations à l'écart maintenant : leurs médias ne se retentent qu'à leur tour. */
+  async parked(): Promise<Set<string>> {
+    const rows = await this.db.all<{ operation_id: string }>(`SELECT operation_id FROM outbox WHERE ${PARKED}`, parkedParams(this.now()))
+    return new Set(rows.map((row) => row.operation_id))
   }
 
   /** Les opérations dont celle-ci dépend. */
@@ -146,9 +163,28 @@ export class Outbox {
     })
   }
 
-  /** Purge contrôlée : seulement les opérations acceptées, après la rétention. */
-  async purgeAccepted(olderThanDays = 7): Promise<number> {
-    const limit = new Date(this.now().getTime() - olderThanDays * 86_400_000).toISOString()
-    return (await this.db.run("DELETE FROM outbox WHERE status = 'accepted' AND updated_at < ?", [limit])).changes
+  /**
+   * Purge contrôlée : seulement les opérations acceptées, après la rétention ; à
+   * appeler après une réception réussie, pour que le cache ait repris ce qu'elles
+   * montraient. On garde celle dont le fichier n'est pas encore effacé de
+   * l'appareil, et celle qui a remplacé un refus sur une entité encore à l'écran
+   * (« la dernière opération dit tout » : le vieux refus reviendrait). Par tranches :
+   * un gros arriéré ne bloque pas la file de la base, et les écrans, d'un seul coup.
+   */
+  async purgeAccepted(olderThanDays = 7, slice = PURGE_SLICE): Promise<number> {
+    const limit = new Date(this.now().getTime() - olderThanDays * DAY).toISOString()
+    const { changes } = await this.db.run(
+      `DELETE FROM outbox WHERE operation_id IN (
+         SELECT old.operation_id FROM outbox AS old WHERE old.status = 'accepted' AND old.updated_at < ?
+           AND old.operation_id NOT IN (SELECT operation_id FROM media WHERE status IN ('pending', 'uploaded'))
+           AND NOT (old.target_id IS NOT NULL
+             AND EXISTS (SELECT 1 FROM outbox AS refused INDEXED BY outbox_status WHERE refused.status IN ('conflict', 'rejected') AND refused.seq < old.seq
+               AND refused.target_type = old.target_type AND refused.target_id = old.target_id)
+             AND EXISTS (SELECT 1 FROM entities WHERE entities.type = old.target_type AND entities.id = old.target_id))
+           ORDER BY old.seq LIMIT ?)`,
+      [limit, slice],
+    )
+    await this.db.run("DELETE FROM media WHERE status = 'purged' AND operation_id NOT IN (SELECT operation_id FROM outbox)")
+    return changes
   }
 }

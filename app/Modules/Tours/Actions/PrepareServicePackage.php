@@ -7,6 +7,8 @@ namespace App\Modules\Tours\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
+use App\Modules\Receptions\Enums\ReceptionPresence;
+use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Shared\Database\MorphMap;
@@ -27,6 +29,9 @@ use Illuminate\Validation\ValidationException;
  * posent pas ici, et un colis dans un état `$refusedSources` ne se re-prépare
  * pas. Un colis retourné au dépôt, lui, peut repartir, sauf si une anomalie le
  * retient (`AnomalyStockHold`) : il ne redevient pas « prêt », on peut encore le signaler.
+ * De même d'un colis déclaré manquant à son dernier constat de réception : conflit
+ * à la préparation à « prêt », qu'un constat ultérieur lève. Sans constat (la plupart
+ * des colis n'ont pas de réception), rien ne change.
  */
 final readonly class PrepareServicePackage
 {
@@ -73,6 +78,11 @@ final readonly class PrepareServicePackage
 
             if (in_array($status, (array) config('package_anomalies.refused_preparation_targets'), true)) {
                 AnomalyStockHold::assertCirculates($locked);
+            }
+
+            // Déclaré manquant au dernier constat : personne ne l'a vu, il ne devient pas « prêt ». Un nouveau constat le corrige.
+            if ($status === config('mobile.depot.preparation.ready') && ReceptionPackage::latestPresence($locked->package_id) === ReceptionPresence::MISSING) {
+                throw new ServicePackageConflict($locked, 'Ce colis est déclaré manquant à la réception : corrigez d’abord le constat s’il a été retrouvé.');
             }
 
             $locked->forceFill(['status' => $status])->save();

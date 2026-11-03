@@ -50,22 +50,16 @@ découverte en cours de route est consignée `BLOCKED_DESIGN_DECISION` et non cr
 
 ## 3. Protocole de synchronisation (`/api/v1/mobile`, version `1`)
 
+**Le protocole qui fait foi est décrit dans [`docs/mobile/sync-protocol.md`](../../mobile/sync-protocol.md)** (téléchargement,
+changements, envoi, médias, versions, révocation, garanties). Le tableau initial qui figurait ici est périmé et a été retiré.
+
 Authentification : `POST auth/login` (e-mail, mot de passe, `deviceUid`, `deviceName`, `platform`) → jeton Sanctum à
 capacités `mobile` + `device:<id>` ; `auth/me` rend profil, rôles, dépôts, chauffeur, permissions. Chaque requête
 revérifie compte, appartenance, appareil non révoqué, permission (middleware `mobile.context`).
 
-| Étape | Route | Contrat |
-|---|---|---|
-| Bootstrap | `GET sync/bootstrap?scope=depot:<id>|driver&cursor=` | référentiels (statuts, transitions, motifs, types de services, règles), puis entités du périmètre, paginé ; renvoie `schemaVersion`, `serverTime`, `cursor` |
-| Delta | `GET sync/changes?scope=…&since=<cursor>` | créations, mises à jour, **tombstones** (sorties de périmètre comprises), curseur stable (`updated_at`, `id`) |
-| Envoi | `POST sync/operations` | lot ordonné d'opérations `{operationId, type, target, payload, dependsOn[], occurredAtDevice, entityVersion}` ; traité dans l'ordre, une transaction par opération ; réponse par opération : `accepted` (+ version), `rejected` (code, définitif), `conflict` (état serveur) ; une opération dont la dépendance n'est pas acceptée est rejetée `dependency_failed` |
-| Médias | `POST sync/media` (multipart, `operationId`, `sha256`) | idempotent par empreinte ; lié à l'opération qui le cite |
-| Accusé | réponse de l'envoi | l'app ne purge une opération qu'après `accepted` / `rejected` reçus et enregistrés |
-
 Règles serveur : les identifiants envoyés ne prouvent rien — chaque opération revérifie périmètre (organisation,
 dépôt, chauffeur de la tournée), statut courant et transition autorisée, **au moment de son application** ;
-`entityVersion` différent → `conflict` (jamais d'écrasement) ; chaque écriture passe par une Action métier et
-l'audit. Limites : lots ≤ 200 opérations, médias ≤ 10 Mo, débits dédiés.
+chaque écriture passe par une Action métier et l'audit.
 
 ## 4. Application (`mobile/`)
 

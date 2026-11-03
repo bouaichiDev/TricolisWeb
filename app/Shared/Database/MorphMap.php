@@ -36,6 +36,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Integrations\Models\CustomerApiConfiguration;
 use App\Modules\Integrations\Models\CustomerImportConfiguration;
+use App\Modules\Mobile\Models\MobileOperation;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderLine;
 use App\Modules\Orders\Models\OrderService;
@@ -231,6 +232,8 @@ final class MorphMap
 
     public const string DEPOT_USER = 'depot_user';
 
+    public const string MOBILE_OPERATION = 'mobile_operation';
+
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
      *
@@ -310,6 +313,7 @@ final class MorphMap
             self::PROVIDER_USER_INVITATION => ProviderUserInvitation::class,
             self::RECEPTION => Reception::class,
             self::RECEPTION_PACKAGE => ReceptionPackage::class,
+            self::MOBILE_OPERATION => MobileOperation::class,
             self::DEPOT_USER => DepotUser::class,
             self::PUBLIC_TRACKING_LINK => PublicTrackingLink::class,
             self::STOCK_ADJUSTMENT_REQUEST => StockAdjustmentRequest::class,

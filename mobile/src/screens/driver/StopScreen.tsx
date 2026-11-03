@@ -1,9 +1,11 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Linking, Text, View } from 'react-native'
 
 import { statusLabel, useReferentials } from '@/depot/receptions/useReceptions'
 import type { ServiceView } from '@/driver/delivery/types'
 import { useStop } from '@/driver/delivery/useDelivery'
+import { reloadable } from '@/driver/tours/reload'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, Screen, spacing, TextField, usePalette } from '@/ui'
@@ -22,6 +24,7 @@ import { StopPackages } from './StopPackages'
 export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string }) {
   const { delivery } = useServices()
   const { runner } = useSync()
+  const router = useRouter()
   const palette = usePalette()
   const referentials = useReferentials()
   const { data: stop, loading, reload } = useStop(tourId, stopId)
@@ -45,7 +48,7 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
     await write()
     await reload()
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
   }
 
   return (
@@ -69,6 +72,8 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
         statuses={referentials?.statuses ?? []}
         label={(code) => statusLabel(referentials, 'order_service_package', code)}
         onDeliver={(line, status, reason) => act(() => delivery.commands.deliver(stop, line, status, reason))}
+        canReload={(line) => !stop.closing && line.local?.kind !== 'pending' && reloadable(line, referentials)}
+        onReload={() => router.push(`/driver/tours/${tourId}`)}
       />
       <Text style={{ color: palette.text, fontWeight: '700' }}>{fr.delivery.services}</Text>
       {stop.services.map((service) => (

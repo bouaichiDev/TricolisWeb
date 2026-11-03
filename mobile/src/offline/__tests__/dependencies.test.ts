@@ -162,16 +162,16 @@ describe('dépendances et médias refusés', () => {
     expect(results).toMatchObject([{ result: 'retry', code: 'dependency_pending' }, { result: 'retry', code: 'held' }])
   })
 
-  it('`held` ne compte pas dans les tentatives : seuls les refus propres font abandonner', async () => {
+  it('`held` ne compte pas dans les tentatives : seuls les refus propres mettent à l’écart', async () => {
     const { outbox } = await setup()
     const id = await outbox.enqueue(undefined, heartbeat)
 
     for (let i = 0; i < MAX_RETRIES - 1; i++) await outbox.record([{ operationId: id, result: 'retry', code: 'server_error' }])
     for (let i = 0; i < 5; i++) await outbox.record([{ operationId: id, result: 'retry', code: 'held' }])
-    expect(await outbox.counts()).toMatchObject({ pending: 1, rejected: 0 })
+    expect((await outbox.nextBatch(1)).map((op) => op.operationId)).toEqual([id])
 
     await outbox.record([{ operationId: id, result: 'retry', code: 'server_error' }])
-    expect(await outbox.counts()).toMatchObject({ pending: 0, rejected: 1 })
-    expect((await outbox.journal())[0].message).toBe('Refusée après trop de tentatives.')
+    expect(await outbox.nextBatch(1)).toEqual([])
+    expect(await outbox.counts()).toMatchObject({ pending: 1, rejected: 0 })
   })
 })

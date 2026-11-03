@@ -87,7 +87,7 @@ it('pagine les colis après les réceptions', function (): void {
 });
 
 it('rend un colis reçu ou déplacé depuis le curseur, et les emplacements à chaque fois', function (): void {
-    Carbon::setTestNow(now()->addMinute()); // au-delà du recouvrement du curseur (5 s)
+    Carbon::setTestNow(now()->addMinutes(3)); // au-delà du recouvrement du curseur (120 s)
     [, $cursor] = ($this->bootstrap)();
     Carbon::setTestNow(now()->addMinutes(5));
 

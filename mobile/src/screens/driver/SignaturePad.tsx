@@ -5,7 +5,8 @@ import { captureRef } from 'react-native-view-shot'
 
 import { fr } from '@/i18n/fr'
 import { storePhoto } from '@/runtime/photos'
-import { Button, radius, spacing, usePalette } from '@/ui'
+import { storageMessage } from '@/runtime/storageMessage'
+import { Banner, Button, radius, spacing, usePalette } from '@/ui'
 
 interface SignaturePadProps {
   onSigned: (signature: { path: string; sha256: string }) => void
@@ -21,6 +22,7 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
   const palette = usePalette()
   const pad = useRef<ViewInstance>(null)
   const [paths, setPaths] = useState<string[]>([])
+  const [failure, setFailure] = useState<string | null>(null)
 
   const responder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -39,8 +41,13 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
 
   async function capture() {
     if (paths.length === 0) return
-    const uri = await captureRef(pad, { format: 'png', quality: 1, result: 'tmpfile' })
-    onSigned(await storePhoto(uri, 'png'))
+    setFailure(null)
+    try {
+      const uri = await captureRef(pad, { format: 'png', quality: 1, result: 'tmpfile' })
+      onSigned(await storePhoto(uri, 'png'))
+    } catch (error) {
+      setFailure(storageMessage(error))
+    }
   }
 
   return (
@@ -50,6 +57,7 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
           {paths.map((d, index) => <Path key={index} d={d} stroke="#111111" strokeWidth={3} fill="none" />)}
         </Svg>
       </View>
+      {failure ? <Banner tone="danger" message={failure} testID="signature-error" /> : null}
       <View style={styles.row}>
         <Button label={fr.delivery.proof.clear} variant="secondary" onPress={() => { setPaths([]); onCleared() }} testID="signature-clear" />
         <Button label={fr.delivery.proof.sign} variant="secondary" onPress={() => { void capture() }} testID="signature-capture" />

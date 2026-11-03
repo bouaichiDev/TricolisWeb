@@ -1,0 +1,50 @@
+/** Textes de l'écran « à traiter » et du diagnostic de la synchronisation. */
+export const issues = {
+  title: 'À traiter',
+  open: (count: number) => `À traiter (${count})`,
+  empty: 'Rien à traiter : toutes les opérations ont une réponse.',
+  hint: 'Rien n’a été écrasé. Le serveur garde sa valeur ; vos saisies et vos preuves restent sur l’appareil.',
+  statuses: { conflict: 'Conflit', rejected: 'Refusée', pending: 'Le serveur la refuse pour l’instant : nouvel essai toutes les heures' },
+  parts: {
+    parcel: (code: string) => `Colis ${code}`,
+    tour: (number: string) => `Tournée ${number}`,
+    reception: (number: string) => `Réception ${number}`,
+    stop: (sequence: number) => `Arrêt ${sequence}`,
+    order: (number: string) => `Commande ${number}`,
+  },
+  at: (when: string) => `Saisie le ${when}`,
+  server: (values: string) => `Sur le serveur : ${values}`,
+  local: (values: string) => `Sur l’appareil : ${values}`,
+  fields: {
+    status: 'État', preparation: 'État', presence: 'Présence', condition: 'Constat', locationCode: 'Emplacement', comment: 'Commentaire', reason: 'Motif',
+    recipientName: 'Destinataire', remark: 'Remarque', noSignatureReason: 'Sans signature', description: 'Description',
+  } as Record<string, string>,
+  keepServer: 'Garder la valeur du serveur',
+  resend: 'Renvoyer',
+  later: 'Garder pour plus tard',
+  deferred: 'Gardée pour plus tard : elle reste ici, sur l’appareil.',
+  retryNow: 'Réessayer maintenant',
+  redo: 'Pour corriger, refaites le geste depuis l’écran du colis : le serveur jugera sur son état actuel.',
+  files: (count: number) => (count === 1 ? '1 fichier conservé sur l’appareil' : `${count} fichiers conservés sur l’appareil`),
+  viewFile: (index: number) => `Voir le fichier ${index}`,
+  closeFile: 'Fermer',
+  unreadableFile: 'Ce fichier ne peut pas être ouvert sur cet appareil. Il reste conservé.',
+  actionFailed: 'Action impossible pour l’instant : réessayez.',
+  key: {
+    lost: 'La clé de chiffrement des photos a disparu de cet appareil : les photos et signatures déjà gardées sont illisibles, et de nouvelles preuves ne peuvent plus être prises. Signalez-le à votre responsable.',
+    renew: 'Créer une nouvelle clé pour les prochaines photos',
+  },
+} as const
+
+export const diagnostics = {
+  title: (days: number) => `Diagnostic (${days} jours)`,
+  passes: (count: number, seconds: number) => `${count} passages · ${seconds} s au total`,
+  lastPass: (seconds: number) => `Dernier passage : ${seconds} s`,
+  traffic: (sent: string, received: string) => `Envoyé : ${sent} · Reçu : ${received}`,
+  failures: (list: string) => `Pannes : ${list}`,
+  noFailure: 'Aucune panne',
+  lastSuccess: (at: string) => `Dernier succès : ${at}`,
+  queue: (pending: number, issues: number) => `En attente : ${pending} · À traiter : ${issues}`,
+  media: (count: number, size: string) => `Fichiers sur l’appareil : ${count} (${size})`,
+  bytes: (value: number) => (value < 1024 * 1024 ? `${Math.round(value / 1024)} Ko` : `${(value / (1024 * 1024)).toFixed(1)} Mo`),
+} as const

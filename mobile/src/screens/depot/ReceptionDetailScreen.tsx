@@ -6,7 +6,7 @@ import type { Finding, PackageView } from '@/depot/receptions/types'
 import { statusLabel, useReception, useReferentials } from '@/depot/receptions/useReceptions'
 import { fr } from '@/i18n/fr'
 import { useServices, useSession, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, Screen, usePalette } from '@/ui'
+import { Banner, Button, ListScreen, Screen, usePalette } from '@/ui'
 
 import { CameraScanner } from './CameraScanner'
 import { CheckPackageSheet } from './CheckPackageSheet'
@@ -43,7 +43,7 @@ export function ReceptionDetailScreen({ id }: { id: string }) {
   async function afterWrite() {
     await reload()
     await runner.refresh()
-    void runner.sync()
+    runner.syncSoon()
   }
 
   function scanned(code: string) {
@@ -59,33 +59,38 @@ export function ReceptionDetailScreen({ id }: { id: string }) {
   }
 
   return (
-    <Screen
+    <ListScreen
       title={reception.displayNumber}
       subtitle={`${reception.customer.name ?? ''} · ${statusLabel(referentials, 'reception', reception.status)}`}
       footer={canClose ? <Button label={fr.receptions.close.action} variant="secondary" onPress={() => setClosing(true)} testID="close-open" /> : null}
-    >
-      <Text style={{ color: palette.text }} testID="progress">{fr.receptions.progress(done, reception.progress.total)}</Text>
-      {reception.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.receptions.waiting(reception.progress.waiting)}</Text> : null}
-      {reception.progress.conflicts > 0 ? <Banner tone="warning" message={fr.receptions.conflicts(reception.progress.conflicts)} /> : null}
-      {notice ? <Banner tone={notice.tone} message={notice.message} testID="scan-notice" /> : null}
-      {reception.closing ? <Banner tone="warning" message={fr.receptions.close.pending} /> : null}
-      {closeConflict ? (
-        <>
-          <Banner tone="warning" message={closeConflict.message ?? fr.receptions.conflict.title} />
-          <Text style={{ color: palette.text }}>{fr.receptions.close.server(statusLabel(referentials, 'reception', String(closeConflict.server.status ?? '')))}</Text>
-          <Button label={fr.receptions.close.keep} variant="secondary" onPress={async () => { await receptions.commands.keepServerValue(closeConflict.operationId); await afterWrite() }} testID="keep-close" />
-        </>
-      ) : null}
-      {open ? <ScanField onCode={scanned} /> : null}
-      {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
-      {reception.packages.map((pkg) => (
+      data={reception.packages}
+      keyExtractor={(pkg) => pkg.id}
+      renderItem={(pkg) => (
         <PackageRow
-          key={pkg.id}
           pkg={pkg}
           onCheck={(target) => { if (open) setChecking(target) }}
           onKeepServer={async (operationId) => { await receptions.commands.keepServerValue(operationId); await afterWrite() }}
         />
-      ))}
+      )}
+      header={(
+        <>
+          <Text style={{ color: palette.text }} testID="progress">{fr.receptions.progress(done, reception.progress.total)}</Text>
+          {reception.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.receptions.waiting(reception.progress.waiting)}</Text> : null}
+          {reception.progress.conflicts > 0 ? <Banner tone="warning" message={fr.receptions.conflicts(reception.progress.conflicts)} /> : null}
+          {notice ? <Banner tone={notice.tone} message={notice.message} testID="scan-notice" /> : null}
+          {reception.closing ? <Banner tone="warning" message={fr.receptions.close.pending} /> : null}
+          {closeConflict ? (
+            <>
+              <Banner tone="warning" message={closeConflict.message ?? fr.receptions.conflict.title} />
+              <Text style={{ color: palette.text }}>{fr.receptions.close.server(statusLabel(referentials, 'reception', String(closeConflict.server.status ?? '')))}</Text>
+              <Button label={fr.receptions.close.keep} variant="secondary" onPress={async () => { await receptions.commands.keepServerValue(closeConflict.operationId); await afterWrite() }} testID="keep-close" />
+            </>
+          ) : null}
+          {open ? <ScanField onCode={scanned} /> : null}
+          {open ? <Button label={fr.receptions.scanCamera} variant="secondary" onPress={() => setCamera(true)} /> : null}
+        </>
+      )}
+    >
       <CheckPackageSheet pkg={checking} onSave={save} onClose={() => setChecking(null)} />
       <CameraScanner visible={camera} onCode={scanned} onClose={() => setCamera(false)} />
       <CloseReceptionSheet
@@ -99,6 +104,6 @@ export function ReceptionDetailScreen({ id }: { id: string }) {
           await afterWrite()
         }}
       />
-    </Screen>
+    </ListScreen>
   )
 }

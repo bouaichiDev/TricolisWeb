@@ -41,6 +41,8 @@ export interface BootstrapPage {
   complete: boolean
   next: string | null
   cursor: string
+  /** L'empreinte des instantanés servis, si le serveur la donne dès le téléchargement. */
+  etag?: string | null
 }
 
 /**
@@ -53,12 +55,18 @@ export interface ChangesPage {
   upserts: EntityRows
   tombstones: { type: string; id: string }[]
   cursor: string
+  /** L'empreinte des instantanés (tournées, lignes, retours, activités, emplacements), à renvoyer au prochain appel. */
+  etag?: string | null
+  /** Les instantanés n'ont pas changé : ils sont omis, l'appareil garde les siens (absent ne veut pas dire vide). */
+  snapshotsUnchanged?: boolean
 }
 
 export interface MediaUpload {
   sha256: string
   path: string
   operationId: string
+  /** Sa taille, si elle est connue (compteurs de diagnostic). */
+  size?: number
 }
 
 export interface SyncTransport {
@@ -66,17 +74,19 @@ export interface SyncTransport {
   /** Envoie un média ; le renvoi du même fichier rend le même document. */
   uploadMedia(media: MediaUpload): Promise<{ documentId: string }>
   bootstrap(scope: string, after?: string | null): Promise<BootstrapPage>
-  changes(scope: string, since: string): Promise<ChangesPage>
+  changes(scope: string, since: string, etag?: string | null): Promise<ChangesPage>
 }
 
 /**
  * Pourquoi le serveur n'a pas répondu : réseau (on réessaie plus tard), jeton
  * expiré (`auth`) ou accès fermé (`revoked`) — dans ces deux cas l'outbox est
- * gardée, rien n'est perdu —, périmètre refusé (`scope`), panne serveur, ou
- * demande refusée telle quelle (`invalid` : la renvoyer à l'identique
- * échouerait toujours).
+ * gardée, rien n'est perdu —, périmètre retiré (`scope`), panne temporaire
+ * (`server` : toute réponse qui n'est pas une décision explicite du protocole),
+ * lot refusé tel quel (`invalid` : un 422, le renvoyer à l'identique échouerait
+ * toujours), application trop ancienne (`upgrade` : le passage s'arrête, la file
+ * reste) ou curseur trop vieux (`resync` : `changes` ne sert plus ce périmètre).
  */
-export type TransportFailure = 'network' | 'auth' | 'revoked' | 'scope' | 'server' | 'invalid'
+export type TransportFailure = 'network' | 'auth' | 'revoked' | 'scope' | 'server' | 'invalid' | 'upgrade' | 'resync'
 
 export class TransportError extends Error {
   constructor(public readonly kind: TransportFailure, message: string = kind) {

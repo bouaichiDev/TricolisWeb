@@ -66,8 +66,9 @@ final readonly class DriverLines
      */
     private static function replanned(Collection $tours, array $served, ?string $lineId): array
     {
-        $on = array_diff_key(TruckLines::lastLoadedOn($tours), array_flip($served));
-        $on = $lineId === null ? $on : array_intersect_key($on, [$lineId => true]);
+        // Pour une seule ligne (réponse d'une opération), son dernier chargement suffit : pas tous ceux de la tournée.
+        $loaded = $lineId === null ? TruckLines::lastLoadedOn($tours) : array_intersect(array_filter(TruckLines::loadedOn([$lineId])), $tours->pluck('id')->all());
+        $on = array_diff_key($loaded, array_flip($served));
         if ($on === []) {
             return [];
         }

@@ -34,7 +34,7 @@ describe('préparation des tournées', () => {
     expect(screen.getAllByText('0/3 prêts')).toHaveLength(1)
     await fireEvent.press(screen.getByTestId('tour-T-JOUR'))
 
-    expect(mockPush).toHaveBeenCalledWith('/depot/tours/T1')
+    expect(mockPush).toHaveBeenCalledWith('/depot/tours/T1?depot=D1')
   })
 
   it('prépare d’un scan, signale le colis d’une autre tournée et le colis inconnu', async () => {

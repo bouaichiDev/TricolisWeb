@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text } from 'react-native'
 import { usePackageSearch } from '@/depot/stock/useStock'
 import { fr } from '@/i18n/fr'
 import { useServices, useSession } from '@/runtime/AppProvider'
-import { Banner, Button, radius, Screen, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, ListScreen, radius, spacing, TextField, usePalette } from '@/ui'
 
 import { DepotPicker, useDepotChoice } from './DepotPicker'
 import { ScanField } from './ScanField'
@@ -36,21 +36,25 @@ export function PackageSearchScreen() {
   }
 
   return (
-    <Screen
+    <ListScreen
       title={fr.stock.title}
       subtitle={depot?.name ?? null}
       footer={canStore && depotId !== null
         ? <Button label={fr.stock.store.open} onPress={() => router.push(`/depot/store?depot=${depotId}`)} testID="open-store" />
         : null}
-    >
-      <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
-      <ScanField onCode={(code) => { void scanned(code) }} />
-      {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}
-      <TextField label={fr.stock.search} value={query} onChangeText={setQuery} autoCorrect={false} testID="package-search" />
-      {!loading && packages.length === 0 ? <Text style={{ color: palette.muted }}>{fr.stock.empty}</Text> : null}
-      {packages.map((pkg) => (
+      header={(
+        <>
+          <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
+          <ScanField onCode={(code) => { void scanned(code) }} />
+          {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}
+          <TextField label={fr.stock.search} value={query} onChangeText={setQuery} autoCorrect={false} testID="package-search" />
+          {!loading && packages.length === 0 ? <Text style={{ color: palette.muted }}>{fr.stock.empty}</Text> : null}
+        </>
+      )}
+      data={packages}
+      keyExtractor={(pkg) => pkg.id}
+      renderItem={(pkg) => (
         <Pressable
-          key={pkg.id}
           accessibilityRole="button"
           onPress={() => open(pkg.id)}
           style={[styles.item, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -61,8 +65,8 @@ export function PackageSearchScreen() {
           <Text style={{ color: palette.text }}>{fr.stock.location(pkg.locationCode)}</Text>
           {pkg.local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.stock.pending(pkg.local.locationCode)}</Text> : null}
         </Pressable>
-      ))}
-    </Screen>
+      )}
+    />
   )
 }
 

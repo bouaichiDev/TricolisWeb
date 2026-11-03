@@ -12,8 +12,9 @@ const ServicesContext = createContext<AppServices | null>(null)
 /**
  * Donne la session et la synchronisation aux écrans. Une session ouverte
  * déclenche une synchronisation, comme le retour du réseau ou de
- * l'application au premier plan : NetInfo n'est qu'un indice, seule la
- * réponse du serveur compte.
+ * l'application au premier plan (qui relit aussi le profil, permissions et
+ * périmètres ont pu changer) : NetInfo n'est qu'un indice, seule la réponse du
+ * serveur compte. Tant que l'application est active, une minuterie reprend ce qui attend.
  */
 export function AppProvider({ services, children }: { services: AppServices; children: ReactNode }) {
   const { session, runner } = services
@@ -22,17 +23,23 @@ export function AppProvider({ services, children }: { services: AppServices; chi
   useEffect(() => {
     if (!signedIn) return undefined
     runner.resume()
+    runner.setForeground(AppState.currentState !== 'background')
     void runner.sync()
 
     const network = NetInfo.addEventListener((state) => { if (state.isConnected) void runner.sync() })
-    const foreground = AppState.addEventListener('change', (state) => { if (state === 'active') void runner.sync() })
+    const foreground = AppState.addEventListener('change', (state) => {
+      runner.setForeground(state === 'active')
+      if (state !== 'active') return
+      void runner.sync()
+      void session.refresh().catch(() => undefined)
+    })
 
     return () => {
       network()
       foreground.remove()
       runner.stop()
     }
-  }, [signedIn, runner])
+  }, [signedIn, runner, session])
 
   return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>
 }

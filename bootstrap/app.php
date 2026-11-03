@@ -8,6 +8,7 @@ use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\AuthenticateCustomerApiKey;
 use App\Http\Middleware\EnsureCustomerPortalContext;
 use App\Http\Middleware\EnsureMobileContext;
+use App\Http\Middleware\EnsureMobileProtocol;
 use App\Http\Middleware\EnsureOrganizationContext;
 use App\Http\Middleware\EnsureProviderPortalContext;
 use App\Http\Middleware\RejectCustomerPortalToken;
@@ -87,6 +88,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'provider.permission' => RequireProviderPermission::class,
             // L'application mobile : jeton mobile, appareil, appartenance, permission.
             'mobile.context' => EnsureMobileContext::class,
+            // La version du protocole parlé par l'appareil, avant toute lecture de ce qu'il envoie.
+            'mobile.protocol' => EnsureMobileProtocol::class,
             // Et la reciproque : l'interne refuse les jetons des portails.
             'internal.token' => RejectCustomerPortalToken::class,
         ]);

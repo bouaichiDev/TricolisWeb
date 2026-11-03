@@ -55,6 +55,16 @@ class ReceptionPackage extends Model
     }
 
     /**
+     * Le dernier constat fait sur ce colis, toutes réceptions confondues : un lien encore
+     * attendu n'est pas un constat. `null` : jamais constaté, ou sans réception.
+     */
+    public static function latestPresence(string $packageId): ?ReceptionPresence
+    {
+        return self::where('package_id', $packageId)->where('presence', '!=', ReceptionPresence::EXPECTED->value)
+            ->orderByRaw('COALESCE(checked_at, updated_at) DESC')->orderByDesc('id')->value('presence');
+    }
+
+    /**
      * @return BelongsTo<Reception, $this>
      */
     public function reception(): BelongsTo

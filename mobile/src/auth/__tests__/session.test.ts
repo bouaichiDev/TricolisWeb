@@ -29,9 +29,11 @@ function setup(outcomes: LoginOutcome[], options: { pending?: number; cached?: P
     secrets: { get: async (k) => secrets.get(k) ?? null, set: async (k, v) => { secrets.set(k, v) }, remove: async (k) => { secrets.delete(k) } },
     local: {
       pendingCount: async () => options.pending ?? 0,
+      atRisk: async () => ({ operations: 0, media: 0 }),
       profile: async () => store.profile,
       saveProfile: async (p) => { store.profile = p },
       resetForAccount: async () => { store.reset++ },
+      forgetPersonalData: async () => undefined,
     },
     device: async () => ({ deviceUid: 'device-uid-1', deviceName: 'Test', platform: 'android', appVersion: '1.0.0' }),
   })

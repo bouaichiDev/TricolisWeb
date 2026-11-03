@@ -13,7 +13,7 @@ export const driver = {
   notInTour: (code: string) => `Le colis ${code} n’est pas dans cette tournée.`,
   otherTour: (code: string, numbers: string[]) => `Le colis ${code} est sur la tournée ${numbers.join(', ')}, pas sur celle-ci.`,
   ambiguous: (code: string) => `Plusieurs colis portent le code ${code} : signalez-le au dépôt.`,
-  departing: 'Départ en attente d’envoi : le chargement est clos.',
+  departing: 'Départ en attente d’envoi.',
   departed: 'Tournée partie.',
   notDepartable: (status: string) => `Cette tournée est « ${status} » : elle doit d’abord être planifiée au back-office. Demandez au planificateur.`,
   stops: 'Arrêts de la tournée',

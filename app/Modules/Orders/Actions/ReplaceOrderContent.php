@@ -6,6 +6,7 @@ namespace App\Modules\Orders\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Identity\Models\User;
+use App\Modules\Mobile\Sync\DeletedPackages;
 use App\Modules\Orders\DTOs\CreateOrderLineData;
 use App\Modules\Orders\DTOs\CreateOrderServiceData;
 use App\Modules\Orders\DTOs\CreatePackageData;
@@ -55,7 +56,8 @@ final readonly class ReplaceOrderContent
             }
 
             $receptions = $this->receptions->holdForReplacement($order);
-            $before = $this->snapshot($order);
+            // Les colis sont remplacés : l'audit cite les anciens, l'application mobile les retire (`DeletedPackages`).
+            $before = [...$this->snapshot($order), DeletedPackages::PACKAGE_IDS => $order->packages()->pluck('id')->all()];
 
             $order->orderServices()->delete();
             $order->packages()->delete();

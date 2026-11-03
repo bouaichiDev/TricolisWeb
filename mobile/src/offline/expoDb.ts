@@ -8,10 +8,16 @@ import { serialDb } from './serialDb'
  * seule connexion dont tous les appels passent par une même file
  * (`serialDb`). `busy_timeout` couvre en plus tout accès concurrent venu
  * d'ailleurs (tâche de fond, outil de débogage).
+ *
+ * `synchronous = FULL` : en WAL, `NORMAL` peut perdre les dernières validations
+ * sur une coupure brutale (batterie, plantage du système) — ici, un scan ou une
+ * preuve que l'agent a vus enregistrés. Le coût est une écriture disque par
+ * transaction, or les écritures suivent le rythme d'un agent et un passage regroupe
+ * les siennes par lots.
  */
 export async function openAppDb(name = 'tricolis.db'): Promise<Db> {
   const database = await SQLite.openDatabaseAsync(name)
-  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
+  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = FULL;')
 
   return serialDb({
     exec: (sql) => database.execAsync(sql),

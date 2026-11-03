@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native'
 import type { Space } from '@/auth/types'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
-import { Button, font, Screen, usePalette } from '@/ui'
+import { Banner, Button, font, Screen, usePalette } from '@/ui'
 
 /**
  * Accueil d'un espace (dépôt ou tournée). Les écrans métier arrivent aux
@@ -22,6 +22,7 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
   if (state.status !== 'signedIn') return null
   const { profile } = state
   const other: Space = space === 'depot' ? 'driver' : 'depot'
+  const toHandle = snapshot.counts.conflict + snapshot.counts.rejected
   const name = [profile.user.firstName, profile.user.lastName].filter(Boolean).join(' ') || profile.user.email
 
   return (
@@ -37,6 +38,7 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
         </>
       }
     >
+      {snapshot.lastReport?.error === 'upgrade' ? <Banner tone="danger" message={fr.sync.errors.upgrade} testID="upgrade-required" /> : null}
       {space === 'depot' ? (
         <>
           <Text style={[styles.heading, { color: palette.text }]}>{fr.home.depots}</Text>
@@ -61,6 +63,7 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
             : null}
         </>
       ) : <Button label={fr.driver.open} onPress={() => router.push('/driver/tours')} testID="open-driver-tours" />}
+      {toHandle > 0 ? <Button label={fr.issues.open(toHandle)} variant="secondary" onPress={() => router.push('/issues')} testID="home-open-issues" /> : null}
       <Button
         label={`${fr.home.openSync} · ${fr.sync.counts.pending} ${snapshot.counts.pending}`}
         variant="secondary"

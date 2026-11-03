@@ -34,11 +34,11 @@ type Row = { id: string } & Record<string, unknown>
 export class EntityCache {
   constructor(private readonly db: Db) {}
 
-  async put(tx: Db | undefined, type: string, row: Row, scope: string, parentId: string | null = null): Promise<void> {
+  async put(tx: Db | undefined, type: string, row: Row, scope: string, parentId: string | null = null, generation: number | null = null): Promise<void> {
     await (tx ?? this.db).run(
-      `INSERT INTO entities (type, id, scope, parent_id, data) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (type, id, scope) DO UPDATE SET parent_id = excluded.parent_id, data = excluded.data`,
-      [type, row.id, scope, parentId, JSON.stringify(row)],
+      `INSERT INTO entities (type, id, scope, parent_id, data, generation) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (type, id, scope) DO UPDATE SET parent_id = excluded.parent_id, data = excluded.data, generation = excluded.generation`,
+      [type, row.id, scope, parentId, JSON.stringify(row), generation],
     )
   }
 
@@ -64,7 +64,8 @@ export class EntityCache {
     return rows.map((row) => JSON.parse(row.data) as T)
   }
 
-  async applyRows(tx: Db, rows: EntityRows, scope: string): Promise<number> {
+  /** `generation` : le téléchargement en cours, qui marque ce qu'il sert (voir `sweep`). */
+  async applyRows(tx: Db, rows: EntityRows, scope: string, generation: number | null = null): Promise<number> {
     let count = 0
     // Une liste entière remplace la précédente, enfants compris — avant toute écriture, quel que soit l'ordre des clés.
     for (const key of Object.keys(rows)) {
@@ -78,12 +79,29 @@ export class EntityCache {
       if (definition === undefined) continue
       for (const entry of entries) {
         const parent = definition.parent === undefined ? null : (entry[definition.parent] as string | undefined) ?? null
-        await this.put(tx, definition.type, entry, scope, parent)
+        await this.put(tx, definition.type, entry, scope, parent, generation)
         count++
       }
       if (definition.children !== undefined) await this.dropMissingChildren(tx, entries, rows[definition.children] ?? [], definition.children, scope)
     }
     return count
+  }
+
+  /** Les lignes sans les instantanés ni leurs enfants : le serveur les dit inchangés, ils ne remplacent rien. */
+  withoutSnapshots(rows: EntityRows): EntityRows {
+    const omitted = new Set(Object.entries(TYPES).flatMap(([key, definition]) => (definition.snapshot ? [key, ...(definition.children ? [definition.children] : [])] : [])))
+    return Object.fromEntries(Object.entries(rows).filter(([key]) => !omitted.has(key)))
+  }
+
+  /** Le numéro du prochain téléchargement du périmètre. */
+  async nextGeneration(scope: string): Promise<number> {
+    const row = await this.db.first<{ last: number | null }>('SELECT MAX(generation) AS last FROM entities WHERE scope = ?', [scope])
+    return (row?.last ?? 0) + 1
+  }
+
+  /** Un téléchargement complet fait foi : ce qu'il n'a pas servi quitte le périmètre. Le reste de la base n'est pas touché. */
+  async sweep(tx: Db, scope: string, generation: number): Promise<void> {
+    await tx.run('DELETE FROM entities WHERE scope = ? AND generation IS NOT ?', [scope, generation])
   }
 
   /** Une tombstone n'efface que dans le périmètre qui l'a envoyée. */

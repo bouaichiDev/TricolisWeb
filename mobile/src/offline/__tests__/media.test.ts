@@ -32,13 +32,13 @@ describe('médias hors ligne', () => {
     expect(await outbox.counts()).toMatchObject({ accepted: 1 })
   })
 
-  it('coupure pendant l’envoi du média : aucune opération ne part, rien n’est perdu', async () => {
+  it('coupure pendant l’envoi du média : l’opération qui l’attend ne part pas, un nouvel essai est prévu, rien n’est perdu', async () => {
     const { server, outbox, engine } = await setup()
     server.failMedia = true
 
     const report = await engine.run()
 
-    expect(report.error).toBe('network')
+    expect(report.retried).toBe(1)
     expect(server.pushCalls).toBe(0)
     expect(await outbox.counts()).toMatchObject({ pending: 1 })
 

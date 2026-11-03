@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -5,6 +6,9 @@ import { fr } from '@/i18n/fr'
 import type { OutboxStatus } from '@/offline/outbox'
 import { useSync } from '@/runtime/AppProvider'
 import { Banner, Button, font, radius, Screen, spacing, usePalette } from '@/ui'
+
+import { DiagnosticsBlock } from './DiagnosticsBlock'
+import { VaultKeyNotice } from './VaultKeyNotice'
 
 const SHOWN = ['pending', 'conflict', 'rejected', 'accepted'] as const satisfies readonly OutboxStatus[]
 
@@ -16,6 +20,7 @@ export function SyncScreen() {
   useEffect(() => { void runner.refresh() }, [runner])
 
   const error = snapshot.lastReport?.error ?? null
+  const toHandle = snapshot.counts.conflict + snapshot.counts.rejected
   const status = snapshot.running
     ? fr.sync.running
     : snapshot.lastSyncAt === null ? fr.sync.never : fr.sync.lastSync(new Date(snapshot.lastSyncAt).toLocaleString('fr-FR'))
@@ -38,6 +43,9 @@ export function SyncScreen() {
         ))}
       </View>
       {snapshot.counts.conflict > 0 ? <Banner tone="warning" message={fr.sync.conflictsHint} /> : null}
+      <Button label={fr.issues.open(toHandle)} variant={toHandle > 0 ? 'primary' : 'secondary'} onPress={() => router.push('/issues')} testID="open-issues" />
+      <VaultKeyNotice />
+      <DiagnosticsBlock />
 
       <Text style={[styles.heading, { color: palette.text }]}>{fr.sync.journal}</Text>
       {snapshot.journal.length === 0 ? <Text style={{ color: palette.muted }}>{fr.sync.emptyJournal}</Text> : null}

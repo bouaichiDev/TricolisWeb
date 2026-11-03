@@ -49,15 +49,16 @@ describe('waitsFor : l’ordre, sans lier les résultats', () => {
     expect(await outbox.nextBatch(5)).toEqual([])
   })
 
-  it('`dependency_pending` compte dans les tentatives : au-delà, l’opération est abandonnée', async () => {
+  it('`dependency_pending` compte dans les tentatives : au-delà, elle passe à l’écart sans être rejetée', async () => {
     const { outbox } = await setup()
     const id = await outbox.enqueue(undefined, { ...heartbeat, waitsFor: ['inconnue'] })
 
     for (let i = 0; i < MAX_RETRIES - 1; i++) await outbox.record([{ operationId: id, result: 'retry', code: 'dependency_pending' }])
-    expect(await outbox.counts()).toMatchObject({ pending: 1 })
+    expect(await outbox.nextBatch(5)).toHaveLength(1)
 
     await outbox.record([{ operationId: id, result: 'retry', code: 'dependency_pending' }])
-    expect(await outbox.counts()).toMatchObject({ pending: 0, rejected: 1 })
+    expect(await outbox.nextBatch(5)).toEqual([])
+    expect(await outbox.counts()).toMatchObject({ pending: 1, rejected: 0 })
   })
 })
 
@@ -107,7 +108,7 @@ describe('sentAtDevice', () => {
     const fetchFn = (async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body)) as (typeof bodies)[number]
       bodies.push(body)
-      if (body.operations.length > 1) return new Response('{}', { status: 422 })
+      if (body.operations.length > 1) return new Response(JSON.stringify({ message: 'non', errors: { operations: ['non'] } }), { status: 422 })
       return new Response(JSON.stringify({ results: [{ operationId: body.operations[0].operationId, result: 'accepted' }] }), { status: 200 })
     }) as unknown as typeof fetch
     let second = 0
@@ -124,7 +125,8 @@ describe('migration de l’outbox', () => {
   it('ajoute `waits_for` sans toucher aux opérations déjà écrites', async () => {
     const db = openNodeDb()
     await migrate(db)
-    await db.exec('ALTER TABLE outbox DROP COLUMN waits_for; PRAGMA user_version = 3;')
+    await db.exec(`DROP INDEX outbox_target; ALTER TABLE outbox DROP COLUMN context; ALTER TABLE outbox DROP COLUMN retry_since; ALTER TABLE sync_state DROP COLUMN etag;
+      ALTER TABLE entities DROP COLUMN generation; ALTER TABLE outbox DROP COLUMN waits_for; PRAGMA user_version = 3;`)
     await db.run(`INSERT INTO outbox (operation_id, type, payload, depends_on, occurred_at, updated_at) VALUES ('ancienne', 'device.heartbeat', '{}', '["a"]', '2026-11-01', '2026-11-01')`)
 
     await expect(migrate(db)).resolves.toBe(SCHEMA_VERSION)

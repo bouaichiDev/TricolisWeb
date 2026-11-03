@@ -17,8 +17,10 @@ function memoryFs(): FileSystem & { files: Map<string, Uint8Array> } {
     files,
     read: async (path) => { const bytes = files.get(path); if (!bytes) throw new Error(`absent : ${path}`); return bytes },
     write: async (path, bytes) => { files.set(path, bytes) },
+    move: async (from, to) => { files.set(to, files.get(from)!); files.delete(from) },
     remove: async (path) => { files.delete(path) },
     exists: async (path) => files.has(path),
+    list: async () => [],
   }
 }
 

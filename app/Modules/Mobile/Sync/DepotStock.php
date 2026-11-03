@@ -17,6 +17,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Config;
 
 /**
  * Le stock d'un dépôt : un colis y est s'il est rangé à un de ses
@@ -60,7 +61,8 @@ final class DepotStock
      * les tombstones des colis qui ne sont plus au dépôt : reçus non rangés
      * dont la réception a quitté la fenêtre, ou colis d'une de ses réceptions
      * touchés depuis `since` qui n'y sont plus (constaté manquant après coup,
-     * rangé ailleurs). L'appareil ignore une tombstone d'un colis qu'il n'a pas.
+     * rangé ailleurs), ou supprimés (`DeletedPackages`). L'appareil ignore une
+     * tombstone d'un colis qu'il n'a pas.
      *
      * @return array{packages: list<array<string, mixed>>, tombstones: list<array{type: string, id: string}>}
      */
@@ -75,8 +77,9 @@ final class DepotStock
             ->orWhereIn('id', PackageAnomaly::select('package_id')->where('updated_at', '>=', $since)))->orderBy('id')->get();
 
         $left = $this->received($organizationId, $depotId, static fn (Builder $receptions) => ReceptionWindow::leftSince($receptions, $since))->pluck('package_id')
-            ->merge($this->linkedTouched($organizationId, $depotId, $since))->merge(DepotStockAway::leftSince($organizationId, $depotId, $since))->unique();
-        $stillHere = $this->atDepot($organizationId, $depotId)->whereIn('id', $left)->pluck('id');
+            ->merge($this->linkedTouched($organizationId, $depotId, $since))->merge(DepotStockAway::leftSince($organizationId, $depotId, $since))
+            ->merge(DeletedPackages::since($organizationId, $since))->unique();
+        $stillHere = $left->chunk(Config::integer('mobile.sync.id_chunk'))->flatMap(fn (Collection $ids) => $this->atDepot($organizationId, $depotId)->whereIn('id', $ids->values())->pluck('id'));
 
         return [
             'packages' => $this->rows($touched, $depotId),
@@ -146,6 +149,16 @@ final class DepotStock
      * @return list<array<string, mixed>>
      */
     private function rows(Collection $packages, string $depotId): array
+    {
+        // Par paquets (`mobile.sync.id_chunk`) : un curseur ancien peut toucher des milliers de colis.
+        return $packages->chunk(Config::integer('mobile.sync.id_chunk'))->flatMap(fn (Collection $chunk): array => $this->chunkRows($chunk, $depotId))->values()->all();
+    }
+
+    /**
+     * @param  Collection<int, Package>  $packages
+     * @return list<array<string, mixed>>
+     */
+    private function chunkRows(Collection $packages, string $depotId): array
     {
         $packages->load([
             'order:id,order_number,customer_id', 'order.customer:id,code,name', 'packageOrderLines.orderLine:id,name,article_code',

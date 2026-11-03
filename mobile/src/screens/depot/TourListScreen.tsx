@@ -26,7 +26,7 @@ export function TourListScreen() {
         <Pressable
           key={tour.id}
           accessibilityRole="button"
-          onPress={() => router.push(`/depot/tours/${tour.id}`)}
+          onPress={() => router.push(`/depot/tours/${tour.id}?depot=${tour.depotId}`)}
           style={[styles.item, { backgroundColor: palette.surface, borderColor: palette.border }]}
           testID={`tour-${tour.number}`}
         >

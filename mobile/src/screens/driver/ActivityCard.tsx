@@ -71,7 +71,7 @@ export function ActivityCard({ clock = systemClock }: { clock?: () => Date }) {
       else await activities.commands.end(action.view)
       await reload()
       await runner.refresh()
-      void runner.sync()
+      runner.syncSoon()
     } catch (error) {
       setNotice(error instanceof Error && error.message !== '' ? error.message : text.failed)
     } finally {

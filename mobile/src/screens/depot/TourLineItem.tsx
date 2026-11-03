@@ -9,6 +9,8 @@ interface TourLineItemProps {
   label: (code: string) => string
   onOpen: (line: LineView) => void
   onKeepServer: (operationId: string) => void
+  /** Ce que l'agent peut faire d'un conflit, en plus de garder la valeur du serveur. */
+  conflictHint?: string
 }
 
 /**
@@ -17,7 +19,7 @@ interface TourLineItemProps {
  * la raison du serveur : une anomalie, une autre tournée, un autre agent. Ligne partagée
  * par la préparation du dépôt et le chargement du chauffeur.
  */
-export function TourLineItem({ line, label, onOpen, onKeepServer }: TourLineItemProps) {
+export function TourLineItem({ line, label, onOpen, onKeepServer, conflictHint }: TourLineItemProps) {
   const palette = usePalette()
   const local = line.local
   const code = line.package.barcode ?? line.package.id
@@ -38,6 +40,7 @@ export function TourLineItem({ line, label, onOpen, onKeepServer }: TourLineItem
           <Text style={{ color: palette.warning, fontWeight: '600' }}>{local.message ?? fr.tours.conflict.title}</Text>
           <Text style={{ color: palette.text }}>{fr.tours.conflict.server(label(local.server.preparation ?? ''))}</Text>
           <Text style={{ color: palette.text }}>{fr.tours.conflict.mine(label(local.proposed))}</Text>
+          {conflictHint ? <Text style={{ color: palette.text }} testID={`conflict-hint-${code}`}>{conflictHint}</Text> : null}
           <Button label={fr.tours.conflict.keep} variant="secondary" onPress={() => onKeepServer(local.operationId)} testID={`keep-${code}`} />
         </View>
       ) : null}

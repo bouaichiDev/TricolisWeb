@@ -10,9 +10,12 @@ use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStopService;
 use App\Shared\Database\MorphMap;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Les colis d'une tournée vus du camion : ceux de ses services encore
@@ -29,9 +32,11 @@ final class TruckLines
      */
     public static function of(Tour $tour): Builder
     {
-        $loaded = self::loadAudits(collect([$tour]))->select('entity_id')->where('new_values->tourId', $tour->id);
+        // Corrélé, pas une liste préalable : ligne par ligne, par l'index (type, entité). Les opérations visent une ligne ou un
+        // code-barres ; lire d'abord tous les chargements du mois coûtait 1,5 s à chaque déchargement.
+        $loaded = self::loadAudits(collect([$tour]))->select(DB::raw('1'))->whereColumn('audit_logs.entity_id', 'order_service_packages.id')->where('new_values->tourId', $tour->id);
 
-        return OrderServicePackage::query()->where(static fn (Builder $line) => $line->whereIn('id', $loaded)
+        return OrderServicePackage::query()->where(static fn (Builder $line) => $line->whereExists($loaded)
             ->orWhereHas('orderService.tourStopServices', static fn (Builder $planned) => self::plannedOn($planned, $tour)));
     }
 
@@ -92,19 +97,46 @@ final class TruckLines
     /**
      * Les lignes dont le dernier chargement est sur l'une de ces tournées (même
      * organisation), avec cette tournée. Une ligne rechargée ailleurs n'y est plus.
+     * `$statuses` part des lignes dans ces états : une semaine de tournées parties, c'est des
+     * dizaines de milliers de lignes presque toutes livrées, et le mois d'audit à parcourir
+     * coûtait 2 s à chaque retour servi, donc à chaque confirmation du dépôt.
      *
      * @param  SupportCollection<int, Tour>  $tours
+     * @param  list<string>|null  $statuses
      * @return array<string, string> ligne => tournée
      */
-    public static function lastLoadedOn(SupportCollection $tours): array
+    public static function lastLoadedOn(SupportCollection $tours, ?array $statuses = null): array
     {
         if ($tours->isEmpty()) {
             return [];
         }
         $ids = $tours->pluck('id')->flip();
-        $candidates = self::loadAudits($tours)->whereIn('new_values->tourId', $tours->pluck('id')->all())->distinct()->pluck('entity_id')->all();
+        $audits = static fn (): Builder => self::loadAudits($tours)->whereIn('new_values->tourId', $tours->pluck('id')->all());
+        $candidates = $statuses === null
+            ? $audits()->distinct()->pluck('entity_id')->all()
+            : self::candidates($tours, $statuses)->chunk(Config::integer('mobile.sync.id_chunk'))
+                ->flatMap(static fn (SupportCollection $ids) => $audits()->whereIn('entity_id', $ids->values())->distinct()->pluck('entity_id'))->all();
 
         return array_filter(self::loadedOn($candidates), static fn (?string $tourId): bool => $tourId !== null && $ids->has($tourId));
+    }
+
+    /**
+     * Les lignes de cette organisation dans ces états, modifiées depuis le début de la période (une ligne ne
+     * change pas d'état avant son chargement) : ni les autres organisations ni l'historique ne pèsent.
+     *
+     * @param  SupportCollection<int, Tour>  $tours
+     * @param  list<string>  $statuses
+     * @return SupportCollection<int, string>
+     */
+    private static function candidates(SupportCollection $tours, array $statuses): SupportCollection
+    {
+        $since = self::since($tours);
+
+        return OrderServicePackage::query()->join('order_services', 'order_services.id', '=', 'order_service_packages.order_service_id')
+            ->join('orders', 'orders.id', '=', 'order_services.order_id')->where('orders.organization_id', $tours->first()->organization_id)
+            ->whereIn('order_service_packages.status', $statuses)
+            ->when($since !== null, static fn ($lines) => $lines->where('order_service_packages.updated_at', '>=', $since))
+            ->pluck('order_service_packages.id');
     }
 
     /**
@@ -119,12 +151,21 @@ final class TruckLines
      */
     private static function loadAudits(SupportCollection $tours): Builder
     {
-        $dates = $tours->map(static fn (Tour $tour) => $tour->tour_date);
-        $since = $dates->contains(null) ? null : $dates->min()->copy()->subDays((int) config('mobile.returns.audit_margin_days'))->startOfDay();
+        $since = self::since($tours);
 
         return AuditLog::where('organization_id', $tours->first()->organization_id)->where('action', self::LOADED_ACTION)
             ->where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)
             ->when($since !== null, static fn (Builder $audits) => $audits->where('created_at', '>=', $since));
+    }
+
+    /**
+     * @param  SupportCollection<int, Tour>  $tours
+     */
+    private static function since(SupportCollection $tours): ?CarbonInterface
+    {
+        $dates = $tours->map(static fn (Tour $tour) => $tour->tour_date);
+
+        return $dates->contains(null) ? null : $dates->min()->copy()->subDays((int) config('mobile.returns.audit_margin_days'))->startOfDay();
     }
 
     /**
@@ -135,9 +176,17 @@ final class TruckLines
      */
     public static function loadedOn(array $lineIds): array
     {
-        return AuditLog::where('action', self::LOADED_ACTION)->where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)->whereIn('entity_id', $lineIds)
-            ->orderBy('created_at')->orderBy('id')->get(['entity_id', 'new_values'])
-            ->mapWithKeys(static fn (AuditLog $audit): array => [$audit->entity_id => $audit->new_values['tourId'] ?? null])->all();
+        // Par paquets : une semaine de tournées parties porte des dizaines de milliers de lignes, trop pour une seule liste de paramètres.
+        $on = [];
+        foreach (array_chunk($lineIds, Config::integer('mobile.sync.id_chunk')) as $chunk) {
+            $audits = AuditLog::where('action', self::LOADED_ACTION)->where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)->whereIn('entity_id', $chunk)
+                ->orderBy('created_at')->orderBy('id')->get(['entity_id', 'new_values']);
+            foreach ($audits as $audit) {
+                $on[$audit->entity_id] = $audit->new_values['tourId'] ?? null;
+            }
+        }
+
+        return $on;
     }
 
     /**

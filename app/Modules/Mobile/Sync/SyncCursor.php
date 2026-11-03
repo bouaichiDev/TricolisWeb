@@ -5,22 +5,29 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
  * Le curseur de synchronisation : opaque pour l'application, une date serveur
- * pour le serveur. Il est reculé de quelques secondes à l'émission : une
- * écriture validée juste avant ne passe jamais entre deux synchronisations ;
- * le prix est de recevoir parfois deux fois la même entité, sans effet.
+ * pour le serveur. Il est reculé à l'émission (`mobile.sync.cursor_overlap_seconds`) :
+ * une écriture horodatée avant sa validation ne passe jamais entre deux
+ * synchronisations. Le prix est de recevoir parfois deux fois la même entité, sans
+ * effet : ce qui est re-servi est son état courant, qui remplace celui de l'appareil.
+ * Au-delà de `mobile.sync.max_delta_days`, le delta n'est plus servi : on repart du
+ * téléchargement initial, qui balaie ce que le serveur n'a plus.
  */
 final class SyncCursor
 {
-    private const int OVERLAP_SECONDS = 5;
-
     public static function now(): string
     {
-        return self::encode(CarbonImmutable::now()->subSeconds(self::OVERLAP_SECONDS));
+        return self::encode(CarbonImmutable::now()->subSeconds(Config::integer('mobile.sync.cursor_overlap_seconds', 120)));
+    }
+
+    public static function isTooOld(CarbonImmutable $since): bool
+    {
+        return $since->lt(CarbonImmutable::now()->subDays(Config::integer('mobile.sync.max_delta_days', 14)));
     }
 
     public static function encode(CarbonImmutable $at): string

@@ -12,6 +12,7 @@ use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturnLine;
+use App\Shared\Database\MorphMap;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,8 @@ final readonly class LoadServicePackage
     /** La tournée sur laquelle la ligne a été chargée en dernier (audit de chargement). */
     public static function loadedOn(OrderServicePackage $line): ?string
     {
-        $on = AuditLog::where('action', 'order_service_package.loaded')->where('entity_id', $line->id)->latest('created_at')->latest('id')->value('new_values');
+        // Par l'index (type, entité) : sans le type, MySQL parcourt tous les chargements audités, à chaque livraison (650 ms par opération sur 330 000 lignes d'audit).
+        $on = AuditLog::where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)->where('entity_id', $line->id)->where('action', 'order_service_package.loaded')->latest('created_at')->latest('id')->value('new_values');
 
         return $on['tourId'] ?? null;
     }

@@ -18,6 +18,11 @@ interface HttpOptions {
   /** L'horloge de l'appareil, lue à chaque envoi : le serveur en déduit son écart (`sentAtDevice`). */
   now?: () => Date
   timeouts?: { json: number; media: number }
+  /**
+   * La pièce d'un média dans le formulaire. Le `fetch` d'Expo refuse la forme React Native `{ uri, name, type }`
+   * (« Unsupported FormDataPart implementation ») : il lui faut un objet qui donne ses octets (`File` d'`expo-file-system`).
+   */
+  filePart?: (uri: string) => unknown
   /** Octets envoyés et reçus, pour les compteurs de diagnostic. */
   onTraffic?: (sent: number, received: number) => void
 }
@@ -51,7 +56,7 @@ async function failureOf(status: number, read: () => Promise<string>): Promise<T
  * dépassé ou réponse illisible (portail Wi-Fi captif) → `network`. NetInfo n'est
  * qu'un indice : seule une réponse du serveur prouve qu'il est joignable.
  */
-export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new Date(), timeouts = DEFAULT_TIMEOUTS, onTraffic }: HttpOptions): SyncTransport {
+export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new Date(), timeouts = DEFAULT_TIMEOUTS, filePart, onTraffic }: HttpOptions): SyncTransport {
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown | FormData, ms = timeouts.json, mediaBytes?: number): Promise<T> {
     const bearer = await token()
     if (bearer === null) throw new TransportError('auth', 'Session absente.')
@@ -105,8 +110,8 @@ export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new
     },
     uploadMedia: async ({ sha256, path, operationId, size }) => {
       const form = new FormData()
-      // React Native lit le fichier depuis son URI : { uri, name, type }.
-      form.append('file', { uri: path, name: `${sha256}.jpg`, type: 'image/jpeg' } as unknown as Blob)
+      if (filePart === undefined) throw new Error('filePart manquant : le transport ne sait pas lire un média.')
+      form.append('file', filePart(path) as Blob)
       form.append('sha256', sha256)
       form.append('operationId', operationId)
       form.append('protocol', String(PROTOCOL))

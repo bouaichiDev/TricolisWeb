@@ -39,7 +39,7 @@ import { deviceInfo, secureSecrets } from './device'
 import { organizationTimeZone } from './displayZone'
 import { type LabelPrinter, labelPrinter } from './labels'
 import { clearPhotos } from './photos'
-import { mediaDiskBytes, mediaKeys, openMedia, secureMedia, sweepMedia } from './secureMedia'
+import { mediaDiskBytes, mediaFilePart, mediaKeys, openMedia, secureMedia, sweepMedia } from './secureMedia'
 
 export interface AppServices {
   session: Session
@@ -122,7 +122,7 @@ export async function createServices(): Promise<AppServices> {
 
   const engine = new SyncEngine({
     db,
-    transport: httpTransport({ baseUrl: API_URL, token: () => session.token(), onTraffic: (sent, received) => diagnostics.traffic(sent, received) }),
+    transport: httpTransport({ baseUrl: API_URL, token: () => session.token(), filePart: mediaFilePart, onTraffic: (sent, received) => diagnostics.traffic(sent, received) }),
     scopes: () => scopesFor(session.current),
     // Le chemin gardé en base est relu avec le dossier courant : iOS le change à chaque mise à jour.
     fileExists: (path) => secureMedia().exists(path),

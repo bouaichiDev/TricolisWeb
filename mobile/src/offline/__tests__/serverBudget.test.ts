@@ -82,7 +82,7 @@ describe('le protocole accompagne chaque route de synchronisation', () => {
   it('sur les médias', async () => {
     const { calls, fetchFn } = seen()
 
-    await transport(fetchFn).uploadMedia({ sha256: 'a'.repeat(64), path: 'file:///a.jpg', operationId: 'o1', size: 1 })
+    await httpTransport({ baseUrl: 'http://x', token: async () => 't', fetchFn, filePart: (uri) => ({ uri, bytes: async () => new Uint8Array() }) as never }).uploadMedia({ sha256: 'a'.repeat(64), path: 'file:///a.jpg', operationId: 'o1', size: 1 })
 
     expect((calls[0].init.body as FormData).get('protocol')).toBe('1')
   })

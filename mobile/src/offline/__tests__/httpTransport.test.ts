@@ -65,16 +65,16 @@ describe('délais réseau', () => {
 
   it('un serveur qui ne répond jamais finit en `network`, et la demande est annulée', async () => {
     const seen: AbortSignal[] = []
-    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: never(seen), timeouts: { json: 5, media: 5 } })
+    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn: never(seen), timeouts: { json: 5, media: 5 } })
 
     await expect(sync.changes('driver', 'c')).rejects.toMatchObject({ kind: 'network' })
     expect(seen[0].aborted).toBe(true)
   })
 
   it('un délai dépassé se distingue d’un serveur injoignable, sans changer de classe', async () => {
-    const unreachable = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: (async () => { throw new TypeError('réseau') }) as unknown as typeof fetch })
-    const limited = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: (async () => json(429, {})) as unknown as typeof fetch })
-    const silent = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: never([]), timeouts: { json: 5, media: 5 } })
+    const unreachable = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn: (async () => { throw new TypeError('réseau') }) as unknown as typeof fetch })
+    const limited = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn: (async () => json(429, {})) as unknown as typeof fetch })
+    const silent = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn: never([]), timeouts: { json: 5, media: 5 } })
     const upload = { sha256: 'a', path: 'file:///a.jpg', operationId: 'op' }
 
     await expect(silent.uploadMedia(upload)).rejects.toMatchObject({ kind: 'network', reason: 'timeout', message: 'Le serveur ne répond pas.' })
@@ -84,14 +84,14 @@ describe('délais réseau', () => {
 
   it('une réponse dont le corps n’arrive jamais finit aussi en `network`', async () => {
     const fetchFn = (async () => ({ ok: true, status: 200, text: () => new Promise(() => undefined) })) as unknown as typeof fetch
-    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn, timeouts: { json: 5, media: 5 } })
+    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn, timeouts: { json: 5, media: 5 } })
 
     await expect(sync.push([])).rejects.toMatchObject({ kind: 'network' })
   })
 
   it('un média a son propre délai, plus long', async () => {
     const seen: AbortSignal[] = []
-    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn: never(seen), timeouts: { json: 100_000, media: 5 } })
+    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn: never(seen), timeouts: { json: 100_000, media: 5 } })
 
     await expect(sync.uploadMedia({ sha256: 'a', path: 'file:///a.jpg', operationId: 'op' })).rejects.toMatchObject({ kind: 'network' })
   })
@@ -112,7 +112,7 @@ describe('empreinte d’instantané et compteurs', () => {
   it('compte les octets envoyés et reçus', async () => {
     const traffic: [number, number][] = []
     const fetchFn = (async () => json(200, { results: [] })) as unknown as typeof fetch
-    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', fetchFn, onTraffic: (sent, received) => traffic.push([sent, received]) })
+    const sync = httpTransport({ baseUrl: 'https://api.test', token: async () => 'jeton', filePart: (uri) => ({ uri }), fetchFn, onTraffic: (sent, received) => traffic.push([sent, received]) })
 
     await sync.push([])
 

@@ -94,6 +94,7 @@ export class SyncEngine {
       await this.push(report)
       await this.uploader.purgeAcknowledged()
       await this.pullAll(scopes, report)
+      if (scopes.length > 0 && report.error === null) await this.uploader.chargeUnexplained()
       await this.puller.evictOutsideWindow()
       // Le cache vient de reprendre ce que montraient les opérations accusées : les plus anciennes peuvent partir.
       if (scopes.length > 0) await this.retain()

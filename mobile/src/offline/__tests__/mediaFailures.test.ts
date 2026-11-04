@@ -107,3 +107,31 @@ describe('un média en échec', () => {
     expect(tried).toBe(MAX_RETRIES + 2)
   })
 })
+
+describe('un média qui échoue « réseau » alors que le serveur répond au reste', () => {
+  it('c’est le fichier : compté contre lui, pour finir visible au lieu d’être retenté en silence', async () => {
+    const { db, outbox, media } = await engineFixture()
+    const proof = await outbox.enqueue(undefined, { type: 'tour.stop.proof', payload: {} })
+    await media.add(undefined, { sha256: SHA(1), path: 'file:///p.png', operationId: proof })
+
+    await new SyncEngine({
+      db, scopes: () => ['driver'],
+      transport: fakeTransport({ uploadMedia: async () => { throw new TransportError('network', 'Serveur injoignable.') } }),
+    }).run()
+
+    expect((await db.first<{ failures: number }>('SELECT failures FROM media'))?.failures).toBe(1)
+    expect((await db.first<{ attempts: number }>('SELECT attempts FROM outbox WHERE operation_id = ?', [proof]))?.attempts).toBe(1)
+  })
+
+  it('une vraie coupure, où rien ne répond : rien n’est compté', async () => {
+    const { db, outbox, media } = await engineFixture()
+    const proof = await outbox.enqueue(undefined, { type: 'tour.stop.proof', payload: {} })
+    await media.add(undefined, { sha256: SHA(1), path: 'file:///p.png', operationId: proof })
+    const down = async () => { throw new TransportError('network', 'Serveur injoignable.') }
+
+    const report = await new SyncEngine({ db, scopes: () => ['driver'], transport: fakeTransport({ uploadMedia: down, bootstrap: down, changes: down }) }).run()
+
+    expect(report.error).toBe('network')
+    expect((await db.first<{ failures: number }>('SELECT failures FROM media'))?.failures).toBe(0)
+  })
+})

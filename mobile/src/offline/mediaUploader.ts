@@ -43,6 +43,8 @@ const notTheFile = (error: TransportError) => (error.kind === 'network' && error
  * de `MEDIA_PASS_BUDGET_MS`, les opérations et la réception ont toujours leur tour.
  */
 export class MediaUploader {
+  private unexplained: PendingMedia | null = null
+
   constructor(
     private readonly media: MediaStore,
     private readonly outbox: Outbox,
@@ -51,8 +53,19 @@ export class MediaUploader {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
+  /**
+   * Le serveur a répondu à tout le reste du passage alors que ce média échouait pour « le réseau » : ce n'est donc pas le
+   * réseau, et il doit finir visible « à traiter » au lieu d'être retenté sans fin, en silence. Compté sans délai : ce peut
+   * n'être qu'une coupure d'un instant, le passage suivant le retente aussitôt.
+   */
+  async chargeUnexplained(): Promise<void> {
+    if (this.unexplained !== null) await this.failed(this.unexplained, false)
+    this.unexplained = null
+  }
+
   /** Rend le nombre de médias tentés sans succès ou laissés pour le passage suivant ; ceux dont l'heure n'est pas venue n'y comptent pas. */
   async uploadAll(): Promise<number> {
+    this.unexplained = null
     let waiting = 0
     let failuresInARow = 0
     const startedAt = this.clock().getTime()
@@ -92,7 +105,10 @@ export class MediaUploader {
           waiting++
           continue
         }
-        if (notTheFile(error)) return waiting + 1
+        if (notTheFile(error)) {
+          this.unexplained = error.kind === 'network' ? media : null
+          return waiting + 1
+        }
         if (error.kind === 'server' || error.kind === 'network') {
           await this.failed(media)
           waiting++
@@ -126,8 +142,8 @@ export class MediaUploader {
     }
   }
 
-  private async failed(media: PendingMedia): Promise<void> {
-    await this.media.markFailed(media.sha256, (failures) => new Date(this.clock().getTime() + mediaRetryDelay(failures, this.files.random)))
+  private async failed(media: PendingMedia, delayed = true): Promise<void> {
+    await this.media.markFailed(media.sha256, (failures) => new Date(this.clock().getTime() + (delayed ? mediaRetryDelay(failures, this.files.random) : 0)))
     await this.outbox.record([{ operationId: media.operationId, result: 'retry', code: MEDIA_FAILED, message: UNSENT }])
   }
 }

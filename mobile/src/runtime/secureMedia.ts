@@ -72,6 +72,9 @@ export async function openMedia(path: string): Promise<{ uri: string; release: (
   return path.endsWith('.enc') ? secureMedia().open(path) : { uri: secureMedia().current(path), release: async () => undefined }
 }
 
+/** La pièce d'un média dans le formulaire d'envoi : le fichier lui-même, dont le `fetch` d'Expo lit les octets. */
+export const mediaFilePart = (uri: string) => new File(uri)
+
 /** La clé du coffre : perdue ? L'agent choisit de repartir d'une nouvelle (les anciens fichiers restent illisibles). */
 export const mediaKeys = {
   lost: () => mediaVault().keyLost(),

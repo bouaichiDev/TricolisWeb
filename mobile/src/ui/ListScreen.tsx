@@ -1,9 +1,10 @@
 import type { ReactElement, ReactNode } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { AppHeader, type HeaderAction } from './AppHeader'
 import { KeyboardSafe } from './KeyboardSafe'
-import { font, spacing, usePalette } from './theme'
+import { spacing, usePalette } from './theme'
 
 interface ListScreenProps<T> {
   title: string
@@ -13,7 +14,13 @@ interface ListScreenProps<T> {
   data: readonly T[]
   renderItem: (item: T, index: number) => ReactElement | null
   keyExtractor: (item: T) => string
+  /** Liste vide : `EmptyState`, sous l'en-tête. */
+  empty?: ReactElement | null
   footer?: ReactNode
+  onBack?: () => void
+  brand?: boolean
+  headerActions?: readonly HeaderAction[]
+  headerRight?: ReactNode
   /** Hors de la liste : les fiches et la caméra (des `Modal`). */
   children?: ReactNode
 }
@@ -25,17 +32,19 @@ const Gap = () => <View style={styles.gap} />
 
 /**
  * Un écran dont le contenu est une longue liste (tournée, réception, recherche) :
- * comme `Screen`, mais virtualisé. Le titre et l'en-tête défilent avec la liste, dans
- * son `ListHeaderComponent` : pas de liste dans un `ScrollView`. L'en-tête est un
- * élément, pas un composant recréé : le champ de scan y garde son focus.
+ * comme `Screen`, mais virtualisé. L'en-tête d'écran reste fixe ; `header` défile avec
+ * la liste, dans son `ListHeaderComponent` : pas de liste dans un `ScrollView`. Il reste
+ * un élément, pas un composant recréé : le champ de scan y garde son focus.
  */
-export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyExtractor, footer, children }: ListScreenProps<T>) {
+export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyExtractor, empty, footer, onBack, brand, headerActions, headerRight, children }: ListScreenProps<T>) {
   const palette = usePalette()
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: palette.surface }]}>
       <KeyboardSafe>
+        <AppHeader title={title} subtitle={subtitle} onBack={onBack} brand={brand} actions={headerActions} right={headerRight} />
         <FlatList
+          style={{ backgroundColor: palette.background }}
           data={data}
           renderItem={({ item, index }) => renderItem(item, index)}
           keyExtractor={keyExtractor}
@@ -43,15 +52,10 @@ export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyEx
           contentContainerStyle={styles.content}
           initialNumToRender={FIRST_ROWS}
           ItemSeparatorComponent={Gap}
-          ListHeaderComponent={(
-            <View style={styles.header}>
-              <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{title}</Text>
-              {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
-              {header}
-            </View>
-          )}
+          ListEmptyComponent={empty ?? undefined}
+          ListHeaderComponent={header ? <View style={styles.header}>{header}</View> : undefined}
         />
-        {footer ? <View style={[styles.footer, { borderColor: palette.border }]}>{footer}</View> : null}
+        {footer ? <View style={[styles.footer, { borderColor: palette.border, backgroundColor: palette.surface }]}>{footer}</View> : null}
       </KeyboardSafe>
       {children}
     </SafeAreaView>
@@ -60,10 +64,8 @@ export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyEx
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: spacing.md },
+  content: { padding: spacing.lg },
   header: { gap: spacing.md, marginBottom: spacing.md },
-  gap: { height: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-  subtitle: { fontSize: font.small, marginTop: -spacing.sm },
-  footer: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing.sm },
+  gap: { height: spacing.sm },
+  footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing.sm },
 })

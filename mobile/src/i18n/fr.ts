@@ -9,6 +9,7 @@ import { returns } from './fr.returns'
 import { service } from './fr.service'
 import { accountChange, boot, reload, storage } from './fr.storage'
 import { sync } from './fr.sync'
+import { activityScreen, nav, profileScreen, scanScreen, ui } from './fr.ui'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
 export const fr = {
@@ -177,4 +178,9 @@ export const fr = {
   restitution,
   depotReturns,
   activities,
+  nav,
+  profile: profileScreen,
+  scanScreen,
+  activityScreen,
+  ui,
 } as const

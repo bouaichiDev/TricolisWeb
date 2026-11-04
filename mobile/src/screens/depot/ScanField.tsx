@@ -17,6 +17,7 @@ export function ScanField({ onCode, autoFocus = true }: { onCode: (code: string)
     <TextField
       ref={input}
       label={fr.receptions.scan}
+      icon="barcode"
       value={value}
       onChangeText={setValue}
       autoFocus={autoFocus}

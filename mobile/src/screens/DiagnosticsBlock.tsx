@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 
 import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import type { DiagnosticsView } from '@/offline/diagnostics'
 import { useServices } from '@/runtime/AppProvider'
 import { useDeviceQuery } from '@/runtime/useDeviceQuery'
-import { font, radius, spacing, usePalette } from '@/ui'
+import { Card, Section, spacing, type, usePalette } from '@/ui'
 
 const seconds = (ms: number) => Math.round(ms / 1000)
 const { diagnostics: text } = fr
@@ -20,23 +20,25 @@ export function DiagnosticsBlock() {
 
   if (data === null) return null
   const failures = Object.entries(data.failures).map(([kind, count]) => `${kind} ${count}`).join(', ')
+  const line = [styles.line, { color: palette.muted }]
 
   return (
-    <View style={[styles.block, { borderColor: palette.border }]} testID="diagnostics">
-      <Text style={[styles.heading, { color: palette.text }]}>{text.title(data.windowDays)}</Text>
-      <Text style={{ color: palette.muted }}>{text.passes(data.passes, seconds(data.durationMs))}</Text>
-      {data.lastDurationMs !== null ? <Text style={{ color: palette.muted }}>{text.lastPass(seconds(data.lastDurationMs))}</Text> : null}
-      <Text style={{ color: palette.muted }}>{text.traffic(text.bytes(data.bytesSent), text.bytes(data.bytesReceived))}</Text>
-      <Text style={{ color: palette.muted }}>{failures === '' ? text.noFailure : text.failures(failures)}</Text>
-      {data.lastSuccessAt !== null ? <Text style={{ color: palette.muted }}>{text.lastSuccess(formatDateTime(data.lastSuccessAt))}</Text> : null}
-      <Text style={{ color: palette.muted }}>{text.queue(data.queue, data.issues)}</Text>
-      <Text style={{ color: palette.muted }}>{text.media(data.mediaFiles, text.bytes(data.mediaBytes))}</Text>
-      {data.purgedOperations + data.purgedFiles > 0 ? <Text style={{ color: palette.muted }} testID="diagnostics-purged">{text.purged(data.purgedOperations, data.purgedFiles)}</Text> : null}
-    </View>
+    <Section title={text.title(data.windowDays)} testID="diagnostics">
+      <Card style={styles.card}>
+        <Text style={line}>{text.passes(data.passes, seconds(data.durationMs))}</Text>
+        {data.lastDurationMs !== null ? <Text style={line}>{text.lastPass(seconds(data.lastDurationMs))}</Text> : null}
+        <Text style={line}>{text.traffic(text.bytes(data.bytesSent), text.bytes(data.bytesReceived))}</Text>
+        <Text style={line}>{failures === '' ? text.noFailure : text.failures(failures)}</Text>
+        {data.lastSuccessAt !== null ? <Text style={line}>{text.lastSuccess(formatDateTime(data.lastSuccessAt))}</Text> : null}
+        <Text style={line}>{text.queue(data.queue, data.issues)}</Text>
+        <Text style={line}>{text.media(data.mediaFiles, text.bytes(data.mediaBytes))}</Text>
+        {data.purgedOperations + data.purgedFiles > 0 ? <Text style={line} testID="diagnostics-purged">{text.purged(data.purgedOperations, data.purgedFiles)}</Text> : null}
+      </Card>
+    </Section>
   )
 }
 
 const styles = StyleSheet.create({
-  block: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: spacing.md, gap: 2 },
-  heading: { fontSize: font.body, fontWeight: '600' },
+  card: { gap: spacing.xxs },
+  line: { ...type.small },
 })

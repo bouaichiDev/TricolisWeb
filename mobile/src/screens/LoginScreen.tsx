@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { fr } from '@/i18n/fr'
 import { useSession } from '@/runtime/AppProvider'
-import { Banner, Button, Screen, TextField } from '@/ui'
+import { Banner, BrandHero, Button, Screen, TextField } from '@/ui'
 
 export function LoginScreen() {
   const { state, session } = useSession()
@@ -29,6 +29,7 @@ export function LoginScreen() {
     <Screen
       title={fr.login.title}
       subtitle={fr.login.subtitle}
+      hero={<BrandHero />}
       footer={<Button label={fr.login.submit} onPress={submit} busy={busy} testID="login-submit" />}
     >
       {signedOut?.notice ? <Banner tone="warning" message={fr.login.notices[signedOut.notice]} testID="login-notice" /> : null}
@@ -44,6 +45,7 @@ export function LoginScreen() {
       {signedOut?.error && !missing ? <Banner tone="danger" message={signedOut.error} testID="login-error" /> : null}
       <TextField
         label={fr.login.email}
+        icon="mail"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -54,6 +56,7 @@ export function LoginScreen() {
       />
       <TextField
         label={fr.login.password}
+        icon="lock"
         value={password}
         onChangeText={setPassword}
         secureTextEntry

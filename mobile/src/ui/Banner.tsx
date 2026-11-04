@@ -1,36 +1,37 @@
 import { StyleSheet, Text, View } from 'react-native'
 
-import { font, radius, spacing, usePalette } from './theme'
+import { Icon, type IconName } from './Icon'
+import { radius, spacing, toneColors, type, usePalette } from './theme'
+
+type BannerTone = 'info' | 'warning' | 'danger' | 'success'
 
 interface BannerProps {
-  tone: 'info' | 'warning' | 'danger' | 'success'
+  tone: BannerTone
   message: string
   testID?: string
 }
 
-/** Un message d'état : jamais seulement une couleur, toujours du texte. */
+const ICONS: Record<BannerTone, IconName> = { info: 'info', warning: 'alert', danger: 'alertCircle', success: 'checkCircle' }
+
+/** Un message d'état : jamais seulement une couleur, toujours du texte et une icône. */
 export function Banner({ tone, message, testID }: BannerProps) {
   const palette = usePalette()
-  const colors = {
-    info: { background: palette.surface, text: palette.text },
-    warning: { background: palette.warningSurface, text: palette.warning },
-    danger: { background: palette.dangerSurface, text: palette.danger },
-    success: { background: palette.successSurface, text: palette.success },
-  }[tone]
+  const { foreground, surface } = toneColors(palette, tone)
 
   return (
     <View
       accessibilityRole={tone === 'danger' ? 'alert' : 'text'}
       accessibilityLiveRegion="polite"
       testID={testID}
-      style={[styles.banner, { backgroundColor: colors.background, borderColor: palette.border }]}
+      style={[styles.banner, { backgroundColor: surface, borderColor: foreground }]}
     >
-      <Text style={[styles.text, { color: colors.text }]}>{message}</Text>
+      <Icon name={ICONS[tone]} size={18} color={foreground} />
+      <Text style={[styles.text, { color: palette.text }]}>{message}</Text>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  banner: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.md },
-  text: { fontSize: font.body },
+  banner: { flexDirection: 'row', gap: spacing.sm, borderRadius: radius.sm, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  text: { ...type.small, flex: 1 },
 })

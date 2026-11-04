@@ -44,13 +44,13 @@ export function PhotoCapture({ visible, onTaken, onClose }: PhotoCaptureProps) {
         ) : (
           <View style={styles.message}>
             <Banner tone="warning" message={fr.receptions.camera.denied} />
-            <Button label={fr.receptions.camera.allow} onPress={() => { void requestPermission() }} />
+            <Button label={fr.receptions.camera.allow} icon="camera" onPress={() => { void requestPermission() }} />
           </View>
         )}
         <View style={styles.footer}>
           {failure ? <Banner tone="danger" message={failure} testID="photo-error" /> : null}
-          {permission?.granted ? <Button label={fr.receptions.check.photo} busy={busy} onPress={take} /> : null}
-          <Button label={fr.receptions.camera.close} variant="secondary" onPress={onClose} />
+          {permission?.granted ? <Button label={fr.receptions.check.photo} icon="camera" busy={busy} onPress={take} /> : null}
+          <Button label={fr.receptions.camera.close} icon="close" variant="secondary" onPress={onClose} />
         </View>
       </View>
     </Modal>
@@ -60,6 +60,6 @@ export function PhotoCapture({ visible, onTaken, onClose }: PhotoCaptureProps) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   camera: { flex: 1 },
-  message: { flex: 1, justifyContent: 'center', padding: spacing.md, gap: spacing.md },
-  footer: { padding: spacing.md, gap: spacing.sm },
+  message: { flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
+  footer: { padding: spacing.lg, gap: spacing.sm },
 })

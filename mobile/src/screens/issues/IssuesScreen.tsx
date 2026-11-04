@@ -1,11 +1,11 @@
+import { router } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
-import { Text } from 'react-native'
 
 import { useReferentials } from '@/depot/receptions/useReceptions'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { useDeviceQuery } from '@/runtime/useDeviceQuery'
-import { Banner, ListScreen, usePalette } from '@/ui'
+import { Banner, EmptyState, ListScreen, LoadingSkeleton } from '@/ui'
 
 import { IssueCard, type IssueActions } from './IssueCard'
 import { ProofPreview } from './ProofPreview'
@@ -18,7 +18,6 @@ import { ProofPreview } from './ProofPreview'
 export function IssuesScreen() {
   const { issues } = useServices()
   const { runner } = useSync()
-  const palette = usePalette()
   const referentials = useReferentials()
   const read = useCallback(() => issues.list(), [issues])
   const { data, loading, reload } = useDeviceQuery(read, [])
@@ -56,16 +55,17 @@ export function IssuesScreen() {
   return (
     <ListScreen
       title={fr.issues.title}
+      onBack={() => router.back()}
       header={(
         <>
           {data.length > 0 ? <Banner tone="info" message={fr.issues.hint} /> : null}
-          {!loading && data.length === 0 ? <Text style={{ color: palette.muted }} testID="issues-empty">{fr.issues.empty}</Text> : null}
           {failed ? <Banner tone="danger" message={fr.issues.actionFailed} testID="issues-failed" /> : null}
         </>
       )}
       data={data}
       keyExtractor={(issue) => issue.operationId}
       renderItem={(issue) => <IssueCard issue={issue} referentials={referentials} actions={actions} />}
+      empty={loading ? <LoadingSkeleton variant="card" rows={2} /> : <EmptyState icon="checkCircle" title={fr.issues.empty} testID="issues-empty" />}
     >
       <ProofPreview path={preview} onClose={() => setPreview(null)} />
     </ListScreen>

@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 import type { Space } from '@/auth/types'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, font, Screen, usePalette } from '@/ui'
+import { Banner, Button, font, Screen, spacing, usePalette } from '@/ui'
 
 /**
  * Accueil d'un espace (dépôt ou tournée). Les écrans métier arrivent aux
@@ -29,13 +29,18 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
     <Screen
       title={space === 'depot' ? fr.home.depotTitle : fr.home.driverTitle}
       subtitle={`${fr.home.hello(name)} · ${profile.organization.name ?? ''}`}
+      brand
       footer={
-        <>
+        <View style={styles.footer}>
           {profile.spaces.includes(other) ? (
-            <Button label={other === 'driver' ? fr.home.switchToDriver : fr.home.switchToDepot} variant="secondary" onPress={() => router.replace(`/${other}`)} />
+            <View style={styles.footerAction}>
+              <Button label={other === 'driver' ? fr.home.switchToDriver : fr.home.switchToDepot} icon="swap" variant="secondary" onPress={() => router.replace(`/${other}`)} testID="switch-space" />
+            </View>
           ) : null}
-          <Button label={fr.common.logout} variant="secondary" onPress={() => { void session.logout() }} testID="logout" />
-        </>
+          <View style={styles.footerAction}>
+            <Button label={fr.common.logout} icon="logout" variant="secondary" onPress={() => { void session.logout() }} testID="logout" />
+          </View>
+        </View>
       }
     >
       {snapshot.lastReport?.error === 'upgrade' ? <Banner tone="danger" message={fr.sync.errors.upgrade} testID="upgrade-required" /> : null}
@@ -52,19 +57,20 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
       )}
       {space === 'depot' ? (
         <>
-          <Button label={fr.receptions.open} onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
-          <Button label={fr.stock.open} onPress={() => router.push('/depot/packages')} testID="open-stock" />
+          <Button label={fr.receptions.open} icon="inbox" onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
+          <Button label={fr.stock.open} icon="boxes" onPress={() => router.push('/depot/packages')} testID="open-stock" />
           {profile.permissions.includes('tours.prepare')
-            ? <Button label={fr.tours.open} onPress={() => router.push('/depot/tours')} testID="open-tours" />
+            ? <Button label={fr.tours.open} icon="clipboard" onPress={() => router.push('/depot/tours')} testID="open-tours" />
             : null}
           {profile.permissions.includes('tours.receive_returns')
-            ? <Button label={fr.depotReturns.open} onPress={() => router.push('/depot/returns')} testID="open-returns" />
+            ? <Button label={fr.depotReturns.open} icon="undo" onPress={() => router.push('/depot/returns')} testID="open-returns" />
             : null}
         </>
-      ) : <Button label={fr.driver.open} onPress={() => router.push('/driver/tours')} testID="open-driver-tours" />}
-      {toHandle > 0 ? <Button label={fr.issues.open(toHandle)} variant="secondary" onPress={() => router.push('/issues')} testID="home-open-issues" /> : null}
+      ) : <Button label={fr.driver.open} icon="truck" onPress={() => router.push('/driver/tours')} testID="open-driver-tours" />}
+      {toHandle > 0 ? <Button label={fr.issues.open(toHandle)} icon="alert" variant="secondary" onPress={() => router.push('/issues')} testID="home-open-issues" /> : null}
       <Button
         label={`${fr.home.openSync} · ${fr.sync.counts.pending} ${snapshot.counts.pending}`}
+        icon="refresh"
         variant="secondary"
         onPress={() => router.push('/sync')}
         testID="open-sync"
@@ -76,6 +82,8 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
 }
 
 const styles = StyleSheet.create({
+  footer: { flexDirection: 'row', gap: spacing.sm },
+  footerAction: { flex: 1 },
   heading: { fontSize: font.heading, fontWeight: '600' },
   item: { fontSize: font.body },
 })

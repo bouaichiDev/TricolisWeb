@@ -111,6 +111,8 @@ final class AnomalyStockHold
         return $query->where('status', AnomalyCodes::regularized())->whereNotExists(static fn (QueryBuilder $later) => $later->selectRaw('1')->from('package_anomalies as later')
             ->whereColumn('later.package_id', 'package_anomalies.package_id')
             ->where('later.anomaly_type', AnomalyCodes::reappeared())->where('later.status', AnomalyCodes::found())
-            ->whereColumn('later.opened_at', '>=', 'package_anomalies.resolved_at'));
+            // Les horodatages sont à la seconde : deux cycles dans la même seconde se confondaient. Un réapparu ne répond qu'à une
+            // régularisation créée avant lui ; l'ULID donne cet ordre, même à la seconde près.
+            ->whereColumn('later.opened_at', '>=', 'package_anomalies.resolved_at')->whereColumn('later.id', '>', 'package_anomalies.id'));
     }
 }

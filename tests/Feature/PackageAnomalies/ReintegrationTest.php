@@ -192,3 +192,14 @@ it('reste neutre au portail : le mouvement n’a ni origine interne ni colis', f
     expect($view['sourceEntityType'])->toBeNull()->and($view['sourceEntityId'])->toBeNull()->and($view['direction'])->toBe('entry')
         ->and(json_encode($view, JSON_THROW_ON_ERROR))->not->toContain('B-1')->not->toContain($this->found->id);
 });
+
+it('deux cycles dans la même seconde : la seconde régularisation n’est pas prise pour déjà compensée', function (): void {
+    // Horloge figée : sans ordre entre les deux cycles autre que l'horodatage, le second paraissait déjà réintégré.
+    $this->travelTo($this->found->fresh()->opened_at);
+    ($this->reintegrate)($this->found->id)->assertOk();
+
+    $second = ($this->lostThenFound)();
+    ($this->reintegrate)($second->id)->assertOk();
+
+    expect(($this->balance)())->toBe('10.000')->and(PackageAnomalyReintegration::count())->toBe(2);
+});

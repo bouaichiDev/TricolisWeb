@@ -1,5 +1,7 @@
 import type { AuthApi } from '@/auth/authApi'
 import { Session } from '@/auth/session'
+import { memoryDrafts } from '@/driver/resume/drafts'
+import { clockSkew } from '@/offline/clockSkew'
 import type { LoginOutcome, Profile } from '@/auth/types'
 import type { JournalEntry, OutboxStatus } from '@/offline/outbox'
 import type { SyncReport } from '@/offline/syncEngine'
@@ -44,6 +46,9 @@ interface FakeOptions {
   depotReturns?: AppServices['depotReturns']
   labels?: AppServices['labels']
   referentials?: Referentials | null
+  drafts?: AppServices['drafts']
+  resume?: AppServices['resume']
+  clock?: AppServices['clock']
 }
 
 /** Services de test : vraie session et vrai déclencheur, dépendances en mémoire. */
@@ -107,6 +112,9 @@ export function fakeServices(options: FakeOptions = {}) {
     activities: options.activities ?? { get repository() { return unset() }, get commands() { return unset() } },
     depotReturns: options.depotReturns ?? { get repository() { return unset() }, get commands() { return unset() } },
     labels: options.labels ?? { print: async () => unset() },
+    drafts: options.drafts ?? memoryDrafts(),
+    resume: options.resume ?? { plan: async () => ({ activities: [], stale: [], settled: [] }) },
+    clock: options.clock ?? clockSkew(),
     referentials: async () => options.referentials ?? null,
     issues: options.issues ?? { get list() { return unset() }, get defer() { return unset() }, get dismiss() { return unset() }, get resend() { return unset() }, get retryNow() { return unset() } },
     diagnostics: options.diagnostics ?? { read: async () => ({ passes: 0, durationMs: 0, bytesSent: 0, bytesReceived: 0, failures: {}, windowDays: 7, lastDurationMs: null, lastSuccessAt: null, lastFailure: null, queue: 0, issues: 0, mediaFiles: 0, mediaBytes: 0, purgedOperations: 0, purgedFiles: 0 }) },

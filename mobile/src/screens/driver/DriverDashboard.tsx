@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { tourPhase } from '@/driver/tours/overview'
 import { useDriverOverview } from '@/driver/tours/useOverview'
+import { bootTarget } from '@/driver/resume/resumable'
 import { formatTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
@@ -10,6 +11,7 @@ import { Banner, BrandLogo, Button, Card, HeaderStatus, ListRow, NAV_OVERHANG, P
 import { type } from '@/ui/theme'
 
 import { ActivityCard } from './ActivityCard'
+import { useResumePlan } from './ResumeScreen'
 import { RestitutionCard } from './RestitutionCard'
 import { TourPlate } from './TourPlate'
 
@@ -26,6 +28,7 @@ export function DriverDashboard({ clock }: { clock?: () => Date }) {
   const router = useRouter()
   const palette = usePalette()
   const { data: overview, loading } = useDriverOverview()
+  const { data: resume } = useResumePlan()
 
   if (state.status !== 'signedIn') return null
   const { profile } = state
@@ -64,6 +67,11 @@ export function DriverDashboard({ clock }: { clock?: () => Date }) {
       </Plate>
       <View style={styles.body}>
         {error === 'upgrade' ? <Banner tone="danger" message={fr.sync.errors.upgrade} testID="upgrade-required" /> : null}
+        {resume.activities.length > 0 ? (
+          <Card flush>
+            <ListRow icon="timer" iconTone="info" title={fr.stopUi.resume.open(resume.activities.length)} onPress={() => router.push((bootTarget(resume) ?? '/driver/resume') as Href)} testID="open-resume" />
+          </Card>
+        ) : null}
         <Card flush>
           <SyncStatus
             running={snapshot.running}

@@ -25,13 +25,13 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "deliver-M-4"
 - scrollUntilVisible:
-    element: "Démarrer"
+    element: "Commencer la prestation"
     direction: DOWN
-- tapOn: "Démarrer"
+- tapOn: "Commencer la prestation"
 - setAirplaneMode: enabled
 - scrollUntilVisible:
     element: "Terminer la prestation"
-    direction: DOWN
+    direction: UP
 - tapOn: "Terminer la prestation"
 - tapOn:
     id: "item-.*-done"

@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native'
 import type { Photo } from '@/depot/receptions/commands'
 import { blankDraft, exceeds, executionTotals, firstProblem, type ItemDraft, itemResult, reasonRequired, stepDraft } from '@/driver/delivery/execution'
 import type { Article, ItemResult, ServiceView } from '@/driver/delivery/types'
+import type { DraftTarget } from '@/driver/resume/drafts'
+import { useFormDraft } from '@/driver/resume/useFormDraft'
 import { fr } from '@/i18n/fr'
 import { ActionRow, Banner, Button, Card, family, FormSheet, PhotoPicker, Section, spacing, Text, TextField, type, usePalette } from '@/ui'
 
@@ -12,6 +14,8 @@ import { QuantityField } from './QuantityField'
 import { StatRow, StatTile } from './StatTile'
 
 interface ExecutionSheetProps {
+  /** Où ce formulaire se rouvrira. */
+  target: DraftTarget
   service: ServiceView | null
   onSave: (items: ItemResult[], photos: Photo[]) => Promise<void>
   onClose: () => void
@@ -21,25 +25,34 @@ const FIELDS = ['done', 'notDone', 'missing', 'damaged'] as const
 const MAX_PHOTOS = 5
 const report = fr.service.report
 
+interface ExecutionDraft {
+  items: Record<string, ItemDraft>
+  photos: Photo[]
+}
+
+const BLANK = (): ExecutionDraft => ({ items: {}, photos: [] })
+
 /**
  * La fin d'une prestation, article par article : moins et plus pour le réalisé, le non réalisé, le
  * manquant, l'abîmé (le total ne dépasse pas la quantité), motif dès qu'une quantité n'est pas
  * réalisée, résumé avant de valider, photos. Elle s'écrit sur l'appareil, le serveur juge ensuite.
  */
-export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps) {
+export function ExecutionSheet({ service, target, onSave, onClose }: ExecutionSheetProps) {
   const palette = usePalette()
   const articles = service?.articles ?? []
-  const [items, setItems] = useState<Record<string, ItemDraft>>({})
-  const [photos, setPhotos] = useState<Photo[]>([])
+  const draft = useFormDraft<ExecutionDraft>('execution', service === null ? null : target, BLANK)
+  const { items, photos } = draft.value
+  const setPhotos = (change: (current: Photo[]) => Photo[]) => draft.update((current) => ({ ...current, photos: change(current.photos) }))
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const value = (article: Article) => items[article.orderLineId] ?? blankDraft(article)
-  const put = (article: Article, draft: ItemDraft) => setItems((current) => ({ ...current, [article.orderLineId]: draft }))
+  const put = (article: Article, entry: ItemDraft) => draft.update((current) => ({ ...current, items: { ...current.items, [article.orderLineId]: entry } }))
   const totals = executionTotals(articles, value)
 
   function close() {
-    setItems({}); setPhotos([]); setError(null)
+    void draft.discard()
+    setError(null)
     onClose()
   }
 
@@ -65,9 +78,9 @@ export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps
       after={<PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />}
     >
       {articles.map((article) => {
-        const draft = value(article)
+        const entry = value(article)
         return (
-          <Card key={article.orderLineId} tone={exceeds(article, draft) ? 'danger' : 'neutral'}>
+          <Card key={article.orderLineId} tone={exceeds(article, entry) ? 'danger' : 'neutral'}>
             <View style={styles.head}>
               <Text style={[styles.name, { color: palette.text }]}>{article.name ?? article.articleCode ?? ''}</Text>
               <Text style={[styles.planned, { color: palette.muted }]}>{fr.driver.ui.execution.planned(article.quantity)}</Text>
@@ -76,15 +89,15 @@ export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps
               <QuantityField
                 key={field}
                 label={report[field]}
-                value={draft[field]}
-                onChangeText={(text) => put(article, { ...draft, [field]: text })}
-                onStep={(delta) => put(article, stepDraft(article, draft, field, delta))}
+                value={entry[field]}
+                onChangeText={(text) => put(article, { ...entry, [field]: text })}
+                onStep={(delta) => put(article, stepDraft(article, entry, field, delta))}
                 testID={`item-${article.orderLineId}-${field}`}
               />
             ))}
-            {exceeds(article, draft) ? <Text style={[styles.warning, { color: palette.danger }]}>{report.tooMany(article.name)}</Text> : null}
-            {reasonRequired(article, draft) ? (
-              <TextField label={report.reason} value={draft.reason} onChangeText={(reason) => put(article, { ...draft, reason })} testID={`item-${article.orderLineId}-reason`} />
+            {exceeds(article, entry) ? <Text style={[styles.warning, { color: palette.danger }]}>{report.tooMany(article.name)}</Text> : null}
+            {reasonRequired(article, entry) ? (
+              <TextField label={report.reason} value={entry.reason} onChangeText={(reason) => put(article, { ...entry, reason })} testID={`item-${article.orderLineId}-reason`} />
             ) : null}
           </Card>
         )

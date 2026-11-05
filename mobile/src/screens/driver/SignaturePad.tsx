@@ -14,6 +14,8 @@ const AFTER_STROKE_MS = 60
 interface SignaturePadProps {
   onSigned: (signature: { path: string; sha256: string }) => void
   onCleared: () => void
+  /** Une signature est déjà retenue, rouverte après une fermeture : le trait n'est plus à l'écran, l'image si. */
+  kept?: boolean
 }
 
 /**
@@ -21,7 +23,7 @@ interface SignaturePadProps {
  * le dossier privé de l'application (jamais un stockage partagé), avec son empreinte pour l'envoi. La ligne et la consigne sont
  * hors de l'image capturée. Effacer recommence.
  */
-export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
+export function SignaturePad({ onSigned, onCleared, kept = false }: SignaturePadProps) {
   const palette = usePalette()
   const pad = useRef<ViewInstance>(null)
   const [paths, setPaths] = useState<string[]>([])
@@ -69,7 +71,7 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
           </Svg>
         </View>
         <View pointerEvents="none" style={styles.guide}>
-          {paths.length === 0 ? <Text style={[type.small, { color: '#5B6670' }]}>{fr.delivery.proof.sign}</Text> : null}
+          {paths.length === 0 ? <Text style={[type.small, { color: '#5B6670' }]}>{kept ? fr.delivery.proof.signatureKept : fr.delivery.proof.sign}</Text> : null}
           <View style={styles.baseline} />
         </View>
       </View>
@@ -79,7 +81,7 @@ export function SignaturePad({ onSigned, onCleared }: SignaturePadProps) {
         icon="undo"
         variant="tertiary"
         inline
-        disabled={paths.length === 0}
+        disabled={paths.length === 0 && !kept}
         onPress={() => { setPaths([]); setStrokes(0); onCleared() }}
         testID="signature-clear"
       />

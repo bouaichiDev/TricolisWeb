@@ -52,7 +52,7 @@ export function Segmented<T extends string>({ options, value, onChange, variant 
             ]}
           >
             {option.icon ? <Icon name={option.icon} size={18} color={color} /> : null}
-            <Text numberOfLines={1} style={[styles.label, { color, fontFamily: selected ? family.semibold : family.medium }]}>{option.label}</Text>
+            <Text numberOfLines={2} style={[styles.label, { color, fontFamily: selected ? family.semibold : family.medium }]}>{option.label}</Text>
           </Pressable>
         )
       })}
@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, minHeight: control.md, paddingHorizontal: spacing.xs },
   fillSegment: { borderRadius: radius.sm },
   tabSegment: { borderBottomWidth: 3 },
-  label: { ...type.small, flexShrink: 1 },
+  label: { ...type.small, flexShrink: 1, textAlign: 'center' },
 })

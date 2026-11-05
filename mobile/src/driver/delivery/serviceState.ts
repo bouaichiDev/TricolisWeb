@@ -40,8 +40,8 @@ export function serviceState(service: ServiceView, { reached, locked, referentia
   const shown = service.pendingStatus ?? status
   const final = (codes?.serviceFinal ?? []).includes(shown)
   const offered = outcomes.filter((to) => allowed(shown, to))
-  const startedAt = service.execution?.startedAt ?? service.pendingStart
-  const endedAt = service.execution?.endedAt ?? service.pendingEnd
+  const startedAt = service.execution?.startedAt ?? service.pendingStart ?? service.answeredStart ?? null
+  const endedAt = service.execution?.endedAt ?? service.pendingEnd ?? service.answeredEnd ?? null
   const known = service.execution?.durationMinutes ?? null
   const duration = !endedAt ? null : known ?? (startedAt ? minutes(startedAt, endedAt) : null)
   const open = reached && service.pendingStatus === null

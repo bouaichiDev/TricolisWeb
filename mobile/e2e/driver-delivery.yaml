@@ -37,12 +37,12 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "report-R-2-refused"
 - scrollUntilVisible:
-    element: "Démarrer"
+    element: "Commencer la prestation"
     direction: DOWN
-- tapOn: "Démarrer"
+- tapOn: "Commencer la prestation"
 - scrollUntilVisible:
     element: "Terminer la prestation"
-    direction: DOWN
+    direction: UP
 - tapOn: "Terminer la prestation"
 - scrollUntilVisible:
     element:

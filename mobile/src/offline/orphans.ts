@@ -45,7 +45,8 @@ export async function sweepOrphans({ db, fs, dirs, now }: Sweep): Promise<{ temp
     }
     if (known.has(name) || file.modifiedAt === null || now().getTime() - file.modifiedAt < ORPHAN_AGE_MS) continue
 
-    const cited = await db.first('SELECT 1 AS found FROM outbox WHERE instr(payload, ?) > 0 LIMIT 1', [name.split('.')[0]])
+    const stem = name.split('.')[0]
+    const cited = await db.first('SELECT 1 AS found FROM outbox WHERE instr(payload, ?) > 0 UNION ALL SELECT 1 FROM activity_drafts WHERE instr(data, ?) > 0 LIMIT 1', [stem, stem])
     if (cited === null) await remove(file.path, 'media')
   }
   return removed

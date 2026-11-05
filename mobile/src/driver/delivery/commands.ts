@@ -5,6 +5,7 @@ import { Outbox } from '@/offline/outbox'
 
 import type { Photo } from '@/depot/receptions/commands'
 
+import { COLLECT } from './collection'
 import { ARRIVE, CLAIM, CLOSE, COMPLETE, DELIVER, END, PROOF, SKIP, START } from './overlay'
 import type { ClaimInput, ItemResult, ProofInput, ServiceView, StopView } from './types'
 
@@ -58,13 +59,23 @@ export class DeliveryCommands {
     })
   }
 
-  startService(stop: StopView, service: ServiceView): Promise<string> {
-    return this.enqueue(stop.tourId, START, { stopId: stop.id, orderServiceId: service.id })
+  /** Commencer une prestation : écrit durablement avant que l'écran le montre. Un second appui ne recommence pas : le premier début reste le bon. */
+  async startService(stop: StopView, service: ServiceView): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const known = (await this.outbox.forTarget(tx, { type: 'tour', id: stop.tourId }, ['pending', 'accepted'])).find((operation) => operation.type === START && operation.payload.orderServiceId === service.id)
+      if (known) return known.operationId
+      return this.outbox.enqueue(tx, { type: START, target: { type: 'tour', id: stop.tourId }, payload: { tourId: stop.tourId, stopId: stop.id, orderServiceId: service.id } })
+    })
   }
 
   /** Terminer une prestation, avec le compte rendu article par article et ses photos (envoyées avant elle). */
   endService(stop: StopView, service: ServiceView, items: ItemResult[], photos: Photo[] = []): Promise<string> {
     return this.withMedia(stop.tourId, END, { stopId: stop.id, orderServiceId: service.id, items: items.map(clean), photoSha256s: photos.map((file) => file.sha256) }, photos)
+  }
+
+  /** Déclarer un encaissement : provisoire jusqu'à la validation du back-office. Le serveur refuse aussi ce qui dépasse le restant. */
+  declareCollection(stop: StopView, service: ServiceView, input: { amount: number; method: string; reference: string | null }): Promise<string> {
+    return this.enqueue(stop.tourId, COLLECT, { stopId: stop.id, orderServiceId: service.id, amount: input.amount, method: input.method, reference: input.reference })
   }
 
   /** Une réclamation sur le service (et l'article ou le colis concerné), photos comprises. */

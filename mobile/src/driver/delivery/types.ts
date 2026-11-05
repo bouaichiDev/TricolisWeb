@@ -1,3 +1,4 @@
+import type { CollectionView } from './collection'
 import type { LineView } from '@/depot/tours/types'
 
 export interface ServiceRow {
@@ -49,6 +50,9 @@ export interface ServiceView extends ServiceRow {
   /** Début ou fin saisis sur l'appareil, en attente d'envoi (heures de l'appareil). */
   pendingStart: string | null
   pendingEnd: string | null
+  /** Accepté par le serveur, pas encore relu : la synchronisation a pu s'arrêter entre les deux. */
+  answeredStart?: string | null
+  answeredEnd?: string | null
   /** Preuve de livraison : en attente d'envoi, ou acceptée. */
   proof: 'pending' | 'accepted' | null
   /** Dernier refus du serveur pour ce service (message). */
@@ -57,6 +61,8 @@ export interface ServiceView extends ServiceRow {
   pendingClaims: number
   /** La dernière réclamation a été refusée par le serveur (message). */
   claimRefused: string | null
+  /** L'encaissement attendu sur ce service, recouvert de ce que l'appareil a déclaré. */
+  collection?: CollectionView | null
 }
 
 export interface Article {

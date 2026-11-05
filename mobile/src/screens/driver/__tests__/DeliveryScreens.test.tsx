@@ -50,7 +50,7 @@ describe('tournée du chauffeur : arrêts, livraison, preuve', () => {
     expect(await screen.findByTestId('line-pending-B-3')).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByTestId('start-SV2'))
-    expect(await screen.findByText(/Démarrée à/)).toBeOnTheScreen()
+    expect(await screen.findByText(/Commencée à/)).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('outcome-open-SV1'))
     expect(screen.getByTestId('outcome-SV1-failed')).toBeOnTheScreen()
     expect(await f.outbox.counts()).toMatchObject({ pending: 3 })

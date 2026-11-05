@@ -3,6 +3,8 @@ import { StyleSheet } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { ClaimInput, ServiceView } from '@/driver/delivery/types'
+import type { DraftTarget } from '@/driver/resume/drafts'
+import { useFormDraft } from '@/driver/resume/useFormDraft'
 import { fr } from '@/i18n/fr'
 import { failureMessage } from '@/runtime/storageMessage'
 import { ActionRow, Banner, Button, FormSheet, PhotoPicker, Text, TextField, type, usePalette } from '@/ui'
@@ -12,7 +14,17 @@ import { ChoiceChip, ChoiceRow } from './ChoiceChip'
 
 const MAX_PHOTOS = 5
 
+interface ClaimDraft {
+  claimType: string | null
+  article: string | null
+  description: string
+  photos: Photo[]
+}
+
+const BLANK = (): ClaimDraft => ({ claimType: null, article: null, description: '', photos: [] })
+
 interface ClaimSheetProps {
+  target: DraftTarget
   service: ServiceView | null
   /** Types servis par l'API (`settings.claims.types`). */
   types: { code: string; label: string }[]
@@ -21,19 +33,20 @@ interface ClaimSheetProps {
 }
 
 /** Une réclamation sur un service : type configuré, article concerné ou le service, description, photos. */
-export function ClaimSheet({ service, types, onSave, onClose }: ClaimSheetProps) {
+export function ClaimSheet({ service, target, types, onSave, onClose }: ClaimSheetProps) {
   const palette = usePalette()
-  const [claimType, setClaimType] = useState<string | null>(null)
-  const [article, setArticle] = useState<string | null>(null)
-  const [description, setDescription] = useState('')
-  const [photos, setPhotos] = useState<Photo[]>([])
+  const draft = useFormDraft<ClaimDraft>('claim', service === null ? null : target, BLANK)
+  const { claimType, article, description, photos } = draft.value
+  const set = <K extends keyof ClaimDraft>(key: K, value: ClaimDraft[K]) => draft.update((current) => ({ ...current, [key]: value }))
+  const setPhotos = (change: (current: Photo[]) => Photo[]) => draft.update((current) => ({ ...current, photos: change(current.photos) }))
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const chosen = claimType ?? types[0]?.code ?? null
 
   function close() {
-    setClaimType(null); setArticle(null); setDescription(''); setPhotos([]); setError(null)
+    void draft.discard()
+    setError(null)
     onClose()
   }
 
@@ -61,17 +74,17 @@ export function ClaimSheet({ service, types, onSave, onClose }: ClaimSheetProps)
       <Text style={[styles.label, { color: palette.text }]}>{fr.service.claim.type}</Text>
       <ChoiceRow>
         {types.map((entry) => (
-          <ChoiceChip key={entry.code} label={entry.label} selected={entry.code === chosen} onPress={() => setClaimType(entry.code)} testID={`claim-type-${entry.code}`} />
+          <ChoiceChip key={entry.code} label={entry.label} selected={entry.code === chosen} onPress={() => set('claimType', entry.code)} testID={`claim-type-${entry.code}`} />
         ))}
       </ChoiceRow>
       <Text style={[styles.label, { color: palette.text }]}>{fr.service.claim.subject}</Text>
       <ChoiceRow>
-        <ChoiceChip label={fr.service.claim.whole} selected={article === null} onPress={() => setArticle(null)} />
+        <ChoiceChip label={fr.service.claim.whole} selected={article === null} onPress={() => set('article', null)} />
         {(service?.articles ?? []).map((entry) => (
-          <ChoiceChip key={entry.orderLineId} label={entry.name ?? entry.orderLineId} selected={article === entry.orderLineId} onPress={() => setArticle(entry.orderLineId)} testID={`claim-article-${entry.orderLineId}`} />
+          <ChoiceChip key={entry.orderLineId} label={entry.name ?? entry.orderLineId} selected={article === entry.orderLineId} onPress={() => set('article', entry.orderLineId)} testID={`claim-article-${entry.orderLineId}`} />
         ))}
       </ChoiceRow>
-      <TextField label={fr.service.claim.description} value={description} onChangeText={setDescription} multiline maxLength={2000} testID="claim-description" />
+      <TextField label={fr.service.claim.description} value={description} onChangeText={(value) => set('description', value)} multiline maxLength={2000} testID="claim-description" />
       <PhotoPicker
         label={fr.driver.ui.photos}
         photos={photos.map((photo) => ({ key: photo.sha256 }))}

@@ -9,12 +9,14 @@ import { diagnostics, issues } from './fr.issues'
 import { restitution } from './fr.restitution'
 import { returns } from './fr.returns'
 import { service } from './fr.service'
+import { stopUi } from './fr.stop'
 import { accountChange, boot, reload, storage } from './fr.storage'
 import { sync } from './fr.sync'
 import { activityScreen, nav, profileScreen, scanScreen, ui } from './fr.ui'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
 export const fr = {
+  stopUi,
   connectivity,
   common: {
     appName: 'Tricolis',

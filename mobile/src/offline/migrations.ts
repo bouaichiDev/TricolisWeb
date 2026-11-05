@@ -100,6 +100,20 @@ const MIGRATIONS: string[] = [
      first_cursor TEXT NOT NULL,
      started_at TEXT NOT NULL
    );`,
+  // 9 : les formulaires pas encore enregistrés, pour les rouvrir après une fermeture de l'application.
+  `CREATE TABLE IF NOT EXISTS activity_drafts (
+    user_id TEXT NOT NULL,
+    organization_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    service_id TEXT NOT NULL,
+    tour_id TEXT NOT NULL,
+    stop_id TEXT NOT NULL,
+    order_id TEXT,
+    step TEXT,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, organization_id, kind, service_id)
+  );`,
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length

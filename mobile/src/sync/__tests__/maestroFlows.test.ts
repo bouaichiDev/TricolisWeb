@@ -46,7 +46,7 @@ describe('les parcours', () => {
   it('couvrent chaque espace, la restitution et le hors-ligne', () => {
     expect(flows.map((flow) => flow.file).sort()).toEqual([
       'depot-prepare.yaml', 'depot-reception.yaml', 'depot-return.yaml', 'depot-store.yaml', 'driver-breaks.yaml', 'driver-complete.yaml', 'driver-delivery.yaml',
-      'driver-loading.yaml', 'driver-return.yaml', 'driver-service.yaml', 'login-and-sync.yaml', 'offline.yaml', 'restitution.yaml',
+      'driver-loading.yaml', 'driver-return.yaml', 'driver-service.yaml', 'login-and-sync.yaml', 'offline.yaml', 'restitution.yaml', 'resume-service.yaml',
     ])
   })
 

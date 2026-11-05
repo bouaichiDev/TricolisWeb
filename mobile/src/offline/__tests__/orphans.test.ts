@@ -86,3 +86,17 @@ describe('balayage des fichiers orphelins au démarrage', () => {
     expect([...present.keys()]).toEqual(['cache/upload/a.jpg'])
   })
 })
+
+describe('balayage et brouillons', () => {
+  it('ne touche jamais une photo citée par un formulaire laissé ouvert, si ancien soit-il', async () => {
+    const { db, fs, present } = await setup({ 'docs/media/kept.jpg.enc': OLD, 'docs/media/gone.jpg.enc': OLD })
+    await db.run(
+      "INSERT INTO activity_drafts (user_id, organization_id, kind, service_id, tour_id, stop_id, order_id, step, data, updated_at) VALUES ('U1', 'O1', 'execution', 'S1', 'T1', 'ST1', NULL, NULL, ?, '2026-10-01T00:00:00Z')",
+      [JSON.stringify({ photos: [{ path: 'file:///docs/media/kept.jpg.enc', sha256: 'kept' }] })],
+    )
+
+    await sweepOrphans({ db, fs, dirs: DIRS, now: () => NOW })
+
+    expect([...present.keys()]).toEqual(['docs/media/kept.jpg.enc'])
+  })
+})

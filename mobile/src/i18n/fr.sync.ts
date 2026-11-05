@@ -43,6 +43,7 @@ export const sync = {
     'tour.service.close': 'Issue d’une prestation',
     'tour.stop.proof': 'Preuve de livraison',
     'tour.claim.create': 'Réclamation',
+    'tour.collection.declare': 'Encaissement déclaré',
     'tour.package.unload': 'Déchargement d’un colis',
     'tour.return.submit': 'Fin du déchargement',
     'tour.package.restitute': 'Restitution d’un colis',

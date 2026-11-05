@@ -18,6 +18,8 @@ interface HttpOptions {
   /** L'horloge de l'appareil, lue à chaque envoi : le serveur en déduit son écart (`sentAtDevice`). */
   now?: () => Date
   timeouts?: { json: number; media: number }
+  /** L'en-tête `Date` de chaque réponse : sert à dire que l'horloge de l'appareil s'écarte, jamais à corriger une heure envoyée. */
+  onServerDate?: (date: string | null) => void
   /**
    * La pièce d'un média dans le formulaire. Le `fetch` d'Expo refuse la forme React Native `{ uri, name, type }`
    * (« Unsupported FormDataPart implementation ») : il lui faut un objet qui donne ses octets (`File` d'`expo-file-system`).
@@ -56,7 +58,7 @@ async function failureOf(status: number, read: () => Promise<string>): Promise<T
  * dépassé ou réponse illisible (portail Wi-Fi captif) → `network`. NetInfo n'est
  * qu'un indice : seule une réponse du serveur prouve qu'il est joignable.
  */
-export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new Date(), timeouts = DEFAULT_TIMEOUTS, filePart, onTraffic }: HttpOptions): SyncTransport {
+export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new Date(), timeouts = DEFAULT_TIMEOUTS, onServerDate, filePart, onTraffic }: HttpOptions): SyncTransport {
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown | FormData, ms = timeouts.json, mediaBytes?: number): Promise<T> {
     const bearer = await token()
     if (bearer === null) throw new TransportError('auth', 'Session absente.')
@@ -78,6 +80,7 @@ export function httpTransport({ baseUrl, token, fetchFn = fetch, now = () => new
         throw new TransportError('network', 'Serveur injoignable.')
       }
 
+      onServerDate?.(response.headers?.get?.('date') ?? null)
       let received = 0
       const read = async () => {
         const text = await response.text()

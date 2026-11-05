@@ -1,5 +1,6 @@
 import type { TargetOperation } from '@/offline/outbox'
 
+import { type CollectionRow, collectionView } from './collection'
 import type { ServiceRow, ServiceView, StopRow, Waiting } from './types'
 
 export const ARRIVE = 'tour.stop.arrive'
@@ -41,6 +42,7 @@ export function serviceStates(services: ServiceRow[], operations: TargetOperatio
   return services.map((service) => {
     const mine = operations.filter((operation) => operation.payload.orderServiceId === service.id)
     const pending = (type: string) => mine.filter((operation) => operation.type === type && operation.status === 'pending').at(-1)
+    const accepted = (type: string) => mine.filter((operation) => operation.type === type && operation.status === 'accepted').at(-1)
     const proofs = mine.filter((operation) => operation.type === PROOF)
     const claims = mine.filter((operation) => operation.type === CLAIM)
     const last = mine.filter((operation) => operation.type !== CLAIM).at(-1)
@@ -51,10 +53,13 @@ export function serviceStates(services: ServiceRow[], operations: TargetOperatio
       pendingStatus: (pending(CLOSE)?.payload.status as string | undefined) ?? null,
       pendingStart: pending(START)?.occurredAt ?? null,
       pendingEnd: pending(END)?.occurredAt ?? null,
+      answeredStart: service.execution?.startedAt ? null : (accepted(START)?.occurredAt ?? null),
+      answeredEnd: service.execution?.endedAt ? null : (accepted(END)?.occurredAt ?? null),
       proof: service.proofRecorded || proofs.some((operation) => operation.status === 'accepted') ? 'accepted'
         : proofs.some((operation) => operation.status === 'pending') ? 'pending' : null,
       refused: last?.status === 'rejected' || last?.status === 'conflict' ? (last.result?.message ?? '') : null,
       pendingClaims: claims.filter((operation) => operation.status === 'pending').length,
+      collection: collectionView(service.collection as CollectionRow | null | undefined, operations, service.id),
       claimRefused: lastClaim?.status === 'rejected' ? (lastClaim.result?.message ?? '') : null,
     }
   })

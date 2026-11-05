@@ -37,17 +37,18 @@ async function arrived() {
 describe('l’arrêt, en sections', () => {
   beforeEach(() => { mockPush.mockClear(); mockBack.mockClear() })
 
-  it('a ses quatre sections, ses informations et un retour par l’en-tête', async () => {
+  it('a ses sections, de qui à quoi, et un retour par l’en-tête', async () => {
     await fixture()
 
-    expect(await screen.findByText('Informations')).toBeOnTheScreen()
+    expect(await screen.findByText('Client et destinataire')).toBeOnTheScreen()
+    expect(screen.getByText('Adresse et créneau')).toBeOnTheScreen()
     expect(screen.getByText('Colis')).toBeOnTheScreen()
     expect(screen.getByText('Prestations')).toBeOnTheScreen()
     expect(screen.getByText('Preuves et réclamations')).toBeOnTheScreen()
     expect(screen.getByText('Rue du Lac 4, 1003 Lausanne')).toBeOnTheScreen()
     expect(screen.getByText('Étage 3')).toBeOnTheScreen()
     expect(screen.getByText('Code 1234')).toBeOnTheScreen()
-    expect(screen.getByText('Appeler Anne Dupont')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Appeler Anne Dupont')).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByTestId('header-back'))
     expect(mockBack).toHaveBeenCalled()
@@ -98,14 +99,19 @@ describe('l’arrêt, en sections', () => {
     await arrived()
     const card = () => within(screen.getByTestId('service-SV2'))
 
-    expect(card().getByText('Démarrer')).toBeOnTheScreen()
-    expect(card().getByText('Articles : Armoire PAX × 2, Lit MALM × 1')).toBeOnTheScreen()
+    expect(card().getByText('Commencer la prestation')).toBeOnTheScreen()
+    await fireEvent.press(card().getByTestId('articles-SV2'))
+    expect(card().getByText('Armoire PAX × 2')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('start-SV2'))
 
-    expect(await screen.findByTestId('end-SV2')).toBeOnTheScreen()
-    expect(card().queryByText('Démarrer')).toBeNull()
-    expect(card().getByText(/^Démarrée à/)).toBeOnTheScreen()
-    expect(card().getByText('Enregistré sur l’appareil, en attente d’envoi')).toBeOnTheScreen()
+    // En cours, elle passe en tête de l'arrêt, avec son chronomètre et son début, provisoire tant qu'il n'est pas envoyé.
+    const running = within(await screen.findByTestId('running-SV2'))
+    expect(running.getByTestId('end-SV2')).toBeOnTheScreen()
+    expect(screen.queryByTestId('start-SV2')).toBeNull()
+    expect(running.getByText(/^Commencée à/)).toBeOnTheScreen()
+    expect(running.getByTestId('chrono-SV2')).toHaveProp('accessibilityLabel', 'Temps écoulé : 0 min')
+    expect(running.getByText('Début enregistré sur l’appareil, en attente d’envoi')).toBeOnTheScreen()
+    expect(running.getByText('Armoire PAX × 2')).toBeOnTheScreen()
   })
 
   it('passe un arrêt dans une feuille : pas sans motif', async () => {

@@ -30,6 +30,9 @@ import { Outbox } from '@/offline/outbox'
 import { OutboxIssues } from '@/offline/outboxIssues'
 import { Settings } from '@/offline/settings'
 import { SyncEngine } from '@/offline/syncEngine'
+import { type ClockSkew, clockSkew } from '@/offline/clockSkew'
+import { DraftStore, type Drafts } from '@/driver/resume/drafts'
+import { ResumeRepository } from '@/driver/resume/repository'
 import type { Referentials } from '@/offline/transport'
 import { IssueQueue } from '@/sync/issueQueue'
 import { scopesFor } from '@/sync/scopes'
@@ -40,6 +43,8 @@ import { organizationTimeZone } from './displayZone'
 import { type LabelPrinter, labelPrinter } from './labels'
 import { clearPhotos } from './photos'
 import { mediaDiskBytes, mediaFilePart, mediaKeys, openMedia, secureMedia, sweepMedia } from './secureMedia'
+
+const CLOCK_SKEW = 'clock_skew_ms'
 
 export interface AppServices {
   session: Session
@@ -65,6 +70,10 @@ export interface AppServices {
   /** Retours de tournée au dépôt : confirmation des colis, clôture. */
   depotReturns: { repository: DepotReturnRepository; commands: DepotReturnCommands }
   labels: LabelPrinter
+  /** Les formulaires en cours et ce qu'il y a à reprendre après une fermeture. */
+  drafts: Drafts
+  resume: Pick<ResumeRepository, 'plan'>
+  clock: ClockSkew
   /** Les référentiels en cache (statuts et leurs libellés, réglages). */
   referentials: () => Promise<Referentials | null>
 }
@@ -99,11 +108,15 @@ export async function createServices(): Promise<AppServices> {
           await cache.clear(tx)
           await tx.run('DELETE FROM outbox')
           await tx.run('DELETE FROM media')
+          await tx.run('DELETE FROM activity_drafts')
         })
         clearPhotos()
       },
       forgetPersonalData: async () => {
-        await db.transaction((tx) => cache.clear(tx))
+        await db.transaction(async (tx) => {
+          await cache.clear(tx)
+          await tx.run('DELETE FROM activity_drafts')
+        })
         // L'identité seule reste : à la reconnexion, elle dit si un autre compte arrive sur cette file.
         const profile = await settings.get<Profile>(PROFILE)
         if (profile !== null) {
@@ -115,14 +128,26 @@ export async function createServices(): Promise<AppServices> {
       },
     },
   })
-
   // Le fuseau d'affichage suit les référentiels et la session : au démarrage, à chaque changement de session, à chaque passage terminé.
   const applyTimeZone = async () => setDisplayTimeZone(organizationTimeZone(await cache.referential(), session.current))
   session.subscribe(() => { void applyTimeZone().catch(() => undefined) })
 
+  const drafts = new DraftStore(db)
+  // L'écart d'horloge survit à un redémarrage sans réseau ; il n'est réécrit que s'il change vraiment.
+  let skew: number | null = null
+  void settings.get<number>(CLOCK_SKEW).then((known) => { skew ??= known }, () => undefined)
+  const clock = clockSkew({
+    get: () => skew,
+    set: (value) => {
+      const moved = skew === null || Math.abs(value - skew) > 5_000
+      skew = value
+      if (moved) void settings.set(CLOCK_SKEW, value).catch(() => undefined)
+    },
+  })
+
   const engine = new SyncEngine({
     db,
-    transport: httpTransport({ baseUrl: API_URL, token: () => session.token(), filePart: mediaFilePart, onTraffic: (sent, received) => diagnostics.traffic(sent, received) }),
+    transport: httpTransport({ baseUrl: API_URL, token: () => session.token(), filePart: mediaFilePart, onServerDate: (date) => clock.note(date), onTraffic: (sent, received) => diagnostics.traffic(sent, received) }),
     scopes: () => scopesFor(session.current),
     // Le chemin gardé en base est relu avec le dossier courant : iOS le change à chaque mise à jour.
     fileExists: (path) => secureMedia().exists(path),
@@ -156,6 +181,9 @@ export async function createServices(): Promise<AppServices> {
     activities: { repository: new ActivityRepository(db), commands: new ActivityCommands(db) },
     depotReturns: { repository: new DepotReturnRepository(db), commands: new DepotReturnCommands(db) },
     labels: labelPrinter(API_URL, () => session.token()),
+    drafts,
+    resume: new ResumeRepository(db, drafts),
+    clock,
     referentials: () => cache.referential(),
   }
 }

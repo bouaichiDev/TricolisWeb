@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Card } from './Card'
 import { DetailLines, type DetailLine } from './DetailLines'
 import { Icon, type IconName } from './Icon'
 import { StageBadge, type OperationStage } from './StageBadge'
 import { StatusBadge, type StatusBadgeProps } from './StatusBadge'
-import { spacing, type Tone, type, usePalette } from './theme'
+import { family, spacing, type Tone, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface ServiceCardProps {
   name: string
@@ -44,6 +45,6 @@ export function ServiceCard({ name, icon = 'clipboard', status, instructions, de
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { ...type.body, fontWeight: '700', flex: 1 },
+  name: { ...type.body, fontFamily: family.condensedSemibold, flex: 1 },
   instructions: { ...type.small },
 })

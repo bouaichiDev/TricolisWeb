@@ -1,9 +1,10 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, StyleSheet, View } from 'react-native'
 
 import { fr } from '@/i18n/fr'
 
 import { Icon } from './Icon'
-import { radius, spacing, touchTarget, type, usePalette } from './theme'
+import { family, radius, spacing, touchTarget, type, usePalette } from './theme'
+import { Text } from './Text'
 
 export interface PickedPhoto {
   key: string
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: { width: TILE, height: TILE, borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, overflow: 'hidden' },
   add: { borderStyle: 'dashed', paddingHorizontal: spacing.xs },
-  addText: { ...type.caption, fontWeight: '600' },
+  addText: { ...type.caption, fontFamily: family.semibold },
   image: { ...StyleSheet.absoluteFill },
   remove: { position: 'absolute', top: 0, right: 0, width: touchTarget, height: touchTarget, alignItems: 'flex-end', padding: spacing.xs },
   removeDot: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },

@@ -21,7 +21,7 @@ type Key = keyof Palette
 /** Les paires de texte réellement posées par les composants : 4,5:1 minimum (AA). */
 export const TEXT_PAIRS: readonly (readonly [Key, Key])[] = [
   ...(['background', 'surface', 'surfaceAlt'] as const).flatMap((back) => (['text', 'muted', 'primary', 'danger', 'warning', 'success', 'info'] as const).map((front) => [front, back] as const)),
-  ['onPrimary', 'primary'], ['onDanger', 'danger'], ['onAnthracite', 'anthracite'],
+  ['onPrimary', 'primary'], ['onDanger', 'danger'], ['onAnthracite', 'anthracite'], ['plateMuted', 'anthracite'], ['signal', 'anthracite'], ['plateWarning', 'anthracite'],
   ['primary', 'primarySurface'], ['text', 'primarySurface'],
   ['danger', 'dangerSurface'], ['text', 'dangerSurface'],
   ['warning', 'warningSurface'], ['text', 'warningSurface'],

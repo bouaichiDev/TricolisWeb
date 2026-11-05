@@ -108,10 +108,18 @@ describe('barre basse et pile', () => {
   })
 
   it('dépôt : pas de préparation sans la permission', async () => {
-    await renderSpace('depot', [], '/depot')
+    await renderSpace('depot', ['receptions.view'], '/depot')
 
     expect(screen.queryByTestId('tab-preparation')).toBeNull()
     expect(screen.getByTestId('tab-stock')).toBeTruthy()
+  })
+
+  it('dépôt : sans `receptions.view`, ni réceptions ni stock : leur flux n’est pas servi', async () => {
+    await renderSpace('depot', [], '/depot')
+
+    expect(screen.queryByTestId('tab-receptions')).toBeNull()
+    expect(screen.queryByTestId('tab-stock')).toBeNull()
+    expect(screen.getByTestId('tab-scan')).toBeTruthy()
   })
 
   it('dépôt : avec la permission, l’onglet mène à la préparation existante', async () => {

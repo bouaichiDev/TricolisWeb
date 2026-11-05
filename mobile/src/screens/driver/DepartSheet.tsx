@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text } from 'react-native'
 
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
+import { ActionRow, Banner, Button, FormSheet, TextField } from '@/ui'
+
 
 interface DepartSheetProps {
   visible: boolean
@@ -14,7 +14,6 @@ interface DepartSheetProps {
 
 /** Valider le chargement : départ complet, ou partiel avec un motif. */
 export function DepartSheet({ visible, missing, onDepart, onCancel }: DepartSheetProps) {
-  const palette = usePalette()
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -33,20 +32,14 @@ export function DepartSheet({ visible, missing, onDepart, onCancel }: DepartShee
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.driver.depart.title}</Text>
-        {missing > 0 ? <Banner tone="warning" message={fr.driver.depart.missing(missing)} /> : null}
-        {missing > 0 ? <TextField label={fr.driver.depart.reason} value={reason} onChangeText={setReason} multiline maxLength={500} testID="depart-reason" /> : null}
-        {error ? <Banner tone="danger" message={error} testID="depart-error" /> : null}
-        <Button label={fr.driver.depart.confirm} busy={busy} onPress={confirm} testID="depart-confirm" />
+    <FormSheet visible={visible} title={fr.driver.depart.title} onClose={onCancel}>
+      {missing > 0 ? <Banner tone="warning" message={fr.driver.depart.missing(missing)} /> : null}
+      {missing > 0 ? <TextField label={fr.driver.depart.reason} value={reason} onChangeText={setReason} multiline maxLength={500} testID="depart-reason" /> : null}
+      {error ? <Banner tone="danger" message={error} testID="depart-error" /> : null}
+      <ActionRow>
         <Button label={fr.driver.depart.cancel} variant="secondary" onPress={onCancel} />
-      </SheetScroll>
-    </Modal>
+        <Button label={fr.driver.depart.confirm} icon="truck" busy={busy} onPress={confirm} testID="depart-confirm" />
+      </ActionRow>
+    </FormSheet>
   )
 }
-
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-})

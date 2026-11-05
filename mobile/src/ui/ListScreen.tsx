@@ -21,6 +21,8 @@ interface ListScreenProps<T> {
   brand?: boolean
   headerActions?: readonly HeaderAction[]
   headerRight?: ReactNode
+  /** Des lignes de colis bord à bord (`PackageCard`), plutôt que des cartes espacées. */
+  manifest?: boolean
   /** Hors de la liste : les fiches et la caméra (des `Modal`). */
   children?: ReactNode
 }
@@ -36,11 +38,11 @@ const Gap = () => <View style={styles.gap} />
  * la liste, dans son `ListHeaderComponent` : pas de liste dans un `ScrollView`. Il reste
  * un élément, pas un composant recréé : le champ de scan y garde son focus.
  */
-export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyExtractor, empty, footer, onBack, brand, headerActions, headerRight, children }: ListScreenProps<T>) {
+export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyExtractor, empty, footer, onBack, brand, headerActions, headerRight, manifest = false, children }: ListScreenProps<T>) {
   const palette = usePalette()
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: palette.surface }]}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: palette.background }]}>
       <KeyboardSafe>
         <AppHeader title={title} subtitle={subtitle} onBack={onBack} brand={brand} actions={headerActions} right={headerRight} />
         <FlatList
@@ -49,11 +51,11 @@ export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyEx
           renderItem={({ item, index }) => renderItem(item, index)}
           keyExtractor={keyExtractor}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={manifest ? styles.manifest : styles.content}
           initialNumToRender={FIRST_ROWS}
-          ItemSeparatorComponent={Gap}
+          ItemSeparatorComponent={manifest ? undefined : Gap}
           ListEmptyComponent={empty ?? undefined}
-          ListHeaderComponent={header ? <View style={styles.header}>{header}</View> : undefined}
+          ListHeaderComponent={header ? <View style={manifest ? styles.manifestHeader : styles.header}>{header}</View> : undefined}
         />
         {footer ? <View style={[styles.footer, { borderColor: palette.border, backgroundColor: palette.surface }]}>{footer}</View> : null}
       </KeyboardSafe>
@@ -65,6 +67,8 @@ export function ListScreen<T>({ title, subtitle, header, data, renderItem, keyEx
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: spacing.lg },
+  manifest: { paddingBottom: spacing.lg },
+  manifestHeader: { gap: spacing.md, padding: spacing.lg },
   header: { gap: spacing.md, marginBottom: spacing.md },
   gap: { height: spacing.sm },
   footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing.sm },

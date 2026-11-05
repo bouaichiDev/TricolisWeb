@@ -10,5 +10,7 @@ export interface SyncSnapshot {
   journal: JournalEntry[]
   lastReport: SyncReport | null
   lastSyncAt: string | null
+  /** Le dernier essai de joindre le serveur, réussi ou non. */
+  lastAttemptAt: string | null
   retryInMs: number | null
 }

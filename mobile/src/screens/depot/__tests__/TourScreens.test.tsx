@@ -30,8 +30,8 @@ describe('préparation des tournées', () => {
     const fixture = await toursFixture()
     await render(<AppProvider services={fixture.services}><TourListScreen /></AppProvider>)
 
-    expect(await screen.findByText('Marc · VD 123')).toBeOnTheScreen()
-    expect(screen.getAllByText('0/3 prêts')).toHaveLength(1)
+    expect(await screen.findByText('Marc, VD 123')).toBeOnTheScreen()
+    expect(screen.getAllByText('0 / 3')).toHaveLength(1)
     await fireEvent.press(screen.getByTestId('tour-T-JOUR'))
 
     expect(mockPush).toHaveBeenCalledWith('/depot/tours/T1?depot=D1')
@@ -42,7 +42,8 @@ describe('préparation des tournées', () => {
     await open(fixture)
 
     await scan('b-1')
-    expect(await screen.findByText('1/3 prêts')).toBeOnTheScreen()
+    expect(await screen.findByText('1 / 3')).toBeOnTheScreen()
+    expect(screen.getByText('« Prêt » enregistré')).toBeOnTheScreen()
     expect((await fixture.outbox.nextBatch(5))[0]).toMatchObject({ type: 'tour.package.prepare', payload: { servicePackageId: 'OSP1', status: 'prepared', expectedStatus: 'pending' } })
 
     await scan('B-9')

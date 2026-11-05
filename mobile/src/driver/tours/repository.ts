@@ -8,6 +8,7 @@ import { completionState, withClosure } from '../completion/overlay'
 import { CompletionRepository } from '../completion/repository'
 import type { CompletionView } from '../completion/types'
 
+import { isStranded } from './custody'
 import { DEPART, LOAD } from './operations'
 
 export { DEPART, LOAD } from './operations'
@@ -21,7 +22,7 @@ export interface LoadingCodes {
   loaded: string
 }
 
-/** Le manifeste : chargés (en attente compris), à charger (prêts), pas prêts (à préparer, signalés). */
+/** Le manifeste : chargés (en attente compris), à charger (prêts), pas prêts (à préparer, signalés). Un colis resté chez le chauffeur précédent n'y compte pas : `stranded`, à part. */
 export interface Manifest {
   total: number
   loaded: number
@@ -29,6 +30,7 @@ export interface Manifest {
   notReady: number
   waiting: number
   conflicts: number
+  stranded: number
 }
 
 export interface DriverTourView extends TourRow {
@@ -97,8 +99,12 @@ export class DriverRepository {
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations, LOAD)
     const codes = await this.codes()
-    const loaded = lines.filter((line) => line.shown === codes.loaded).length
-    const toLoad = lines.filter((line) => line.shown === codes.ready).length
+    const counted = lines.filter((line) => !isStranded(line))
+    const loaded = counted.filter((line) => line.shown === codes.loaded).length
+    const toLoad = counted.filter((line) => line.shown === codes.ready).length
+    const settings = (await this.cache.referential())?.settings as { delivery?: { delivered?: string; outcomes?: string[] }; returns?: { unloaded?: string; returned?: string } } | undefined
+    const gone = [settings?.delivery?.delivered, ...(settings?.delivery?.outcomes ?? []), settings?.returns?.unloaded, settings?.returns?.returned]
+    const notReady = codes.ready === '' ? 0 : counted.filter((line) => line.shown !== codes.loaded && line.shown !== codes.ready && !gone.includes(line.shown)).length
 
     const departs = operations.filter((operation) => operation.type === DEPART)
     const lastDepart = departs.at(-1)
@@ -109,8 +115,9 @@ export class DriverRepository {
       // Le départ accepté ne vaut que tant que le cache l'ignore : il ne ramène pas « en cours » une tournée terminée depuis.
       ...withClosure(departed?.actualStartAt && !tour.actualStartAt ? { ...tour, actualStartAt: departed.actualStartAt, status: departed.status ?? tour.status } : tour, operations), lines,
       manifest: {
-        total: lines.length, loaded, toLoad, notReady: codes.ready === '' ? 0 : lines.length - loaded - toLoad,
-        waiting: lines.filter((line) => line.local?.kind === 'pending').length, conflicts: lines.filter((line) => line.local?.kind === 'conflict').length,
+        total: counted.length, loaded, toLoad, notReady,
+        waiting: counted.filter((line) => line.local?.kind === 'pending').length, conflicts: counted.filter((line) => line.local?.kind === 'conflict').length,
+        stranded: lines.length - counted.length,
       },
       departing: lastDepart?.status === 'pending',
       departRefused: lastDepart?.status === 'rejected' || lastDepart?.status === 'conflict' ? (lastDepart.result?.message ?? '') : null,

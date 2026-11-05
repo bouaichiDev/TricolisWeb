@@ -24,6 +24,7 @@ describe('réception au dépôt', () => {
   it('scanne un colis attendu, exige un commentaire pour un dommage, puis le montre en attente', async () => {
     const { outbox } = await open()
 
+    await fireEvent.press(screen.getByTestId('scan-mode-detail'))
     await scan('b-1')
     expect(screen.getByText('Constat du colis B-1')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('condition-damaged'))
@@ -54,7 +55,7 @@ describe('réception au dépôt', () => {
     await runner.sync()
 
     expect(await screen.findByText('Sur le serveur : Manquant')).toBeOnTheScreen()
-    expect(screen.getByText('Votre constat : Reçu · Intact')).toBeOnTheScreen()
+    expect(screen.getByText('Votre constat : Reçu, Bon état')).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByTestId('keep-B-2'))
 

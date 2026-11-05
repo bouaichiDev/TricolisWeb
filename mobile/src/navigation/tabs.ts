@@ -1,4 +1,5 @@
 import type { Space } from '@/auth/types'
+import { depotAccess } from '@/depot/access'
 import { fr } from '@/i18n/fr'
 import type { IconName } from '@/ui/Icon'
 
@@ -27,12 +28,14 @@ export function tabsFor(space: Space, permissions: readonly string[]): Tab[] {
     ]
   }
 
+  // Sans `receptions.view`, le flux ne sert ni réception ni colis : ces onglets ne montreraient qu'un vide trompeur.
+  const access = depotAccess(permissions)
   return [
     { key: 'home', label: labels.home, icon: 'home', href: '/depot' },
-    { key: 'receptions', label: labels.receptions, icon: 'inbox', href: '/depot/receptions' },
+    ...(access.receptions ? [{ key: 'receptions', label: labels.receptions, icon: 'inbox', href: '/depot/receptions' } as const] : []),
     { ...SCANNER, href: '/depot/scan' },
-    ...(permissions.includes('tours.prepare') ? [{ key: 'preparation', label: labels.preparation, icon: 'clipboard', href: '/depot/tours' } as const] : []),
-    { key: 'stock', label: labels.stock, icon: 'boxes', href: '/depot/packages' },
+    ...(access.prepare ? [{ key: 'preparation', label: labels.preparation, icon: 'clipboard', href: '/depot/tours' } as const] : []),
+    ...(access.stock ? [{ key: 'stock', label: labels.stock, icon: 'boxes', href: '/depot/packages' } as const] : []),
   ]
 }
 

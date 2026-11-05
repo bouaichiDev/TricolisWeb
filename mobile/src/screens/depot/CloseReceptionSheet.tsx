@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, spacing, usePalette } from '@/ui'
+import { Banner, Button, radius, spacing, Text, type, usePalette } from '@/ui'
 
 interface CloseReceptionSheetProps {
   visible: boolean
@@ -18,6 +19,7 @@ interface CloseReceptionSheetProps {
  */
 export function CloseReceptionSheet({ visible, remaining, onClose, onCancel }: CloseReceptionSheetProps) {
   const palette = usePalette()
+  const { bottom } = useSafeAreaInsets()
   const [busy, setBusy] = useState(false)
 
   async function close(partial: boolean) {
@@ -30,15 +32,20 @@ export function CloseReceptionSheet({ visible, remaining, onClose, onCancel }: C
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: palette.background }]}>
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onCancel}>
+      <View style={styles.root}>
+        <Pressable accessibilityRole="button" accessibilityLabel={fr.receptions.check.cancel} style={styles.backdrop} onPress={onCancel} />
+        <View style={[styles.sheet, { backgroundColor: palette.surface, paddingBottom: spacing.lg + bottom }]}>
           <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.receptions.close.title}</Text>
           {remaining > 0 ? <Banner tone="warning" message={fr.receptions.close.remaining(remaining)} /> : null}
-          {remaining > 0
-            ? <Button label={fr.receptions.close.partial} variant="danger" busy={busy} onPress={() => close(true)} testID="close-partial" />
-            : <Button label={fr.receptions.close.full} busy={busy} onPress={() => close(false)} testID="close-full" />}
-          <Button label={fr.receptions.check.cancel} variant="secondary" onPress={onCancel} />
+          <View style={styles.actions}>
+            <View style={styles.action}><Button label={fr.receptions.check.cancel} variant="secondary" onPress={onCancel} /></View>
+            <View style={styles.action}>
+              {remaining > 0
+                ? <Button label={fr.receptions.close.partial} variant="danger" busy={busy} onPress={() => close(true)} testID="close-partial" />
+                : <Button label={fr.receptions.close.full} icon="check" busy={busy} onPress={() => close(false)} testID="close-full" />}
+            </View>
+          </View>
         </View>
       </View>
     </Modal>
@@ -46,7 +53,10 @@ export function CloseReceptionSheet({ visible, remaining, onClose, onCancel }: C
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: { padding: spacing.md, gap: spacing.md, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-  title: { fontSize: font.heading, fontWeight: '700' },
+  root: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
+  sheet: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  title: { ...type.heading },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
 })

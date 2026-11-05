@@ -66,7 +66,20 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Barlow-Regular.ttf",
+            "./assets/fonts/Barlow-Medium.ttf",
+            "./assets/fonts/Barlow-SemiBold.ttf",
+            "./assets/fonts/BarlowSemiCondensed-Medium.ttf",
+            "./assets/fonts/BarlowSemiCondensed-SemiBold.ttf",
+            "./assets/fonts/BarlowSemiCondensed-Bold.ttf"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

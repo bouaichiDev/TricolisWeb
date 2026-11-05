@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 
 import { Icon, type IconName } from './Icon'
-import { spacing, type Tone, toneColors, touchTarget, type, usePalette } from './theme'
+import { family, spacing, type Tone, toneColors, touchTarget, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface ListRowProps {
   title: string
@@ -33,7 +34,7 @@ export function ListRow({ title, subtitle, meta, icon, iconTone, trailing, onPre
         {subtitle ? <Text style={[styles.detail, { color: palette.muted }]}>{subtitle}</Text> : null}
         {meta ? <Text style={[styles.detail, { color: palette.muted }]}>{meta}</Text> : null}
       </View>
-      {trailing}
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
       {busy ? <ActivityIndicator color={palette.primary} /> : null}
       {onPress && !busy ? <Icon name="chevronRight" size={18} color={palette.muted} /> : null}
     </>
@@ -58,6 +59,7 @@ export function ListRow({ title, subtitle, meta, icon, iconTone, trailing, onPre
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touchTarget + spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   texts: { flex: 1, gap: spacing.xxs },
-  title: { ...type.body, fontWeight: '500' },
+  trailing: { justifyContent: 'center' },
+  title: { ...type.body, fontFamily: family.medium },
   detail: { ...type.small },
 })

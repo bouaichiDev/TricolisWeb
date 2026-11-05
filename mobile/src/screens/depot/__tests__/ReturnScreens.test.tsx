@@ -6,7 +6,7 @@ import { AppProvider } from '@/runtime/AppProvider'
 import { depotReturnsDb } from '@/testing/depotReturnsDb'
 import { fakeServices, profile } from '@/testing/fakeServices'
 
-import { HomeScreen } from '../../HomeScreen'
+import { DepotDashboard } from '../DepotDashboard'
 import { ReturnDetailScreen } from '../ReturnDetailScreen'
 import { ReturnListScreen } from '../ReturnListScreen'
 
@@ -36,14 +36,14 @@ describe('retours de tournée au dépôt', () => {
 
   it('ouvre les retours depuis l’accueil, seulement avec le droit de les réceptionner', async () => {
     const f = await fixture()
-    const { unmount } = await render(<AppProvider services={f.services}><HomeScreen space="depot" /></AppProvider>)
+    const { unmount } = await render(<AppProvider services={f.services}><DepotDashboard /></AppProvider>)
     await fireEvent.press(await screen.findByTestId('open-returns'))
     expect(mockPush).toHaveBeenCalledWith('/depot/returns')
     await unmount()
 
     const without = await fixture(['mobile.depot.access'])
-    await render(<AppProvider services={without.services}><HomeScreen space="depot" /></AppProvider>)
-    expect(await screen.findByTestId('open-receptions')).toBeOnTheScreen()
+    await render(<AppProvider services={without.services}><DepotDashboard /></AppProvider>)
+    expect(await screen.findByTestId('open-sync')).toBeOnTheScreen()
     expect(screen.queryByTestId('open-returns')).toBeNull()
   })
 
@@ -53,7 +53,7 @@ describe('retours de tournée au dépôt', () => {
 
     const declared = await screen.findByTestId('return-T-RETOUR')
     expect(within(declared).getByText('Déchargement déclaré')).toBeOnTheScreen()
-    expect(within(declared).getByText('4 déchargés · 2 confirmés · 5 attendus')).toBeOnTheScreen()
+    expect(within(declared).getByText('4 déchargés, 2 confirmés, 5 attendus')).toBeOnTheScreen()
     expect(within(declared).getByText('1 écart')).toBeOnTheScreen()
     expect(within(screen.getByTestId('return-T-ENCOURS')).getByText('Déchargement en cours')).toBeOnTheScreen()
 
@@ -73,7 +73,7 @@ describe('retours de tournée au dépôt', () => {
     const f = await fixture()
     await render(<AppProvider services={f.services}><ReturnDetailScreen tourId="T5" /></AppProvider>)
     expect(await screen.findByText('À confirmer (3)')).toBeOnTheScreen()
-    expect(within(screen.getByTestId('return-group-discrepancies')).getByText('État différent de celui du chauffeur')).toBeOnTheScreen()
+    expect(within(screen.getByTestId('return-line-R-5')).getByText('État différent de celui du chauffeur')).toBeOnTheScreen()
 
     await scan('ZZZ')
     expect(screen.getByTestId('return-notice')).toHaveTextContent('Le colis ZZZ n’est pas dans ce retour : rien n’est enregistré.')
@@ -90,7 +90,8 @@ describe('retours de tournée au dépôt', () => {
     await fireEvent.press(screen.getByTestId('confirm-save'))
 
     expect(await screen.findByTestId('return-pending-R-2')).toHaveTextContent('Confirmation « Endommagé » en attente d’envoi')
-    expect(within(screen.getByTestId('return-group-toConfirm')).getByTestId('return-line-R-2')).toBeOnTheScreen()
+    expect(screen.getByTestId('return-group-toConfirm')).toHaveTextContent('À confirmer (3)')
+    expect(screen.getByTestId('return-line-R-2')).toBeOnTheScreen()
     expect(screen.queryByTestId('confirm-R-2')).toBeNull()
     const [confirm] = await f.outbox.nextBatch(5)
     expect(confirm).toMatchObject({ type: 'depot.return.confirm', payload: { servicePackageId: 'OSP52', condition: 'damaged', reason: 'Coin enfoncé', locationCode: 'A-01' } })

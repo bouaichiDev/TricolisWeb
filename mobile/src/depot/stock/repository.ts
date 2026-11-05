@@ -2,6 +2,8 @@ import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox, type TargetOperation } from '@/offline/outbox'
 
+import { refusalText } from '../refusal'
+
 import type { PackageRow, PackageView, StockLocationRow, StoreState } from './types'
 
 export const STORE = 'package.store'
@@ -75,6 +77,9 @@ export class StockRepository {
         kind: 'conflict', operationId: conflict.operationId, proposedCode: String(latest?.payload.locationCode ?? ''),
         server: (conflict.result?.current ?? {}) as Partial<PackageRow>, message: conflict.result?.message ?? null,
       }
+    } else if (stores.at(-1)?.status === 'rejected' && stores.at(-1)?.result?.code !== 'dependency_failed') {
+      const rejected = stores.at(-1)!
+      local = { kind: 'rejected', operationId: rejected.operationId, proposedCode: String(rejected.payload.locationCode ?? ''), message: refusalText(rejected.result) }
     }
 
     return { ...pkg, local }

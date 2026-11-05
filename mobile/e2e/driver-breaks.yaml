@@ -1,4 +1,4 @@
-# À l'accueil de l'espace chauffeur, le chauffeur coupe le réseau, prend son
+# Dans l'onglet Activité, le chauffeur coupe le réseau, prend son
 # service, commence une pause (provisoire, en attente d'envoi), reprend, déclare une
 # attente, la termine ; il voit sa journée en provisoire, rétablit le réseau,
 # synchronise et voit ses activités confirmées par le serveur. Les identifiants
@@ -17,6 +17,8 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "login-submit"
 # Les types d'activité arrivent avec les référentiels : le bouton attend le premier téléchargement.
+- tapOn:
+    id: "tab-activity"
 - extendedWaitUntil:
     visible:
       id: "activity-start-work"
@@ -26,7 +28,7 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "activity-start-work"
 - assertVisible: "Service en cours depuis.*"
-- assertVisible: "provisoire — en attente d’envoi"
+- assertVisible: "provisoire, en attente d’envoi"
 - tapOn:
     id: "activity-start-break"
 - assertVisible: "Pause en cours depuis.*"
@@ -43,6 +45,7 @@ appId: com.tricolis.mobile
 - assertVisible: "Provisoire : des durées.*"
 - setAirplaneMode: disabled
 - back
+- back
 - tapOn:
     id: "open-sync"
 - tapOn:
@@ -51,12 +54,15 @@ appId: com.tricolis.mobile
     visible: "Dernière synchronisation.*"
     timeout: 30000
 - back
+- tapOn:
+    id: "tab-activity"
 - assertVisible: "Service en cours depuis.*"
-- assertNotVisible: "provisoire — en attente d’envoi"
+- assertNotVisible: "provisoire, en attente d’envoi"
 - tapOn:
     id: "activity-end-work"
 - assertVisible: "Hors service"
 # La fin de service part avant le parcours suivant, qui efface l'application.
+- back
 - tapOn:
     id: "open-sync"
 - tapOn:
@@ -66,5 +72,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

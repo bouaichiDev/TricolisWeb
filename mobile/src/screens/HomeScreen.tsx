@@ -1,17 +1,15 @@
 import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { Space } from '@/auth/types'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, font, Screen, spacing, usePalette } from '@/ui'
+import { Banner, Button, font, Screen, spacing, Text, usePalette } from '@/ui'
 
 /**
- * Accueil d'un espace (dépôt ou tournée). Les écrans métier arrivent aux
- * phases suivantes ; celui-ci montre ce que la session ouvre et l'état de la
- * synchronisation. `children` : le contenu propre à l'espace (le temps de
- * travail du chauffeur), sous l'en-tête.
+ * Accueil provisoire de l'espace chauffeur (le dépôt a `DepotDashboard`) : ce que la session ouvre et l'état de la
+ * synchronisation. `children` : le contenu propre à l'espace (le temps de travail), sous l'en-tête.
  */
 export function HomeScreen({ space, children }: { space: Space; children?: ReactNode }) {
   const { state, session } = useSession()
@@ -44,29 +42,8 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
       }
     >
       {snapshot.lastReport?.error === 'upgrade' ? <Banner tone="danger" message={fr.sync.errors.upgrade} testID="upgrade-required" /> : null}
-      {space === 'depot' ? (
-        <>
-          <Text style={[styles.heading, { color: palette.text }]}>{fr.home.depots}</Text>
-          {profile.depots.length === 0 ? <Text style={{ color: palette.muted }}>{fr.home.noDepot}</Text> : null}
-          {profile.depots.map((depot) => (
-            <Text key={depot.id} style={[styles.item, { color: palette.text }]}>{depot.code ? `${depot.code} — ${depot.name}` : depot.name}</Text>
-          ))}
-        </>
-      ) : (
-        <Text style={[styles.item, { color: palette.text }]}>{profile.driver ? fr.home.driver(profile.driver.name) : ''}</Text>
-      )}
-      {space === 'depot' ? (
-        <>
-          <Button label={fr.receptions.open} icon="inbox" onPress={() => router.push('/depot/receptions')} testID="open-receptions" />
-          <Button label={fr.stock.open} icon="boxes" onPress={() => router.push('/depot/packages')} testID="open-stock" />
-          {profile.permissions.includes('tours.prepare')
-            ? <Button label={fr.tours.open} icon="clipboard" onPress={() => router.push('/depot/tours')} testID="open-tours" />
-            : null}
-          {profile.permissions.includes('tours.receive_returns')
-            ? <Button label={fr.depotReturns.open} icon="undo" onPress={() => router.push('/depot/returns')} testID="open-returns" />
-            : null}
-        </>
-      ) : <Button label={fr.driver.open} icon="truck" onPress={() => router.push('/driver/tours')} testID="open-driver-tours" />}
+      {space === 'driver' ? <Text style={[styles.item, { color: palette.text }]}>{profile.driver ? fr.home.driver(profile.driver.name) : ''}</Text> : null}
+      {space === 'driver' ? <Button label={fr.driver.open} icon="truck" onPress={() => router.push('/driver/tours')} testID="open-driver-tours" /> : null}
       {toHandle > 0 ? <Button label={fr.issues.open(toHandle)} icon="alert" variant="secondary" onPress={() => router.push('/issues')} testID="home-open-issues" /> : null}
       <Button
         label={`${fr.home.openSync} · ${fr.sync.counts.pending} ${snapshot.counts.pending}`}
@@ -84,6 +61,5 @@ export function HomeScreen({ space, children }: { space: Space; children?: React
 const styles = StyleSheet.create({
   footer: { flexDirection: 'row', gap: spacing.sm },
   footerAction: { flex: 1 },
-  heading: { fontSize: font.heading, fontWeight: '600' },
   item: { fontSize: font.body },
 })

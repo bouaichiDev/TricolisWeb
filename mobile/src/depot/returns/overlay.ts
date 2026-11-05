@@ -1,5 +1,7 @@
 import type { TargetOperation } from '@/offline/outbox'
 
+import { refusalText } from '../refusal'
+
 import { currentCycle, discrepanciesOf, expectedBack, isConfirmed, progressOf } from './reconcile'
 import type { ConfirmState, DepotReturnCodes, LineGroup, ReturnLineRow, ReturnLineView, ReturnStep, ReturnView, TourReturnRow } from './types'
 
@@ -34,7 +36,7 @@ function confirmState(mine: TargetOperation[]): ConfirmState | null {
     const { condition, reason, locationCode } = pending.payload as { condition: string; reason: string | null; locationCode: string | null }
     return { kind: 'pending', operationId: pending.operationId, condition, reason: reason ?? null, locationCode: locationCode ?? null }
   }
-  return refused(last) ? { kind: 'refused', operationId: last!.operationId, message: last!.result?.message ?? null } : null
+  return refused(last) ? { kind: 'refused', operationId: last!.operationId, message: refusalText(last!.result) } : null
 }
 
 /**
@@ -70,7 +72,7 @@ export function returnStep(row: TourReturnRow, operations: TargetOperation[]): {
   const last = closes.at(-1)
 
   const step: ReturnStep = row.reconciledAt || accepted ? 'closed' : closes.some((operation) => operation.status === 'pending') ? 'closing' : 'open'
-  return { step, closeRefused: step === 'open' && refused(last) ? (last!.result?.message ?? '') : null }
+  return { step, closeRefused: step === 'open' && refused(last) ? (refusalText(last!.result) ?? '') : null }
 }
 
 /** Le retour vu du dépôt : ses colis recouverts, rangés par groupe, sa progression et son étape. */

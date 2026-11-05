@@ -9,7 +9,7 @@ export const sync = {
   counts: { pending: 'En attente', conflict: 'En conflit', rejected: 'Refusées', accepted: 'Envoyées' },
   journal: 'Journal',
   emptyJournal: 'Aucune opération pour l’instant.',
-  statuses: { pending: 'En attente', accepted: 'Envoyée', rejected: 'Refusée', conflict: 'Conflit', resolved: 'Conflit tranché' },
+  statuses: { pending: 'En attente', accepted: 'Reçu par le serveur', rejected: 'Refusée', conflict: 'Conflit', resolved: 'Conflit tranché' },
   errors: {
     network: 'Serveur injoignable. Les opérations restent sur l’appareil.',
     server: 'Le serveur rencontre un problème. Nouvelle tentative plus tard.',

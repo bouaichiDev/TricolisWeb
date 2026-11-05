@@ -37,7 +37,7 @@ describe('temps de travail à l’accueil du chauffeur', () => {
     await fireEvent.press(screen.getByTestId('activity-start-work'))
 
     expect(await screen.findByText('Service en cours depuis 0 min')).toBeOnTheScreen()
-    expect(screen.getByText('provisoire — en attente d’envoi')).toBeOnTheScreen()
+    expect(screen.getByText('provisoire, en attente d’envoi')).toBeOnTheScreen()
     expect(screen.getByTestId('activity-end-work')).toHaveTextContent('Fin de service')
     expect((await f.outbox.nextBatch(5))[0]).toMatchObject({ type: 'driver.activity.start', target: { type: 'driver_activity' }, payload: { type: 'work' } })
   })
@@ -156,10 +156,10 @@ describe('résumé de la journée', () => {
     await day(f)
 
     expect(await screen.findByTestId('day-today-state')).toHaveTextContent('Provisoire : des durées viennent de l’appareil (en attente d’envoi) ou courent encore. Rien n’est officiel.')
-    expect(screen.getByText('30 min · provisoire — en attente d’envoi')).toBeOnTheScreen()
+    expect(screen.getByText('30 min, provisoire, en attente d’envoi')).toBeOnTheScreen()
     expect(screen.getByTestId('day-yesterday-state')).toHaveTextContent('Durées officielles du serveur.')
-    expect(screen.getByText('8 h · officiel')).toBeOnTheScreen()
-    expect(screen.getByText('45 min · officiel')).toBeOnTheScreen()
+    expect(screen.getByText('8 h, officiel')).toBeOnTheScreen()
+    expect(screen.getByText('45 min, officiel')).toBeOnTheScreen()
     expect(screen.getByText('Corrigé par le back-office : Pause saisie par le bureau')).toBeOnTheScreen()
     expect(screen.getByText('Conduite et autres (déduit) : 7 h 15')).toBeOnTheScreen()
   })
@@ -168,7 +168,7 @@ describe('résumé de la journée', () => {
     const f = await fixture([activityRow('a1', 'work', at('10:00'), null)])
     await day(f)
 
-    expect(await screen.findByText('2 h · en cours, pas encore officiel')).toBeOnTheScreen()
+    expect(await screen.findByText('2 h, en cours, pas encore officiel')).toBeOnTheScreen()
     expect(screen.getByTestId('day-today-state')).toHaveTextContent(/^Provisoire/)
   })
 
@@ -177,7 +177,7 @@ describe('résumé de la journée', () => {
     await day(f)
 
     expect(await screen.findByText('Heure de l’appareil corrigée')).toBeOnTheScreen()
-    expect(screen.getByText('4 h · officiel')).toBeOnTheScreen()
+    expect(screen.getByText('4 h, officiel')).toBeOnTheScreen()
   })
 
   it('montre les jours vides et une lecture impossible', async () => {

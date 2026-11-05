@@ -1,5 +1,5 @@
 # Un colis chargé par le chauffeur (X-1) reste dans son camion alors que sa tournée
-# T-REPRISE a été réaffectée. Sur l'accueil, il coupe le réseau et restitue le colis
+# T-REPRISE a été réaffectée. Depuis la carte de l'accueil, il coupe le réseau et restitue le colis
 # (en attente), sans jamais rouvrir la tournée ; il synchronise. Puis l'agent de dépôt
 # confirme le colis au retour de cette tournée. Indépendant de la tournée T-MOI.
 # Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
@@ -25,9 +25,13 @@ appId: com.tricolis.mobile
 - back
 - extendedWaitUntil:
     visible:
-      id: "restitution-line-X-1"
+      id: "restitution-summary"
     timeout: 30000
 - assertVisible: "Colis à restituer \\(1\\)"
+- tapOn:
+    id: "restitution-summary"
+- assertVisible:
+    id: "restitution-line-X-1"
 - assertVisible: "Tournée T-REPRISE"
 - assertNotVisible:
     id: "tour-T-REPRISE"
@@ -41,6 +45,7 @@ appId: com.tricolis.mobile
 - assertVisible:
     id: "restitution-pending-X-1"
 - setAirplaneMode: disabled
+- back
 - tapOn:
     id: "open-sync"
 - tapOn:
@@ -50,7 +55,7 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000
 - assertNotVisible:
     id: "restitution-pending-X-1"
@@ -99,5 +104,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

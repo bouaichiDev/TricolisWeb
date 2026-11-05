@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { fr } from '@/i18n/fr'
 
 import { Icon, type IconName } from './Icon'
 import { spacing, type Tone, toneColors, touchTarget, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface SyncStatusProps {
   running: boolean

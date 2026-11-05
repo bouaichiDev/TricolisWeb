@@ -1,19 +1,30 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { memo } from 'react'
+import { StyleSheet, View } from 'react-native'
 
 import type { PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
-import { Button, radius, spacing, usePalette } from '@/ui'
+import { Button, PackageCard, spacing, Text, type Tone, type, usePalette } from '@/ui'
 
-const describe = (value: { presence?: string; condition?: string }) => {
+/** « Reçu, Bon état » : ce qui a été constaté, en clair. */
+export const describeFinding = (value: { presence?: string; condition?: string }) => {
   const presence = fr.receptions.presence[(value.presence ?? 'expected') as keyof typeof fr.receptions.presence] ?? value.presence
   const condition = value.presence === 'received' && value.condition && value.condition !== 'unknown'
-    ? ` · ${fr.receptions.condition[value.condition as keyof typeof fr.receptions.condition] ?? value.condition}` : ''
+    ? `, ${fr.receptions.condition[value.condition as keyof typeof fr.receptions.condition] ?? value.condition}` : ''
   return `${presence}${condition}`
+}
+
+/** Le vert reste à ce que le serveur a confirmé : ce qui attend l'envoi reste neutre, à côté de son étape. */
+function toneOf(pkg: PackageView): Tone {
+  if (pkg.local?.kind === 'pending') return 'neutral'
+  if (pkg.presence === 'missing') return 'danger'
+  if (pkg.condition === 'damaged') return 'warning'
+  return pkg.presence === 'received' ? 'success' : 'neutral'
 }
 
 interface PackageRowProps {
   pkg: PackageView
-  onCheck: (pkg: PackageView) => void
+  /** Absent : l'agent ne peut pas constater ici. */
+  onCheck?: (pkg: PackageView) => void
   onKeepServer: (operationId: string) => void
 }
 
@@ -21,33 +32,41 @@ interface PackageRowProps {
  * Un colis de la réception : l'état serveur, recouvert du constat en attente
  * (« En attente d'envoi »), ou une carte de conflit avec les deux valeurs.
  */
-export function PackageRow({ pkg, onCheck, onKeepServer }: PackageRowProps) {
+export const PackageRow = memo(function PackageRow({ pkg, onCheck, onKeepServer }: PackageRowProps) {
   const palette = usePalette()
-  const local = pkg.local
+  const { local } = pkg
+  const code = pkg.barcode ?? pkg.id
 
   return (
-    <View style={[styles.row, { borderColor: local?.kind === 'conflict' ? palette.warning : palette.border, backgroundColor: palette.surface }]} testID={`package-${pkg.barcode}`}>
-      <Pressable accessibilityRole="button" onPress={() => onCheck(pkg)} style={styles.main}>
-        <Text style={[styles.code, { color: palette.text }]}>{pkg.barcode}</Text>
-        <Text style={{ color: palette.muted }}>{describe(local?.kind === 'pending' ? local.proposed : pkg)}</Text>
-        {local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.receptions.pendingBadge}</Text> : null}
-      </Pressable>
+    <PackageCard
+      barcode={code}
+      subtitle={pkg.description}
+      status={{ label: describeFinding(local?.kind === 'pending' ? local.proposed : pkg), tone: toneOf(pkg) }}
+      stage={local?.kind === 'pending' ? 'device' : null}
+      stageLabel={fr.receptions.pendingBadge}
+      details={local?.kind === 'rejected' ? [{ text: fr.depot.reception.refused(local.message), icon: 'alertCircle', tone: 'danger' }] : []}
+      tone={local?.kind === 'conflict' ? 'warning' : local?.kind === 'rejected' ? 'danger' : undefined}
+      onPress={onCheck ? () => onCheck(pkg) : undefined}
+      testID={`package-${pkg.barcode}`}
+    >
       {local?.kind === 'conflict' ? (
         <View style={styles.conflict} accessibilityRole="alert">
-          <Text style={{ color: palette.warning, fontWeight: '600' }}>{fr.receptions.conflict.title}</Text>
-          <Text style={{ color: palette.text }}>{fr.receptions.conflict.server(describe(local.server))}</Text>
-          <Text style={{ color: palette.text }}>{fr.receptions.conflict.mine(describe(local.proposed))}</Text>
-          <Button label={fr.receptions.conflict.keep} variant="secondary" onPress={() => onKeepServer(local.operationId)} testID={`keep-${pkg.barcode}`} />
-          <Button label={fr.receptions.conflict.redo} onPress={() => onCheck(pkg)} />
+          <Text style={[styles.title, { color: palette.warning }]}>{fr.receptions.conflict.title}</Text>
+          <Text style={[styles.value, { color: palette.text }]}>{fr.receptions.conflict.server(describeFinding(local.server))}</Text>
+          <Text style={[styles.value, { color: palette.text }]}>{fr.receptions.conflict.mine(describeFinding(local.proposed))}</Text>
+          <View style={styles.actions}>
+            <Button label={fr.receptions.conflict.keep} icon="server" size="sm" variant="secondary" onPress={() => onKeepServer(local.operationId)} testID={`keep-${pkg.barcode}`} />
+            {onCheck ? <Button label={fr.receptions.conflict.redo} icon="refresh" size="sm" variant="tertiary" onPress={() => onCheck(pkg)} /> : null}
+          </View>
         </View>
       ) : null}
-    </View>
+    </PackageCard>
   )
-}
+})
 
 const styles = StyleSheet.create({
-  row: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  main: { gap: 2 },
-  code: { fontWeight: '600' },
-  conflict: { gap: spacing.sm },
+  conflict: { gap: spacing.xs },
+  title: { ...type.label },
+  value: { ...type.small },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
 })

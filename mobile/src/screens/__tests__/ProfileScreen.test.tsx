@@ -5,7 +5,6 @@ import type { Profile } from '@/auth/types'
 import { AppProvider } from '@/runtime/AppProvider'
 import { fakeServices, profile } from '@/testing/fakeServices'
 
-import { DepotScanScreen } from '../depot/DepotScanScreen'
 import { DriverScanScreen } from '../driver/DriverScanScreen'
 import { ProfileScreen } from '../ProfileScreen'
 
@@ -81,55 +80,23 @@ describe('profil', () => {
   })
 })
 
-describe('scanner provisoire du chauffeur', () => {
+/** L'orientation selon le colis et la tournée : `driver/__tests__/DriverScanScreen.test.tsx`. */
+describe('scanner du chauffeur', () => {
   it('lit un code, le montre, et mène aux tournées sans rien écrire', async () => {
     const fake = signedIn(driverProfile())
+    Object.assign(fake.services, {
+      driver: { repository: { list: async () => [] } },
+      restitutions: { repository: { view: async () => ({ lines: [] }), find: () => ({ kind: 'unknown' }) } },
+    })
     await open(fake, <DriverScanScreen />)
-    expect(screen.getByTestId('scan-empty')).toBeOnTheScreen()
+    expect(screen.getByText('Douchette, caméra ou saisie : le colis lu vous mène au bon écran.')).toBeOnTheScreen()
 
     await fireEvent.changeText(screen.getByTestId('scan-field'), ' B-1 ')
     await fireEvent(screen.getByTestId('scan-field'), 'submitEditing')
 
-    expect(screen.getByTestId('scan-feedback')).toHaveTextContent('Code luB-1Ouvrez la tournée concernée pour traiter ce colis.')
+    expect(await screen.findByTestId('scan-feedback')).toHaveTextContent('Colis introuvableB-1')
     await fireEvent.press(screen.getByTestId('scan-open-tours'))
     expect(mockPush).toHaveBeenCalledWith('/driver/tours')
     expect(fake.services.runner.snapshot.counts.pending).toBe(0)
-  })
-})
-
-describe('scanner provisoire du dépôt', () => {
-  const stock = (found: { id: string }[]) => ({ repository: { findPackages: jest.fn(async () => found) } })
-
-  async function scan(found: { id: string }[]) {
-    const fake = signedIn(profile())
-    Object.assign(fake.services, { stock: stock(found) })
-    await open(fake, <DepotScanScreen />)
-    await fireEvent.changeText(screen.getByTestId('scan-field'), 'B-1')
-    await fireEvent(screen.getByTestId('scan-field'), 'submitEditing')
-    await act(async () => { await Promise.resolve() })
-  }
-
-  it('un colis du dépôt ouvre sa fiche', async () => {
-    await scan([{ id: 'P1' }])
-    expect(mockPush).toHaveBeenCalledWith('/depot/packages/P1?depot=DEP1')
-  })
-
-  it('un code inconnu le dit, sans changer d’écran', async () => {
-    await scan([])
-    expect(screen.getByTestId('scan-feedback')).toHaveTextContent('Colis introuvableLe colis B-1 n’est pas dans ce dépôt.')
-    expect(mockPush).not.toHaveBeenCalled()
-  })
-
-  it('un code ambigu le dit', async () => {
-    await scan([{ id: 'P1' }, { id: 'P2' }])
-    expect(screen.getByTestId('scan-feedback')).toHaveTextContent('Code ambiguPlusieurs colis portent le code B-1 : ouvrez le stock pour choisir le bon.')
-    expect(mockPush).not.toHaveBeenCalled()
-  })
-
-  it('sans dépôt : le dit au lieu d’un champ qui ne peut rien', async () => {
-    await open(signedIn(profile({ depots: [] })), <DepotScanScreen />)
-
-    expect(screen.getByTestId('scan-no-depot')).toBeOnTheScreen()
-    expect(screen.queryByTestId('scan-field')).toBeNull()
   })
 })

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Card } from './Card'
 import { DetailLines, type DetailLine } from './DetailLines'
 import { Icon } from './Icon'
-import { ProgressIndicator } from './ProgressIndicator'
+import { RouteBar } from './RouteBar'
 import { StageBadge, type OperationStage } from './StageBadge'
 import { StatusBadge, type StatusBadgeProps } from './StatusBadge'
 import { spacing, type Tone, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface TourCardProps {
   /** Le numéro de la tournée. */
@@ -33,7 +34,6 @@ export function TourCard({ title, subtitle, status, stage, stageLabel, progress,
   return (
     <Card onPress={onPress} tone={tone} testID={testID}>
       <View style={styles.head}>
-        <Icon name="truck" size={20} color={palette.primary} />
         <View style={styles.titles}>
           <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
           {subtitle ? <Text style={[styles.subtitle, { color: palette.muted }]}>{subtitle}</Text> : null}
@@ -41,7 +41,15 @@ export function TourCard({ title, subtitle, status, stage, stageLabel, progress,
         {status ? <StatusBadge {...status} /> : null}
         {onPress ? <Icon name="chevronRight" size={18} color={palette.muted} /> : null}
       </View>
-      {progress ? <ProgressIndicator {...progress} /> : null}
+      {progress ? (
+        <View style={styles.route}>
+          <View style={styles.routeHead}>
+            {progress.label ? <Text style={[type.small, { color: palette.muted }]}>{progress.label}</Text> : null}
+            <Text style={[type.label, styles.routeValue, { color: palette.text }]}>{`${progress.value} / ${progress.total}`}</Text>
+          </View>
+          <RouteBar done={progress.value} total={progress.total} accessibilityLabel={`${progress.label ?? ''} ${progress.value} / ${progress.total}`} />
+        </View>
+      ) : null}
       <DetailLines lines={details} />
       {stage ? <StageBadge stage={stage} label={stageLabel} /> : null}
       {children}
@@ -52,6 +60,9 @@ export function TourCard({ title, subtitle, status, stage, stageLabel, progress,
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   titles: { flex: 1 },
-  title: { ...type.body, fontWeight: '700' },
+  title: { ...type.title },
+  route: { gap: spacing.xs },
+  routeHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  routeValue: { marginLeft: 'auto', fontVariant: ['tabular-nums'] },
   subtitle: { ...type.small },
 })

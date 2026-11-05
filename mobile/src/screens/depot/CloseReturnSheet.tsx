@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { CloseReport, ReturnLineView } from '@/depot/returns/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, family, FormSheet, spacing, StageBadge, Text, TextField, type, usePalette } from '@/ui'
 
 const t = fr.depotReturns.close
 
@@ -44,31 +44,36 @@ export function CloseReturnSheet({ visible, report, onSubmit, onCancel }: CloseR
   const list = (key: string, title: string, lines: ReturnLineView[]) => (lines.length === 0 ? null : (
     <View style={styles.section} testID={`close-${key}`}>
       <Banner tone="warning" message={title} />
-      {lines.map((line) => <Text key={line.servicePackageId} style={{ color: palette.text }}>{line.barcode ?? line.servicePackageId}</Text>)}
+      <View style={styles.codes}>
+        {lines.map((line) => <Text key={line.servicePackageId} style={[styles.code, { color: palette.text, backgroundColor: palette.surfaceAlt }]}>{line.barcode ?? line.servicePackageId}</Text>)}
+      </View>
     </View>
   ))
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t.title}</Text>
+    <FormSheet visible={visible} title={t.title} onClose={onCancel}>
         {report.blocked !== null ? <Banner tone="danger" message={t.blocked[report.blocked]} testID="close-blocked" /> : null}
         {list('missing', t.missing(report.missing.length), report.missing)}
         {list('mismatch', t.mismatch(report.conditionMismatch.length), report.conditionMismatch)}
         {list('not-scanned', t.notScanned(report.notScanned.length), report.notScanned)}
         {clean ? <Banner tone="info" message={t.clean} /> : null}
-        {report.waiting > 0 ? <Text style={{ color: palette.warning }}>{t.waiting(report.waiting)}</Text> : null}
+        {report.waiting > 0 ? <StageBadge stage="device" label={t.waiting(report.waiting)} /> : null}
         <TextField label={t.reason(report.missing.length > 0)} value={reason} onChangeText={setReason} multiline maxLength={2000} testID="close-reason" />
         {error ? <Banner tone="danger" message={error} testID="close-error" /> : null}
-        <Button label={t.confirm} busy={busy} disabled={report.blocked !== null} onPress={() => { void confirm() }} testID="close-submit" />
+      <ActionRow>
         <Button label={t.cancel} variant="secondary" onPress={onCancel} />
-      </SheetScroll>
-    </Modal>
+        <Button label={t.confirm} icon="lock" busy={busy} disabled={report.blocked !== null} onPress={() => { void confirm() }} testID="close-submit" />
+      </ActionRow>
+    </FormSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-  section: { gap: spacing.xs },
+  content: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
+  title: { ...type.title },
+  section: { gap: spacing.sm },
+  codes: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  code: { ...type.small, fontFamily: family.semibold, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: spacing.xs, overflow: 'hidden' },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
 })

@@ -1,12 +1,12 @@
 import { router } from 'expo-router'
 import { useEffect } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import type { OutboxStatus } from '@/offline/outbox'
 import { useSync } from '@/runtime/AppProvider'
-import { Banner, Button, Card, Icon, type IconName, ListRow, radius, Screen, Section, spacing, type Tone, toneColors, type, usePalette } from '@/ui'
+import { Banner, Button, Card, family, Icon, type IconName, ListRow, radius, Screen, Section, spacing, Text, type Tone, toneColors, type, usePalette } from '@/ui'
 
 import { DiagnosticsBlock } from './DiagnosticsBlock'
 import { VaultKeyNotice } from './VaultKeyNotice'
@@ -45,9 +45,9 @@ export function SyncScreen() {
       {error !== null && error !== 'auth' && error !== 'revoked' ? <Banner tone="warning" message={fr.sync.errors[error]} testID="sync-error" /> : null}
       {snapshot.retryInMs !== null ? <Text style={[styles.note, { color: palette.muted }]}>{fr.sync.retryIn(Math.round(snapshot.retryInMs / 1000))}</Text> : null}
 
-      <View style={styles.counts}>
+      <View style={[styles.counts, { backgroundColor: palette.surface }]}>
         {SHOWN.map((key) => (
-          <View key={key} style={[styles.count, { backgroundColor: palette.surface, borderColor: palette.border }]} testID={`count-${key}`}>
+          <View key={key} style={styles.count} testID={`count-${key}`}>
             <Text style={[styles.value, { color: palette.text }]}>{snapshot.counts[key]}</Text>
             <Text style={[styles.note, { color: palette.muted }]}>{fr.sync.counts[key]}</Text>
           </View>
@@ -68,7 +68,7 @@ export function SyncScreen() {
             <View key={entry.operationId} style={[styles.entry, { borderColor: palette.border }]}>
               <View style={styles.line}>
                 <Icon name={icon} size={16} color={toneColors(palette, tone).foreground} />
-                <Text style={[styles.entryTitle, { color: palette.text }]}>{`${fr.sync.types[entry.type] ?? entry.type} · ${fr.sync.statuses[entry.status]}`}</Text>
+                <Text style={[styles.entryTitle, { color: palette.text }]}>{`${fr.sync.types[entry.type] ?? entry.type} : ${fr.sync.statuses[entry.status]}`}</Text>
               </View>
               <Text style={[styles.note, { color: palette.muted }]}>{formatDateTime(entry.occurredAt)}</Text>
               {entry.message ? <Text style={[styles.note, { color: palette.muted }]}>{entry.message}</Text> : null}
@@ -84,11 +84,11 @@ export function SyncScreen() {
 }
 
 const styles = StyleSheet.create({
-  counts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  count: { flexGrow: 1, flexBasis: '22%', minWidth: 72, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: spacing.sm, borderRadius: radius.md },
+  count: { flexGrow: 1, flexBasis: '22%', minWidth: 64, paddingHorizontal: spacing.md, gap: spacing.xxs },
   value: { ...type.title },
   note: { ...type.small },
   entry: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.sm, gap: spacing.xxs },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  entryTitle: { ...type.small, fontWeight: '600', flexShrink: 1 },
+  entryTitle: { ...type.small, fontFamily: family.semibold, flexShrink: 1 },
 })

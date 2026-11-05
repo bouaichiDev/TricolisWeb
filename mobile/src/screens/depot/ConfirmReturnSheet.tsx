@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import { MAX_PHOTOS } from '@/depot/returns/commands'
 import type { ConfirmInput, ReturnCondition, ReturnLineView } from '@/depot/returns/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, Chip, FormSheet, spacing, Text, TextField, type, usePalette } from '@/ui'
 
 import { PhotoCapture } from './PhotoCapture'
 
@@ -58,30 +58,37 @@ export function ConfirmReturnSheet({ line, conditions, onSave, onClose }: Confir
   }
 
   return (
-    <Modal visible={line !== null} animationType="slide" onRequestClose={close}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t.title(code)}</Text>
-        {line ? <Text style={{ color: line.unloadedAt === null ? palette.warning : palette.muted }}>{t.driverSaid(said?.label ?? line.unloadCondition)}</Text> : null}
-        <Text style={{ color: palette.muted }}>{t.condition}</Text>
+    <FormSheet
+      visible={line !== null}
+      title={t.title(code)}
+      onClose={close}
+      after={<PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />}
+    >
+        {line ? <Text style={[styles.detail, { color: line.unloadedAt === null ? palette.warning : palette.muted }]}>{t.driverSaid(said?.label ?? line.unloadCondition)}</Text> : null}
+        <Text style={[styles.label, { color: palette.text }]}>{t.condition}</Text>
         <View style={styles.row}>
           {conditions.map((entry) => (
-            <Button key={entry.code} label={entry.label} variant={entry.code === chosen?.code ? 'primary' : 'secondary'} onPress={() => setCondition(entry.code)} testID={`confirm-condition-${entry.code}`} />
+            <Chip key={entry.code} label={entry.label} selected={entry.code === chosen?.code} onPress={() => setCondition(entry.code)} testID={`confirm-condition-${entry.code}`} />
           ))}
         </View>
         <TextField label={t.reason(chosen?.requiresReason ?? false)} value={reason} onChangeText={setReason} multiline maxLength={2000} testID="confirm-reason" />
-        <TextField label={t.location} value={location} onChangeText={setLocation} autoCapitalize="characters" autoCorrect={false} maxLength={128} testID="confirm-location" />
-        {photos.length < MAX_PHOTOS ? <Button label={t.photo(photos.length)} variant="secondary" onPress={() => setCamera(true)} testID="confirm-photo" /> : null}
+        <TextField label={t.location} icon="mapPin" value={location} onChangeText={setLocation} autoCapitalize="characters" autoCorrect={false} maxLength={128} testID="confirm-location" />
+        {photos.length < MAX_PHOTOS ? <Button label={t.photo(photos.length)} icon="camera" variant="secondary" onPress={() => setCamera(true)} testID="confirm-photo" /> : null}
         {error ? <Banner tone="danger" message={error} testID="confirm-error" /> : null}
-        <Button label={t.save} busy={busy} onPress={() => { void save() }} testID="confirm-save" />
+      <ActionRow>
         <Button label={t.cancel} variant="secondary" onPress={close} />
-      </SheetScroll>
-      <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
-    </Modal>
+        <Button label={t.save} icon="packageCheck" busy={busy} onPress={() => { void save() }} testID="confirm-save" />
+      </ActionRow>
+    </FormSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-  row: { gap: spacing.sm },
+  content: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
+  title: { ...type.title },
+  detail: { ...type.small },
+  label: { ...type.label },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
 })

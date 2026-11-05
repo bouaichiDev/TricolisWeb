@@ -1,49 +1,57 @@
 import { useColorScheme } from 'react-native'
 
 /**
- * Tous les jetons de l'interface. Bleu profond dérivé du back-office (#1F5FA8), anthracite
- * du logo, gris neutres, sémantiques et leurs surfaces. Pensés pour le plein soleil comme
- * pour un dépôt sombre : les paires utilisées sont vérifiées AA (`contrast.ts`).
+ * Tous les jetons de l'interface (direction : `docs/mobile/direction-artistique.md`). La plaque anthracite vient du
+ * logo, le bleu quai porte l'action, le béton est un gris froid. Pensés pour le plein soleil comme pour un entrepôt
+ * sombre : les paires utilisées sont vérifiées AA (`contrast.ts`).
  */
 const light = {
-  background: '#F2F4F7',
+  background: '#ECEFF2',
   surface: '#FFFFFF',
-  surfaceAlt: '#E8ECF1',
-  text: '#141A21',
-  muted: '#4A5563',
-  border: '#D4DAE2',
-  borderStrong: '#7C8796',
-  primary: '#174E8C',
+  surfaceAlt: '#E2E6EA',
+  text: '#14181B',
+  muted: '#4A545E',
+  border: '#D3D9DF',
+  borderStrong: '#78838E',
+  primary: '#114A86',
   onPrimary: '#FFFFFF',
-  primarySurface: '#E3EDF8',
+  primarySurface: '#DFEAF6',
   anthracite: '#23282B',
   onAnthracite: '#FFFFFF',
+  plateMuted: '#B7BFC7',
+  signal: '#7DB9F5',
+  plateWarning: '#FDB022',
+  plateRest: '#4A5359',
   danger: '#B42318',
   onDanger: '#FFFFFF',
-  dangerSurface: '#FEECEA',
-  warning: '#8A5A00',
-  warningSurface: '#FFF4D6',
+  dangerSurface: '#FDEBE9',
+  warning: '#7F5300',
+  warningSurface: '#FFF2CF',
   success: '#067647',
-  successSurface: '#E6F7EE',
-  info: '#175CA3',
-  infoSurface: '#E4EFFA',
+  successSurface: '#E2F6EB',
+  info: '#114A86',
+  infoSurface: '#DFEAF6',
 }
 
 const dark: typeof light = {
-  background: '#0E1216',
-  surface: '#181D23',
-  surfaceAlt: '#232A32',
-  text: '#F2F4F7',
-  muted: '#A9B3BF',
-  border: '#323A44',
-  borderStrong: '#7A8594',
-  primary: '#7DB3F0',
-  onPrimary: '#0B0F14',
-  primarySurface: '#14263D',
-  anthracite: '#23282B',
+  background: '#14181B',
+  surface: '#1E2327',
+  surfaceAlt: '#2A3036',
+  text: '#F1F3F5',
+  muted: '#AAB4BE',
+  border: '#343B42',
+  borderStrong: '#7E8995',
+  primary: '#7DB9F5',
+  onPrimary: '#0E1114',
+  primarySurface: '#15293F',
+  anthracite: '#2A3136',
   onAnthracite: '#FFFFFF',
+  plateMuted: '#B7BFC7',
+  signal: '#7DB9F5',
+  plateWarning: '#FDB022',
+  plateRest: '#4A5359',
   danger: '#F97066',
-  onDanger: '#0B0F14',
+  onDanger: '#0E1114',
   dangerSurface: '#3A1512',
   warning: '#FDB022',
   warningSurface: '#3A2A05',
@@ -56,29 +64,41 @@ const dark: typeof light = {
 export type Palette = typeof light
 export const palettes = { light, dark } as const
 
-/** Une échelle resserrée : l'écran est dense, `lg` est la marge de page. */
-export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
-export const radius = { xs: 4, sm: 8, md: 12, lg: 16, pill: 999 } as const
+/** Une échelle resserrée : l'écran est dense, `page` est la marge de page. */
+export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, page: 20, xl: 24, xxl: 32 } as const
+export const radius = { xs: 4, sm: 8, md: 10, lg: 14, pill: 999 } as const
+
+/** Barlow, embarquée dans l'application : le nom du fichier sur Android, le nom PostScript sur iOS, les mêmes. */
+export const family = {
+  regular: 'Barlow-Regular',
+  medium: 'Barlow-Medium',
+  semibold: 'Barlow-SemiBold',
+  condensedMedium: 'BarlowSemiCondensed-Medium',
+  condensedSemibold: 'BarlowSemiCondensed-SemiBold',
+  condensedBold: 'BarlowSemiCondensed-Bold',
+} as const
 
 /** En points : le système les agrandit selon le réglage de l'agent (`allowFontScaling` reste actif). */
-export const font = { caption: 12, small: 13, label: 14, body: 15, heading: 17, title: 20, display: 24 } as const
+export const font = { caption: 13, small: 14, label: 15, body: 16, heading: 20, title: 25, display: 32 } as const
 
-/** Taille, interligne et graisse ensemble : à étaler dans un style de `Text`. */
+/** Famille, taille et interligne ensemble : à étaler dans un style de `Text`. Jamais de `fontWeight` : la graisse est la famille. */
 export const type = {
-  caption: { fontSize: font.caption, lineHeight: 16 },
-  small: { fontSize: font.small, lineHeight: 18 },
-  label: { fontSize: font.label, lineHeight: 19, fontWeight: '600' },
-  body: { fontSize: font.body, lineHeight: 21 },
-  heading: { fontSize: font.heading, lineHeight: 23, fontWeight: '600' },
-  title: { fontSize: font.title, lineHeight: 26, fontWeight: '700' },
-  display: { fontSize: font.display, lineHeight: 30, fontWeight: '700' },
+  caption: { fontFamily: family.regular, fontSize: font.caption, lineHeight: 17 },
+  small: { fontFamily: family.regular, fontSize: font.small, lineHeight: 19 },
+  label: { fontFamily: family.medium, fontSize: font.label, lineHeight: 20 },
+  body: { fontFamily: family.regular, fontSize: font.body, lineHeight: 22 },
+  heading: { fontFamily: family.condensedSemibold, fontSize: font.heading, lineHeight: 25 },
+  title: { fontFamily: family.condensedBold, fontSize: font.title, lineHeight: 30 },
+  display: { fontFamily: family.condensedBold, fontSize: font.display, lineHeight: 37 },
+  /** Un code colis, un compteur : à lire d'un coup d'œil, chiffres alignés. */
+  code: { fontFamily: family.condensedSemibold, fontSize: font.heading, lineHeight: 25, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
 } as const
 
 /** La plus petite zone qu'un doigt doit pouvoir toucher, gants compris. */
 export const touchTarget = 48
 
-/** Hauteurs de contrôle. `sm` reste à 48 pt de zone tactile par `hitSlop`. */
-export const control = { sm: 40, md: touchTarget, hitSlopSm: (touchTarget - 40) / 2 } as const
+/** Hauteurs de contrôle. `sm` reste à 48 pt de zone tactile par `hitSlop` ; `lg`, l'action principale sous le pouce. */
+export const control = { sm: 40, md: touchTarget, lg: 54, hitSlopSm: (touchTarget - 40) / 2 } as const
 
 export const shadow = {
   card: { shadowColor: '#000000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 },

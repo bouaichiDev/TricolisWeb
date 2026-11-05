@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Icon, type IconName } from './Icon'
-import { font, radius, shadow, spacing, touchTarget, usePalette } from './theme'
+import { family, font, radius, shadow, spacing, touchTarget, usePalette } from './theme'
+import { Text } from './Text'
 
 export interface NavigationItem {
   key: string
@@ -23,6 +24,8 @@ interface BottomNavigationProps {
 
 const BAR = 58
 const RAISED = 52
+/** Ce que le bouton du scanner dépasse au-dessus de la barre : ce qu'on pose juste au-dessus doit le laisser libre. */
+export const NAV_OVERHANG = RAISED / 2
 
 /** La barre basse, à portée de pouce. Présentation seule : `navigation/SpaceLayout` choisit ses onglets et les chemins. */
 export function BottomNavigation({ items, activeKey, onSelect, accessibilityLabel }: BottomNavigationProps) {
@@ -88,5 +91,5 @@ const styles = StyleSheet.create({
   raised: { ...shadow.raised, width: RAISED, height: RAISED, marginTop: -(RAISED / 2), borderWidth: 3, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: font.caption - 1 },
   badge: { position: 'absolute', top: -3, right: -10, minWidth: 16, paddingHorizontal: 3, borderRadius: radius.pill, alignItems: 'center' },
-  badgeText: { fontSize: font.caption - 2, fontWeight: '700' },
+  badgeText: { fontSize: font.caption - 2, fontFamily: family.condensedSemibold },
 })

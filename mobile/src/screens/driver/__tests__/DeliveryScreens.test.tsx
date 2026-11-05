@@ -34,7 +34,7 @@ describe('tournée du chauffeur : arrêts, livraison, preuve', () => {
     const f = await fixture()
     await render(<AppProvider services={f.services}><TourStopsScreen tourId="T1" /></AppProvider>)
 
-    await fireEvent.press(await screen.findByText('Arrêt 1 · Mme Dupont'))
+    await fireEvent.press(await screen.findByText('Arrêt 1 : Mme Dupont'))
 
     expect(mockPush).toHaveBeenCalledWith('/driver/stop/S-T1?tour=T1')
   })
@@ -51,6 +51,7 @@ describe('tournée du chauffeur : arrêts, livraison, preuve', () => {
 
     await fireEvent.press(screen.getByTestId('start-SV2'))
     expect(await screen.findByText(/Démarrée à/)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('outcome-open-SV1'))
     expect(screen.getByTestId('outcome-SV1-failed')).toBeOnTheScreen()
     expect(await f.outbox.counts()).toMatchObject({ pending: 3 })
   })

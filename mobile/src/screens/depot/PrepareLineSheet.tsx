@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { LineView } from '@/depot/tours/types'
 import { fr } from '@/i18n/fr'
 import type { Referentials } from '@/offline/transport'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, Chip, FormSheet, spacing, TextField } from '@/ui'
 
 import { PhotoCapture } from './PhotoCapture'
 
@@ -20,7 +20,6 @@ interface PrepareLineSheetProps {
 
 /** La fiche de préparation d'un colis : état, commentaire (exigé par certains états), photo. */
 export function PrepareLineSheet({ line, statuses, onSave, onClose }: PrepareLineSheetProps) {
-  const palette = usePalette()
   const [status, setStatus] = useState<string | null>(null)
   const [comment, setComment] = useState('')
   const [photo, setPhoto] = useState<Photo | undefined>()
@@ -53,28 +52,29 @@ export function PrepareLineSheet({ line, statuses, onSave, onClose }: PrepareLin
   }
 
   return (
-    <Modal visible={line !== null} animationType="slide" onRequestClose={close}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.tours.sheet.title(line?.package.barcode ?? '')}</Text>
-        {line ? <Text style={{ color: palette.muted }}>{fr.tours.stop(line.stop.sequence, line.stop.name, line.stop.city)}</Text> : null}
+    <FormSheet
+      visible={line !== null}
+      title={fr.tours.sheet.title(line?.package.barcode ?? '')}
+      subtitle={line ? fr.tours.stop(line.stop.sequence, line.stop.name, line.stop.city) : null}
+      onClose={close}
+      after={<PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />}
+    >
         <View style={styles.row}>
           {statuses.map((entry) => (
-            <Button key={entry.code} label={entry.label} variant={entry.code === chosen?.code ? 'primary' : 'secondary'} onPress={() => setStatus(entry.code)} testID={`status-${entry.code}`} />
+            <Chip key={entry.code} label={entry.label} selected={entry.code === chosen?.code} onPress={() => setStatus(entry.code)} testID={`status-${entry.code}`} />
           ))}
         </View>
         <TextField label={fr.tours.sheet.comment} value={comment} onChangeText={setComment} multiline maxLength={500} testID="prepare-comment" />
-        <Button label={photo ? fr.receptions.check.photoTaken : fr.receptions.check.photo} variant="secondary" onPress={() => setCamera(true)} />
+        <Button label={photo ? fr.receptions.check.photoTaken : fr.receptions.check.photo} icon={photo ? 'image' : 'camera'} variant="secondary" onPress={() => setCamera(true)} testID="prepare-photo" />
         {error ? <Banner tone="danger" message={error} testID="prepare-error" /> : null}
-        <Button label={fr.tours.sheet.save} busy={busy} onPress={save} testID="prepare-save" />
+      <ActionRow>
         <Button label={fr.tours.sheet.cancel} variant="secondary" onPress={close} />
-      </SheetScroll>
-      <PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />
-    </Modal>
+        <Button label={fr.tours.sheet.save} icon="check" busy={busy} disabled={chosen === undefined} onPress={save} testID="prepare-save" />
+      </ActionRow>
+    </FormSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-  row: { gap: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 })

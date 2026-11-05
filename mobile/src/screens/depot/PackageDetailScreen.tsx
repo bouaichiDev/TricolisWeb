@@ -1,30 +1,48 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { usePackage } from '@/depot/stock/useStock'
 import { fr } from '@/i18n/fr'
-import { useServices, useSession, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, font, radius, Screen, spacing, usePalette } from '@/ui'
+import { useServices, useSync } from '@/runtime/AppProvider'
+import { Banner, Button, Card, type DetailLine, DetailLines, Icon, LoadingSkeleton, Screen, Section, spacing, StageBadge, Text, type, usePalette } from '@/ui'
+
+import { useDepotAccess } from './DepotPicker'
+
+interface PackageDetailProps {
+  id: string
+  depotId: string
+  onBack?: () => void
+}
 
 /**
  * La fiche d'un colis du dépôt : commande, réception, emplacement (avec le
  * rangement en attente ou en conflit), contenu ; réimpression de l'étiquette
  * pour qui range.
  */
-export function PackageDetailScreen({ id, depotId }: { id: string; depotId: string }) {
+export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps) {
   const { stock, labels } = useServices()
   const { runner } = useSync()
-  const { state } = useSession()
+  const access = useDepotAccess()
   const palette = usePalette()
   const { data: pkg, loading, reload } = usePackage(id, depotId)
   const [printing, setPrinting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
-  if (pkg === null) return loading ? null : <Screen title={fr.stock.title}><Banner tone="warning" message={fr.stock.notFound} /></Screen>
+  if (pkg === null) {
+    return (
+      <Screen title={fr.stock.title} onBack={onBack}>
+        {loading ? <LoadingSkeleton variant="card" rows={3} /> : <Banner tone="warning" message={fr.stock.notFound} testID="package-not-found" />}
+      </Screen>
+    )
+  }
 
-  const canStore = state.status === 'signedIn' && state.profile.permissions.includes('packages.store')
   const local = pkg.local
   const nature = fr.stock.nature([pkg.packageType, pkg.groupingType, pkg.weight === null ? null : fr.stock.weight(pkg.weight)])
+  const facts: DetailLine[] = [
+    { text: fr.stock.order(pkg.order.number, pkg.order.customer.name), icon: 'clipboard' },
+    ...(pkg.reception ? [{ text: fr.stock.reception(pkg.reception.displayNumber), icon: 'inbox' as const }] : []),
+    ...(nature !== '' ? [{ text: nature, icon: 'package' as const }] : []),
+  ]
 
   async function print() {
     setPrinting(true)
@@ -48,34 +66,44 @@ export function PackageDetailScreen({ id, depotId }: { id: string; depotId: stri
     <Screen
       title={pkg.barcode ?? pkg.id}
       subtitle={pkg.reference}
-      footer={canStore ? <Button label={fr.stock.print} variant="secondary" busy={printing} onPress={() => { void print() }} testID="print-label" /> : null}
+      onBack={onBack}
+      footer={access.store ? <Button label={fr.stock.print} icon="file" busy={printing} onPress={() => { void print() }} testID="print-label" /> : null}
     >
-      <Text style={{ color: palette.text }}>{fr.stock.order(pkg.order.number, pkg.order.customer.name)}</Text>
-      {pkg.reception ? <Text style={{ color: palette.muted }}>{fr.stock.reception(pkg.reception.displayNumber)}</Text> : null}
-      <Text style={[styles.location, { color: palette.text }]}>{fr.stock.location(pkg.locationCode)}</Text>
-      {local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.stock.pending(local.locationCode)}</Text> : null}
-      {local?.kind === 'conflict' ? (
-        <View style={[styles.conflict, { borderColor: palette.warning }]} accessibilityRole="alert">
-          <Text style={{ color: palette.warning, fontWeight: '600' }}>{fr.stock.conflict.title}</Text>
-          <Text style={{ color: palette.text }}>{fr.stock.conflict.server(local.server.locationCode ?? null)}</Text>
-          <Text style={{ color: palette.text }}>{fr.stock.conflict.mine(local.proposedCode)}</Text>
-          <Button label={fr.stock.conflict.keep} variant="secondary" onPress={() => { void keepServer(local.operationId) }} testID="keep-store" />
+      <Card tone={local?.kind === 'conflict' ? 'warning' : 'neutral'}>
+        <View style={styles.location}>
+          <Icon name="mapPin" size={22} color={palette.primary} />
+          <Text style={[styles.locationText, { color: palette.text }]}>{fr.stock.location(pkg.locationCode)}</Text>
         </View>
-      ) : null}
-      {notice ? <Banner tone="danger" message={notice} /> : null}
-      {pkg.description ? <Text style={{ color: palette.muted }}>{pkg.description}</Text> : null}
-      {nature !== '' ? <Text style={{ color: palette.muted }}>{nature}</Text> : null}
-      <Text style={[styles.heading, { color: palette.text }]}>{fr.stock.content}</Text>
-      {pkg.content.length === 0 ? <Text style={{ color: palette.muted }}>{fr.stock.contentEmpty}</Text> : null}
-      {pkg.content.map((line, index) => (
-        <Text key={`${line.articleCode ?? ''}-${index}`} style={{ color: palette.text }}>{fr.stock.contentLine(line.name, line.quantity)}</Text>
-      ))}
+        {local?.kind === 'pending' ? <StageBadge stage="device" label={fr.stock.pending(local.locationCode)} /> : null}
+        {local?.kind === 'rejected' ? <Banner tone="danger" message={fr.depot.store.refused(local.message)} testID="store-refused" /> : null}
+        {local?.kind === 'conflict' ? (
+          <View style={styles.conflict} accessibilityRole="alert">
+            <Text style={[styles.conflictTitle, { color: palette.warning }]}>{fr.stock.conflict.title}</Text>
+            <Text style={[styles.line, { color: palette.text }]}>{fr.stock.conflict.server(local.server.locationCode ?? null)}</Text>
+            <Text style={[styles.line, { color: palette.text }]}>{fr.stock.conflict.mine(local.proposedCode)}</Text>
+            <Button label={fr.stock.conflict.keep} icon="server" size="sm" variant="secondary" onPress={() => { void keepServer(local.operationId) }} testID="keep-store" />
+          </View>
+        ) : null}
+      </Card>
+      {notice ? <Banner tone="danger" message={notice} testID="print-error" /> : null}
+      <Card>
+        <DetailLines lines={facts} />
+        {pkg.description ? <Text style={[styles.line, { color: palette.muted }]}>{pkg.description}</Text> : null}
+      </Card>
+      <Section title={fr.stock.content} count={pkg.content.length}>
+        {pkg.content.length === 0 ? <Text style={[styles.line, { color: palette.muted }]}>{fr.stock.contentEmpty}</Text> : null}
+        {pkg.content.map((line, index) => (
+          <Text key={`${line.articleCode ?? ''}-${index}`} style={[styles.line, { color: palette.text }]}>{fr.stock.contentLine(line.name, line.quantity)}</Text>
+        ))}
+      </Section>
     </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  location: { fontSize: font.heading, fontWeight: '700' },
-  heading: { fontSize: font.heading, fontWeight: '600' },
-  conflict: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
+  location: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  locationText: { ...type.title, flexShrink: 1 },
+  conflict: { gap: spacing.xs },
+  conflictTitle: { ...type.label },
+  line: { ...type.small },
 })

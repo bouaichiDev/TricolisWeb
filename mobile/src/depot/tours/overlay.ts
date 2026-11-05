@@ -1,5 +1,7 @@
 import type { TargetOperation } from '@/offline/outbox'
 
+import { refusalText } from '../refusal'
+
 import type { LineState, LineView, PreparationCodes, TourLineRow, TourProgress } from './types'
 
 export const PREPARE = 'tour.package.prepare'
@@ -43,7 +45,7 @@ export function overlayLines(rows: TourLineRow[], operations: TargetOperation[],
       }
     } else if (mine.at(-1)?.status === 'rejected') {
       const rejected = mine.at(-1)!
-      local = { kind: 'rejected', operationId: rejected.operationId, proposed: String(rejected.payload.status), message: rejected.result?.message ?? null }
+      local = { kind: 'rejected', operationId: rejected.operationId, proposed: String(rejected.payload.status), message: refusalText(rejected.result) }
     }
 
     return { ...line, local, shown: local?.kind === 'pending' ? local.status : line.preparation }

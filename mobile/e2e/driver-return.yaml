@@ -8,7 +8,7 @@ appId: com.tricolis.mobile
 ---
 - launchApp
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - tapOn:
     id: "tour-T-MOI"
 - tapOn:
@@ -26,17 +26,29 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "unload-reason"
 - inputText: "Carton enfonce"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "unload-save"
+    direction: DOWN
 - tapOn:
     id: "unload-save"
+- scrollUntilVisible:
+    element:
+      id: "truck-pending-R-2"
+    direction: DOWN
 - assertVisible:
     id: "truck-pending-R-2"
 - tapOn:
     id: "return-submit-open"
 - tapOn:
     id: "return-reason"
-- inputText: "Colis restants relivres demain"
+- inputText: "Colis sous 2 jours"
 - tapOn:
     id: "return-submit"
+- scrollUntilVisible:
+    element: "Fin du déchargement en attente d’envoi"
+    direction: UP
 - assertVisible: "Fin du déchargement en attente d’envoi"
 - setAirplaneMode: disabled
 - back
@@ -52,14 +64,14 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - tapOn:
     id: "tour-T-MOI"
 - tapOn:
     id: "open-stops"
 - tapOn:
     id: "open-truck"
-- assertVisible: "Déchargement déclaré — en attente de confirmation du dépôt"
+- assertVisible: "Déchargement déclaré, en attente de confirmation du dépôt"

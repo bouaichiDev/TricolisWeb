@@ -1,76 +1,81 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { usePackageSearch } from '@/depot/stock/useStock'
 import { fr } from '@/i18n/fr'
-import { useServices, useSession } from '@/runtime/AppProvider'
-import { Banner, Button, ListScreen, radius, spacing, TextField, usePalette } from '@/ui'
+import { useServices } from '@/runtime/AppProvider'
+import { Button, EmptyState, ListScreen, LoadingSkeleton, PackageCard, Screen, TextField } from '@/ui'
 
-import { DepotPicker, useDepotChoice } from './DepotPicker'
-import { ScanField } from './ScanField'
+import { CameraScanner } from './CameraScanner'
+import { DepotPicker, useDepotAccess, useDepotChoice } from './DepotPicker'
+import { ScanDock, type ScanNotice } from './ScanDock'
+
+/** Ce que la recherche sert au plus (`StockRepository.search`) : au-delà, elle se précise. */
+const SEARCH_LIMIT = 50
 
 /**
  * Les colis du dépôt, lus sur l'appareil : un scan ouvre la fiche du colis,
  * la recherche porte sur code, référence, commande et client.
  */
-export function PackageSearchScreen() {
+export function PackageSearchScreen({ initialQuery = '' }: { initialQuery?: string }) {
   const router = useRouter()
-  const palette = usePalette()
   const { stock } = useServices()
-  const { state } = useSession()
+  const access = useDepotAccess()
   const { depots, depotId, setDepotId, depot } = useDepotChoice()
-  const [query, setQuery] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
-  const { data: packages, loading } = usePackageSearch(depotId, query)
-  const canStore = state.status === 'signedIn' && state.profile.permissions.includes('packages.store')
+  const [query, setQuery] = useState(initialQuery)
+  const [notice, setNotice] = useState<ScanNotice | null>(null)
+  const [camera, setCamera] = useState(false)
+  const { data: packages, loading } = usePackageSearch(access.stock ? depotId : null, query)
+
+  if (!access.stock) return <Screen title={fr.stock.title} brand><EmptyState icon="lock" title={fr.depot.noAccess.stock} message={fr.depot.noAccess.message} testID="stock-no-access" /></Screen>
 
   const open = (id: string) => router.push(`/depot/packages/${id}?depot=${depotId}`)
 
   async function scanned(code: string) {
     if (depotId === null) return
     const found = await stock.repository.findPackages(depotId, code)
-    setNotice(found.length === 0 ? fr.stock.notInDepot(code) : found.length > 1 ? fr.stock.ambiguous(code) : null)
+    setNotice(found.length === 0
+      ? { tone: 'danger', title: fr.scanScreen.notFound, code, message: fr.stock.notInDepot(code) }
+      : found.length > 1 ? { tone: 'warning', title: fr.scanScreen.ambiguous, code, message: fr.stock.ambiguous(code) } : null)
     if (found.length === 1) open(found[0].id)
     if (found.length > 1) setQuery(code)
   }
 
   return (
     <ListScreen
+      manifest
       title={fr.stock.title}
       subtitle={depot?.name ?? null}
-      footer={canStore && depotId !== null
-        ? <Button label={fr.stock.store.open} onPress={() => router.push(`/depot/store?depot=${depotId}`)} testID="open-store" />
+      brand
+      footer={access.store && depotId !== null
+        ? <Button label={fr.stock.store.open} icon="mapPin" onPress={() => router.push(`/depot/store?depot=${depotId}`)} testID="open-store" />
         : null}
       header={(
         <>
           <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
-          <ScanField onCode={(code) => { void scanned(code) }} />
-          {notice ? <Banner tone="danger" message={notice} testID="scan-notice" /> : null}
-          <TextField label={fr.stock.search} value={query} onChangeText={setQuery} autoCorrect={false} testID="package-search" />
-          {!loading && packages.length === 0 ? <Text style={{ color: palette.muted }}>{fr.stock.empty}</Text> : null}
+          {/* Parcourir le stock n'ouvre pas le clavier d'office : il prendrait la barre et la liste. */}
+          <ScanDock notice={notice} onCode={(code) => { void scanned(code) }} onCamera={() => setCamera(true)} cameraTestID="stock-camera" autoFocus={false} />
+          <TextField label={fr.stock.search} icon="search" value={query} onChangeText={setQuery} autoCorrect={false} hint={packages.length >= SEARCH_LIMIT ? fr.depot.store.limit : null} testID="package-search" />
+          {loading ? <LoadingSkeleton variant="card" rows={3} /> : null}
         </>
       )}
+      empty={loading ? null : <EmptyState icon="boxes" title={fr.stock.empty} testID="stock-empty" />}
       data={packages}
       keyExtractor={(pkg) => pkg.id}
       renderItem={(pkg) => (
-        <Pressable
-          accessibilityRole="button"
+        <PackageCard
+          barcode={pkg.barcode ?? pkg.id}
+          subtitle={fr.stock.order(pkg.order.number, pkg.order.customer.name)}
+          details={[{ text: fr.stock.location(pkg.locationCode), icon: 'mapPin' }]}
+          stage={pkg.local?.kind === 'pending' ? 'device' : null}
+          stageLabel={pkg.local?.kind === 'pending' ? fr.stock.pending(pkg.local.locationCode) : undefined}
+          tone={pkg.local?.kind === 'conflict' ? 'warning' : undefined}
           onPress={() => open(pkg.id)}
-          style={[styles.item, { backgroundColor: palette.surface, borderColor: palette.border }]}
           testID={`package-${pkg.barcode}`}
-        >
-          <Text style={[styles.code, { color: palette.text }]}>{pkg.barcode}</Text>
-          <Text style={{ color: palette.muted }}>{fr.stock.order(pkg.order.number, pkg.order.customer.name)}</Text>
-          <Text style={{ color: palette.text }}>{fr.stock.location(pkg.locationCode)}</Text>
-          {pkg.local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.stock.pending(pkg.local.locationCode)}</Text> : null}
-        </Pressable>
+        />
       )}
-    />
+    >
+      <CameraScanner visible={camera} onCode={(code) => { void scanned(code) }} onClose={() => setCamera(false)} />
+    </ListScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  item: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 2 },
-  code: { fontWeight: '700' },
-})

@@ -8,7 +8,7 @@ import type { Tone } from './theme'
 export type OperationStage = 'device' | 'server' | 'depot'
 
 const STAGES: Record<OperationStage, { tone: Tone; icon: IconName }> = {
-  device: { tone: 'warning', icon: 'smartphone' },
+  device: { tone: 'neutral', icon: 'smartphone' },
   server: { tone: 'info', icon: 'server' },
   depot: { tone: 'success', icon: 'warehouse' },
 }

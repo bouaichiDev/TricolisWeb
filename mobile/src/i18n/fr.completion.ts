@@ -17,7 +17,7 @@ export const completion = {
     open_stops: 'Terminez ou passez ces arrêts avant de clôturer :',
     anomalies_forbidden: 'Cette tournée ne se clôture pas avec des anomalies : réglez-les ou prévenez le back-office.',
   },
-  stop: (sequence: number, name: string | null) => `Arrêt ${sequence}${name ? ` · ${name}` : ''}`,
+  stop: (sequence: number, name: string | null) => `Arrêt ${sequence}${name ? ` : ${name}` : ''}`,
   outcomes: 'Colis',
   outcome: (label: string, count: number) => `${label} : ${count}`,
   anomaliesTitle: 'Anomalies',

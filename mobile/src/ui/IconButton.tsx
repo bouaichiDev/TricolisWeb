@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Icon, type IconName } from './Icon'
-import { font, radius, touchTarget, usePalette } from './theme'
+import { family, font, radius, touchTarget, usePalette } from './theme'
+import { Text } from './Text'
 
 interface IconButtonProps {
   icon: IconName
@@ -42,5 +43,5 @@ export function IconButton({ icon, accessibilityLabel, onPress, color, badge = 0
 const styles = StyleSheet.create({
   button: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   badge: { position: 'absolute', top: 4, right: 4, minWidth: 16, paddingHorizontal: 3, borderRadius: radius.pill, alignItems: 'center' },
-  badgeText: { fontSize: font.caption - 1, fontWeight: '700' },
+  badgeText: { fontSize: font.caption - 1, fontFamily: family.condensedSemibold },
 })

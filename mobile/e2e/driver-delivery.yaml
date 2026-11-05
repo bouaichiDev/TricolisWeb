@@ -8,7 +8,7 @@ appId: com.tricolis.mobile
 ---
 - launchApp
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - tapOn:
     id: "tour-T-MOI"
 - tapOn:
@@ -19,6 +19,10 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "stop-arrive"
 - assertVisible: "Arrivée en attente d’envoi"
+- scrollUntilVisible:
+    element:
+      id: "deliver-M-1"
+    direction: DOWN
 - tapOn:
     id: "deliver-M-1"
 - scrollUntilVisible:
@@ -29,7 +33,7 @@ appId: com.tricolis.mobile
     id: "report-R-2"
 - tapOn:
     id: "report-reason-R-2"
-- inputText: "Refuse par le client"
+- inputText: "Client absent"
 - tapOn:
     id: "report-R-2-refused"
 - scrollUntilVisible:
@@ -40,6 +44,10 @@ appId: com.tricolis.mobile
     element: "Terminer la prestation"
     direction: DOWN
 - tapOn: "Terminer la prestation"
+- scrollUntilVisible:
+    element:
+      id: "execution-save"
+    direction: DOWN
 - tapOn:
     id: "execution-save"
 - scrollUntilVisible:
@@ -57,17 +65,21 @@ appId: com.tricolis.mobile
 - swipe:
     start: "20%,33%"
     end: "70%,40%"
-- tapOn:
-    id: "signature-capture"
-- tapOn:
-    id: "proof-save"
-- assertVisible: "Preuve en attente d’envoi"
 - scrollUntilVisible:
     element:
-      id: "stop-complete"
+      id: "proof-save"
     direction: DOWN
 - tapOn:
+    id: "proof-save"
+- scrollUntilVisible:
+    element: "Preuve en attente d’envoi"
+    direction: DOWN
+- assertVisible: "Preuve en attente d’envoi"
+- tapOn:
     id: "stop-complete"
+- scrollUntilVisible:
+    element: "Fin d’arrêt en attente d’envoi"
+    direction: UP
 - assertVisible: "Fin d’arrêt en attente d’envoi"
 - setAirplaneMode: disabled
 - back
@@ -83,5 +95,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text } from 'react-native'
 
 import type { TruckLine } from '@/driver/returns/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, FormSheet, Text, TextField, type, usePalette } from '@/ui'
+
 
 interface SubmitReturnSheetProps {
   visible: boolean
@@ -38,26 +38,20 @@ export function SubmitReturnSheet({ visible, remaining, refused, label, onSubmit
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.returns.submit.title}</Text>
-        {refused !== null ? <Banner tone="danger" message={fr.returns.submit.refused(refused)} testID="return-submit-refused" /> : null}
-        {remaining.length > 0 ? <Banner tone="warning" message={fr.returns.submit.remaining(remaining.length)} testID="return-remaining" /> : refused === null ? <Banner tone="info" message={fr.returns.submit.allOut} /> : null}
-        {remaining.map((line) => (
-          <Text key={line.id} style={{ color: palette.text }} testID={`return-remaining-${line.package.barcode ?? line.package.id}`}>
-            {fr.returns.submit.remainingLine(line.package.barcode ?? line.package.id, label(line.shown), line.replanned === true)}
-          </Text>
-        ))}
-        {remaining.length > 0 || refused !== null ? <TextField label={fr.returns.submit.reason} value={reason} onChangeText={setReason} multiline maxLength={2000} testID="return-reason" /> : null}
-        {error ? <Banner tone="danger" message={error} testID="return-error" /> : null}
-        <Button label={fr.returns.submit.confirm} busy={busy} onPress={() => { void confirm() }} testID="return-submit" />
+    <FormSheet visible={visible} title={fr.returns.submit.title} onClose={onCancel}>
+      {refused !== null ? <Banner tone="danger" message={fr.returns.submit.refused(refused)} testID="return-submit-refused" /> : null}
+      {remaining.length > 0 ? <Banner tone="warning" message={fr.returns.submit.remaining(remaining.length)} testID="return-remaining" /> : refused === null ? <Banner tone="info" message={fr.returns.submit.allOut} /> : null}
+      {remaining.map((line) => (
+        <Text key={line.id} style={{ ...type.small, color: palette.text }} testID={`return-remaining-${line.package.barcode ?? line.package.id}`}>
+          {fr.returns.submit.remainingLine(line.package.barcode ?? line.package.id, label(line.shown), line.replanned === true)}
+        </Text>
+      ))}
+      {remaining.length > 0 || refused !== null ? <TextField label={fr.returns.submit.reason} value={reason} onChangeText={setReason} multiline maxLength={2000} testID="return-reason" /> : null}
+      {error ? <Banner tone="danger" message={error} testID="return-error" /> : null}
+      <ActionRow>
         <Button label={fr.returns.submit.cancel} variant="secondary" onPress={onCancel} />
-      </SheetScroll>
-    </Modal>
+        <Button label={fr.returns.submit.confirm} busy={busy} onPress={() => { void confirm() }} testID="return-submit" />
+      </ActionRow>
+    </FormSheet>
   )
 }
-
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-})

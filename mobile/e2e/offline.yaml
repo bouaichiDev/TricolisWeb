@@ -35,9 +35,6 @@ appId: com.tricolis.mobile
     id: "scan-field"
 - inputText: "O-1"
 - pressKey: Enter
-- assertVisible: "Constat du colis O-1"
-- tapOn:
-    id: "check-save"
 - assertVisible: "En attente d’envoi"
 - launchApp
 - tapOn:
@@ -58,5 +55,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

@@ -49,7 +49,7 @@ describe('camion du chauffeur et retour au dépôt', () => {
     expect(await screen.findByText('À livrer (1)')).toBeOnTheScreen()
     expect(screen.getByTestId('group-toReturn-R-2')).toHaveTextContent('R-2')
     expect(screen.getByText('Endommagés / exceptions (1)')).toBeOnTheScreen()
-    expect(screen.getByText('Déchargés — à confirmer par le dépôt (1)')).toBeOnTheScreen()
+    expect(screen.getByText('Déchargés, à confirmer par le dépôt (1)')).toBeOnTheScreen()
     expect(screen.getByText('1 colis livré')).toBeOnTheScreen()
 
     await scan('ZZZ')
@@ -74,7 +74,7 @@ describe('camion du chauffeur et retour au dépôt', () => {
 
     expect(await screen.findByTestId('truck-pending-R-2')).toBeOnTheScreen()
     expect(screen.getByTestId('group-exceptions-R-2')).toBeOnTheScreen()
-    expect(within(screen.getByTestId('truck-line-R-2')).getByText('État : Endommagé · Carton enfoncé')).toBeOnTheScreen()
+    expect(within(screen.getByTestId('truck-line-R-2')).getByText('État : Endommagé, Carton enfoncé')).toBeOnTheScreen()
     expect((await f.outbox.nextBatch(5))[0]).toMatchObject({ type: 'tour.package.unload', payload: { servicePackageId: 'OSP22', condition: 'damaged', reason: 'Carton enfoncé' } })
   })
 

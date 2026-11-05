@@ -44,6 +44,8 @@ export interface Finding {
 export type LocalState =
   | { kind: 'pending'; operationId: string; proposed: Finding }
   | { kind: 'conflict'; operationId: string; proposed: Finding; server: Partial<ReceptionPackageRow>; message: string | null }
+  /** Le dernier constat de l'agent, refusé par le serveur : l'état serveur reste, le colis se reconstate. */
+  | { kind: 'rejected'; operationId: string; message: string | null }
 
 export interface PackageView extends ReceptionPackageRow {
   local: LocalState | null

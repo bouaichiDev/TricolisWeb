@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
+import { blankDraft, exceeds, executionTotals, firstProblem, type ItemDraft, itemResult, reasonRequired, stepDraft } from '@/driver/delivery/execution'
 import type { Article, ItemResult, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, radius, SheetScroll, spacing, TextField, usePalette } from '@/ui'
+import { ActionRow, Banner, Button, Card, family, FormSheet, PhotoPicker, Section, spacing, Text, TextField, type, usePalette } from '@/ui'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
+import { QuantityField } from './QuantityField'
+import { StatRow, StatTile } from './StatTile'
 
 interface ExecutionSheetProps {
   service: ServiceView | null
@@ -15,33 +18,25 @@ interface ExecutionSheetProps {
 }
 
 const FIELDS = ['done', 'notDone', 'missing', 'damaged'] as const
-type Field = (typeof FIELDS)[number]
-/** Le texte saisi, gardé tel quel (« 1, » puis « 1,5 ») ; lu en nombre à l'enregistrement. */
-type Draft = Record<Field, string> & { reason: string }
-const blank = (article: Article): Draft => ({ done: String(article.quantity), notDone: '0', missing: '0', damaged: '0', reason: '' })
-const amount = (text: string) => Math.max(0, Number(text.replace(',', '.')) || 0)
-/** Comparaison au millième, comme les quantités en base (`decimal(12,3)`). */
-const milli = (value: number) => Math.round(value * 1000)
-const result = (article: Article, draft: Draft): ItemResult => ({
-  orderLineId: article.orderLineId, done: amount(draft.done), notDone: amount(draft.notDone), missing: amount(draft.missing),
-  damaged: amount(draft.damaged), reason: draft.reason.trim() === '' ? null : draft.reason,
-})
+const MAX_PHOTOS = 5
+const report = fr.service.report
 
 /**
- * La fin d'une prestation, article par article : quantités réalisées, non
- * réalisées, manquantes, abîmées (le total ne dépasse pas la quantité de la
- * prestation), motif dès qu'une quantité n'est pas réalisée, photos.
+ * La fin d'une prestation, article par article : moins et plus pour le réalisé, le non réalisé, le
+ * manquant, l'abîmé (le total ne dépasse pas la quantité), motif dès qu'une quantité n'est pas
+ * réalisée, résumé avant de valider, photos. Elle s'écrit sur l'appareil, le serveur juge ensuite.
  */
 export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps) {
   const palette = usePalette()
   const articles = service?.articles ?? []
-  const [items, setItems] = useState<Record<string, Draft>>({})
+  const [items, setItems] = useState<Record<string, ItemDraft>>({})
   const [photos, setPhotos] = useState<Photo[]>([])
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const value = (article: Article) => items[article.orderLineId] ?? blank(article)
-  const set = (article: Article, patch: Partial<Draft>) => setItems((current) => ({ ...current, [article.orderLineId]: { ...value(article), ...patch } }))
+  const value = (article: Article) => items[article.orderLineId] ?? blankDraft(article)
+  const put = (article: Article, draft: ItemDraft) => setItems((current) => ({ ...current, [article.orderLineId]: draft }))
+  const totals = executionTotals(articles, value)
 
   function close() {
     setItems({}); setPhotos([]); setError(null)
@@ -49,48 +44,79 @@ export function ExecutionSheet({ service, onSave, onClose }: ExecutionSheetProps
   }
 
   async function save() {
-    for (const article of articles) {
-      const item = result(article, value(article))
-      if (milli(item.done + item.notDone + item.missing + item.damaged) > milli(article.quantity)) return setError(fr.service.report.tooMany(article.name))
-      if (milli(item.done) < milli(article.quantity) && item.reason === null) return setError(fr.service.report.reasonRequired(article.name))
-    }
+    const problem = firstProblem(articles, value)
+    if (problem !== null) return setError(problem.kind === 'tooMany' ? report.tooMany(problem.article.name) : report.reasonRequired(problem.article.name))
     setBusy(true)
     try {
-      await onSave(articles.map((article) => result(article, value(article))), photos)
+      await onSave(articles.map((article) => itemResult(article, value(article))), photos)
       close()
     } catch {
-      setError(fr.service.report.failed)
+      setError(report.failed)
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Modal visible={service !== null} animationType="slide" onRequestClose={close}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.service.report.title(service?.name ?? null)}</Text>
-        {articles.map((article) => (
-          <View key={article.orderLineId} style={[styles.article, { borderColor: palette.border }]}>
-            <Text style={{ color: palette.text, fontWeight: '600' }}>{fr.service.report.article(article.name, article.quantity)}</Text>
-            {FIELDS.map((field: Field) => (
-              <TextField key={field} label={fr.service.report[field]} value={value(article)[field]} keyboardType="decimal-pad"
-                onChangeText={(text) => set(article, { [field]: text })} testID={`item-${article.orderLineId}-${field}`} />
+    <FormSheet
+      visible={service !== null}
+      title={report.title(service?.name ?? null)}
+      onClose={close}
+      after={<PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />}
+    >
+      {articles.map((article) => {
+        const draft = value(article)
+        return (
+          <Card key={article.orderLineId} tone={exceeds(article, draft) ? 'danger' : 'neutral'}>
+            <View style={styles.head}>
+              <Text style={[styles.name, { color: palette.text }]}>{article.name ?? article.articleCode ?? ''}</Text>
+              <Text style={[styles.planned, { color: palette.muted }]}>{fr.driver.ui.execution.planned(article.quantity)}</Text>
+            </View>
+            {FIELDS.map((field) => (
+              <QuantityField
+                key={field}
+                label={report[field]}
+                value={draft[field]}
+                onChangeText={(text) => put(article, { ...draft, [field]: text })}
+                onStep={(delta) => put(article, stepDraft(article, draft, field, delta))}
+                testID={`item-${article.orderLineId}-${field}`}
+              />
             ))}
-            <TextField label={fr.service.report.reason} value={value(article).reason} onChangeText={(reason) => set(article, { reason })} testID={`item-${article.orderLineId}-reason`} />
-          </View>
-        ))}
-        {photos.length < 5 ? <Button label={fr.service.report.photo(photos.length)} variant="secondary" onPress={() => setCamera(true)} /> : null}
-        {error ? <Banner tone="danger" message={error} testID="execution-error" /> : null}
-        <Button label={fr.service.report.save} busy={busy} onPress={() => { void save() }} testID="execution-save" />
-        <Button label={fr.service.report.cancel} variant="secondary" onPress={close} />
-      </SheetScroll>
-      <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
-    </Modal>
+            {exceeds(article, draft) ? <Text style={[styles.warning, { color: palette.danger }]}>{report.tooMany(article.name)}</Text> : null}
+            {reasonRequired(article, draft) ? (
+              <TextField label={report.reason} value={draft.reason} onChangeText={(reason) => put(article, { ...draft, reason })} testID={`item-${article.orderLineId}-reason`} />
+            ) : null}
+          </Card>
+        )
+      })}
+      {articles.length > 0 ? (
+        <Section title={fr.driver.ui.execution.summary}>
+          <StatRow>
+            {FIELDS.map((field) => <StatTile key={field} label={report[field]} value={totals[field]} testID={`execution-total-${field}`} />)}
+          </StatRow>
+          {totals.unassigned > 0 ? <Text style={[styles.warning, { color: palette.muted }]} testID="execution-unassigned">{fr.driver.ui.execution.unassigned(totals.unassigned)}</Text> : null}
+        </Section>
+      ) : null}
+      <PhotoPicker
+        label={fr.driver.ui.photos}
+        photos={photos.map((photo) => ({ key: photo.sha256 }))}
+        max={MAX_PHOTOS}
+        onAdd={() => setCamera(true)}
+        onRemove={(key) => setPhotos((current) => current.filter((photo) => photo.sha256 !== key))}
+        testID="execution-photo"
+      />
+      {error ? <Banner tone="danger" message={error} testID="execution-error" /> : null}
+      <ActionRow>
+        <Button label={report.cancel} variant="secondary" onPress={close} />
+        <Button label={report.save} busy={busy} onPress={() => { void save() }} testID="execution-save" />
+      </ActionRow>
+    </FormSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-  article: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.sm },
+  name: { ...type.body, fontFamily: family.condensedSemibold, flexShrink: 1 },
+  planned: { ...type.small },
+  warning: { ...type.small },
 })

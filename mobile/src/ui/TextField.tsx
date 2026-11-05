@@ -1,8 +1,9 @@
 import { type ReactNode, type Ref, useState } from 'react'
-import { StyleSheet, Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
+import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
 
 import { Icon, type IconName } from './Icon'
 import { control, radius, spacing, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string
@@ -44,8 +45,8 @@ export function TextField({ label, ref, icon, trailing, hint, error, onFocus, on
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   label: { ...type.label },
-  box: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: control.md, borderWidth: 1, borderRadius: radius.sm, paddingLeft: spacing.md },
+  box: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52, borderWidth: 1, borderRadius: radius.sm, paddingLeft: spacing.md },
   focused: { borderWidth: 2, paddingLeft: spacing.md - 1 },
-  input: { flex: 1, minHeight: control.md - 4, paddingVertical: spacing.xs, paddingRight: spacing.md, fontSize: type.body.fontSize },
+  input: { flex: 1, minHeight: control.md - 4, paddingVertical: spacing.xs, paddingRight: spacing.md, fontFamily: type.body.fontFamily, fontSize: type.body.fontSize },
   note: { ...type.caption },
 })

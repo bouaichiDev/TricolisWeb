@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Icon, type IconName } from './Icon'
-import { radius, spacing, type Tone, toneColors, type, usePalette } from './theme'
+import { family, radius, spacing, type Tone, toneColors, type, usePalette } from './theme'
+import { Text } from './Text'
 
 export interface StatusBadgeProps {
   /** Le libellé du référentiel (ou de `fr`) : jamais un code ni un statut écrit ici. */
@@ -26,5 +27,5 @@ export function StatusBadge({ label, tone = 'neutral', icon, testID }: StatusBad
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.pill, flexShrink: 1 },
-  label: { ...type.caption, fontWeight: '600', flexShrink: 1 },
+  label: { ...type.small, fontFamily: family.semibold, flexShrink: 1 },
 })

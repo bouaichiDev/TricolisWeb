@@ -1,25 +1,25 @@
 import { useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { Condition, Finding, PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, FormSheet, Segmented, TextField } from '@/ui'
 
 import { PhotoCapture } from './PhotoCapture'
 
 interface CheckPackageSheetProps {
   pkg: PackageView | null
+  /** L'état proposé à l'ouverture : « Signaler un problème » part d'un colis abîmé. */
+  seed?: Condition
   onSave: (found: Finding, photo?: Photo) => Promise<void>
   onClose: () => void
 }
 
 /** La fiche de constat d'un colis : présence, état, commentaire, photo. */
-export function CheckPackageSheet({ pkg, onSave, onClose }: CheckPackageSheetProps) {
-  const palette = usePalette()
+export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: CheckPackageSheetProps) {
   const [presence, setPresence] = useState<Finding['presence']>('received')
-  const [condition, setCondition] = useState<Condition>('intact')
+  const [condition, setCondition] = useState<Condition>(seed)
   const [comment, setComment] = useState('')
   const [photo, setPhoto] = useState<Photo | undefined>()
   const [camera, setCamera] = useState(false)
@@ -48,38 +48,41 @@ export function CheckPackageSheet({ pkg, onSave, onClose }: CheckPackageSheetPro
     }
   }
 
-  const choice = (label: string, active: boolean, onPress: () => void, testID: string) => (
-    <Button label={label} variant={active ? 'primary' : 'secondary'} onPress={onPress} testID={testID} />
-  )
+  const close = () => { reset(); onClose() }
 
   return (
-    <Modal visible={pkg !== null} animationType="slide" onRequestClose={() => { reset(); onClose() }}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.receptions.check.title(pkg?.barcode ?? '')}</Text>
-        {pkg?.description ? <Text style={{ color: palette.muted }}>{pkg.description}</Text> : null}
-        <View style={styles.row}>
-          {choice(fr.receptions.presence.received, presence === 'received', () => setPresence('received'), 'presence-received')}
-          {choice(fr.receptions.presence.missing, presence === 'missing', () => setPresence('missing'), 'presence-missing')}
-        </View>
-        {presence === 'received' ? (
-          <View style={styles.row}>
-            {choice(fr.receptions.condition.intact, condition === 'intact', () => setCondition('intact'), 'condition-intact')}
-            {choice(fr.receptions.condition.damaged, condition === 'damaged', () => setCondition('damaged'), 'condition-damaged')}
-          </View>
-        ) : null}
-        <TextField label={fr.receptions.check.comment} value={comment} onChangeText={setComment} multiline maxLength={500} testID="check-comment" />
-        <Button label={photo ? fr.receptions.check.photoTaken : fr.receptions.check.photo} variant="secondary" onPress={() => setCamera(true)} />
-        {error ? <Banner tone="danger" message={error} testID="check-error" /> : null}
-        <Button label={fr.receptions.check.save} busy={busy} onPress={save} testID="check-save" />
-        <Button label={fr.receptions.check.cancel} variant="secondary" onPress={() => { reset(); onClose() }} />
-      </SheetScroll>
-      <PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />
-    </Modal>
+    <FormSheet
+      visible={pkg !== null}
+      title={fr.receptions.check.title(pkg?.barcode ?? '')}
+      subtitle={pkg?.description ?? null}
+      onClose={close}
+      after={<PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />}
+    >
+      <Segmented
+        options={[
+          { value: 'received', label: fr.receptions.presence.received, icon: 'packageCheck', testID: 'presence-received' },
+          { value: 'missing', label: fr.receptions.presence.missing, icon: 'packageX', testID: 'presence-missing' },
+        ]}
+        value={presence}
+        onChange={setPresence}
+      />
+      {presence === 'received' ? (
+        <Segmented
+          options={[
+            { value: 'intact', label: fr.receptions.condition.intact, icon: 'check', testID: 'condition-intact' },
+            { value: 'damaged', label: fr.receptions.condition.damaged, icon: 'alert', testID: 'condition-damaged' },
+          ]}
+          value={condition}
+          onChange={setCondition}
+        />
+      ) : null}
+      <TextField label={fr.receptions.check.comment} value={comment} onChangeText={setComment} multiline maxLength={500} testID="check-comment" />
+      <Button label={photo ? fr.receptions.check.photoTaken : fr.receptions.check.photo} icon={photo ? 'image' : 'camera'} variant="secondary" onPress={() => setCamera(true)} testID="check-photo" />
+      {error ? <Banner tone="danger" message={error} testID="check-error" /> : null}
+      <ActionRow>
+        <Button label={fr.receptions.check.cancel} variant="secondary" onPress={close} />
+        <Button label={fr.receptions.check.save} icon="check" busy={busy} onPress={save} testID="check-save" />
+      </ActionRow>
+    </FormSheet>
   )
 }
-
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-  row: { gap: spacing.sm },
-})

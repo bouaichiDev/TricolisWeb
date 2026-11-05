@@ -6,8 +6,9 @@ import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
 import { useKeyboardVisible } from '@/runtime/useKeyboardVisible'
 import { useOffline } from '@/runtime/useOffline'
-import { BottomNavigation, type NavigationItem, OfflineBanner, usePalette } from '@/ui'
+import { BottomNavigation, HeaderStatusProvider, NAV_OVERHANG, type NavigationItem, OfflineBanner, usePalette } from '@/ui'
 
+import { ConnectivityStatus } from './ConnectivityStatus'
 import { activeTab, tabGesture, tabsFor } from './tabs'
 
 /** Entre deux onglets, pas de glissement de page : ils sont au même niveau. */
@@ -45,11 +46,13 @@ export function SpaceLayout({ space }: { space: Space }) {
   return (
     <View style={styles.root}>
       <View style={styles.root}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }}>
-          {TAB_SCREENS[space].map((name) => <Stack.Screen key={name} name={name} options={{ animation: 'fade' }} />)}
-        </Stack>
+        <HeaderStatusProvider value={<ConnectivityStatus />}>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }}>
+            {TAB_SCREENS[space].map((name) => <Stack.Screen key={name} name={name} options={{ animation: 'fade' }} />)}
+          </Stack>
+        </HeaderStatusProvider>
       </View>
-      {current ? <OfflineBanner offline={offline} pending={snapshot.counts.pending} /> : null}
+      {current ? <OfflineBanner offline={offline} pending={snapshot.counts.pending} clearance={keyboard ? 0 : NAV_OVERHANG} /> : null}
       {current && !keyboard ? <BottomNavigation items={items} activeKey={current.key} onSelect={select} accessibilityLabel={fr.nav.label} /> : null}
     </View>
   )

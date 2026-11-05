@@ -47,6 +47,15 @@ export class TourRepository {
     return [...new Set(lines.filter((line) => line.tourId !== tourId && same(line.package.barcode, code)).map((line) => tours.get(line.tourId) ?? line.tourId))]
   }
 
+  /** Les lignes de ce code sur toutes les tournées du dépôt (scanner), avec leur tournée. */
+  async linesForCode(depotId: string, code: string): Promise<{ tour: TourView; line: LineView }[]> {
+    if (code.trim() === '') return []
+    const rows = (await this.cache.inScope<TourLineRow>('tour_package', scope(depotId))).filter((line) => same(line.package.barcode, code))
+    const tours = await Promise.all([...new Set(rows.map((row) => row.tourId))].map((id) => this.detail(id, depotId)))
+
+    return tours.flatMap((tour) => (tour === null ? [] : tour.lines.filter((line) => same(line.package.barcode, code)).map((line) => ({ tour, line }))))
+  }
+
   /** Les codes posés sans choix ; à défaut de référentiel, aucune ligne n'est comptée prête ni signalée. */
   async codes(): Promise<PreparationCodes> {
     const settings = (await this.cache.referential())?.settings

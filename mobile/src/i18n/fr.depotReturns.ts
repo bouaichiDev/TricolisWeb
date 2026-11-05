@@ -7,8 +7,8 @@ export const depotReturns = {
   readFailed: (message: string) => `Lecture impossible sur l’appareil : ${message}. Réessayez.`,
   notFound: 'Retour introuvable sur l’appareil (clôturé, ou pas encore synchronisé) : synchronisez.',
   notConfigured: 'Le retour au dépôt n’est pas encore paramétré sur cet appareil : synchronisez, ou prévenez le back-office.',
-  resources: (driver: string | null, vehicle: string | null) => `${driver ?? 'Sans chauffeur'} · ${vehicle ?? 'Sans véhicule'}`,
-  counts: (unloaded: number, confirmed: number, expected: number) => `${unloaded} déchargés · ${confirmed} confirmés · ${expected} attendus`,
+  resources: (driver: string | null, vehicle: string | null) => `${driver ?? 'Sans chauffeur'}, ${vehicle ?? 'Sans véhicule'}`,
+  counts: (unloaded: number, confirmed: number, expected: number) => `${unloaded} ${unloaded > 1 ? 'déchargés' : 'déchargé'}, ${confirmed} ${confirmed > 1 ? 'confirmés' : 'confirmé'}, ${expected} ${expected > 1 ? 'attendus' : 'attendu'}`,
   waiting: (count: number) => (count === 1 ? '1 confirmation en attente d’envoi' : `${count} confirmations en attente d’envoi`),
   discrepancies: (count: number) => (count === 1 ? '1 écart' : `${count} écarts`),
   driver: {
@@ -24,8 +24,8 @@ export const depotReturns = {
   count: (label: string, count: number) => `${label} (${count})`,
   none: 'Aucun colis',
   line: {
-    driverScan: (label: string | null, reason: string | null) => (label === null ? 'Pas scanné par le chauffeur' : `Chauffeur : ${label}${reason ? ` · ${reason}` : ''}`),
-    depotCheck: (label: string, reason: string | null) => `Dépôt : ${label}${reason ? ` · ${reason}` : ''}`,
+    driverScan: (label: string | null, reason: string | null) => (label === null ? 'Pas scanné par le chauffeur' : `Chauffeur : ${label}${reason ? `, ${reason}` : ''}`),
+    depotCheck: (label: string, reason: string | null) => `Dépôt : ${label}${reason ? `, ${reason}` : ''}`,
     location: (code: string) => `Rangé en ${code}`,
     pending: (label: string) => `Confirmation « ${label} » en attente d’envoi`,
     refused: (message: string | null) => `Confirmation refusée par le serveur${message ? ` : ${message}` : ''}`,
@@ -37,6 +37,8 @@ export const depotReturns = {
   },
   scan: {
     unknown: (code: string) => `Le colis ${code} n’est pas dans ce retour : rien n’est enregistré.`,
+    inTruck: (code: string) => `Le colis ${code} est encore chargé sur cette tournée : il se décharge d’abord, le dépôt le confirme ensuite. Rien n’est enregistré.`,
+    maybeInTruck: (code: string) => `Le colis ${code} n’est pas attendu dans ce retour. La tournée n’est pas terminée : il est peut-être encore dans le camion. Rien n’est enregistré.`,
     otherTour: (code: string, numbers: string[]) => `Le colis ${code} revient de la tournée ${numbers.join(', ')}, pas de celle-ci.`,
     ambiguous: (code: string) => `Plusieurs colis portent le code ${code} : choisissez-le dans la liste.`,
     already: (code: string) => `Le colis ${code} est déjà confirmé (ou en attente d’envoi).`,
@@ -73,7 +75,7 @@ export const depotReturns = {
   step: {
     closing: 'Clôture en attente d’envoi',
     closed: 'Retour clôturé',
-    closedWithMissing: 'Clôturé — colis manquants',
+    closedWithMissing: 'Clôturé, colis manquants',
   },
   closeRefused: (message: string) => `Clôture refusée par le serveur${message ? ` : ${message}` : ''}. Vérifiez puis recommencez.`,
 } as const

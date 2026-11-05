@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Icon, type IconName } from './Icon'
 import { radius, spacing, toneColors, type, usePalette } from './theme'
+import { Text } from './Text'
 
 type ScanTone = 'success' | 'warning' | 'danger' | 'info'
 
@@ -26,7 +27,7 @@ export function ScanFeedback({ tone, title, detail, code, testID }: ScanFeedback
       accessibilityRole={tone === 'danger' ? 'alert' : 'text'}
       accessible
       accessibilityLiveRegion="assertive"
-      style={[styles.box, { backgroundColor: surface, borderColor: foreground }]}
+      style={[styles.box, { backgroundColor: surface, borderLeftColor: foreground }]}
       testID={testID}
     >
       <Icon name={ICONS[tone]} size={28} color={foreground} />
@@ -40,7 +41,7 @@ export function ScanFeedback({ tone, title, detail, code, testID }: ScanFeedback
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderWidth: 2, borderRadius: radius.md },
+  box: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderLeftWidth: 5, borderRadius: radius.sm },
   texts: { flex: 1, gap: spacing.xxs },
   title: { ...type.heading },
   code: { ...type.label, fontVariant: ['tabular-nums'] },

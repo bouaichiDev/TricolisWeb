@@ -1,5 +1,3 @@
-import { HomeScreen } from '@/screens/HomeScreen'
+import { DepotDashboard } from '@/screens/depot/DepotDashboard'
 
-export default function DepotHome() {
-  return <HomeScreen space="depot" />
-}
+export default DepotDashboard

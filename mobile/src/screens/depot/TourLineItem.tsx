@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { memo } from 'react'
+import { StyleSheet, View } from 'react-native'
 
 import type { LineView } from '@/depot/tours/types'
 import { fr } from '@/i18n/fr'
-import { Button, radius, spacing, usePalette } from '@/ui'
+import { Button, type DetailLine, PackageCard, spacing, Text, type, usePalette } from '@/ui'
 
 interface TourLineItemProps {
   line: LineView
@@ -19,38 +20,43 @@ interface TourLineItemProps {
  * la raison du serveur : une anomalie, une autre tournée, un autre agent. Ligne partagée
  * par la préparation du dépôt et le chargement du chauffeur.
  */
-export function TourLineItem({ line, label, onOpen, onKeepServer, conflictHint }: TourLineItemProps) {
+export const TourLineItem = memo(function TourLineItem({ line, label, onOpen, onKeepServer, conflictHint }: TourLineItemProps) {
   const palette = usePalette()
-  const local = line.local
+  const { local } = line
   const code = line.package.barcode ?? line.package.id
+  const details: DetailLine[] = [
+    ...(line.replanned === true ? [{ text: fr.returns.replanned, icon: 'alert' as const, tone: 'warning' as const }] : []),
+    ...(line.alsoOn.length > 0 ? [{ text: fr.tours.alsoOn(line.alsoOn), icon: 'swap' as const, tone: 'warning' as const }] : []),
+    ...(local?.kind === 'rejected' ? [{ text: fr.tours.rejected(label(local.proposed), local.message), icon: 'alertCircle' as const, tone: 'danger' as const }] : []),
+  ]
 
   return (
-    <View style={[styles.row, { borderColor: local?.kind === 'conflict' ? palette.warning : palette.border, backgroundColor: palette.surface }]}>
-      <Pressable accessibilityRole="button" onPress={() => onOpen(line)} style={styles.main} testID={`line-${code}`}>
-        <Text style={[styles.code, { color: palette.text }]}>{code}</Text>
-        <Text style={{ color: palette.muted }}>{`${fr.stock.location(line.locationCode)} · ${line.order.customer.name ?? ''}`}</Text>
-        <Text style={{ color: palette.text }}>{label(line.shown)}</Text>
-        {local?.kind === 'pending' ? <Text style={{ color: palette.warning }}>{fr.receptions.pendingBadge}</Text> : null}
-        {line.replanned === true ? <Text style={{ color: palette.warning }}>{fr.returns.replanned}</Text> : null}
-        {line.alsoOn.length > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.alsoOn(line.alsoOn)}</Text> : null}
-        {local?.kind === 'rejected' ? <Text style={{ color: palette.danger }}>{fr.tours.rejected(label(local.proposed), local.message)}</Text> : null}
-      </Pressable>
+    <PackageCard
+      barcode={code}
+      subtitle={`${fr.stock.location(line.locationCode)}, ${line.order.customer.name ?? ''}`}
+      status={{ label: label(line.shown) }}
+      stage={local?.kind === 'pending' ? 'device' : null}
+      stageLabel={fr.receptions.pendingBadge}
+      details={details}
+      tone={local?.kind === 'conflict' ? 'warning' : local?.kind === 'rejected' ? 'danger' : undefined}
+      onPress={() => onOpen(line)}
+      testID={`line-${code}`}
+    >
       {local?.kind === 'conflict' ? (
         <View style={styles.conflict} accessibilityRole="alert">
-          <Text style={{ color: palette.warning, fontWeight: '600' }}>{local.message ?? fr.tours.conflict.title}</Text>
-          <Text style={{ color: palette.text }}>{fr.tours.conflict.server(label(local.server.preparation ?? ''))}</Text>
-          <Text style={{ color: palette.text }}>{fr.tours.conflict.mine(label(local.proposed))}</Text>
-          {conflictHint ? <Text style={{ color: palette.text }} testID={`conflict-hint-${code}`}>{conflictHint}</Text> : null}
-          <Button label={fr.tours.conflict.keep} variant="secondary" onPress={() => onKeepServer(local.operationId)} testID={`keep-${code}`} />
+          <Text style={[styles.title, { color: palette.warning }]}>{local.message ?? fr.tours.conflict.title}</Text>
+          <Text style={[styles.value, { color: palette.text }]}>{fr.tours.conflict.server(label(local.server.preparation ?? ''))}</Text>
+          <Text style={[styles.value, { color: palette.text }]}>{fr.tours.conflict.mine(label(local.proposed))}</Text>
+          {conflictHint ? <Text style={[styles.value, { color: palette.text }]} testID={`conflict-hint-${code}`}>{conflictHint}</Text> : null}
+          <Button label={fr.tours.conflict.keep} icon="server" size="sm" variant="secondary" onPress={() => onKeepServer(local.operationId)} testID={`keep-${code}`} />
         </View>
       ) : null}
-    </View>
+    </PackageCard>
   )
-}
+})
 
 const styles = StyleSheet.create({
-  row: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  main: { gap: 2 },
-  code: { fontWeight: '600' },
-  conflict: { gap: spacing.sm },
+  conflict: { gap: spacing.xs },
+  title: { ...type.label },
+  value: { ...type.small },
 })

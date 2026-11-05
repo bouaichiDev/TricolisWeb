@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Icon, type IconName } from './Icon'
 import { spacing, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface EmptyStateProps {
   icon?: IconName

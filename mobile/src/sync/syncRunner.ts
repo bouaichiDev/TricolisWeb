@@ -46,7 +46,7 @@ export class SyncRunner {
   private cancelTick: (() => void) | null = null
   private readonly soon: Debounce
   private stopped = false
-  private state: SyncSnapshot = { running: false, counts: EMPTY, stuck: 0, journal: [], lastReport: null, lastSyncAt: null, retryInMs: null }
+  private state: SyncSnapshot = { running: false, counts: EMPTY, stuck: 0, journal: [], lastReport: null, lastSyncAt: null, lastAttemptAt: null, retryInMs: null }
 
   constructor(private readonly deps: RunnerDeps) {
     this.soon = new Debounce((work, ms) => this.schedule(work, ms), () => this.clock().getTime(), DEBOUNCE_MS, MAX_WAIT_MS)
@@ -150,7 +150,7 @@ export class SyncRunner {
       report = { pushed: 0, accepted: 0, rejected: 0, conflicts: 0, retried: 0, pulled: 0, error: 'network' }
     }
     const at = this.clock().toISOString()
-    this.update({ running: false, lastReport: report, lastSyncAt: report.error === null ? at : this.state.lastSyncAt })
+    this.update({ running: false, lastReport: report, lastSyncAt: report.error === null ? at : this.state.lastSyncAt, lastAttemptAt: at })
     await this.refresh().catch(() => undefined)
     return report
   }

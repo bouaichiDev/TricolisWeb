@@ -113,11 +113,11 @@ describe('colis replanifié au camion', () => {
     await show(f, <TruckScreen tourId="T2" />)
 
     const row = within(await screen.findByTestId('truck-line-R-9'))
-    expect(row.getByText('Replanifié · IKEA')).toBeOnTheScreen()
+    expect(row.getByText('Replanifié, IKEA')).toBeOnTheScreen()
     expect(screen.getByTestId('group-toReturn-R-9')).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByTestId('return-submit-open'))
-    expect(screen.getByTestId('return-remaining-R-9')).toHaveTextContent('R-9 · Chargé · replanifié')
+    expect(screen.getByTestId('return-remaining-R-9')).toHaveTextContent('R-9 : Chargé, replanifié')
     await fireEvent.press(screen.getByText('Annuler', { includeHiddenElements: false }))
 
     await scan('R-9')

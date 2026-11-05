@@ -40,14 +40,17 @@ export const issues = {
 
 export const diagnostics = {
   title: (days: number) => `Diagnostic (${days} jours)`,
-  passes: (count: number, seconds: number) => `${count} passages · ${seconds} s au total`,
+  passes: (count: number, seconds: number) => `${count} passages, ${seconds} s au total`,
   lastPass: (seconds: number) => `Dernier passage : ${seconds} s`,
-  traffic: (sent: string, received: string) => `Envoyé : ${sent} · Reçu : ${received}`,
-  failures: (list: string) => `Pannes : ${list}`,
+  traffic: (sent: string, received: string) => `Envoyé : ${sent}, reçu : ${received}`,
+  show: 'Voir les détails techniques',
+  hide: 'Masquer les détails techniques',
+  failureKinds: { network: 'réseau', server: 'serveur', auth: 'session', revoked: 'accès retiré', scope: 'périmètre', invalid: 'donnée refusée', upgrade: 'mise à jour', resync: 'resynchronisation' },
+  failures: (list: string) => `Coupures : ${list}`,
   noFailure: 'Aucune panne',
   lastSuccess: (at: string) => `Dernier succès : ${at}`,
-  queue: (pending: number, issues: number) => `En attente : ${pending} · À traiter : ${issues}`,
+  queue: (pending: number, issues: number) => `En attente : ${pending}, à traiter : ${issues}`,
   media: (count: number, size: string) => `Fichiers sur l’appareil : ${count} (${size})`,
-  purged: (operations: number, files: number) => `Nettoyé sur l’appareil : ${operations} opérations envoyées · ${files} fichiers`,
+  purged: (operations: number, files: number) => `Nettoyé sur l’appareil : ${operations} opérations envoyées, ${files} fichiers`,
   bytes: (value: number) => (value < 1024 * 1024 ? `${Math.round(value / 1024)} Ko` : `${(value / (1024 * 1024)).toFixed(1)} Mo`),
 } as const

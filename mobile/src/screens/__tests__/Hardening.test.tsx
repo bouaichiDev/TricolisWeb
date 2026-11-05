@@ -75,12 +75,13 @@ describe('écran de synchronisation', () => {
     })
     await render(<AppProvider services={fake.services}><SyncScreen /></AppProvider>)
 
-    expect(await screen.findByText('12 passages · 34 s au total')).toBeOnTheScreen()
-    expect(screen.getByText('Envoyé : 2 Ko · Reçu : 3.0 Mo')).toBeOnTheScreen()
-    expect(screen.getByText('Pannes : network 2')).toBeOnTheScreen()
-    expect(screen.getByText('En attente : 4 · À traiter : 3')).toBeOnTheScreen()
+    await fireEvent.press(await screen.findByTestId('diagnostics-toggle'))
+    expect(await screen.findByText('12 passages, 34 s au total')).toBeOnTheScreen()
+    expect(screen.getByText('Envoyé : 2 Ko, reçu : 3.0 Mo')).toBeOnTheScreen()
+    expect(screen.getByText('Coupures : réseau : 2')).toBeOnTheScreen()
+    expect(screen.getByText('En attente : 4, à traiter : 3')).toBeOnTheScreen()
     expect(screen.getByText('Fichiers sur l’appareil : 5 (4 Ko)')).toBeOnTheScreen()
-    expect(screen.getByTestId('diagnostics-purged')).toHaveTextContent('Nettoyé sur l’appareil : 3 opérations envoyées · 2 fichiers')
+    expect(screen.getByTestId('diagnostics-purged')).toHaveTextContent('Nettoyé sur l’appareil : 3 opérations envoyées, 2 fichiers')
 
     await fireEvent.press(screen.getByTestId('open-issues'))
     expect(mockPush).toHaveBeenCalledWith('/issues')

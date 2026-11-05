@@ -41,7 +41,7 @@ describe('une photo qui ne part pas, à l’écran', () => {
     const fake = fakeServices({ issues: new IssueQueue(issues, new Settings(db)) })
     await render(<AppProvider services={fake.services}><IssuesScreen /></AppProvider>)
 
-    expect(await screen.findByText('Preuve de livraison · Une photo ne part pas : nouvel essai automatique')).toBeOnTheScreen()
+    expect(await screen.findByText('Preuve de livraison : Une photo ne part pas : nouvel essai automatique')).toBeOnTheScreen()
     expect(screen.getByText('Une photo de ce geste ne passe pas : elle reste sur l’appareil et sera renvoyée.')).toBeOnTheScreen()
     expect(screen.getByTestId(`issue-files-${id}`)).toHaveTextContent('1 fichier conservé sur l’appareil')
     expect(screen.getByTestId(`issue-view-${id}-0`)).toBeOnTheScreen()

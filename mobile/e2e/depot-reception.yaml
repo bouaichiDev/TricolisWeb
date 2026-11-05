@@ -1,6 +1,6 @@
-# Un agent de dépôt ouvre la réception IKEA-45879, scanne B-1 et le constate
-# abîmé avec commentaire, coupe le réseau, constate B-2 (en attente), rétablit le
-# réseau et synchronise. Préalables et ordre : docs/mobile/tests-terrain.md.
+# Un agent de dépôt ouvre la réception IKEA-45879, scanne B-1 (reçu intact d'un
+# geste), le signale abîmé avec commentaire, coupe le réseau, scanne B-2 (en attente),
+# rétablit le réseau et synchronise. Préalables et ordre : docs/mobile/tests-terrain.md.
 # Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
 appId: com.tricolis.mobile
 ---
@@ -34,6 +34,8 @@ appId: com.tricolis.mobile
     id: "scan-field"
 - inputText: "B-1"
 - pressKey: Enter
+- tapOn:
+    id: "scan-report"
 - assertVisible: "Constat du colis B-1"
 - tapOn:
     id: "condition-damaged"
@@ -47,12 +49,12 @@ appId: com.tricolis.mobile
     id: "scan-field"
 - inputText: "B-2"
 - pressKey: Enter
-- tapOn:
-    id: "check-save"
 - assertVisible: "En attente d’envoi"
 - setAirplaneMode: disabled
+- hideKeyboard
 - back
-- back
+- tapOn:
+    id: "tab-home"
 - tapOn:
     id: "open-sync"
 - tapOn:
@@ -62,5 +64,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

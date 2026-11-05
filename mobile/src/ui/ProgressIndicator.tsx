@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { radius, spacing, type Tone, toneColors, type, usePalette } from './theme'
+import { family, radius, spacing, type Tone, toneColors, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface ProgressIndicatorProps {
   value: number
@@ -43,7 +44,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.xs },
   texts: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   label: { ...type.small, flexShrink: 1 },
-  count: { ...type.small, fontWeight: '700' },
+  count: { ...type.small, fontFamily: family.condensedSemibold },
   track: { height: 6, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
 })

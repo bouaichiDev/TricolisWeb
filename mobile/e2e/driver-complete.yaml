@@ -8,7 +8,7 @@ appId: com.tricolis.mobile
 ---
 - launchApp
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - tapOn:
     id: "tour-T-MOI"
 - tapOn:
@@ -18,13 +18,22 @@ appId: com.tricolis.mobile
     id: "complete-open"
 - assertVisible:
     id: "complete-anomaly-on_truck"
+- scrollUntilVisible:
+    element:
+      id: "complete-confirm"
+    direction: DOWN
 - tapOn:
     id: "complete-confirm"
 - assertVisible:
     id: "complete-error"
 - tapOn:
     id: "complete-reason"
-- inputText: "Colis garde pour demain"
+- inputText: "Colis vu demain"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "complete-confirm"
+    direction: DOWN
 - tapOn:
     id: "complete-confirm"
 - assertVisible: "Clôture en attente d’envoi.*"
@@ -44,11 +53,11 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - assertVisible: "Retour à terminer"
 - tapOn:
     id: "tour-T-MOI"
-- assertVisible: "Camion · T-MOI"
+- assertVisible: "Camion : T-MOI"

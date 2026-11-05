@@ -93,7 +93,9 @@ export function loadTestIds(): { fixed: Set<string>; templates: string[] } {
       else templates.push(match[1])
     }
     for (const match of source.matchAll(/const buttonId = [^`]*`([^`]+)`/g)) templates.push(match[1])
-    for (const match of source.matchAll(/choice\([^\n]*'((?:presence|condition)-[a-z]+)'\)/g)) fixed.add(match[1])
+    // Les options d'un `Segmented` portent leur id dans un objet.
+    for (const match of source.matchAll(/testID: '([^']+)'/g)) fixed.add(match[1])
+    for (const match of source.matchAll(/testID: `([^`]+)`/g)) templates.push(match[1])
   }
   return { fixed, templates }
 }
@@ -103,7 +105,7 @@ export function loadKnownValues(): { demo: string; codes: string } {
   const demo = ['DemoMobileSeeder.php', 'Support/MobileDemoAccounts.php', 'Support/MobileDemoTours.php'].map((file) => read(REPO, 'database', 'seeders', file)).join('\n')
   const codes = [
     read(REPO, 'config', 'mobile.php'), read(REPO, 'database', 'seeders', 'PreparationStatusSeeder.php'),
-    read(MOBILE, 'src', 'driver', 'completion', 'summary.ts'), read(MOBILE, 'src', 'driver', 'activities', 'actions.ts'), read(MOBILE, 'src', 'screens', 'driver', 'ExecutionSheet.tsx'),
+    read(MOBILE, 'src', 'navigation', 'tabs.ts'), read(MOBILE, 'src', 'driver', 'completion', 'summary.ts'), read(MOBILE, 'src', 'driver', 'activities', 'actions.ts'), read(MOBILE, 'src', 'screens', 'driver', 'ExecutionSheet.tsx'),
   ].join('\n')
   return { demo, codes }
 }

@@ -23,8 +23,8 @@ Invariants de la refonte : `docs/superpowers/plans/2026-11-04-application-mobile
 | --- | --- |
 | `usePalette()` | `background`, `surface`, `surfaceAlt`, `text`, `muted`, `border`, `borderStrong`, `primary`/`onPrimary`/`primarySurface`, `anthracite`/`onAnthracite`, `danger`/`onDanger`/`dangerSurface`, `warning`/`warningSurface`, `success`/`successSurface`, `info`/`infoSurface` |
 | `toneColors(palette, tone)` | `{ foreground, surface }` de `neutral`, `info`, `success`, `warning`, `danger` |
-| `spacing` | `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32 |
-| `radius` | `xs` 4, `sm` 8, `md` 12, `lg` 16, `pill` |
+| `spacing` | `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `page` 20 (marge des plaques et des manifestes), `xl` 24, `xxl` 32 |
+| `radius` | `xs` 4, `sm` 8, `md` 10, `lg` 14, `pill` |
 | `type` | `caption`, `small`, `label`, `body`, `heading`, `title`, `display` : taille, interligne, graisse, à étaler dans un style (`font` : les tailles seules). Ne jamais couper `allowFontScaling` |
 | `control` / `touchTarget` | hauteurs `sm` 40, `md` 48 ; zone tactile 48 |
 | `shadow` | `card`, `bar`, `raised` |
@@ -39,9 +39,11 @@ Une couleur nouvelle ou une paire nouvelle : l'ajouter à `theme.ts` (les deux t
 | --- | --- |
 | `Screen` | `title`, `subtitle`, `footer`, `onBack`, `brand`, `headerActions`, `headerRight`, `hero` |
 | `ListScreen` | comme `Screen`, plus `data`, `renderItem`, `keyExtractor`, `header` (défile, garde le focus du scan), `empty`, `children` (les `Modal`) |
-| `SheetScroll`, `KeyboardSafe` | feuilles de saisie ; **portent le correctif clavier d'Android 15, à ne pas contourner** |
+| `FormSheet`, `ActionRow`, `KeyboardSafe` | feuilles de saisie ; **portent le correctif clavier d'Android 15, à ne pas contourner** |
 | `AppHeader` | `title`, `subtitle`, `onBack` (`testID="header-back"`), `brand`, `actions` (`{ icon, label, onPress, badge, testID }`), `right` |
 | `BottomNavigation` | `items` (`{ key, label, icon, emphasized, badge }`), `activeKey`, `onSelect` ; `testID="tab-<key>"`. Posée par `src/navigation/SpaceLayout.tsx` : un écran ne la monte pas lui-même |
+| `Plate`, `PlateStat`, `RouteBar`, `FacetEdge` | la plaque anthracite des accueils et ses chiffres ; la route à segments ; la coupe en biais du logo |
+| `ConnectivityIndicator`, `ConnectivityPanel`, `HeaderStatus` | le réseau, le serveur et la synchronisation, en haut à droite des en-têtes d'un espace (branchés par `navigation/ConnectivityStatus`) |
 | `Section` | `title`, `count`, `action`, `children` |
 | `Card` | `onPress`, `tone`, `flush`, `style` |
 | `ListRow` | `title`, `subtitle`, `meta`, `icon`, `iconTone`, `trailing`, `onPress`, `busy`, `disabled` |
@@ -52,6 +54,7 @@ Une couleur nouvelle ou une paire nouvelle : l'ajouter à `theme.ts` (les deux t
 | Composant | Props clés |
 | --- | --- |
 | `Button` | `label`, `onPress`, `variant` (`primary`, `secondary`, `tertiary`, `danger`), `size` (`md`, `sm`), `icon`, `inline`, `busy`, `disabled`, `accessibilityLabel` |
+| `Segmented` | `options` (`{ value, label, icon, testID }`), `value`, `onChange`, `variant` (`fill` : un choix qui engage le geste ; `tabs` : un filtre de liste) |
 | `IconButton` | `icon`, `accessibilityLabel` (obligatoire), `onPress`, `color`, `badge`, `disabled` |
 | `TextField` | `label`, `icon`, `trailing`, `hint`, `error`, et les props de `TextInput` |
 | `QuantityStepper` | `label`, `value`, `onChange`, `min`, `max`, `disabled`, `testID` (préfixe `-minus`, `-plus`, `-value`) |

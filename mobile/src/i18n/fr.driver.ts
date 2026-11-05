@@ -1,5 +1,8 @@
+import { driverUi } from './fr.driverUi'
+
 /** Textes de l'espace chauffeur (séparés de `fr.ts` pour rester lisibles). */
 export const driver = {
+  ui: driverUi,
   title: 'Mes tournées',
   open: 'Charger mes tournées',
   empty: 'Aucune tournée qui vous est affectée.',

@@ -1,4 +1,5 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
 
 import { daySummaries } from '@/driver/activities/summary'
 import { formatMinutes, formatTime, minutesOf } from '@/driver/activities/time'
@@ -6,14 +7,14 @@ import type { ActivitySettings, ActivityView, DaySummary } from '@/driver/activi
 import { useActivities, useMinuteTick } from '@/driver/activities/useActivities'
 import { formatPlainDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
-import { Banner, font, radius, Screen, spacing, usePalette } from '@/ui'
+import { Banner, Card, family, Icon, LoadingSkeleton, Screen, spacing, Text, type, usePalette } from '@/ui'
 
 import { ActivityAlert } from './ActivityAlert'
 
 const text = fr.activities
 const systemClock = () => new Date()
 
-/** L'état d'une durée : officielle, provisoire (appareil, en attente d'envoi) ou en cours — jamais confondus. */
+/** L'état d'une durée : officielle, provisoire (appareil, en attente d'envoi) ou en cours : jamais confondus. */
 function durationLabel(view: ActivityView, now: Date) {
   const duration = formatMinutes(minutesOf(view, now))
   if (view.provisional) return text.provisional(duration)
@@ -25,10 +26,13 @@ function ActivityLine({ view, settings, now }: { view: ActivityView; settings: A
 
   return (
     <View style={styles.line} testID={`day-activity-${view.activityId}`}>
-      <Text style={{ color: palette.text }}>{text.rowLabel(view.label, text.span(formatTime(view.start), view.end === null ? null : formatTime(view.end)))}</Text>
-      <Text style={{ color: view.provisional ? palette.warning : palette.muted }}>{durationLabel(view, now)}</Text>
-      {view.corrected ? <Text style={{ color: palette.muted }}>{text.corrected(view.correctionReason)}</Text> : null}
-      {view.timeSource === 'device_corrected' ? <Text style={{ color: palette.muted }}>{text.deviceCorrected}</Text> : null}
+      <View style={styles.lineHead}>
+        <Icon name="clock" size={14} color={palette.muted} />
+        <Text style={[styles.lineTitle, { color: palette.text }]}>{text.rowLabel(view.label, text.span(formatTime(view.start), view.end === null ? null : formatTime(view.end)))}</Text>
+      </View>
+      <Text style={[styles.small, { color: view.provisional ? palette.warning : palette.muted }]}>{durationLabel(view, now)}</Text>
+      {view.corrected ? <Text style={[styles.small, { color: palette.muted }]}>{text.corrected(view.correctionReason)}</Text> : null}
+      {view.timeSource === 'device_corrected' ? <Text style={[styles.small, { color: palette.muted }]}>{text.deviceCorrected}</Text> : null}
       <ActivityAlert view={view} settings={settings} now={now} />
     </View>
   )
@@ -43,29 +47,33 @@ function DaySection({ summary, settings, heading, now, testID }: { summary: DayS
   const date = formatPlainDate(summary.day)
 
   return (
-    <View style={[styles.section, { backgroundColor: palette.surface, borderColor: palette.border }]} testID={testID}>
+    <Card testID={testID}>
       <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>{text.dayHeading(heading, date)}</Text>
-      {summary.activities.length === 0 ? <Text style={{ color: palette.muted }}>{text.empty}</Text> : (
+      {summary.activities.length === 0 ? <Text style={[styles.small, { color: palette.muted }]}>{text.empty}</Text> : (
         <>
           <Banner tone={summary.provisional ? 'warning' : 'info'} message={summary.provisional ? text.dayProvisional : text.dayOfficial} testID={`${testID}-state`} />
-          {totals.map(([label, minutes]) => <Text key={label} style={{ color: palette.text }}>{text.total(label, formatMinutes(minutes))}</Text>)}
-          <Text style={{ color: palette.muted }}>{text.deduced}</Text>
+          <View style={styles.totals}>
+            {totals.map(([label, minutes]) => <Text key={label} style={[styles.total, { color: palette.text }]}>{text.total(label, formatMinutes(minutes))}</Text>)}
+          </View>
+          <Text style={[styles.small, { color: palette.muted }]}>{text.deduced}</Text>
           {summary.activities.map((view) => <ActivityLine key={view.activityId} view={view} settings={settings} now={now} />)}
         </>
       )}
-    </View>
+    </Card>
   )
 }
 
 /** Le résumé d'aujourd'hui et d'hier, lu sur l'appareil : provisoire et officiel ne se confondent jamais. */
 export function DayScreen({ clock = systemClock }: { clock?: () => Date }) {
+  const router = useRouter()
   const { data: state, loading } = useActivities()
   useMinuteTick()
+  const back = () => router.back()
 
   if (state === null) {
     return (
-      <Screen title={text.dayTitle}>
-        {loading ? <ActivityIndicator accessibilityLabel={text.loading} testID="day-loading" /> : <Banner tone="danger" message={text.readFailed} testID="day-error" />}
+      <Screen title={text.dayTitle} onBack={back}>
+        {loading ? <LoadingSkeleton variant="card" label={text.loading} testID="day-loading" /> : <Banner tone="danger" message={text.readFailed} testID="day-error" />}
       </Screen>
     )
   }
@@ -74,7 +82,7 @@ export function DayScreen({ clock = systemClock }: { clock?: () => Date }) {
   const [today, yesterday] = daySummaries(state.activities, state.settings, state.services, now)
 
   return (
-    <Screen title={text.dayTitle}>
+    <Screen title={text.dayTitle} onBack={back}>
       {state.settings.work === null || state.settings.break === null ? <Banner tone="warning" message={text.notConfigured} testID="day-not-configured" /> : null}
       <DaySection summary={today} settings={state.settings} heading={text.today} now={now} testID="day-today" />
       <DaySection summary={yesterday} settings={state.settings} heading={text.yesterday} now={now} testID="day-yesterday" />
@@ -83,7 +91,11 @@ export function DayScreen({ clock = systemClock }: { clock?: () => Date }) {
 }
 
 const styles = StyleSheet.create({
-  section: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  heading: { fontSize: font.heading, fontWeight: '600' },
-  line: { gap: 2 },
+  heading: { ...type.label },
+  small: { ...type.small },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  total: { ...type.small, fontFamily: family.semibold, flexBasis: '45%', flexGrow: 1 },
+  line: { gap: spacing.xxs },
+  lineHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  lineTitle: { ...type.small, fontFamily: family.semibold, flexShrink: 1 },
 })

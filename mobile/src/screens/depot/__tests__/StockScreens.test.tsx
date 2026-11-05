@@ -18,11 +18,13 @@ async function scan(code: string) {
   await fireEvent(screen.getByTestId('scan-field'), 'submitEditing')
 }
 
+const AGENT = ['mobile.depot.access', 'receptions.view', 'packages.store']
+
 describe('colis du dépôt', () => {
   beforeEach(() => mockPush.mockClear())
 
   it('recherche un colis, ouvre celui qu’on scanne, signale un colis d’un autre dépôt', async () => {
-    const fixture = await stockFixture()
+    const fixture = await stockFixture(AGENT)
     await render(<AppProvider services={fixture.services}><PackageSearchScreen /></AppProvider>)
 
     await fireEvent.changeText(await screen.findByTestId('package-search'), 'cmd-42')
@@ -37,7 +39,7 @@ describe('colis du dépôt', () => {
   })
 
   it('ne choisit pas entre deux colis du même code : il les liste', async () => {
-    const fixture = await stockFixture()
+    const fixture = await stockFixture(AGENT)
     await fixture.db.transaction((tx) => new EntityCache(fixture.db).applyRows(tx, { packages: [stockPackage('B-1', { id: 'KB-1-BIS' })] }, 'depot:D1'))
     await render(<AppProvider services={fixture.services}><PackageSearchScreen /></AppProvider>)
     await screen.findByTestId('package-search')
@@ -49,10 +51,10 @@ describe('colis du dépôt', () => {
   })
 
   it('montre la fiche : commande, emplacement, contenu, et réimprime l’étiquette', async () => {
-    const fixture = await stockFixture()
+    const fixture = await stockFixture(AGENT)
     await render(<AppProvider services={fixture.services}><PackageDetailScreen id="KB-2" depotId="D1" /></AppProvider>)
 
-    expect(await screen.findByText('Commande CMD-42 · IKEA')).toBeOnTheScreen()
+    expect(await screen.findByText('Commande CMD-42, IKEA')).toBeOnTheScreen()
     expect(screen.getByText('Emplacement A-02')).toBeOnTheScreen()
     expect(screen.getByText('1 × Armoire PAX')).toBeOnTheScreen()
     expect(screen.getByText('Carton · 12.5 kg')).toBeOnTheScreen()
@@ -66,7 +68,7 @@ describe('colis du dépôt', () => {
   })
 
   it('montre un conflit d’emplacement et garde la valeur du serveur', async () => {
-    const fixture = await stockFixture()
+    const fixture = await stockFixture(AGENT)
     const id = await fixture.commands.store('D1', (await fixture.repository.detail('KB-1'))!, (await fixture.repository.findLocation('D1', 'A-01'))!)
     await fixture.outbox.record([{ operationId: id, result: 'conflict', code: 'conflict', message: 'Ce colis a été rangé ailleurs entre-temps.', current: { locationCode: 'A-02' } }])
     await render(<AppProvider services={fixture.services}><PackageDetailScreen id="KB-1" depotId="D1" /></AppProvider>)
@@ -80,7 +82,7 @@ describe('colis du dépôt', () => {
   })
 
   it('range : emplacement d’abord, puis les colis enchaînés', async () => {
-    const fixture = await stockFixture()
+    const fixture = await stockFixture(AGENT)
     await render(<AppProvider services={fixture.services}><StoreScreen depotId="D1" /></AppProvider>)
 
     await scan('Z-99')
@@ -95,11 +97,12 @@ describe('colis du dépôt', () => {
     await scan('B-1')
 
     expect(await screen.findByText('1 rangement en attente d’envoi')).toBeOnTheScreen()
+    expect(screen.getByText('Rangement en A-02 enregistré')).toBeOnTheScreen()
     expect((await fixture.outbox.nextBatch(5))[0]).toMatchObject({ type: 'package.store', payload: { packageId: 'KB-1', locationId: 'L2', expectedLocationId: null } })
   })
 
   it('un colis déchargé sorti du stock (tombstone) ne casse ni la recherche, ni le rangement, ni la fiche', async () => {
-    const fixture = await stockFixture()
+    const fixture = await stockFixture(AGENT)
     await fixture.db.transaction((tx) => new EntityCache(fixture.db).remove(tx, 'package', 'KB-1', 'depot:D1'))
 
     const search = await render(<AppProvider services={fixture.services}><PackageSearchScreen /></AppProvider>)
@@ -121,7 +124,7 @@ describe('colis du dépôt', () => {
   })
 
   it('n’offre ni rangement ni étiquette sans le droit', async () => {
-    const fixture = await stockFixture(['mobile.depot.access'])
+    const fixture = await stockFixture(['mobile.depot.access', 'receptions.view'])
     await render(<AppProvider services={fixture.services}><PackageDetailScreen id="KB-2" depotId="D1" /></AppProvider>)
 
     await screen.findByText('Emplacement A-02')

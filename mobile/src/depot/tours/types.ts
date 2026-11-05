@@ -1,3 +1,5 @@
+import type { TourCardFacts } from '@/driver/tours/tourCard'
+
 /** Une tournée du dépôt à préparer (`TourRows::tour`). */
 export interface TourRow {
   [key: string]: unknown
@@ -11,6 +13,8 @@ export interface TourRow {
   actualStartAt?: string | null
   /** Côté chauffeur : on décharge et on déclare seulement, on n'y livre plus (absent : non). */
   returnOnly?: boolean
+  /** Côté chauffeur : la distance, les durées, les totaux et le départ. Absent d'une ligne reçue avant leur ajout. */
+  card?: TourCardFacts | null
   status: string
   driver: { name: string } | null
   vehicle: { registration: string } | null

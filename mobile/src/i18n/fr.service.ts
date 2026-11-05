@@ -1,8 +1,8 @@
 /** Textes des prestations (compte rendu par article) et des réclamations du chauffeur. */
 export const service = {
   report: {
-    title: (name: string | null) => `Fin de la prestation${name ? ` · ${name}` : ''}`,
-    article: (name: string | null, quantity: number) => `${name ?? 'Article'} · ${quantity}`,
+    title: (name: string | null) => `Fin de la prestation${name ? ` : ${name}` : ''}`,
+    article: (name: string | null, quantity: number) => `${name ?? 'Article'} × ${quantity}`,
     done: 'Réalisé',
     notDone: 'Non réalisé',
     missing: 'Manquant',

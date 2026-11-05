@@ -23,7 +23,7 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <AppProvider services={services}>
             <SessionGate />
-            <StatusBar style="auto" />
+            <StatusBar style="light" />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
           </AppProvider>
         </SafeAreaProvider>

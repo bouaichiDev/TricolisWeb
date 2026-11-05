@@ -63,6 +63,8 @@ export interface TruckInventory {
   groups: Record<GroupKey, TruckLine[]>
   /** Encore dans le camion (à livrer, à retourner) : la fin du déchargement exige alors un motif. */
   remaining: TruckLine[]
+  /** Restés chez le chauffeur précédent (`custody`) : pas dans ce camion, hors de tous les groupes. */
+  stranded: TruckLine[]
   delivered: number
   step: ReturnStep
   /** La dernière fin du déchargement, refusée par le serveur (message). */

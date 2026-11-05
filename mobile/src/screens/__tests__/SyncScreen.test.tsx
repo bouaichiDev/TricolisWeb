@@ -14,7 +14,7 @@ describe('écran de synchronisation', () => {
 
     await render(<AppProvider services={fake.services}><SyncScreen /></AppProvider>)
 
-    expect(await screen.findByText('Constat d’un colis · Conflit')).toBeOnTheScreen()
+    expect(await screen.findByText('Constat d’un colis : Conflit')).toBeOnTheScreen()
     expect(screen.getByTestId('count-pending')).toHaveTextContent('3En attente')
     expect(screen.getByTestId('count-conflict')).toHaveTextContent('1En conflit')
     expect(screen.getByText('Le colis a changé.')).toBeOnTheScreen()

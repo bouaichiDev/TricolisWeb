@@ -1,3 +1,4 @@
+import type { TourLineRow } from '@/depot/tours/types'
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
@@ -50,6 +51,15 @@ export class DepotReturnRepository {
   async elsewhere(depotId: string, code: string, tourId: string): Promise<string[]> {
     const rows = await this.cache.inScope<TourReturnRow>(RETURN_TYPE, scope(depotId))
     return rows.filter((row) => row.id !== tourId && (row.lines ?? []).some((line) => same(line.barcode, code))).map((row) => row.tourNumber)
+  }
+
+  /**
+   * Ce code est chargé sur cette tournée, d'après ses lignes de préparation : le retour ne le sert pas tant que son
+   * camion n'est pas attendu (`TourDeparture::truckNotExpected`). Pour dire la vérité à l'agent, rien de plus.
+   */
+  async loadedOn(view: ReturnView, code: string): Promise<boolean> {
+    const lines = await this.cache.list<TourLineRow>('tour_package', scope(view.depotId), view.id)
+    return view.codes.loaded !== '' && lines.some((line) => same(line.package?.barcode, code) && line.preparation === view.codes.loaded)
   }
 
   async codes(): Promise<DepotReturnCodes> {

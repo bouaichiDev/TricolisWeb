@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { fr } from '@/i18n/fr'
 
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { spacing, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface ErrorStateProps {
   title: string

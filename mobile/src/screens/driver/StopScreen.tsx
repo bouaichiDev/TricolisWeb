@@ -1,48 +1,58 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Linking, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { statusLabel, useReferentials } from '@/depot/receptions/useReceptions'
+import { completionSettings } from '@/driver/completion/summary'
 import type { ServiceView } from '@/driver/delivery/types'
 import { useStop } from '@/driver/delivery/useDelivery'
 import { reloadable } from '@/driver/tours/reload'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, Screen, spacing, TextField, usePalette } from '@/ui'
+import { Banner, Button, LoadingSkeleton, Screen, Section, spacing } from '@/ui'
 
 import { ClaimSheet } from './ClaimSheet'
 import { ExecutionSheet } from './ExecutionSheet'
+import { ProofClaims } from './ProofClaims'
 import { ProofSheet } from './ProofSheet'
 import { ServiceCard } from './ServiceCard'
+import { SkipSheet } from './SkipSheet'
+import { StopInfo } from './StopInfo'
 import { StopPackages } from './StopPackages'
 
 /**
- * L'arrêt : adresse, contacts, itinéraire (application de navigation du
- * téléphone), arrivée / fin / passage, colis à livrer, prestations, preuve.
- * Tout s'écrit sur l'appareil et part à la synchronisation, dans l'ordre.
+ * L'arrêt, en quatre sections : informations, colis, prestations, preuves et réclamations.
+ * Le geste de l'arrêt (arriver, terminer) est en bas d'écran, à portée de pouce, le reste en secondaire
+ * ou dans une feuille. Tout s'écrit sur l'appareil et part à la synchronisation, dans l'ordre.
  */
 export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string }) {
   const { delivery } = useServices()
   const { runner } = useSync()
   const router = useRouter()
-  const palette = usePalette()
   const referentials = useReferentials()
   const { data: stop, loading, reload } = useStop(tourId, stopId)
   const [skipping, setSkipping] = useState(false)
-  const [skipReason, setSkipReason] = useState('')
   const [proofFor, setProofFor] = useState<ServiceView | null>(null)
   const [ending, setEnding] = useState<ServiceView | null>(null)
   const [claiming, setClaiming] = useState<ServiceView | null>(null)
+  const back = () => router.back()
 
-  if (stop === null) return loading ? null : <Screen title={fr.delivery.stops}><Banner tone="warning" message={fr.delivery.notFound} /></Screen>
+  if (stop === null) {
+    return (
+      <Screen title={fr.delivery.stops} onBack={back}>
+        {loading ? <LoadingSkeleton variant="card" label={fr.driver.ui.loading} /> : <Banner tone="warning" message={fr.delivery.notFound} />}
+      </Screen>
+    )
+  }
 
   const codes = {
     ...((referentials?.settings.delivery ?? {}) as { delivered?: string; outcomes?: string[]; serviceOutcomes?: string[] }),
     loaded: (referentials?.settings.loading as { loaded?: string } | undefined)?.loaded,
   }
-  const reached = stop.reached
+  const { reached } = stop
   const address = fr.delivery.address(stop.address.line1, stop.address.postalCode, stop.address.city)
-  const window = stop.services.find((service) => service.requestedFrom)
+  const closed = completionSettings(referentials).closedStops.includes(stop.status)
+  const workLeft = stop.lines.some((line) => line.shown === codes.loaded) || stop.services.some((service) => !(codes.serviceOutcomes ?? []).includes(service.status ?? ''))
 
   async function act(write: () => Promise<unknown>) {
     await write()
@@ -52,59 +62,49 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
   }
 
   return (
-    <Screen title={fr.delivery.stop(stop.sequence, stop.address.name)} subtitle={address}>
-      {window ? <Text style={{ color: palette.text }}>{fr.delivery.window(window.requestedFrom, window.requestedTo)}</Text> : null}
-      {stop.address.instructions ? <Text style={{ color: palette.muted }}>{stop.address.instructions}</Text> : null}
-      <View style={{ gap: spacing.sm }}>
-        <Button label={fr.delivery.navigate} variant="secondary" onPress={() => { void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`) }} />
-        {stop.services.flatMap((service) => service.contacts).filter((contact) => contact.phone).map((contact) => (
-          <Button key={`${contact.name}-${contact.phone}`} label={fr.delivery.call(contact.name)} variant="secondary" onPress={() => { void Linking.openURL(`tel:${contact.phone}`) }} />
-        ))}
-      </View>
-      {stop.waiting ? <Banner tone="info" message={fr.delivery.waiting[stop.waiting]} /> : null}
+    <Screen
+      title={fr.delivery.stop(stop.sequence, stop.address.name)}
+      onBack={back}
+      footer={stop.next.arrive || stop.next.complete || stop.next.skip ? (
+        <View style={styles.footer}>
+          {stop.next.skip ? <Button label={fr.delivery.skip} variant="tertiary" inline onPress={() => setSkipping(true)} testID="stop-skip" /> : null}
+          {stop.next.arrive ? <View style={styles.main}><Button label={fr.delivery.arrive} icon="mapPin" onPress={() => { void act(() => delivery.commands.arrive(stop)) }} testID="stop-arrive" /></View> : null}
+          {stop.next.complete ? <View style={styles.main}><Button label={fr.delivery.complete} icon="check" variant={workLeft ? 'secondary' : 'primary'} onPress={() => { void act(() => delivery.commands.complete(stop)) }} testID="stop-complete" /></View> : null}
+        </View>
+      ) : null}
+    >
+      {stop.waiting ? <Banner tone="warning" message={fr.delivery.waiting[stop.waiting]} testID="stop-waiting" /> : null}
       {stop.refused !== null ? <Banner tone="danger" message={fr.delivery.refused(stop.refused)} /> : null}
       {stop.closing ? <Banner tone="info" message={fr.completion.stopClosing} testID="stop-closing" /> : null}
-      {stop.next.arrive ? <Button label={fr.delivery.arrive} onPress={() => { void act(() => delivery.commands.arrive(stop)) }} testID="stop-arrive" /> : null}
+      <StopInfo stop={stop} address={address} status={{ label: statusLabel(referentials, 'tour_stop', stop.status), tone: closed ? 'neutral' : reached ? 'info' : 'neutral' }} />
       <StopPackages
         lines={stop.lines}
         reached={reached}
         codes={codes}
-        statuses={referentials?.statuses ?? []}
+        referentials={referentials}
         label={(code) => statusLabel(referentials, 'order_service_package', code)}
         onDeliver={(line, status, reason) => act(() => delivery.commands.deliver(stop, line, status, reason))}
         canReload={(line) => !stop.closing && line.local?.kind !== 'pending' && reloadable(line, referentials)}
         onReload={() => router.push(`/driver/tours/${tourId}`)}
       />
-      <Text style={{ color: palette.text, fontWeight: '700' }}>{fr.delivery.services}</Text>
-      {stop.services.map((service) => (
-        <ServiceCard
-          key={service.id}
-          service={service}
-          reached={reached}
-          locked={stop.closing}
-          referentials={referentials}
-          outcomes={codes.serviceOutcomes ?? []}
-          label={(code) => statusLabel(referentials, 'order_service', code)}
-          onStart={() => { void act(() => delivery.commands.startService(stop, service)) }}
-          onEnd={() => setEnding(service)}
-          onClaim={() => setClaiming(service)}
-          onClose={(status, reason) => act(() => delivery.commands.closeService(stop, service, status, reason))}
-          onProof={() => setProofFor(service)}
-        />
-      ))}
-      {stop.next.complete ? <Button label={fr.delivery.complete} onPress={() => { void act(() => delivery.commands.complete(stop)) }} testID="stop-complete" /> : null}
-      {stop.next.skip && !skipping ? <Button label={fr.delivery.skip} variant="secondary" onPress={() => setSkipping(true)} testID="stop-skip" /> : null}
-      {skipping ? (
-        <>
-          <TextField label={fr.delivery.skipReason} value={skipReason} onChangeText={setSkipReason} testID="stop-skip-reason" />
-          <Button
-            label={fr.delivery.skipConfirm}
-            disabled={skipReason.trim() === ''}
-            onPress={() => { void act(() => delivery.commands.skip(stop, skipReason)).then(() => setSkipping(false)) }}
-            testID="stop-skip-confirm"
+      <Section title={fr.delivery.services} count={stop.services.length}>
+        {stop.services.map((service) => (
+          <ServiceCard
+            key={service.id}
+            service={service}
+            reached={reached}
+            locked={stop.closing}
+            referentials={referentials}
+            outcomes={codes.serviceOutcomes ?? []}
+            label={(code) => statusLabel(referentials, 'order_service', code)}
+            onStart={() => { void act(() => delivery.commands.startService(stop, service)) }}
+            onEnd={() => setEnding(service)}
+            onClose={(status, reason) => act(() => delivery.commands.closeService(stop, service, status, reason))}
           />
-        </>
-      ) : null}
+        ))}
+      </Section>
+      <ProofClaims services={stop.services} reached={reached} locked={stop.closing} onProof={setProofFor} onClaim={setClaiming} />
+      <SkipSheet visible={skipping} onClose={() => setSkipping(false)} onSkip={(reason) => act(() => delivery.commands.skip(stop, reason)).then(() => setSkipping(false))} />
       <ExecutionSheet
         service={ending}
         onClose={() => setEnding(null)}
@@ -124,3 +124,8 @@ export function StopScreen({ tourId, stopId }: { tourId: string; stopId: string 
     </Screen>
   )
 }
+
+const styles = StyleSheet.create({
+  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  main: { flex: 1 },
+})

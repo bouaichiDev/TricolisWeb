@@ -1,50 +1,51 @@
 import { useRouter } from 'expo-router'
-import { Pressable, StyleSheet, Text } from 'react-native'
 
 import { useTourList } from '@/depot/tours/useTours'
 import { formatPlainDate, formatWallTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
-import { radius, Screen, spacing, usePalette } from '@/ui'
+import { EmptyState, ListScreen, LoadingSkeleton, StageBadge, StatusBadge, TourCard } from '@/ui'
 
 import { DepotPicker, useDepotChoice } from './DepotPicker'
 
 const when = (date: string | null, start: string | null) =>
   [date ? formatPlainDate(date) : null, start ? formatWallTime(start) : null]
-    .filter(Boolean).join(' · ')
+    .filter(Boolean).join(', ')
 
 /** Les tournées du dépôt à préparer, lues sur l'appareil, avec leur progression. */
 export function TourListScreen() {
   const router = useRouter()
-  const palette = usePalette()
   const { depots, depotId, setDepotId, depot } = useDepotChoice()
   const { data: tours, loading } = useTourList(depotId)
 
   return (
-    <Screen title={fr.tours.title} subtitle={depot?.name ?? null}>
-      <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
-      {!loading && tours.length === 0 ? <Text style={{ color: palette.muted }}>{fr.tours.empty}</Text> : null}
-      {tours.map((tour) => (
-        <Pressable
-          key={tour.id}
-          accessibilityRole="button"
+    <ListScreen
+      title={fr.tours.title}
+      subtitle={depot?.name ?? null}
+      brand
+      header={depots.length > 1 || loading ? (
+        <>
+          <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
+          {loading ? <LoadingSkeleton variant="card" rows={3} /> : null}
+        </>
+      ) : null}
+      empty={loading ? null : <EmptyState icon="clipboard" title={fr.tours.empty} testID="tours-empty" />}
+      data={tours}
+      keyExtractor={(tour) => tour.id}
+      renderItem={(tour) => (
+        <TourCard
+          title={tour.number}
+          subtitle={when(tour.date, tour.plannedStartAt)}
+          progress={{ value: tour.progress.ready, total: tour.progress.total, label: fr.depot.tour.progress }}
+          details={[{ text: fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null), icon: 'user' }]}
+          tone={tour.progress.conflicts > 0 ? 'warning' : undefined}
           onPress={() => router.push(`/depot/tours/${tour.id}?depot=${tour.depotId}`)}
-          style={[styles.item, { backgroundColor: palette.surface, borderColor: palette.border }]}
           testID={`tour-${tour.number}`}
         >
-          <Text style={[styles.number, { color: palette.text }]}>{tour.number}</Text>
-          <Text style={{ color: palette.muted }}>{when(tour.date, tour.plannedStartAt)}</Text>
-          <Text style={{ color: palette.text }}>{fr.tours.resources(tour.driver?.name ?? null, tour.vehicle?.registration ?? null)}</Text>
-          <Text style={{ color: palette.text }}>{fr.tours.progress(tour.progress.ready, tour.progress.total)}</Text>
-          {tour.progress.anomalies > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.anomalies(tour.progress.anomalies)}</Text> : null}
-          {tour.progress.waiting > 0 ? <Text style={{ color: palette.warning }}>{fr.tours.waiting(tour.progress.waiting)}</Text> : null}
-          {tour.progress.conflicts > 0 ? <Text style={{ color: palette.warning }}>{fr.receptions.conflicts(tour.progress.conflicts)}</Text> : null}
-        </Pressable>
-      ))}
-    </Screen>
+          {tour.progress.anomalies > 0 ? <StatusBadge tone="warning" icon="alert" label={fr.tours.anomalies(tour.progress.anomalies)} /> : null}
+          {tour.progress.waiting > 0 ? <StageBadge stage="device" label={fr.tours.waiting(tour.progress.waiting)} /> : null}
+          {tour.progress.conflicts > 0 ? <StatusBadge tone="warning" icon="alert" label={fr.receptions.conflicts(tour.progress.conflicts)} /> : null}
+        </TourCard>
+      )}
+    />
   )
 }
-
-const styles = StyleSheet.create({
-  item: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 2 },
-  number: { fontWeight: '700' },
-})

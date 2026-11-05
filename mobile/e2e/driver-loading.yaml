@@ -24,7 +24,7 @@ appId: com.tricolis.mobile
     timeout: 60000
 - back
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - tapOn:
     id: "tour-T-MOI"
 - setAirplaneMode: enabled
@@ -62,5 +62,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

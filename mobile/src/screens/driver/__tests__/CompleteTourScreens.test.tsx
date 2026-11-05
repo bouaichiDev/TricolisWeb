@@ -99,7 +99,7 @@ describe('terminer la tournée', () => {
     await fireEvent.press(await screen.findByTestId('complete-open'))
 
     expect(screen.getByTestId('complete-blocking-open_stops')).toHaveTextContent(/^Terminez ou passez ces arrêts/)
-    expect(screen.getByTestId('complete-stop-1')).toHaveTextContent('Arrêt 1 · Mme Dupont')
+    expect(screen.getByTestId('complete-stop-1')).toHaveTextContent('Arrêt 1 : Mme Dupont')
     expect(screen.getByTestId('complete-confirm')).toBeDisabled()
     expect(screen.queryByTestId('complete-reason')).toBeNull()
   })

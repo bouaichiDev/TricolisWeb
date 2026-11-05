@@ -1,6 +1,8 @@
 import { activities } from './fr.activities'
 import { completion } from './fr.completion'
+import { connectivity } from './fr.connectivity'
 import { delivery } from './fr.delivery'
+import { depot } from './fr.depot'
 import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
 import { diagnostics, issues } from './fr.issues'
@@ -13,6 +15,7 @@ import { activityScreen, nav, profileScreen, scanScreen, ui } from './fr.ui'
 
 /** Textes de l'application. Une seule langue pour l'instant : le français. */
 export const fr = {
+  connectivity,
   common: {
     appName: 'Tricolis',
     retry: 'Réessayer',
@@ -20,7 +23,10 @@ export const fr = {
   },
   login: {
     title: 'Connexion',
-    subtitle: 'Dépôt et chauffeurs',
+    subtitle: 'Votre espace dépôt ou chauffeur',
+    showPassword: 'Afficher le mot de passe',
+    hidePassword: 'Masquer le mot de passe',
+    forgotten: 'Mot de passe oublié ? Votre responsable vous le renvoie depuis votre fiche.',
     email: 'Adresse e-mail',
     password: 'Mot de passe',
     submit: 'Se connecter',
@@ -69,7 +75,7 @@ export const fr = {
     scanCamera: 'Scanner avec la caméra',
     notInReception: (code: string) => `Le colis ${code} ne fait pas partie de cette réception.`,
     presence: { expected: 'Attendu', received: 'Reçu', missing: 'Manquant' },
-    condition: { unknown: 'État inconnu', intact: 'Intact', damaged: 'Abîmé' },
+    condition: { unknown: 'État inconnu', intact: 'Bon état', damaged: 'Endommagé' },
     pendingBadge: 'En attente d’envoi',
     check: {
       title: (code: string) => `Constat du colis ${code}`,
@@ -108,7 +114,7 @@ export const fr = {
     notFound: 'Colis introuvable sur l’appareil : synchronisez.',
     notInDepot: (code: string) => `Le colis ${code} n’est pas dans ce dépôt.`,
     ambiguous: (code: string) => `Plusieurs colis portent le code ${code} : choisissez-le dans la liste.`,
-    order: (number: string | null, customer: string | null) => `Commande ${number ?? '—'} · ${customer ?? ''}`,
+    order: (number: string | null, customer: string | null) => `Commande ${number ?? '—'}, ${customer ?? ''}`,
     reception: (number: string) => `Réception ${number}`,
     location: (code: string | null) => (code ? `Emplacement ${code}` : 'Non rangé'),
     pending: (code: string) => `Rangement en ${code} en attente d’envoi`,
@@ -142,11 +148,11 @@ export const fr = {
     open: 'Préparer les tournées',
     empty: 'Aucune tournée à préparer pour ce dépôt.',
     notFound: 'Tournée introuvable sur l’appareil : synchronisez.',
-    resources: (driver: string | null, vehicle: string | null) => `${driver ?? 'Sans chauffeur'} · ${vehicle ?? 'Sans véhicule'}`,
+    resources: (driver: string | null, vehicle: string | null) => `${driver ?? 'Sans chauffeur'}, ${vehicle ?? 'Sans véhicule'}`,
     progress: (ready: number, total: number) => `${ready}/${total} prêts`,
     anomalies: (count: number) => (count === 1 ? '1 colis signalé' : `${count} colis signalés`),
     waiting: (count: number) => (count === 1 ? '1 préparation en attente d’envoi' : `${count} préparations en attente d’envoi`),
-    stop: (sequence: number | null, name: string | null, city: string | null) => `Arrêt ${sequence ?? '—'} · ${[name, city].filter(Boolean).join(', ')}`,
+    stop: (sequence: number | null, name: string | null, city: string | null) => `Arrêt ${sequence ?? '—'} : ${[name, city].filter(Boolean).join(', ')}`,
     alsoOn: (numbers: string[]) => `Aussi sur ${numbers.join(', ')}`,
     notConfigured: 'La préparation n’est pas à jour sur cet appareil : synchronisez.',
     frozen: (code: string, label: string) => `Le colis ${code} est « ${label} » : il ne se prépare plus.`,
@@ -177,6 +183,7 @@ export const fr = {
   returns,
   restitution,
   depotReturns,
+  depot,
   activities,
   nav,
   profile: profileScreen,

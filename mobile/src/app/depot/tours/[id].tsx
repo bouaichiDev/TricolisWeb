@@ -1,9 +1,9 @@
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 
 import { TourPrepareScreen } from '@/screens/depot/TourPrepareScreen'
 
 export default function TourPrepare() {
-  const { id, depot } = useLocalSearchParams<{ id: string; depot?: string }>()
+  const { id, depot, line } = useLocalSearchParams<{ id: string; depot?: string; line?: string }>()
 
-  return <TourPrepareScreen id={id} depotId={depot} />
+  return <TourPrepareScreen id={id} depotId={depot} initialCode={line} onBack={() => router.back()} />
 }

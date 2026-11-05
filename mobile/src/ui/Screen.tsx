@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AppHeader, type HeaderAction } from './AppHeader'
 import { KeyboardSafe } from './KeyboardSafe'
 import { spacing, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface ScreenProps {
   title: string
@@ -27,7 +28,7 @@ export function Screen({ title, subtitle, children, footer, onBack, brand, heade
   const palette = usePalette()
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: hero ? palette.background : palette.surface }]}>
+    <SafeAreaView edges={hero ? undefined : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: palette.background }]}>
       <KeyboardSafe>
         {hero ? null : <AppHeader title={title} subtitle={subtitle} onBack={onBack} brand={brand} actions={headerActions} right={headerRight} />}
         <ScrollView style={{ backgroundColor: palette.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

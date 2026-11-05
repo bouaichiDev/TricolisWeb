@@ -36,6 +36,8 @@ export interface PackageRow {
 export type StoreState =
   | { kind: 'pending'; operationId: string; locationId: string; locationCode: string }
   | { kind: 'conflict'; operationId: string; proposedCode: string; server: Partial<PackageRow>; message: string | null }
+  /** Le dernier rangement de l'agent, refusé par le serveur : l'emplacement du serveur reste. */
+  | { kind: 'rejected'; operationId: string; proposedCode: string; message: string | null }
 
 export interface PackageView extends PackageRow {
   local: StoreState | null

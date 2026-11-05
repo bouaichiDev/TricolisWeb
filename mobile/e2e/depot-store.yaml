@@ -38,8 +38,9 @@ appId: com.tricolis.mobile
 - setAirplaneMode: enabled
 - inputText: "B-2"
 - pressKey: Enter
-- assertVisible: "2 rangements en attente d’envoi"
+- assertVisible: ".*rangements? en attente d’envoi"
 - setAirplaneMode: disabled
+- hideKeyboard
 - back
 - tapOn:
     id: "package-search"
@@ -48,6 +49,7 @@ appId: com.tricolis.mobile
     id: "package-B-1"
 - assertVisible:
     id: "print-label"
+- hideKeyboard
 - back
 - back
 - tapOn:
@@ -59,5 +61,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

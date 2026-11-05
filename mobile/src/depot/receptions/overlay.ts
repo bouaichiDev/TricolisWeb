@@ -1,5 +1,7 @@
 import type { TargetOperation } from '@/offline/outbox'
 
+import { refusalText } from '../refusal'
+
 import type { Finding, LocalState, PackageView, Progress, ReceptionPackageRow } from './types'
 
 export const CHECK = 'reception.package.check'
@@ -70,6 +72,9 @@ export function overlay(packages: ReceptionPackageRow[], operations: TargetOpera
         kind: 'conflict', operationId: conflict.operationId, proposed: finding(latest ?? conflict),
         server: (conflict.result?.current ?? {}) as Partial<ReceptionPackageRow>, message: conflict.result?.message ?? null,
       }
+    } else if (mine.at(-1)?.status === 'rejected' && mine.at(-1)?.result?.code !== 'dependency_failed') {
+      const rejected = mine.at(-1)!
+      local = { kind: 'rejected', operationId: rejected.operationId, message: refusalText(rejected.result) }
     }
 
     return { ...pkg, local }

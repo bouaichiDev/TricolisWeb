@@ -1,16 +1,17 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { type ActivityAction, activityActions } from '@/driver/activities/actions'
 import { breakReminder } from '@/driver/activities/breakReminder'
+import { nextBreak } from '@/driver/activities/nextBreak'
 import { formatMinutes, formatTime, localDay, minutesOf } from '@/driver/activities/time'
 import type { ActivityView } from '@/driver/activities/types'
 import { useActivities, useMinuteTick } from '@/driver/activities/useActivities'
 import { formatDate } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, font, radius, spacing, usePalette } from '@/ui'
+import { Banner, Button, Card, family, Icon, LoadingSkeleton, spacing, Text, type, usePalette } from '@/ui'
 
 import { ActivityAlert } from './ActivityAlert'
 
@@ -32,18 +33,18 @@ function OpenLine({ view, now }: { view: ActivityView; now: Date }) {
   return (
     <View testID={`activity-open-${view.activityId}`}>
       <Text style={[styles.open, { color: palette.text }]}>{text.open(view.label, formatMinutes(minutesOf(view, now)))}</Text>
-      {otherDay ? <Text style={{ color: palette.warning }}>{text.sinceDay(formatDate(view.start), formatTime(view.start))}</Text> : null}
-      {view.provisional ? <Text style={{ color: palette.muted }}>{text.pendingSend}</Text> : null}
+      {otherDay ? <Text style={[styles.small, { color: palette.warning }]}>{text.sinceDay(formatDate(view.start), formatTime(view.start))}</Text> : null}
+      {view.provisional ? <Text style={[styles.small, { color: palette.warning }]}>{text.pendingSend}</Text> : null}
     </View>
   )
 }
 
 /**
- * Le temps de travail à l'accueil du chauffeur : ce qui est ouvert, les gestes
- * de l'instant, le rappel de pause — qui ne bloque jamais rien. Tout s'écrit
- * sur l'appareil, hors ligne compris ; `clock` s'injecte dans les tests.
+ * Le temps de travail du chauffeur : ce qui est ouvert, la prochaine pause, les gestes de l'instant,
+ * en rangée. Le rappel de pause, une règle de l'entreprise, ne bloque jamais rien. Tout s'écrit sur
+ * l'appareil, hors ligne compris ; `quiet` : sur un écran dont l'action principale est ailleurs ; `clock` s'injecte dans les tests.
  */
-export function ActivityCard({ clock = systemClock }: { clock?: () => Date }) {
+export function ActivityCard({ clock = systemClock, quiet = false }: { clock?: () => Date; quiet?: boolean }) {
   const { activities } = useServices()
   const { runner } = useSync()
   const router = useRouter()
@@ -55,12 +56,13 @@ export function ActivityCard({ clock = systemClock }: { clock?: () => Date }) {
 
   if (state === null) {
     return loading
-      ? <ActivityIndicator accessibilityLabel={text.loading} testID="activities-loading" />
+      ? <LoadingSkeleton rows={1} label={text.loading} testID="activities-loading" />
       : <Banner tone="danger" message={text.readFailed} testID="activities-error" />
   }
 
   const now = clock()
   const reminder = breakReminder(state.activities, state.settings, now)
+  const upcoming = nextBreak(reminder, state)
   const configured = state.settings.work !== null && state.settings.break !== null
 
   // Deux appuis avant le prochain rendu n'écrivent qu'une déclaration : les commandes rendent celle déjà écrite.
@@ -81,45 +83,55 @@ export function ActivityCard({ clock = systemClock }: { clock?: () => Date }) {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]} testID="activity-card">
-      <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>{text.title}</Text>
+    <Card testID="activity-card">
+      <View style={styles.head}>
+        <Icon name="clock" size={18} color={palette.primary} />
+        <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>{text.title}</Text>
+        <Button label={text.dayOpen} variant="tertiary" size="sm" inline onPress={() => router.push('/driver/day')} testID="open-day" />
+      </View>
       {!configured ? <Banner tone="warning" message={text.notConfigured} testID="activities-not-configured" /> : null}
-      {state.open.length === 0 ? <Text style={{ color: palette.muted }} testID="activity-off-duty">{text.offDuty}</Text> : null}
+      {state.open.length === 0 ? <Text style={[styles.small, { color: palette.muted }]} testID="activity-off-duty">{text.offDuty}</Text> : null}
       {state.open.map((view) => (
         <View key={view.activityId} style={styles.openBlock}>
           <OpenLine view={view} now={now} />
           <ActivityAlert view={view} settings={state.settings} now={now} />
         </View>
       ))}
+      {upcoming ? <Text style={[styles.small, { color: palette.muted }]} testID="break-next">{fr.driver.ui.activity.nextBreak(formatMinutes(upcoming.inMinutes), formatMinutes(upcoming.durationMinutes))}</Text> : null}
       {reminder?.due ? (
         <>
           <Banner tone="warning" message={text.reminder(formatMinutes(reminder.durationMinutes), formatMinutes(reminder.afterMinutes))} testID="break-reminder" />
-          <Text style={{ color: palette.muted }} testID="break-worked">
+          <Text style={[styles.small, { color: palette.muted }]} testID="break-worked">
             {text.worked(formatMinutes(reminder.workedWithoutBreakMinutes))}{reminder.provisional ? ` · ${text.pendingSend}` : ''}
           </Text>
         </>
       ) : null}
       {state.refused !== null ? <Banner tone="danger" message={text.refused(state.refused)} testID="activity-refused" /> : null}
       {notice !== null ? <Banner tone="danger" message={notice} testID="activity-notice" /> : null}
-      {activityActions(state).map((action) => (
-        <Button
-          key={`${action.kind}-${action.kind === 'end' ? action.view.activityId : action.code}`}
-          label={buttonLabel(action)}
-          accessibilityLabel={action.kind === 'start' ? text.startA11y(action.label) : text.endA11y(action.label)}
-          variant={action.kind === 'end' ? 'secondary' : 'primary'}
-          disabled={busy || (action.kind === 'start' && action.disabled)}
-          onPress={() => { void perform(action) }}
-          testID={buttonId(action)}
-        />
-      ))}
-      <Button label={text.dayOpen} variant="secondary" onPress={() => router.push('/driver/day')} testID="open-day" />
-    </View>
+      <View style={styles.actions}>
+        {activityActions(state).map((action) => (
+          <Button
+            key={`${action.kind}-${action.kind === 'end' ? action.view.activityId : action.code}`}
+            label={buttonLabel(action)}
+            accessibilityLabel={action.kind === 'start' ? text.startA11y(action.label) : text.endA11y(action.label)}
+            variant={!quiet && action.kind === 'start' && action.role === 'work' ? 'primary' : 'secondary'}
+            size="sm"
+            inline
+            disabled={busy || (action.kind === 'start' && action.disabled)}
+            onPress={() => { void perform(action) }}
+            testID={buttonId(action)}
+          />
+        ))}
+      </View>
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  heading: { fontSize: font.heading, fontWeight: '600' },
-  open: { fontWeight: '600' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  heading: { ...type.label, flex: 1 },
+  open: { ...type.body, fontFamily: family.semibold },
+  small: { ...type.small },
   openBlock: { gap: spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 })

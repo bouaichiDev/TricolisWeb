@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
@@ -6,7 +6,7 @@ import { MEDIA_FAILED } from '@/offline/outboxHolds'
 import type { Referentials } from '@/offline/transport'
 import { issueSubject, issueValues } from '@/sync/issueLabels'
 import type { QueuedIssue } from '@/sync/issueQueue'
-import { Button, Card, Icon, spacing, type, usePalette } from '@/ui'
+import { Button, Card, Icon, spacing, Text, type, usePalette } from '@/ui'
 
 export interface IssueActions {
   keepServer: (operationId: string) => void
@@ -32,7 +32,7 @@ export function IssueCard({ issue, referentials, actions }: { issue: QueuedIssue
     <Card tone={decided ? 'neutral' : 'warning'} testID={`issue-${id}`}>
       <View style={styles.head}>
         <Icon name={decided ? 'refresh' : 'alert'} size={18} color={decided ? palette.muted : palette.warning} />
-        <Text style={[styles.type, { color: palette.text }]}>{`${fr.sync.types[issue.type] ?? issue.type} · ${state}`}</Text>
+        <Text style={[styles.type, { color: palette.text }]}>{`${fr.sync.types[issue.type] ?? issue.type} : ${state}`}</Text>
       </View>
       {subject !== '' ? <Text style={strong} testID={`issue-subject-${id}`}>{subject}</Text> : null}
       <Text style={small}>{fr.issues.at(formatDateTime(issue.occurredAt))}</Text>

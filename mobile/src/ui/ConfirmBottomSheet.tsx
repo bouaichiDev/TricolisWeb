@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { fr } from '@/i18n/fr'
@@ -7,6 +7,7 @@ import { fr } from '@/i18n/fr'
 import { Button } from './Button'
 import { KeyboardSafe } from './KeyboardSafe'
 import { radius, spacing, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface ConfirmBottomSheetProps {
   visible: boolean
@@ -42,7 +43,7 @@ export function ConfirmBottomSheet({ visible, title, message, confirmLabel, canc
             {children}
             <View style={styles.actions}>
               <View style={styles.action}><Button label={cancelLabel} variant="secondary" disabled={busy} onPress={onCancel} testID={testID ? `${testID}-cancel` : undefined} /></View>
-              <View style={styles.action}><Button label={confirmLabel} variant={tone} busy={busy} onPress={onConfirm} testID={testID ? `${testID}-confirm` : undefined} /></View>
+              <View style={styles.main}><Button label={confirmLabel} variant={tone} busy={busy} onPress={onConfirm} testID={testID ? `${testID}-confirm` : undefined} /></View>
             </View>
           </View>
         </View>
@@ -59,4 +60,5 @@ const styles = StyleSheet.create({
   message: { ...type.body },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
+  main: { flex: 2 },
 })

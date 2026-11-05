@@ -51,7 +51,7 @@ appId: com.tricolis.mobile
 - assertVisible: ".*colis attendus? non confirmés? :"
 - tapOn:
     id: "close-reason"
-- inputText: "Colis introuvable au dechargement"
+- inputText: "Colis absent"
 - tapOn:
     id: "close-submit"
 - assertVisible: "Clôture en attente d’envoi"
@@ -67,7 +67,7 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000
 - tapOn:
     id: "open-returns"

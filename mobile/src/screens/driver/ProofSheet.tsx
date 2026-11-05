@@ -1,11 +1,10 @@
-import { useState } from 'react'
-import { Modal, StyleSheet, Text } from 'react-native'
+import { useCallback, useState } from 'react'
 
 import type { Photo } from '@/depot/receptions/commands'
 import type { ProofInput, ServiceView } from '@/driver/delivery/types'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, font, SheetScroll, spacing, TextField, usePalette } from '@/ui'
 import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, CheckRow, FormSheet, PhotoPicker, TextField } from '@/ui'
 
 import { PhotoCapture } from '../depot/PhotoCapture'
 import { SignaturePad } from './SignaturePad'
@@ -24,10 +23,10 @@ const MAX_PHOTOS = 5
  * gardé sur l'appareil et part à la synchronisation (heure de l'appareil).
  */
 export function ProofSheet({ service, onSave, onClose }: ProofSheetProps) {
-  const palette = usePalette()
   const [recipient, setRecipient] = useState('')
   const [informed, setInformed] = useState(false)
   const [signature, setSignature] = useState<Photo | undefined>()
+  const clearSignature = useCallback(() => setSignature(undefined), [])
   const [unsigned, setUnsigned] = useState(false)
   const [unsignedReason, setUnsignedReason] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
@@ -60,32 +59,37 @@ export function ProofSheet({ service, onSave, onClose }: ProofSheetProps) {
   }
 
   return (
-    <Modal visible={service !== null} animationType="slide" onRequestClose={close}>
-      <SheetScroll contentContainerStyle={[styles.content, { backgroundColor: palette.background }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.delivery.proof.title}</Text>
-        <Text style={{ color: palette.muted }}>{service?.name ?? ''}</Text>
-        <TextField label={fr.delivery.proof.recipient} value={recipient} onChangeText={setRecipient} testID="proof-recipient" />
-        {unsigned ? (
-          <TextField label={fr.delivery.proof.noSignatureReason} value={unsignedReason} onChangeText={setUnsignedReason} multiline testID="proof-no-signature-reason" />
-        ) : (
-          <>
-            <Button label={fr.delivery.proof.informed} variant={informed ? 'primary' : 'secondary'} onPress={() => setInformed(!informed)} testID="proof-informed" />
-            <SignaturePad onSigned={setSignature} onCleared={() => setSignature(undefined)} />
-          </>
-        )}
-        <Button label={unsigned ? fr.delivery.proof.withSignature : fr.delivery.proof.noSignature} variant="secondary" onPress={() => { setSignature(undefined); setUnsigned(!unsigned) }} testID="proof-no-signature" />
-        {photos.length < MAX_PHOTOS ? <Button label={fr.delivery.proof.photos(photos.length)} variant="secondary" onPress={() => setCamera(true)} /> : null}
-        <TextField label={fr.delivery.proof.remark} value={remark} onChangeText={setRemark} multiline maxLength={500} />
-        {error ? <Banner tone="danger" message={error} testID="proof-error" /> : null}
-        <Button label={fr.delivery.proof.save} busy={busy} onPress={() => { void save() }} testID="proof-save" />
+    <FormSheet
+      visible={service !== null}
+      title={fr.delivery.proof.title}
+      subtitle={service?.name}
+      onClose={close}
+      after={<PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />}
+    >
+      <TextField label={fr.delivery.proof.recipient} value={recipient} onChangeText={setRecipient} testID="proof-recipient" />
+      {unsigned ? (
+        <TextField label={fr.delivery.proof.noSignatureReason} value={unsignedReason} onChangeText={setUnsignedReason} multiline testID="proof-no-signature-reason" />
+      ) : (
+        <>
+          <CheckRow label={fr.delivery.proof.informed} checked={informed} onChange={setInformed} testID="proof-informed" />
+          <SignaturePad onSigned={setSignature} onCleared={clearSignature} />
+        </>
+      )}
+      <Button label={unsigned ? fr.delivery.proof.withSignature : fr.delivery.proof.noSignature} icon="signature" variant="tertiary" onPress={() => { setSignature(undefined); setUnsigned(!unsigned) }} testID="proof-no-signature" />
+      <PhotoPicker
+        label={fr.driver.ui.photos}
+        photos={photos.map((photo) => ({ key: photo.sha256 }))}
+        max={MAX_PHOTOS}
+        onAdd={() => setCamera(true)}
+        onRemove={(key) => setPhotos((current) => current.filter((photo) => photo.sha256 !== key))}
+        testID="proof-photo"
+      />
+      <TextField label={fr.delivery.proof.remark} value={remark} onChangeText={setRemark} multiline maxLength={500} />
+      {error ? <Banner tone="danger" message={error} testID="proof-error" /> : null}
+      <ActionRow>
         <Button label={fr.delivery.proof.cancel} variant="secondary" onPress={close} />
-      </SheetScroll>
-      <PhotoCapture visible={camera} onTaken={(photo) => setPhotos((current) => [...current, photo])} onClose={() => setCamera(false)} />
-    </Modal>
+        <Button label={fr.delivery.proof.save} busy={busy} onPress={() => { void save() }} testID="proof-save" />
+      </ActionRow>
+    </FormSheet>
   )
 }
-
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
-  title: { fontSize: font.title, fontWeight: '700' },
-})

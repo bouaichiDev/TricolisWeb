@@ -7,6 +7,10 @@ import type { SyncSnapshot } from '@/sync/syncRunner'
 
 import type { AppServices } from './services'
 
+// Par défaut, NetInfo interroge un serveur de Google à intervalle régulier pour dire si Internet répond : batterie et données pour rien,
+// puisque seule la réponse de notre API fait foi. Il reste prévenu par le système des changements de réseau.
+NetInfo.configure({ reachabilityShouldRun: () => false })
+
 const ServicesContext = createContext<AppServices | null>(null)
 
 /**

@@ -1,5 +1,7 @@
 import type { Referentials } from '@/offline/transport'
 
+import { isStranded } from '../tours/custody'
+
 import type { GroupKey, ReturnCodes, ReturnCondition, ScanResult, TruckInventory, TruckLine } from './types'
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value : [])
@@ -55,14 +57,16 @@ export const isUnloaded = (line: TruckLine, codes: ReturnCodes) =>
  * retourner (refusé, non livré, ou chargé sans livraison possible : tournée en
  * retour seul, colis replanifié) ; exception de préparation (manquant,
  * endommagé…). Les colis livrés sont seulement comptés ; ceux jamais chargés
- * (à préparer, prêts) ne sont pas dans le camion.
+ * (à préparer, prêts) ne sont pas dans le camion, pas plus que ceux restés chez le chauffeur précédent.
  */
 export function groupLines(lines: TruckLine[], codes: ReturnCodes, returnOnly = false) {
   const groups: Record<GroupKey, TruckLine[]> = { toDeliver: [], toReturn: [], exceptions: [], unloaded: [], returned: [] }
+  const stranded: TruckLine[] = []
   let delivered = 0
 
   for (const line of lines) {
-    if (codes.known && line.shown === codes.returned) groups.returned.push(line)
+    if (isStranded(line)) stranded.push(line)
+    else if (codes.known && line.shown === codes.returned) groups.returned.push(line)
     else if (isUnloaded(line, codes)) groups[conditionOf(line, codes)?.requiresReason ? 'exceptions' : 'unloaded'].push(line)
     else if (line.shown === codes.loaded && !returnOnly && line.replanned !== true) groups.toDeliver.push(line)
     else if (codes.returnable.includes(line.shown)) groups.toReturn.push(line)
@@ -70,11 +74,11 @@ export function groupLines(lines: TruckLine[], codes: ReturnCodes, returnOnly = 
     else if (codes.known && !codes.beforeLoading.includes(line.shown)) groups.exceptions.push(line)
   }
 
-  return { groups, remaining: [...groups.toDeliver, ...groups.toReturn], delivered }
+  return { groups, remaining: [...groups.toDeliver, ...groups.toReturn], stranded, delivered }
 }
 
-/** Un colis du camion se décharge : chargé, refusé ou non livré, pas encore déchargé. */
-export const unloadable = (line: TruckLine, codes: ReturnCodes) => codes.known && !isUnloaded(line, codes) && codes.returnable.includes(line.shown)
+/** Un colis du camion se décharge : chargé, refusé ou non livré, pas encore déchargé, et pas resté chez le chauffeur précédent. */
+export const unloadable = (line: TruckLine, codes: ReturnCodes) => codes.known && !isStranded(line) && !isUnloaded(line, codes) && codes.returnable.includes(line.shown)
 
 /** Ce qu'un code scanné désigne dans ce camion ; rien n'est écrit. */
 export function findLine(inventory: TruckInventory, code: string): ScanResult {

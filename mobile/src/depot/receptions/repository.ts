@@ -63,6 +63,19 @@ export class ReceptionRepository {
     return wanted === '' ? null : reception.packages.find((pkg) => pkg.barcode?.toLowerCase() === wanted) ?? null
   }
 
+  /** Les colis de ce code dans les réceptions du dépôt (scanner), recouverts comme ailleurs, avec leur réception. */
+  async linesForCode(depotId: string, code: string): Promise<{ reception: ReceptionView; pkg: PackageView }[]> {
+    const wanted = code.trim().toLowerCase()
+    if (wanted === '') return []
+    const rows = (await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS)).filter((pkg) => pkg.barcode?.toLowerCase() === wanted)
+    const details = await Promise.all([...new Set(rows.map((row) => row.receptionId))].map((id) => this.detail(id)))
+
+    return details.filter((reception): reception is ReceptionView => reception !== null && reception.depotId === depotId).flatMap((reception) => {
+      const pkg = this.findByBarcode(reception, code)
+      return pkg === null ? [] : [{ reception, pkg }]
+    })
+  }
+
   private async packages(receptionId: string): Promise<PackageView[]> {
     const rows = await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS, receptionId)
     const operations = await this.outbox.forTarget(undefined, { type: 'reception', id: receptionId }, ['pending', 'conflict', 'rejected', 'accepted'])

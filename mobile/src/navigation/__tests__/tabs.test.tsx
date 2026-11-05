@@ -13,10 +13,12 @@ describe('onglets', () => {
     expect(tabs[2].emphasized).toBe(true)
   })
 
-  it('dépôt : la préparation suit la permission de l’accueil, rien d’autre n’en dépend aujourd’hui', () => {
-    expect(keys(tabsFor('depot', []))).toEqual(['home', 'receptions', 'scan', 'stock'])
-    expect(keys(tabsFor('depot', ['tours.prepare']))).toEqual(['home', 'receptions', 'scan', 'preparation', 'stock'])
-    expect(keys(tabsFor('depot', ['tours.receive_returns']))).toEqual(['home', 'receptions', 'scan', 'stock'])
+  it('dépôt : réceptions et stock suivent `receptions.view`, la préparation `tours.prepare`', () => {
+    expect(keys(tabsFor('depot', []))).toEqual(['home', 'scan'])
+    expect(keys(tabsFor('depot', ['receptions.view']))).toEqual(['home', 'receptions', 'scan', 'stock'])
+    expect(keys(tabsFor('depot', ['tours.prepare']))).toEqual(['home', 'scan', 'preparation'])
+    expect(keys(tabsFor('depot', ['receptions.view', 'tours.prepare']))).toEqual(['home', 'receptions', 'scan', 'preparation', 'stock'])
+    expect(keys(tabsFor('depot', ['receptions.view', 'tours.receive_returns']))).toEqual(['home', 'receptions', 'scan', 'stock'])
   })
 
   it('les chemins des onglets existent comme routes, et les chemins existants n’ont pas changé', () => {
@@ -29,8 +31,8 @@ describe('onglets', () => {
       }
     })
 
-    for (const tab of [...tabsFor('driver', []), ...tabsFor('depot', ['tours.prepare'])]) expect([tab.href, file(tab.href)]).toEqual([tab.href, true])
-    expect(tabsFor('depot', ['tours.prepare']).map((tab) => tab.href)).toEqual(['/depot', '/depot/receptions', '/depot/scan', '/depot/tours', '/depot/packages'])
+    for (const tab of [...tabsFor('driver', []), ...tabsFor('depot', ['receptions.view', 'tours.prepare'])]) expect([tab.href, file(tab.href)]).toEqual([tab.href, true])
+    expect(tabsFor('depot', ['receptions.view', 'tours.prepare']).map((tab) => tab.href)).toEqual(['/depot', '/depot/receptions', '/depot/scan', '/depot/tours', '/depot/packages'])
     expect(tabsFor('driver', []).map((tab) => tab.href)).toEqual(['/driver', '/driver/tours', '/driver/scan', '/driver/activity', '/driver/profile'])
   })
 })

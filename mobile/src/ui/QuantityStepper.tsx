@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { fr } from '@/i18n/fr'
 
 import { IconButton } from './IconButton'
 import { radius, spacing, type, usePalette } from './theme'
+import { Text } from './Text'
 
 interface QuantityStepperProps {
   label: string

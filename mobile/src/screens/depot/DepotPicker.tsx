@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { Profile } from '@/auth/types'
+import { depotAccess } from '@/depot/access'
 import { useSession } from '@/runtime/AppProvider'
-import { Button, spacing } from '@/ui'
+import { Chip, spacing } from '@/ui'
 
 type Depot = Profile['depots'][number]
 
@@ -16,6 +17,12 @@ export function useDepotChoice() {
   return { depots, depotId, setDepotId, depot: depots.find((depot) => depot.id === depotId) ?? null }
 }
 
+/** Ce que les permissions reçues du serveur ouvrent ici. */
+export function useDepotAccess() {
+  const { state } = useSession()
+  return depotAccess(state.status === 'signedIn' ? state.profile.permissions : [])
+}
+
 /** Le choix du dépôt, quand le compte en sert plusieurs. */
 export function DepotPicker({ depots, depotId, onChange }: { depots: Depot[]; depotId: string | null; onChange: (id: string) => void }) {
   if (depots.length < 2) return null
@@ -23,7 +30,7 @@ export function DepotPicker({ depots, depotId, onChange }: { depots: Depot[]; de
   return (
     <View style={styles.depots}>
       {depots.map((depot) => (
-        <Button key={depot.id} label={depot.code ?? depot.name} variant={depot.id === depotId ? 'primary' : 'secondary'} onPress={() => onChange(depot.id)} />
+        <Chip key={depot.id} label={depot.code ?? depot.name} icon="warehouse" selected={depot.id === depotId} onPress={() => onChange(depot.id)} />
       ))}
     </View>
   )

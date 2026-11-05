@@ -9,7 +9,7 @@ appId: com.tricolis.mobile
 ---
 - launchApp
 - tapOn:
-    id: "open-driver-tours"
+    id: "tab-tours"
 - tapOn:
     id: "tour-T-MOI"
 - tapOn:
@@ -18,6 +18,10 @@ appId: com.tricolis.mobile
     id: "stop-2"
 - tapOn:
     id: "stop-arrive"
+- scrollUntilVisible:
+    element:
+      id: "deliver-M-4"
+    direction: DOWN
 - tapOn:
     id: "deliver-M-4"
 - scrollUntilVisible:
@@ -66,10 +70,6 @@ appId: com.tricolis.mobile
     element: "1 réclamation en attente d’envoi"
     direction: DOWN
 - assertVisible: "1 réclamation en attente d’envoi"
-- scrollUntilVisible:
-    element:
-      id: "stop-complete"
-    direction: DOWN
 - tapOn:
     id: "stop-complete"
 - setAirplaneMode: disabled
@@ -86,5 +86,5 @@ appId: com.tricolis.mobile
     timeout: 30000
 - back
 - extendedWaitUntil:
-    visible: "Synchronisation · En attente 0"
+    notVisible: ".* en attente sur l’appareil"
     timeout: 30000

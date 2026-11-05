@@ -50,7 +50,7 @@ describe('écran « à traiter »', () => {
 
     await show(fake)
 
-    expect(await screen.findByText('Chargement d’un colis · Conflit')).toBeOnTheScreen()
+    expect(await screen.findByText('Chargement d’un colis : Conflit')).toBeOnTheScreen()
     expect(screen.getByTestId(`issue-subject-${id}`)).toHaveTextContent('Colis B-1 · Commande CMD-1 · IKEA · Tournée T-MOI')
     expect(screen.getByText('Ce colis n’est pas prêt.')).toBeOnTheScreen()
     expect(screen.getByTestId(`issue-server-${id}`)).toHaveTextContent('Sur le serveur : État À préparer')

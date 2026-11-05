@@ -64,7 +64,7 @@ describe('ce que la préparation offre (`settings.prepare`)', () => {
     await fireEvent.press(screen.getByTestId('status-prepared'))
     await fireEvent.press(screen.getByTestId('prepare-save'))
 
-    expect(await screen.findByText('1/3 prêts')).toBeOnTheScreen()
+    expect(await screen.findByText('1 / 3')).toBeOnTheScreen()
     expect((await fixture.outbox.nextBatch(5))[0].payload).toMatchObject({ status: 'prepared', expectedStatus: 'returned' })
   })
 

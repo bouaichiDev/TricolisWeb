@@ -70,14 +70,14 @@ describe('retour clôturé encore servi', () => {
     const f = await fixture(reconciledWithMissing)
     await render(<AppProvider services={f.services}><ReturnListScreen /></AppProvider>)
 
-    expect(within(await screen.findByTestId('return-T-RETOUR')).getByText('Clôturé — colis manquants')).toBeOnTheScreen()
+    expect(within(await screen.findByTestId('return-T-RETOUR')).getByText('Clôturé, colis manquants')).toBeOnTheScreen()
   })
 
   it('le détail : libellé, colis manquant marqué et à confirmer, plus de clôture', async () => {
     const f = await fixture(reconciledWithMissing)
     await detail(f)
 
-    expect(await screen.findByTestId('return-step')).toHaveTextContent('Clôturé — colis manquants')
+    expect(await screen.findByTestId('return-step')).toHaveTextContent('Clôturé, colis manquants')
     expect(screen.queryByTestId('return-close-open')).toBeNull()
     expect(screen.queryByTestId('return-close-unavailable')).toBeNull()
     expect(screen.getByTestId('return-missing-R-3')).toHaveTextContent('Non retrouvé à la clôture')

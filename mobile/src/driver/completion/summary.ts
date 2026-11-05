@@ -49,7 +49,7 @@ export function completionSummary({ inventory, stops, activities, referentials, 
   const reconciled = inventory.step === 'closed'
   const refused = inventory.remaining.filter((line) => outcomes.includes(line.shown) && line.shown !== delivery.delivered)
   const onTruck = inventory.remaining.filter((line) => !refused.includes(line))
-  const missing = reconciled ? inventory.lines.filter((line) => inventory.codes.returnable.includes(line.shown) || line.shown === inventory.codes.unloaded) : []
+  const missing = reconciled ? inventory.lines.filter((line) => !inventory.stranded.includes(line) && (inventory.codes.returnable.includes(line.shown) || line.shown === inventory.codes.unloaded)) : []
   const started = inventory.tour.return != null
   const unsubmitted = inventory.step === 'open' && (started || inventory.remaining.length > 0)
 

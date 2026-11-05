@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
 
-import { PackageCard, palettes, ProgressIndicator, ServiceCard, StageBadge, StatusBadge, SyncStatus, TourCard } from '..'
+import { PackageCard, palettes, ProgressIndicator, ServiceCard, StageBadge, StatusBadge, SyncStatus, TourCard, toneColors } from '..'
 
 const fullColor = (label: string) => screen.getByText(label).props.style.flat(Infinity).reduce((all: object, style: object) => ({ ...all, ...style }), {}).color
 
@@ -16,7 +16,7 @@ describe('statuts', () => {
   it('les trois états d’une opération restent distincts, et seul le dépôt est en vert', async () => {
     await render(<><StageBadge stage="device" /><StageBadge stage="server" /><StageBadge stage="depot" /></>)
 
-    expect(fullColor('Enregistré sur l’appareil')).toBe(palettes.light.warning)
+    expect(fullColor('Enregistré sur l’appareil')).toBe(toneColors(palettes.light, 'neutral').foreground)
     expect(fullColor('Reçu par le serveur')).toBe(palettes.light.info)
     expect(fullColor('Confirmé au dépôt')).toBe(palettes.light.success)
   })
@@ -24,7 +24,7 @@ describe('statuts', () => {
   it('une opération en attente peut garder son libellé, pas son ton', async () => {
     await render(<StageBadge stage="device" label="En attente d’envoi" />)
 
-    expect(fullColor('En attente d’envoi')).toBe(palettes.light.warning)
+    expect(fullColor('En attente d’envoi')).toBe(toneColors(palettes.light, 'neutral').foreground)
   })
 })
 

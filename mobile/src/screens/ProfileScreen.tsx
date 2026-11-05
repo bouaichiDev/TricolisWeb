@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { Space } from '@/auth/types'
 import { formatDateTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
-import { Button, Card, Icon, ListRow, radius, Screen, Section, spacing, StatusBadge, SyncStatus, type, usePalette } from '@/ui'
+import { Button, Card, Icon, ListRow, radius, Screen, Section, spacing, StatusBadge, SyncStatus, Text, type, usePalette } from '@/ui'
 
 const { profile: text } = fr
 

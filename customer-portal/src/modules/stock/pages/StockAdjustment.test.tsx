@@ -60,7 +60,7 @@ describe('stock adjustment requests', () => {
         HttpResponse.json(paginated([{
           id: '01ADJ', stockItem: { id: '01ITEM', articleCode: 'ART-001', description: null }, location: null,
           displayedQuantity: '120.000', requestedQuantity: '118.000', difference: '-2.000', reason: 'Inventaire', comment: null,
-          status: { code: 'rejected', label: 'Refusée', icon: null }, isPending: false, reviewComment: 'Recompté : 120 en stock.',
+          status: { code: 'rejected', label: 'Refusée', icon: null }, isPending: false, customerMessage: 'Recompté : 120 en stock.',
           reviewedAt: '2026-09-30T10:00:00+02:00', createdAt: '2026-09-29T10:00:00+02:00',
         }])),
       ),
@@ -70,5 +70,23 @@ describe('stock adjustment requests', () => {
     expect(await screen.findByText('Recompté : 120 en stock.')).toBeInTheDocument()
     expect(screen.getByText('Refusée')).toBeInTheDocument()
     expect(screen.getByText('Tout l’article')).toBeInTheDocument()
+  })
+
+  it('dit qu’une décision a été rendue sans message, jamais un simple tiret, et n’affiche rien d’interne', async () => {
+    server.use(
+      http.get(`${API}/stock/adjustment-requests`, () =>
+        HttpResponse.json(paginated([{
+          id: '01ADJ', stockItem: { id: '01ITEM', articleCode: 'ART-001', description: null }, location: null,
+          displayedQuantity: '120.000', requestedQuantity: '118.000', difference: '-2.000', reason: 'Inventaire', comment: null,
+          status: { code: 'rejected', label: 'Refusée', icon: null }, isPending: false, customerMessage: null, reviewComment: 'Note interne',
+          reviewedAt: '2026-09-30T10:00:00+02:00', createdAt: '2026-09-29T10:00:00+02:00',
+        }])),
+      ),
+    )
+    renderApp('/stock/adjustment-requests', makeContext(PERMISSIONS))
+
+    expect(await screen.findByText('Décision rendue, sans message de votre transporteur')).toBeInTheDocument()
+    expect(screen.queryByText('Note interne')).not.toBeInTheDocument()
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
   })
 })

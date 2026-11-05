@@ -47,7 +47,7 @@ export interface CustomerContext {
     phone: string | null
     features: CustomerFeatures
   }
-  carrier: { id: string; name: string | null }
+  carrier: { id: string; name: string | null; timezone?: string }
   membership: { id: string; isOwner: boolean; status: string }
   roles: RoleSummary[]
   permissions: string[]

@@ -9,7 +9,7 @@ import { StatusBadge } from '@/shared/components/data/StatusBadge'
 import { StatusFilter } from '@/shared/components/data/StatusFilter'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { formatDate, formatDateTime } from '@/shared/utils/format'
+import { formatDate, formatPlannedDateTime } from '@/shared/utils/format'
 
 import { toursApi } from '../api/toursApi'
 import type { Tour } from '../types'
@@ -33,7 +33,7 @@ const columns: Column<Tour>[] = [
     ),
   },
   { key: 'date', header: 'Date', cell: (tour) => formatDate(tour.tourDate) },
-  { key: 'start', header: 'Départ prévu', hideOnMobile: true, cell: (tour) => formatDateTime(tour.plannedStartAt) },
+  { key: 'start', header: 'Départ prévu', hideOnMobile: true, cell: (tour) => formatPlannedDateTime(tour.plannedStartAt) },
   { key: 'driver', header: 'Chauffeur', hideOnMobile: true, cell: (tour) => tour.driver?.name ?? '—' },
   { key: 'vehicle', header: 'Véhicule', hideOnMobile: true, cell: (tour) => tour.vehicle?.code ?? '—' },
   { key: 'status', header: 'Statut', cell: (tour) => <StatusBadge code={tour.status} label={tour.statusLabel} /> },

@@ -96,3 +96,9 @@ export function useRegularizeAnomaly(id: string) {
 
   return useAnomalyGesture((payload: { reason: string; version?: number }) => packageAnomaliesApi.regularize(id, payload), t('packageAnomalies.toast.regularized'))
 }
+
+export function useReintegrateAnomaly(id: string) {
+  const { t } = useTranslation()
+
+  return useAnomalyGesture((payload: { reason: string; stockLocationId: string; version?: number }) => packageAnomaliesApi.reintegrate(id, payload), t('packageAnomalies.toast.reintegrated'))
+}

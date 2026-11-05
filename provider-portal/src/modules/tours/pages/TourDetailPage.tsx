@@ -12,7 +12,7 @@ import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { formatDate, formatDateTime } from '@/shared/utils/format'
+import { formatDate, formatPlannedDateTime } from '@/shared/utils/format'
 
 import { toursApi } from '../api/toursApi'
 import { AssignResourcesDialog } from '../components/AssignResourcesDialog'
@@ -59,7 +59,7 @@ export function TourDetailPage() {
           <DetailField label="Dépôt">{data.depot}</DetailField>
           <DetailField label="Chauffeur">{data.driver?.name}</DetailField>
           <DetailField label="Véhicule">{data.vehicle ? `${data.vehicle.code} · ${data.vehicle.registrationNumber}` : null}</DetailField>
-          <DetailField label="Horaires prévus">{`${formatDateTime(data.plannedStartAt)} → ${formatDateTime(data.plannedEndAt)}`}</DetailField>
+          <DetailField label="Horaires prévus">{`${formatPlannedDateTime(data.plannedStartAt)} → ${formatPlannedDateTime(data.plannedEndAt)}`}</DetailField>
           <DetailField label="Charge">{`${Number(totals.weight).toLocaleString('fr-CH')} kg · ${Number(totals.volume).toLocaleString('fr-CH')} m³ · ${totals.packages} colis`}</DetailField>
           <DetailField label="Distance">{`${(totals.distanceMeters / 1000).toLocaleString('fr-CH')} km`}</DetailField>
           <DetailField label="Consignes">{data.instructions}</DetailField>

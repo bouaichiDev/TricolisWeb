@@ -16,7 +16,7 @@ export interface PublicVisibility {
  * `null`. Aucun identifiant interne n'y figure.
  */
 export interface PublicTracking {
-  organization: { name: string; hasLogo: boolean }
+  organization: { name: string; hasLogo: boolean; timezone?: string }
   visibility: PublicVisibility
   reference: { reference: string; customerReference: string | null } | null
   status: StatusView | null

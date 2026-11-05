@@ -18,6 +18,13 @@ import { locationLabel } from '../components/stockColumns'
 import { useStockFilters } from '../hooks/useStockFilters'
 import { formatQuantity } from '../utils/quantity'
 
+/** Ce que le transporteur répond, ou ce qu'on peut en dire. Une décision sans message reste une décision : le statut la porte, et aucun texte interne ne vient combler le vide. */
+function answerOf(request: StockAdjustmentRequest): string {
+  if (request.customerMessage) return request.customerMessage
+
+  return request.isPending ? 'En attente de votre transporteur' : 'Décision rendue, sans message de votre transporteur'
+}
+
 const columns: Column<StockAdjustmentRequest>[] = [
   { key: 'createdAt', header: 'Demandée le', cell: (request) => formatDateTime(request.createdAt) },
   { key: 'item', header: 'Article', cell: (request) => <Link to={paths.stockItem(request.stockItem.id)} className="text-primary hover:underline">{request.stockItem.articleCode}</Link> },
@@ -26,7 +33,7 @@ const columns: Column<StockAdjustmentRequest>[] = [
   { key: 'requested', header: 'Constatée', className: 'text-right', cell: (request) => <span className="tabular-nums">{formatQuantity(request.requestedQuantity)}</span> },
   { key: 'reason', header: 'Motif', hideOnMobile: true, cell: (request) => request.reason },
   { key: 'status', header: 'Statut', cell: (request) => <StatusBadge code={request.status.code} label={request.status.label} color={request.status.color} /> },
-  { key: 'answer', header: 'Réponse', hideOnMobile: true, cell: (request) => request.reviewComment ?? (request.isPending ? 'En attente de votre transporteur' : '—') },
+  { key: 'answer', header: 'Réponse', hideOnMobile: true, cell: answerOf },
 ]
 
 /** Les demandes de correction du client, leur décision (§22), et « Nouvelle demande ». */

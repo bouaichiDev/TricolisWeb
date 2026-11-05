@@ -20,7 +20,7 @@ const catalogItem = {
 }
 const orderStatus = { code: 'planned', label: 'Planifiée', icon: null }
 const order = { id: '01ORDER', reference: 'IKEA-2026-000001', customerReference: null, externalReference: null, orderDate: '2026-09-28T10:00:00Z', firstRequestedDate: null, status: orderStatus, source: 'customer_portal', servicesCount: 1, packageCount: 0, weight: null, createdAt: null, actions: { canView: true, canEdit: false, canDuplicate: false, canCancel: false, canTrack: false } }
-const adjustment = { id: '01ADJ', stockItem: { id: '01ITEM', articleCode: 'ART-001' }, location: null, displayedQuantity: '10.000', requestedQuantity: '9.000', reason: 'Inventaire', comment: null, status: { code: 'pending', label: 'En attente', color: null }, isPending: true, reviewComment: null, createdAt: '2026-10-01T10:00:00Z' }
+const adjustment = { id: '01ADJ', stockItem: { id: '01ITEM', articleCode: 'ART-001' }, location: null, displayedQuantity: '10.000', requestedQuantity: '9.000', reason: 'Inventaire', comment: null, status: { code: 'pending', label: 'En attente', color: null }, isPending: true, customerMessage: null, createdAt: '2026-10-01T10:00:00Z' }
 
 const screens: Record<string, { route: string; permissions: string[]; mocks: () => void; ready: string | RegExp }> = {
   commandes: { route: '/orders', permissions: [...ADMIN_PERMISSIONS, 'customer.orders.view'], mocks: () => server.use(http.get(`${API}/orders`, () => HttpResponse.json(paginated([order]))), http.get(`${API}/order-form-options`, () => HttpResponse.json({ data: { statuses: [], services: [] }, meta: {} }))), ready: 'IKEA-2026-000001' },

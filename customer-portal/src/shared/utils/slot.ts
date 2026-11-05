@@ -1,6 +1,5 @@
 import { formatDate, formatDateTime } from './format'
-
-const timeOnly = new Intl.DateTimeFormat('fr-CH', { timeStyle: 'short' })
+import { formatMoment } from './timeZone'
 
 /** Une plage de dates telle que le backend la rend (calendrier, suivi, lien public). */
 export interface Slot {
@@ -22,7 +21,7 @@ export function formatSlot(slot: Slot | null | undefined): string {
   const start = formatDateTime(slot.start)
   if (!slot.end) return start
 
-  return `${start} – ${timeOnly.format(new Date(slot.end))}`
+  return `${start} – ${formatMoment(slot.end, 'fr-CH', { timeStyle: 'short' }) ?? ''}`
 }
 
 /** Ce que la date représente, dit au client. */

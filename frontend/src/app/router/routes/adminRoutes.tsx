@@ -22,6 +22,7 @@ import { RoleCreatePage } from '@/modules/roles/pages/RoleCreatePage'
 import { RoleDetailPage } from '@/modules/roles/pages/RoleDetailPage'
 import { RoleEditPage } from '@/modules/roles/pages/RoleEditPage'
 import { RoleListPage } from '@/modules/roles/pages/RoleListPage'
+import { MobileDevicesPage } from '@/modules/users/pages/MobileDevicesPage'
 import { UserCreatePage } from '@/modules/users/pages/UserCreatePage'
 import { UserDetailPage } from '@/modules/users/pages/UserDetailPage'
 import { UserEditPage } from '@/modules/users/pages/UserEditPage'
@@ -95,6 +96,11 @@ export const adminRoutes = [
     key="user-create"
     path="/users/create"
     element={guarded('users.create', <UserCreatePage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="mobile-devices"
+    path="/users/mobile-devices"
+    element={guarded('mobile_devices.manage', <MobileDevicesPage />, { organizationOnly: true })}
   />,
   <Route
     key="user-detail"

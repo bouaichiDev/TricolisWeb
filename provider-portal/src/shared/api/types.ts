@@ -35,7 +35,7 @@ export interface ProviderContext {
     code: string
     name: string
   }
-  carrier: { name: string | null }
+  carrier: { name: string | null; timezone?: string }
   roles: RoleSummary[]
   permissions: string[]
 }

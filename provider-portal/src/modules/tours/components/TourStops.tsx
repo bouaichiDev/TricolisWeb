@@ -2,7 +2,7 @@ import { MapPin, Phone } from 'lucide-react'
 
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
-import { formatDateTime } from '@/shared/utils/format'
+import { formatPlannedDateTime } from '@/shared/utils/format'
 
 import type { TourStop } from '../types'
 import { StopActions } from './StopActions'
@@ -38,7 +38,7 @@ export function TourStops({ tourId, stops }: { tourId: string; stops: TourStop[]
               </div>
               <div className="flex flex-col items-end gap-1 text-sm">
                 <StatusBadge code={stop.status} label={stop.statusLabel} />
-                <span className="text-muted-foreground">Prévu {formatDateTime(stop.plannedArrivalAt)}</span>
+                <span className="text-muted-foreground">Prévu {formatPlannedDateTime(stop.plannedArrivalAt)}</span>
               </div>
             </div>
             <ul className="mt-3 space-y-2 border-t pt-3">

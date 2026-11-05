@@ -17,3 +17,6 @@ export type FoundValues = z.infer<typeof foundSchema>
 
 export const regularizeSchema = z.object({ reason })
 export type RegularizeValues = z.infer<typeof regularizeSchema>
+
+export const reintegrateSchema = z.object({ reason, stockLocationId: z.string().min(1, 'packageAnomalies.form.locationRequired') })
+export type ReintegrateValues = z.infer<typeof reintegrateSchema>

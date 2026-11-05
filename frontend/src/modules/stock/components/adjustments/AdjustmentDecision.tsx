@@ -29,6 +29,9 @@ export function AdjustmentDecision({ request }: { request: StockAdjustmentReques
         <DetailField label={t('stock.adjustments.fields.reviewComment')}>
           {request.reviewComment}
         </DetailField>
+        <DetailField label={t('stock.adjustments.fields.customerMessage')}>
+          {request.customerMessage}
+        </DetailField>
         <DetailField label={t('stock.adjustments.fields.movement')}>
           {movement ? (
             <Link to={`/stock/movements/${movement.id}`} className="hover:underline">

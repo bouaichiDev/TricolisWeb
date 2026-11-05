@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-/** Le module de formatage, rechargé dans le fuseau demandé. */
+import { setDisplayTimeZone } from './timeZone'
+
+/** Le module de formatage, rechargé avec un navigateur dans ce fuseau. */
 async function formatIn(timeZone: string) {
   vi.stubEnv('TZ', timeZone)
   vi.resetModules()
@@ -8,8 +10,9 @@ async function formatIn(timeZone: string) {
   return import('./format')
 }
 
-describe('dates du portail selon le fuseau du navigateur', () => {
+describe('dates du portail : le fuseau de l’organisation, quel que soit le navigateur', () => {
   afterEach(() => {
+    setDisplayTimeZone(null)
     vi.unstubAllEnvs()
     vi.resetModules()
   })
@@ -28,10 +31,16 @@ describe('dates du portail selon le fuseau du navigateur', () => {
     expect(formatDate('2026-10-12')).toContain('12')
   })
 
-  it('convertit un horodatage UTC dans l’heure locale', async () => {
+  it('montre un horodatage UTC à l’heure de Casablanca, même sur un poste réglé ailleurs', async () => {
     const { formatDateTime } = await formatIn('Europe/Zurich')
 
-    // 15:30 UTC = 17:30 à Zurich en heure d'été.
-    expect(formatDateTime('2026-10-12T15:30:00.000000Z')).toContain('17:30')
+    // 15:30 UTC = 16:30 à Casablanca (UTC+1), 17:30 à Zurich.
+    expect(formatDateTime('2026-10-12T15:30:00.000000Z')).toContain('16:30')
+  })
+
+  it('montre une heure planifiée telle que saisie', async () => {
+    const { formatPlannedDateTime } = await formatIn('America/New_York')
+
+    expect(formatPlannedDateTime('2026-10-12T08:00:00+00:00')).toContain('08:00')
   })
 })

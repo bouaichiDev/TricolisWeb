@@ -15,7 +15,7 @@ export function AnomalySummary({ anomaly }: { anomaly: PackageAnomalyDetail }) {
   return (
     <RegionCard title={t('packageAnomalies.sections.anomaly')}>
       <dl className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailField label={t('packageAnomalies.fields.status')}><AnomalyStatusBadge status={anomaly.status} /></DetailField>
+        <DetailField label={t('packageAnomalies.fields.status')}><AnomalyStatusBadge status={anomaly.status} foundAtDepot={anomaly.foundAtDepot} /></DetailField>
         <DetailField label={t('packageAnomalies.fields.type')}>{anomaly.type.label}</DetailField>
         <DetailField label={t('packageAnomalies.fields.source')}>{t(`packageAnomalies.source.${anomaly.source}`)}</DetailField>
         <DetailField label={t('packageAnomalies.fields.package')}>{packageRef?.barcode ?? packageRef?.reference}</DetailField>

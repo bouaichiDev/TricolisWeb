@@ -340,6 +340,22 @@
       "driver": "Chauffeur",
       "access": "Accès"
     },
+    "devices": {
+      "title": "Appareils mobiles",
+      "subtitle": "Les téléphones qui utilisent l’application, et leur révocation.",
+      "memberHint": "Un appareil perdu se révoque ici : le compte garde ses autres appareils.",
+      "name": "Appareil",
+      "user": "Compte",
+      "platform": "Système",
+      "lastSeenAt": "Vu pour la dernière fois",
+      "state": "État",
+      "active": "Actif",
+      "revokedOn": "Révoqué le {{date}}",
+      "empty": "Aucun appareil enregistré.",
+      "revoke": "Révoquer",
+      "revokeConfirm": "Révoquer {{name}} ? Sa session se ferme et il ne pourra plus se reconnecter. Mais rien n’est effacé à distance : ce que l’appareil a téléchargé y reste.",
+      "revoked": "Appareil révoqué."
+    },
     "assignableOnly": "Les rôles système et plateforme ne sont pas attribuables.",
     "password": {
       "hint": "Rendre l’accès à un membre qui l’a perdu.",
@@ -1117,13 +1133,15 @@
       "approved": "Demande acceptée : le stock est corrigé.",
       "rejected": "Demande refusée.",
       "approveHint": "Le stock sera ramené à la quantité constatée par le client, par un mouvement de correction.",
-      "rejectHint": "Le stock ne bouge pas. Le client lira votre réponse dans son portail.",
+      "rejectHint": "Le stock ne bouge pas. Votre motif reste interne : le client ne lit que le message écrit pour lui.",
       "pickLocation": "Emplacement à corriger",
       "pickLocationPlaceholder": "Choisir un emplacement",
       "pickLocationHint": "La demande porte sur tout l’article : choisissez l’emplacement qui portera la correction. Seuls les emplacements où l’article a du stock sont proposés.",
-      "answerOptional": "Réponse au client (facultative)",
-      "answerRequired": "Réponse au client (obligatoire)",
-      "answerTooShort": "Expliquez au client pourquoi : au moins 3 caractères.",
+      "answerOptional": "Commentaire interne (facultatif)",
+      "answerRequired": "Motif interne (obligatoire)",
+      "answerTooShort": "Expliquez pourquoi : au moins 3 caractères.",
+      "customerMessage": "Message au client (facultatif)",
+      "customerMessageHint": "Le seul texte que le client lira dans son portail. Écrivez-le pour lui : sans nom, sans détail d’enquête.",
       "conflict": "Décision impossible.",
       "driftAlert": "Le stock a changé depuis la demande : {{displayed}} affichés au client, {{current}} aujourd’hui. L’acceptation corrigera l’état actuel vers la quantité constatée.",
       "driftRefused": "Le stock a changé depuis la demande : {{displayed}} à la demande, {{current}} aujourd’hui. Née d’une régularisation, sa cible n’est plus juste : rejetez-la puis régularisez de nouveau.",
@@ -1147,7 +1165,8 @@
         "requester": "Demandeur",
         "reviewer": "Valideur",
         "reviewedAt": "Traitée le",
-        "reviewComment": "Réponse au client",
+        "reviewComment": "Commentaire interne",
+        "customerMessage": "Message au client",
         "movement": "Mouvement créé"
       },
       "recap": {
@@ -2040,6 +2059,7 @@
     "open": "Signaler un colis",
     "empty": "Aucune anomalie pour ces critères.",
     "detailTitle": "Colis {{barcode}}",
+    "foundAtDepot": "Retrouvé au dépôt, à décider",
     "regularizeUnavailable": "La régularisation suppose une enquête en cours, sans demande déjà en attente.",
     "fields": {
       "package": "Colis",
@@ -2071,9 +2091,11 @@
       "note": "Ajouter une note",
       "found": "Confirmer retrouvé",
       "regularize": "Régulariser",
-      "reappear": "Signaler sa réapparition"
+      "reappear": "Signaler sa réapparition",
+      "reintegrate": "Réintégrer au stock"
     },
     "sections": {
+      "reintegration": "Réintégration au stock",
       "anomaly": "Anomalie",
       "stock": "Stock disponible",
       "regularization": "Régularisation",
@@ -2096,7 +2118,7 @@
       "reserved": "Réservé",
       "available": "Disponible",
       "lineApproved": "Déjà retiré du solde : {{quantity}}",
-      "approvedNote": "Le retour du colis ne le recrédite pas : rectifier le solde reste un geste explicite (mouvement, ou demande de correction approuvée).",
+      "approvedNote": "Le retour du colis ne le recrédite pas : la réintégration au stock reste un geste explicite.",
       "states": {
         "tracked": "Compté au solde",
         "consumed": "Déjà sorti à la confirmation",
@@ -2110,6 +2132,17 @@
       "openRequest": "Ouvrir la demande",
       "outbound": "Sortie de {{quantity}}",
       "inbound": "Entrée de {{quantity}}"
+    },
+    "reintegration": {
+      "state": {
+        "waiting": "Du stock a été retiré, mais le colis n’est pas encore confirmé retrouvé : la réintégration attend.",
+        "delivered": "Du stock a été retiré, mais le colis a été livré : il n’est pas au dépôt, rien ne se réintègre ici.",
+        "covered": "La commande a été confirmée depuis cette correction : elle tient lieu de sortie de stock, rien ne se réintègre. Le solde est juste, le colis peut partir.",
+        "available": "Le colis est retrouvé : ce que la correction a retiré peut rentrer au stock.",
+        "done": "Tout ce qui avait été retiré est revenu au stock."
+      },
+      "articleLine": "{{article}} : {{quantity}} retiré par une correction approuvée",
+      "doneLine": "{{article}} : {{quantity}} réintégré à {{location}}"
     },
     "investigation": {
       "empty": "Aucune note pour l’instant."
@@ -2132,7 +2165,8 @@
           "found": "Colis retrouvé",
           "regularization_requested": "Régularisation décidée, en attente d’approbation",
           "regularized": "Régularisé",
-          "regularization_rejected": "Demande de correction refusée"
+          "regularization_rejected": "Demande de correction refusée",
+          "reintegrated": "Colis réintégré au stock"
         },
         "package": {
           "stored": "Colis rangé"
@@ -2194,10 +2228,14 @@
       "foundHint": "Sa ligne encore attendue au retour est confirmée comme au dépôt. Ce geste ne crée aucun mouvement de stock.",
       "foundApproved": "Une correction déjà approuvée a retiré ce colis du stock comptable :",
       "foundApprovedLine": "{{article}} : {{quantity}} à corriger",
-      "foundNotRecredited": "Confirmer ne recrédite rien : rectifier le solde reste un geste explicite (mouvement, ou demande de correction approuvée), si ce n’est déjà fait.",
+      "foundNotRecredited": "Confirmer ne recrédite rien : une fois le colis retrouvé, sa fiche propose de le réintégrer au stock.",
       "reappearTitle": "Le colis régularisé est revenu",
       "reappearHint": "Ouvre une anomalie « réapparu ». Le colis reste hors du stock opérationnel jusqu’à ce qu’il soit confirmé retrouvé. Le stock comptable ne change pas.",
       "reappearSubmit": "Ouvrir l’anomalie « réapparu »",
+      "reintegrateTitle": "Réintégrer le colis au stock",
+      "reintegrateHint": "Un mouvement d’entrée par article, de ce que la correction a réellement retiré. Une correction ne se réintègre qu’une fois.",
+      "reintegrateSubmit": "Créer le mouvement d’entrée",
+      "locationRequired": "Choisissez un emplacement.",
       "foundSubmit": "Confirmer",
       "location": "Emplacement",
       "condition": "État constaté",
@@ -2219,7 +2257,8 @@
       "opened": "Anomalie ouverte.",
       "noted": "Note enregistrée.",
       "found": "Colis confirmé retrouvé.",
-      "regularized": "Décision enregistrée."
+      "regularized": "Décision enregistrée.",
+      "reintegrated": "Colis réintégré au stock."
     }
   },
   "driverTimes": {

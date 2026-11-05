@@ -1,34 +1,23 @@
-const dateTime = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'medium' })
+import { formatMoment, formatWallClock } from './timeZone'
 
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
+const DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
 /**
- * `new Date('2026-10-12')` lit une date seule comme minuit **UTC** : à l'ouest
- * de Greenwich, elle s'afficherait la veille. Une date seule (journée entière,
- * date demandée) est un jour du calendrier : on la construit en heure locale.
+ * Date et heure lisibles dans le fuseau de l'organisation, ou un tiret quand la valeur manque. Une
+ * date seule est un jour du calendrier, une heure sans décalage une heure murale : elles ne bougent pas.
  */
-function parse(value: string | null | undefined): Date | null {
-  if (!value) return null
-
-  const day = DATE_ONLY.exec(value)
-  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value)
-
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
-/** Date et heure lisibles, ou un tiret quand la valeur manque. */
 export function formatDateTime(value: string | null | undefined): string {
-  const date = parse(value)
-
-  return date === null ? '—' : dateTime.format(date)
+  return formatMoment(value, 'fr-CH', DATE_TIME) ?? '—'
 }
 
 /** Date seule, ou un tiret. */
 export function formatDate(value: string | null | undefined): string {
-  const date = parse(value)
+  return formatMoment(value, 'fr-CH', { dateStyle: 'medium' }) ?? '—'
+}
 
-  return date === null ? '—' : dateOnly.format(date)
+/** Une heure planifiée, stockée comme heure du lieu : montrée telle quelle (`formatWallClock`). */
+export function formatPlannedDateTime(value: string | null | undefined): string {
+  return formatWallClock(value, 'fr-CH', DATE_TIME) ?? '—'
 }
 
 /** Taille de fichier lisible. */

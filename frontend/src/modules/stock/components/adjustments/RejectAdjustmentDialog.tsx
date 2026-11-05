@@ -13,6 +13,7 @@ import {
 import { Label } from '@/shared/components/ui/label'
 import { Textarea } from '@/shared/components/ui/textarea'
 
+import { CustomerMessageField } from './CustomerMessageField'
 import { DecisionError } from './DecisionError'
 import { useRejectStockAdjustment } from '../../hooks/useStockAdjustmentRequests'
 
@@ -26,13 +27,14 @@ interface RejectAdjustmentDialogProps {
 const MIN_ANSWER = 3
 
 /**
- * Refuser : la réponse est obligatoire — le client doit savoir pourquoi.
+ * Refuser : le motif est obligatoire et reste interne ; le client ne lit que le message écrit pour lui.
  * Aucune écriture de stock.
  */
 export function RejectAdjustmentDialog({ requestId, open, onOpenChange }: RejectAdjustmentDialogProps) {
   const { t } = useTranslation()
   const reject = useRejectStockAdjustment(requestId)
   const [comment, setComment] = useState('')
+  const [message, setMessage] = useState('')
   const valid = comment.trim().length >= MIN_ANSWER
 
   return (
@@ -57,6 +59,8 @@ export function RejectAdjustmentDialog({ requestId, open, onOpenChange }: Reject
           )}
         </div>
 
+        <CustomerMessageField id="adjustment-reject-message" value={message} onChange={setMessage} />
+
         <DecisionError error={reject.error} />
 
         <DialogFooter>
@@ -69,7 +73,7 @@ export function RejectAdjustmentDialog({ requestId, open, onOpenChange }: Reject
             disabled={!valid || reject.isPending}
             onClick={() =>
               reject.mutate(
-                { reviewComment: comment.trim() },
+                { reviewComment: comment.trim(), ...(message.trim() ? { customerMessage: message.trim() } : {}) },
                 { onSuccess: () => onOpenChange(false) },
               )
             }

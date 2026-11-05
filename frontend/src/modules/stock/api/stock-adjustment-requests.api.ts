@@ -14,11 +14,13 @@ import type {
 export interface ApproveAdjustmentPayload {
   stockLocationId?: string
   reviewComment?: string
+  customerMessage?: string
 }
 
-/** La réponse est obligatoire au refus (3 à 2000 caractères). */
+/** Le motif interne est obligatoire au refus (3 à 2000 caractères) ; le message au client ne sort que s'il est écrit. */
 export interface RejectAdjustmentPayload {
   reviewComment: string
+  customerMessage?: string
 }
 
 /**

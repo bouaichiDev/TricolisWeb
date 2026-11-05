@@ -29,6 +29,8 @@ export interface PackageAnomalyRow {
   resolvedBy: PersonRef | null
   resolution: string | null
   version: number
+  /** Le dépôt a confirmé le colis pendant l'enquête : un fait, à côté du statut, que seul un responsable tranche. */
+  foundAtDepot: boolean
   package: {
     id: string
     barcode: string | null
@@ -97,7 +99,16 @@ export interface AnomalyHistoryEntry {
   newValues?: Record<string, unknown> | null
 }
 
-export type AnomalyAction = 'note' | 'found' | 'regularize' | 'reappear'
+export type AnomalyAction = 'note' | 'found' | 'regularize' | 'reappear' | 'reintegrate'
+
+export type ReintegrationState = 'none' | 'waiting' | 'delivered' | 'covered' | 'available' | 'done'
+
+export interface AnomalyReintegrationView {
+  state: ReintegrationState
+  /** Ce que les corrections approuvées ont retiré, pas encore réintégré. */
+  articles: ApprovedRegularization[]
+  done: Array<{ id: string; articleCode: string | null; quantity: string; locationCode: string | null; stockMovementId: string | null; reason: string; authorName: string | null; createdAt: string | null }>
+}
 
 /** `GET /package-anomalies/{id}` (`PackageAnomalyDetailResource`). */
 export interface PackageAnomalyDetail extends PackageAnomalyRow {
@@ -111,6 +122,8 @@ export interface PackageAnomalyDetail extends PackageAnomalyRow {
   regularization: { requests: RegularizationRequest[]; movements: RegularizationMovement[] }
   /** Par article, ce que ce colis a déjà retiré du solde, toutes anomalies confondues. */
   approvedRegularization: ApprovedRegularization[]
+  /** Où en est le stock d'un colis retrouvé (`ReintegrationView`). */
+  reintegration: AnomalyReintegrationView
   /** Ce que régulariser ferait, dit avant ce geste irréversible ; null hors enquête. */
   regularizeEffect: RegularizeEffect | null
   notes: AnomalyNote[]

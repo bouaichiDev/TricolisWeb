@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 
 import { authApi, type LoginPayload } from '@/modules/auth/api/authApi'
 import { session } from '@/shared/api/session'
+import { setDisplayTimeZone } from '@/shared/utils/timeZone'
 
 import { AuthContext, CONTEXT_QUERY_KEY, type AuthState } from './AuthContext'
 
@@ -63,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const context = token === null ? null : (contextQuery.data ?? null)
+  // Le fuseau du transporteur, posé avant que les écrans ne formatent la moindre date.
+  setDisplayTimeZone(context?.carrier?.timezone)
 
   const value = useMemo<AuthState>(
     () => ({

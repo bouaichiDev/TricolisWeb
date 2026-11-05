@@ -1,3 +1,5 @@
+import { fromOrganizationInput, toOrganizationInput } from '@/shared/utils/timeZone'
+
 import type { Claim, ClaimPayload, ClaimUpdatePayload } from '../types/claim'
 
 /**
@@ -52,7 +54,7 @@ const amount = (value: string): number | null => {
 }
 
 const moment = (value: string): string | null =>
-  value === '' ? null : new Date(value).toISOString()
+  value === '' ? null : fromOrganizationInput(value)
 
 /**
  * Charge utile de création.
@@ -101,7 +103,7 @@ export function toClaimFormValues(claim: Claim): ClaimFormValues {
     followUp: text(claim.followUp),
     result: text(claim.result),
     cost: claim.cost === null ? '' : String(claim.cost),
-    // `datetime-local` n'accepte pas le suffixe de fuseau.
-    closedAt: claim.closedAt === null ? '' : claim.closedAt.slice(0, 16),
+    // `datetime-local` n'accepte pas le suffixe de fuseau : l'heure de l'organisation, celle affichée partout.
+    closedAt: toOrganizationInput(claim.closedAt),
   }
 }

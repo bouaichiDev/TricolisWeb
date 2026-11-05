@@ -29,6 +29,7 @@ export const row = (overrides: Partial<PackageAnomalyRow> = {}): PackageAnomalyR
   resolvedBy: null,
   resolution: null,
   version: 1,
+  foundAtDepot: false,
   package: {
     id: PACKAGE_ID, barcode: 'B-1', reference: 'REF-1', description: 'Armoire', status: null, orderId: 'o1', orderNumber: 'CMD-100',
     customer: { code: 'ikea', name: 'IKEA' },
@@ -52,6 +53,7 @@ export const detail = (overrides: Partial<PackageAnomalyDetail> = {}): PackageAn
   },
   regularization: { requests: [], movements: [] },
   approvedRegularization: [],
+  reintegration: { state: 'none', articles: [], done: [] },
   regularizeEffect: null,
   notes: [{ id: 'n1', note: 'Appel au chauffeur', createdAt: '2026-11-01T10:00:00+00:00', author: { id: 'u2', name: 'Marc Responsable' } }],
   returnLines: [{

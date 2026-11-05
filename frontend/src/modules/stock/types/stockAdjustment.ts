@@ -37,6 +37,8 @@ export interface StockAdjustmentRequest {
   reviewer: { id: string; name: string } | null
   reviewedAt: string | null
   reviewComment: string | null
+  /** Le seul texte que le client lit au portail, distinct du commentaire interne. */
+  customerMessage?: string | null
   stockMovementId: string | null
   createdAt: string
   updatedAt: string

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ErrorState } from '@/shared/components/feedback/ErrorState'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
+import { formatDateTime } from '@/shared/utils/format'
 
 import { useImportRun, useImportRuns } from '../hooks/useImportRuns'
 import type { ImportRun, ImportRunStatus } from '../types/importRun'
@@ -14,8 +15,6 @@ const TONE: Record<ImportRunStatus, 'outline' | 'secondary' | 'destructive'> = {
   rejected: 'destructive',
   failed: 'destructive',
 }
-
-const dateTime = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'short', timeStyle: 'short' })
 
 /**
  * L'historique d'une configuration d'import : chaque dépôt ou relève, son
@@ -39,7 +38,7 @@ export function ImportRunsPanel({ configurationId }: { configurationId: string }
         {runs.data.data.map((run) => (
           <li key={run.id} className="rounded-md border p-3 text-sm">
             <button type="button" className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-left" aria-expanded={openId === run.id} onClick={() => setOpenId(openId === run.id ? null : run.id)}>
-              <span className="tabular-nums">{dateTime.format(new Date(run.finishedAt))}</span>
+              <span className="tabular-nums">{formatDateTime(run.finishedAt)}</span>
               <Badge variant={TONE[run.status]}>{t(`integrations.imports.runs.status.${run.status}`)}</Badge>
               <span className="text-muted-foreground">{t(`integrations.imports.runs.channel.${run.channel}`)}</span>
               {run.fileName ? <span className="font-mono text-xs">{run.fileName}</span> : null}

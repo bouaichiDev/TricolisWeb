@@ -74,10 +74,11 @@ describe('accepter une demande', () => {
     await userEvent.click(await screen.findByRole('option', { name: /B-02/ }))
     expect(within(dialog).getByTestId('correction-recap')).toHaveTextContent('70 (dont 10 réservés)')
 
-    await userEvent.type(within(dialog).getByLabelText(/Réponse au client/), 'Corrigé en B-02.')
+    await userEvent.type(within(dialog).getByLabelText(/Commentaire interne/), 'Corrigé en B-02.')
+    await userEvent.type(within(dialog).getByLabelText(/Message au client/), 'Votre stock est corrigé.')
     await userEvent.click(submit)
     await waitFor(() =>
-      expect(sent).toEqual([{ stockLocationId: OTHER_LOCATION_ID, reviewComment: 'Corrigé en B-02.' }]),
+      expect(sent).toEqual([{ stockLocationId: OTHER_LOCATION_ID, reviewComment: 'Corrigé en B-02.', customerMessage: 'Votre stock est corrigé.' }]),
     )
   })
 

@@ -114,16 +114,17 @@ function Moment({ label, iso }: { label: string; iso?: string | null }) {
     )
   }
 
-  const date = new Date(iso)
+  // Une heure planifiée se saisit et se stocke comme heure du lieu : on en lit les chiffres, sans fuseau.
+  const date = new Date(`${iso.slice(0, 19)}Z`)
   const pad = (value: number) => String(value).padStart(2, '0')
 
   return (
     <div>
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="text-xs font-medium">
-        {`${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`}
+        {`${pad(date.getUTCDate())}-${pad(date.getUTCMonth() + 1)}-${date.getUTCFullYear()}`}
       </p>
-      <p className="text-sm font-semibold">{`${pad(date.getHours())}:${pad(date.getMinutes())}`}</p>
+      <p className="text-sm font-semibold">{`${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`}</p>
     </div>
   )
 }

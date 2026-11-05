@@ -8,6 +8,7 @@ import { RowActions } from '@/shared/components/data/RowActions'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { Badge } from '@/shared/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
+import { formatDateTime } from '@/shared/utils/format'
 
 import { CommunicationFilterBar } from '../components/CommunicationFilterBar'
 import { CommunicationStatusBadge } from '../components/CommunicationStatusBadge'
@@ -50,7 +51,7 @@ export function CommunicationHistoryPage() {
       {
         key: 'createdAt',
         header: t('communications.fields.createdAt'),
-        cell: (row) => new Date(row.createdAt).toLocaleString(),
+        cell: (row) => formatDateTime(row.createdAt),
       },
       {
         key: 'order',
@@ -109,7 +110,7 @@ export function CommunicationHistoryPage() {
         cell: (row) => {
           const stamp = row.sentAt ?? row.scheduledAt ?? row.failedAt
 
-          return stamp === null || stamp === undefined ? '—' : new Date(stamp).toLocaleString()
+          return stamp === null || stamp === undefined ? '—' : formatDateTime(stamp)
         },
       },
     ],

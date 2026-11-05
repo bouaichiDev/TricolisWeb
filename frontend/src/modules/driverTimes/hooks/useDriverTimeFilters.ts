@@ -2,15 +2,14 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import type { DriverTimeFilters } from '../types/driverTime'
-import { localDate } from '../utils/driverTimeFormat'
+import { organizationDay, shiftDay } from '@/shared/utils/timeZone'
 
 const DEFAULT_DAYS = 7
 
 function defaultPeriod(): { from: string; to: string } {
-  const today = new Date()
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (DEFAULT_DAYS - 1))
+  const today = organizationDay()
 
-  return { from: localDate(start), to: localDate(today) }
+  return { from: shiftDay(today, -(DEFAULT_DAYS - 1)), to: today }
 }
 
 function read(params: URLSearchParams, period: { from: string; to: string }): DriverTimeFilters {

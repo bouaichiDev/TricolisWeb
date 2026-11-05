@@ -20,6 +20,7 @@ import {
 } from '@/shared/components/ui/select'
 import { Textarea } from '@/shared/components/ui/textarea'
 
+import { CustomerMessageField } from './CustomerMessageField'
 import { CorrectionRecap } from './CorrectionRecap'
 import { DecisionError } from './DecisionError'
 import { useApproveStockAdjustment } from '../../hooks/useStockAdjustmentRequests'
@@ -52,6 +53,7 @@ export function ApproveAdjustmentDialog({
   const wholeItem = request.stockLocationId === null
   const [locationId, setLocationId] = useState<string | undefined>(undefined)
   const [comment, setComment] = useState('')
+  const [message, setMessage] = useState('')
 
   const correction = wholeItem
     ? request.corrections.find((entry) => entry.location.id === locationId)
@@ -62,6 +64,7 @@ export function ApproveAdjustmentDialog({
       {
         ...(wholeItem && locationId ? { stockLocationId: locationId } : {}),
         ...(comment.trim() ? { reviewComment: comment.trim() } : {}),
+        ...(message.trim() ? { customerMessage: message.trim() } : {}),
       },
       { onSuccess: () => onOpenChange(false) },
     )
@@ -114,6 +117,7 @@ export function ApproveAdjustmentDialog({
             onChange={(event) => setComment(event.target.value)}
           />
         </div>
+        <CustomerMessageField id="adjustment-approve-message" value={message} onChange={setMessage} />
 
         <DecisionError error={approve.error} />
 

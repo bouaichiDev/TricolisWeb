@@ -16,7 +16,8 @@ export interface StockAdjustmentRequest {
   comment: string | null
   status: StatusView
   isPending: boolean
-  reviewComment: string | null
+  /** Le seul texte du transporteur qui sorte au portail : écrit pour le client, facultatif. */
+  customerMessage: string | null
   reviewedAt: string | null
   createdAt: string | null
 }

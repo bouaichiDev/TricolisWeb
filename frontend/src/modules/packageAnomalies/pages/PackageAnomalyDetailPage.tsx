@@ -11,11 +11,13 @@ import { usePermission } from '@/shared/hooks/usePermission'
 import { AddNoteDialog } from '../components/AddNoteDialog'
 import { AnomalyInvestigation } from '../components/AnomalyInvestigation'
 import { AnomalyRegularization } from '../components/AnomalyRegularization'
+import { AnomalyReintegration } from '../components/AnomalyReintegration'
 import { AnomalyStockSection } from '../components/AnomalyStockSection'
 import { AnomalySummary } from '../components/AnomalySummary'
 import { AnomalyTimeline } from '../components/AnomalyTimeline'
 import { FoundDialog } from '../components/FoundDialog'
 import { ReappearDialog } from '../components/ReappearDialog'
+import { ReintegrateDialog } from '../components/ReintegrateDialog'
 import { RegularizeDialog } from '../components/RegularizeDialog'
 import { usePackageAnomaly, usePackageAnomalySettings } from '../hooks/usePackageAnomalies'
 import type { AnomalyAction } from '../types/packageAnomaly'
@@ -32,6 +34,7 @@ export function PackageAnomalyDetailPage() {
   const settings = usePackageAnomalySettings()
   const canManage = usePermission('packages.manage_anomalies')
   const canRegularize = usePermission('packages.regularize_anomalies')
+  const canReintegrate = usePermission('packages.reintegrate_anomalies')
   const [dialog, setDialog] = useState<AnomalyAction | null>(null)
 
   if (anomaly.error) return <ErrorState error={anomaly.error} onRetry={() => void anomaly.refetch()} />
@@ -52,6 +55,7 @@ export function PackageAnomalyDetailPage() {
             {canManage && allowed('note') ? <Button variant="outline" onClick={() => setDialog('note')}>{t('packageAnomalies.actions.note')}</Button> : null}
             {canManage && allowed('found') ? <Button variant="outline" onClick={() => setDialog('found')}>{t('packageAnomalies.actions.found')}</Button> : null}
             {canManage && allowed('reappear') ? <Button variant="outline" onClick={() => setDialog('reappear')}>{t('packageAnomalies.actions.reappear')}</Button> : null}
+            {canReintegrate && allowed('reintegrate') ? <Button onClick={() => setDialog('reintegrate')}>{t('packageAnomalies.actions.reintegrate')}</Button> : null}
             {canRegularize && !current.status.final ? (
               <Button disabled={!allowed('regularize')} aria-describedby={regularizeWaits ? 'regularize-waits' : undefined} onClick={() => setDialog('regularize')}>
                 {t('packageAnomalies.actions.regularize')}
@@ -67,6 +71,7 @@ export function PackageAnomalyDetailPage() {
         <AnomalyStockSection anomaly={current} />
         <AnomalyRegularization anomaly={current} />
       </div>
+      <AnomalyReintegration anomaly={current} />
       <AnomalyInvestigation anomaly={current} />
       <AnomalyTimeline entries={current.history} settings={settings.data} />
 
@@ -74,6 +79,7 @@ export function PackageAnomalyDetailPage() {
       {dialog === 'found' ? <FoundDialog anomaly={current} settings={settings.data} onClose={close} /> : null}
       {dialog === 'regularize' ? <RegularizeDialog anomaly={current} onClose={close} /> : null}
       {dialog === 'reappear' ? <ReappearDialog anomaly={current} onClose={close} /> : null}
+      {dialog === 'reintegrate' ? <ReintegrateDialog anomaly={current} onClose={close} /> : null}
     </div>
   )
 }

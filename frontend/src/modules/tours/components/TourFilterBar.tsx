@@ -7,6 +7,7 @@ import { SearchInput } from '@/shared/components/data/SearchInput'
 import { AsyncSelect } from '@/shared/components/form/AsyncSelect'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
+import { organizationDay } from '@/shared/utils/timeZone'
 
 /** Sentinelle « tous les clients » : Radix refuse une option de valeur vide. */
 export const ALL_CUSTOMERS = 'all'
@@ -140,5 +141,5 @@ function Field({
 
 /** Le jour courant au format que l'API et l'input attendent. */
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
+  return organizationDay()
 }

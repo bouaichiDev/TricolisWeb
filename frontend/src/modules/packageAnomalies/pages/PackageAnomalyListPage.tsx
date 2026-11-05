@@ -43,7 +43,7 @@ export function PackageAnomalyListPage() {
     },
     { key: 'order', header: t('packageAnomalies.fields.order'), hideOnMobile: true, cell: (row) => row.package?.orderNumber ?? dash },
     { key: 'type', header: t('packageAnomalies.fields.type'), cell: (row) => row.type.label },
-    { key: 'status', header: t('packageAnomalies.fields.status'), cell: (row) => <AnomalyStatusBadge status={row.status} /> },
+    { key: 'status', header: t('packageAnomalies.fields.status'), cell: (row) => <AnomalyStatusBadge status={row.status} foundAtDepot={row.foundAtDepot} /> },
     { key: 'tour', header: t('packageAnomalies.fields.tour'), hideOnMobile: true, cell: (row) => row.tour?.tourNumber ?? dash },
     { key: 'depot', header: t('packageAnomalies.fields.depot'), hideOnMobile: true, cell: (row) => row.depot?.name ?? dash },
     { key: 'openedAt', header: t('packageAnomalies.fields.openedAt'), cell: (row) => formatDateTime(row.openedAt) },

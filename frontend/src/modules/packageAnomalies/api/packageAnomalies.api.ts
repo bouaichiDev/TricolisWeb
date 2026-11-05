@@ -34,4 +34,7 @@ export const packageAnomaliesApi = {
 
   regularize: (id: string, payload: { reason: string; version?: number }) =>
     api.post<ApiResource<PackageAnomalyDetail>>(`${BASE}/${id}/regularize`, payload).then((r) => r.data),
+
+  reintegrate: (id: string, payload: { reason: string; stockLocationId: string; version?: number }) =>
+    api.post<ApiResource<PackageAnomalyDetail>>(`${BASE}/${id}/reintegrate`, payload).then((r) => r.data),
 }

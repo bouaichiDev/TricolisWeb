@@ -68,8 +68,13 @@ export class DeliveryCommands {
     })
   }
 
-  /** Terminer une prestation, avec le compte rendu article par article et ses photos (envoyées avant elle). */
-  endService(stop: StopView, service: ServiceView, items: ItemResult[], photos: Photo[] = []): Promise<string> {
+  /**
+   * Terminer une prestation, avec le compte rendu article par article et ses photos (envoyées avant elle). Une fin déjà écrite, en attente ou
+   * acceptée, n'est pas réécrite : une seconde validation (double appui, feuille rouverte après une fermeture) rend la première.
+   */
+  async endService(stop: StopView, service: ServiceView, items: ItemResult[], photos: Photo[] = []): Promise<string> {
+    const known = (await this.outbox.forTarget(undefined, { type: 'tour', id: stop.tourId }, ['pending', 'accepted'])).find((operation) => operation.type === END && operation.payload.orderServiceId === service.id)
+    if (known) return known.operationId
     return this.withMedia(stop.tourId, END, { stopId: stop.id, orderServiceId: service.id, items: items.map(clean), photoSha256s: photos.map((file) => file.sha256) }, photos)
   }
 

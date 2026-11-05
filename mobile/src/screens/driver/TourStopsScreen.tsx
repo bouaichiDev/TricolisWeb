@@ -7,12 +7,14 @@ import { completionSettings } from '@/driver/completion/summary'
 import { useCompletion } from '@/driver/completion/useCompletion'
 import { useStops } from '@/driver/delivery/useDelivery'
 import { stopProgress } from '@/driver/tours/overview'
+import type { RouteFacts } from '@/driver/tours/route'
 import { useDriverTour } from '@/driver/tours/useDriverTours'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, EmptyState, ListScreen, LoadingSkeleton, ProgressIndicator, spacing, StageBadge } from '@/ui'
 
 import { CompleteTourSheet } from './CompleteTourSheet'
+import { TourRoutePanel } from './TourRoutePanel'
 import { StopRow } from './StopRow'
 
 const text = fr.driver.ui.tour
@@ -78,6 +80,7 @@ export function TourStopsScreen({ tourId }: { tourId: string }) {
           {returnOnly ? <Banner tone="info" message={fr.driver.returnOnly} testID="stops-return-only" /> : null}
           {progress.total > 0 ? <ProgressIndicator value={progress.done} total={progress.total} label={text.stops} testID="stops-progress" /> : null}
           {progress.waiting > 0 ? <StageBadge stage="device" label={text.stopsWaiting(progress.waiting)} /> : null}
+          {!returnOnly && stops.length > 0 ? <TourRoutePanel route={tour?.route as RouteFacts | null | undefined} stops={stops} done={new Set(stops.filter((stop) => closedStops.includes(stop.status)).map((stop) => stop.id))} nextId={progress.next?.id ?? null} /> : null}
         </>
       )}
       footer={(

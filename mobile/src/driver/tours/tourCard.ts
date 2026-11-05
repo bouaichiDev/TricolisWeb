@@ -52,11 +52,14 @@ export function tourWindow(tour: { date?: string | null; plannedStartAt?: string
 }
 
 /** La durée réelle dès que la tournée est finie (vrais instants) ; avant, la durée planifiée, à défaut l'estimation. Jamais l'une pour l'autre. */
-export function tourDuration(tour: { actualStartAt?: string | null; actualEndAt?: unknown; card?: TourCardFacts | null }): { minutes: number; kind: DurationKind } | null {
+export function tourDuration(tour: { actualStartAt?: string | null; actualEndAt?: unknown; card?: TourCardFacts | null; route?: unknown }): { minutes: number; kind: DurationKind } | null {
   if (tour.actualStartAt && typeof tour.actualEndAt === 'string') {
     const minutes = Math.round((new Date(tour.actualEndAt).getTime() - new Date(tour.actualStartAt).getTime()) / 60_000)
     if (minutes >= 0) return { minutes, kind: 'actual' }
   }
+  // L'itinéraire calculé (conduite, prestations, attentes, pauses) l'emporte sur la fenêtre saisie par le planificateur.
+  const routed = (tour.route as { totalSeconds?: number | null } | null | undefined)?.totalSeconds
+  if (routed != null) return { minutes: Math.round(routed / 60), kind: 'estimated' }
   if (tour.card?.plannedMinutes != null) return { minutes: tour.card.plannedMinutes, kind: 'planned' }
   if (tour.card?.estimatedMinutes != null) return { minutes: tour.card.estimatedMinutes, kind: 'estimated' }
   return null

@@ -3,6 +3,7 @@ import { Linking, StyleSheet, View } from 'react-native'
 import { statusLabel } from '@/depot/receptions/useReceptions'
 import { loadingCounters, type StopProgress, tourPhase, type TourPhase } from '@/driver/tours/overview'
 import type { DriverTourView } from '@/driver/tours/repository'
+import type { RouteFacts } from '@/driver/tours/route'
 import { departureAddress, departureNavigationUrl, formatDistance, formatDuration, formatVolume, formatWeight, tourDuration, tourWindow } from '@/driver/tours/tourCard'
 import { fr } from '@/i18n/fr'
 import type { Referentials } from '@/offline/transport'
@@ -60,6 +61,7 @@ export function DriverTourCard({ tour, stops, referentials, onOpen }: DriverTour
   const departure = facts?.departure ?? null
   const place = departure === null ? null : departureAddress(departure)
   const navigation = departure === null ? null : departureNavigationUrl(departure)
+  const route = tour.route as RouteFacts | null | undefined
   const showRoute = stops != null && stops.total > 0 && phase !== 'returnOnly'
 
   return (
@@ -96,8 +98,15 @@ export function DriverTourCard({ tour, stops, referentials, onOpen }: DriverTour
         ) : null}
       </View>
 
+      {route?.end && (route.end.lat !== route.start?.lat || route.end.lng !== route.start?.lng) ? (
+        <View style={styles.line} testID={`tour-arrival-${tour.number}`}>
+          <Icon name="mapPin" size={16} color={palette.muted} />
+          <Text style={[type.small, styles.grow, { color: palette.text }]} numberOfLines={1}>{card.arrival(route.end.name)}</Text>
+        </View>
+      ) : null}
+
       <View style={[styles.metrics, { borderColor: palette.border }]}>
-        <Metric icon="route" value={formatDistance(facts?.distanceMeters)} label={card.distance} testID={`tour-distance-${tour.number}`} />
+        <Metric icon="route" value={formatDistance(route?.distanceMeters ?? facts?.distanceMeters)} label={card.distance} testID={`tour-distance-${tour.number}`} />
         <Metric icon="clock" value={formatDuration(duration?.minutes)} label={duration === null ? card.duration.none : card.duration[duration.kind]} testID={`tour-duration-${tour.number}`} />
         <Metric icon="package" value={formatWeight(facts?.weightKg, facts?.weightComplete)} label={card.weight} testID={`tour-weight-${tour.number}`} />
         <Metric icon="boxes" value={formatVolume(facts?.volumeM3, facts?.volumeComplete)} label={card.volume} testID={`tour-volume-${tour.number}`} />

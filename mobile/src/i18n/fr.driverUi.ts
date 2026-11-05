@@ -30,6 +30,7 @@ export const driverUi = {
   tourCard: {
     notSet: 'Non renseigné',
     noDeparture: 'Départ non défini',
+    arrival: (name: string | null) => `Arrivée : ${name ?? 'point de fin de tournée'}`,
     navigate: (place: string) => `Itinéraire vers le départ : ${place}`,
     distance: 'Distance',
     weight: 'Poids',

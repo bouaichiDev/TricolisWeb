@@ -1,3 +1,4 @@
+import type { StopEstimate } from '@/driver/tours/route'
 import type { CollectionView } from './collection'
 import type { LineView } from '@/depot/tours/types'
 
@@ -32,6 +33,8 @@ interface StopFields {
   plannedDepartureAt: string | null
   actualArrivalAt: string | null
   actualDepartureAt: string | null
+  /** L'estimation du serveur (heure d'arrivée, tronçon), absente tant que l'itinéraire n'est pas calculé. */
+  estimate?: StopEstimate | null
   address: { name: string | null; line1: string | null; line2: string | null; floor: string | null; postalCode: string | null; city: string | null; country: string | null; latitude: number | null; longitude: number | null; instructions: string | null }
 }
 

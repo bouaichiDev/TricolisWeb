@@ -36,9 +36,10 @@ appId: com.tricolis.mobile
 - inputText: "Client absent"
 - tapOn:
     id: "report-R-2-refused"
+# Les prestations sont au-dessus des colis : on remonte.
 - scrollUntilVisible:
     element: "Commencer la prestation"
-    direction: DOWN
+    direction: UP
 - tapOn: "Commencer la prestation"
 - scrollUntilVisible:
     element: "Terminer la prestation"

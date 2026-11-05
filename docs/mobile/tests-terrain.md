@@ -1,9 +1,21 @@
 # Application mobile — parcours Maestro et scénarios terrain
 
-**Rien de ce document n'a été exécuté.** Aucun appareil n'était branché et Maestro n'était pas installé quand il a été écrit.
-Les parcours n'ont passé qu'une validation statique (`mobile/src/sync/__tests__/maestroFlows.test.ts` : YAML, `testID`, textes), et
-les gestes qu'ils enchaînent ont été envoyés à l'API (`tests/Feature/Mobile/Phase10/DemoMobileFlowsTest.php`) : cela prouve la cohérence
-des fichiers et l'accord du serveur, pas le comportement de l'application. Cocher une case seulement après l'avoir vue sur un appareil.
+**Maestro n'a jamais été exécuté**, et aucun téléphone réel n'a été branché. Ce qui a tourné, au 5 novembre 2026 :
+
+- la validation statique des parcours (`mobile/src/sync/__tests__/maestroFlows.test.ts` : YAML, `testID`, textes) et leurs gestes
+  envoyés à l'API (`tests/Feature/Mobile/Phase10/DemoMobileFlowsTest.php`) ;
+- **les 14 parcours sur l'émulateur Android** (API 35, build de debug avec le JavaScript embarqué), rejoués par un interpréteur adb des
+  mêmes fichiers YAML : mêmes gestes, mais pas le moteur de Maestro. L'interpréteur lit l'écran par `uiautomator`, tape par
+  `input text`, coupe le réseau par le mode avion. Un résultat vert ici n'est pas un résultat Maestro.
+
+Ce que l'émulateur a appris, et que Maestro rencontrera aussi :
+- chaque `launchApp: clearState` enregistre un **nouvel appareil** : au-delà de la limite du compte (5), la connexion est refusée,
+  comme en production. Entre deux séries, révoquer les appareils de démonstration (fiche du membre) ou re-semer ;
+- sur un build de **debug**, deux « r » tapés très vite au clavier matériel rechargent le JavaScript (le « double R » de React Native) :
+  les textes saisis des parcours n'en contiennent qu'un. Un build de release n'a pas ce raccourci ;
+- une prestation commencée passe en tête de l'arrêt : les parcours remontent (`direction: UP`) pour la terminer.
+
+Les scénarios à la main ci-dessous restent à faire sur un vrai téléphone : rien n'y est coché.
 
 ## Préparer
 
@@ -35,12 +47,13 @@ php artisan serve --env=testing --host=0.0.0.0
 | 11 | `driver-complete.yaml` | même session | clôture avec motif, retour seul | 10 |
 | 12 | `depot-return.yaml` | agent | confirmation de R-2, clôture, M-3 manquant | 10, 11 |
 | 13 | `restitution.yaml` | chauffeur puis agent | X-1 restitué sans rouvrir T-REPRISE, confirmé au dépôt | — |
+| 14 | `resume-service.yaml` | chauffeur | montage commencé hors ligne, application fermée deux fois : prestation, chronomètre et saisie retrouvés | 7, sur une base fraîche |
 
 Lancer un fichier à la fois, dans cet ordre (`mobile/`) : on ne s'appuie pas sur l'ordre que Maestro donnerait à un dossier entier.
 
 ```bash
 for flow in login-and-sync depot-reception depot-store depot-prepare offline driver-breaks driver-loading driver-delivery \
-  driver-service driver-return driver-complete depot-return restitution; do
+  driver-service driver-return driver-complete depot-return restitution resume-service; do
   maestro test "e2e/$flow.yaml" || break
 done
 ```

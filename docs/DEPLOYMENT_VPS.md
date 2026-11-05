@@ -182,6 +182,75 @@ Si un lien existe déjà, ne pas le recréer. Vérifier avec :
 ls -l /etc/nginx/sites-enabled/
 ```
 
+### Application mobile : compression, téléversements et délais
+
+**Non vérifié sur un serveur réel.** Ces réglages sont écrits d'après les limites du code et de l'application ; aucun
+serveur n'existait pour les essayer. Lancer les vérifications ci-dessous à la première installation. `public/.htaccess`
+ne compresse rien, et Nginx ne le lit pas : sur Apache, il faudrait l'équivalent `mod_deflate`.
+
+| Réglage | Valeur | Pourquoi |
+|---|---|---|
+| `client_max_body_size` | `12m` | Une photo fait 10 Mo au plus (`mobile.sync.max_media_kilobytes`), plus l'enveloppe du formulaire |
+| `upload_max_filesize` | `10M` | Au-delà, Laravel répond une erreur de validation (422) |
+| `post_max_size` | `12M` | Le fichier et les champs du formulaire |
+| `max_execution_time` | `30` | Le serveur arrête un lot à 20 s (`MOBILE_SYNC_TIME_BUDGET`) : garder ce budget en dessous |
+| `fastcgi_read_timeout` | `60s` | Au-dessus de `max_execution_time` : PHP s'arrête avant que Nginx ne réponde 504 |
+| `client_body_timeout` | `120s` | L'application abandonne un envoi de média à 120 s, un appel JSON à 30 s |
+
+Dans le bloc `server` du backend (`tricolisba.bouaichibadr.com`) :
+
+```nginx
+client_max_body_size 12m;
+client_body_timeout 120s;
+
+# `application/json` n'est pas compressé par défaut : 3,9 Mo → 165 Ko mesurés sur `sync/changes`.
+gzip on;
+gzip_vary on;
+gzip_proxied any;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_types application/json text/plain text/css application/javascript image/svg+xml;
+```
+
+Et dans son `location ~ ^/index\.php(/|$)` :
+
+```nginx
+fastcgi_read_timeout 60s;
+```
+
+Pour PHP-FPM, `/etc/php/8.3/fpm/conf.d/90-tricolis.ini`, puis `sudo systemctl reload php8.3-fpm` :
+
+```ini
+upload_max_filesize = 10M
+post_max_size = 12M
+max_execution_time = 30
+```
+
+**Brotli**, facultatif : `ngx_brotli` n'est pas dans les paquets Nginx courants, et le client HTTP Android n'annonce
+pas `br` par défaut. Gzip reste donc indispensable ; Brotli ne ferait gagner que les clients qui l'annoncent. Derrière
+Cloudflare, vérifier ce que reçoit réellement le client, pas seulement ce qu'envoie Nginx.
+
+Vérifications, avec le jeton d'un compte de test (saisi sans écho, jamais écrit dans un fichier ni dans l'historique) :
+
+```bash
+sudo nginx -t && sudo nginx -T | grep -E 'client_max_body_size|client_body_timeout|fastcgi_read_timeout|gzip_types'
+php-fpm8.3 -i | grep -E '^(upload_max_filesize|post_max_size|max_execution_time)'
+
+read -rs JETON
+API=https://tricolisba.bouaichibadr.com/api/v1/mobile/sync
+
+# Attendu : `content-encoding: gzip`, et un poids bien plus faible avec compression.
+curl -sS -o /dev/null -D - -H 'Accept-Encoding: gzip' -H "Authorization: Bearer $JETON" "$API/bootstrap?scope=driver" | grep -iE '^(HTTP|content-encoding|vary)'
+curl -sS -o /dev/null -w 'sans : %{size_download} octets\n' -H "Authorization: Bearer $JETON" "$API/bootstrap?scope=driver"
+curl -sS -o /dev/null -w 'avec : %{size_download} octets\n' -H 'Accept-Encoding: gzip' -H "Authorization: Bearer $JETON" "$API/bootstrap?scope=driver"
+
+# Attendu : 422 (trop lourd pour Laravel), ni 413 (Nginx) ni 500.
+head -c 11000000 /dev/urandom > /tmp/trop-lourd.jpg
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'Accept: application/json' -H "Authorization: Bearer $JETON" -F 'file=@/tmp/trop-lourd.jpg' "$API/media"
+rm /tmp/trop-lourd.jpg
+unset JETON
+```
+
 ## 4. Configurer GitHub Actions
 
 Dans `Settings > Secrets and variables > Actions`, ajouter :
@@ -230,8 +299,22 @@ est créé, l'exécuter explicitement une seule fois :
 php artisan db:seed --class=NomDuNouveauSeeder --force
 ```
 
-Ne jamais relancer `ProductionSeeder` sur une base déjà initialisée sans avoir
-vérifié que tous ses seeders sont idempotents.
+`ProductionSeeder` sème aussi ce dont l'application mobile a besoin : statuts des
+réceptions et de la préparation, cycle de vie des services, statut par défaut des
+réclamations (seulement si ce référentiel est vide). Il se rejoue sans doublon ni
+réécriture d'un réglage : vérifié le 2026-11-03 sur une base vide (deux passages,
+mêmes comptes), à revérifier pour tout seeder qu'on y ajoute.
+
+**Après la création d'une organisation, le rejouer** : `ProvisionOrganization` ne crée
+ni le rôle `driver` ni le rôle `DEPOT_AGENT`, que seul `RoleSeeder` pose sur les
+organisations existantes. Sans eux, aucun compte mobile ne peut être rattaché :
+
+```bash
+php artisan db:seed --class=RoleSeeder --force
+```
+
+`ProviderPortalSeeder` reste à lancer à part : `ProductionSeeder` ne sème pas les
+permissions `provider.*`.
 
 ## 5. Installer le worker et le scheduler
 
@@ -298,6 +381,19 @@ sudo certbot --nginx \
 
 Après vérification HTTPS, remettre les deux enregistrements en `Proxied` et
 utiliser le mode Cloudflare `Full (strict)`.
+
+## 6 bis. Ordre d'un déploiement
+
+`deploy-production.yml` arrête le backend **avant de copier le nouveau code** : celui-ci ouvre une session MySQL en UTC, et une écriture faite avant la conversion des dates serait décalée (`docs/mobile/retention.md`).
+
+1. `php artisan down`, `queue:restart`, `schedule:interrupt`. En maintenance, `queue:work` (sans `--force`) n'exécute rien et `schedule:run` ne lance aucune tâche.
+2. Copie du code et du frontend, `composer install`.
+3. `php artisan migrate --force --isolated=1`, puis `php artisan tricolis:db-timezone-check`.
+4. Caches, `php artisan reload`, `php artisan up`, contrôle de santé.
+
+**Après un échec.** Tant que l'étape 3 n'a pas abouti, l'application **reste en maintenance** : code et schéma ne s'accordent pas, et une conversion interrompue laisse des dates décalées. Corriger, puis relancer le déploiement : la conversion reprend là où elle s'est arrêtée. `php artisan up` à la main seulement après `php artisan tricolis:db-timezone-check` réussi. Un échec à l'étape 4 rouvre l'application : la base est à jour, seuls les caches manquent.
+
+**Limite.** `queue:restart` laisse finir le job commencé (jusqu'à 1800 s), et une tâche planifiée déjà lancée va à son terme. Pour le déploiement qui convertit les dates, vérifier d'abord qu'aucun ne tourne : `SELECT COUNT(*) FROM jobs WHERE reserved_at IS NOT NULL`.
 
 ## 7. Vérifications
 

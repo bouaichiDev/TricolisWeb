@@ -324,6 +324,25 @@ Référence du protocole : [sync-protocol.md](sync-protocol.md). Plan et décisi
   `mobile.sync.id_chunk`, `mobile.rejected_evidence` ; variables `MOBILE_PROTOCOL_MIN`, `MOBILE_MEDIA_RATE_LIMIT`, `MOBILE_SYNC_MAX_DELTA_DAYS`, `MOBILE_SYNC_CURSOR_OVERLAP`, `MOBILE_SYNC_TIME_BUDGET`, `MOBILE_SYNC_ID_CHUNK`.
 - **Non vérifié sans appareil** : tâche de fond, redimensionnement réel, `File.move`, espace disque, chiffrement sur Hermes, fluidité des longues listes. Côté serveur : FPM, nginx, réseau réel, appareils concurrents. Parcours Maestro en phase 10.
 
+## Phase 10 — résiduels, décisions, préparation sans appareil
+
+Vérifié pour de vrai sur émulateur Android (API 35), voir `tests-terrain.md`. Référence du protocole : [sync-protocol.md](sync-protocol.md) et [sync-protocol-operations.md](sync-protocol-operations.md). Rétention, UTC et règle de pause : [retention.md](retention.md).
+
+- **Rétention** : `config/retention.php`, `tricolis:mobile-retention [--dry-run]` chaque nuit, `tricolis:retention-hold --by --reason` pour un gel. Journal réduit à 90 j, supprimé à 365 j (refus `too_old` au-delà, seulement si l'écart d'horloge est connu), champs personnels de l'audit anonymisés à 365 j. Durées par défaut, **pas des obligations légales**. Rien de `pending`, `conflict`, `rejected`, ni en enquête n'est purgé. Table `mobile_operation_references` : le gel porte sur ce que le serveur a réellement résolu.
+- **UTC** : session MySQL en `+00:00` (`DB_TIMEZONE`), migration de conversion exacte et réversible, `tricolis:db-timezone-check`. Affichage dans le fuseau de l'organisation (`Africa/Casablanca` par défaut) ; les `planned_*` sont des heures murales et les dates pures ne bougent pas.
+- **Portail client** : liste blanche ; `reviewComment` reste interne, seul `customerMessage`, écrit pour le client, sort.
+- **Colis retrouvé** : réintégration manuelle (`packages.reintegrate_anomalies`), mouvement d'entrée explicite et audité, contraintes en base contre la double entrée et la double régularisation. Refusée (état `covered`) si la commande est déjà confirmée sans sortie pour ces lignes : le solde est déjà juste.
+- **Restitution** : instantané `truckRestitutions` et opération `tour.package.restitute` : un colis resté dans le camion après une réaffectation se rend, sans rouvrir la tournée. Garde du colis (`tourPackages.custody`) : même camion, le scan du nouveau chauffeur est un transfert ; autre camion, conflit jusqu'à la restitution.
+- **Enquête** : `depot.return.confirm` ne clôt plus une anomalie en cours d'enquête : le fait physique reste (`foundAtDepot`), un responsable décide. Un colis régularisé ne se charge plus, même antidaté.
+- **Médias** : le formulaire d'envoi porte un `File` d'`expo-file-system` : le `fetch` d'Expo refuse `{ uri, name, type }`. Reprise différée par fichier (30 s à 1 h), « À traiter » après 5 échecs, jamais supprimés, reprise manuelle. Un échec « réseau » alors que le serveur répond au reste est compté contre le fichier.
+- **Téléchargement reprenable** : point de reprise écrit avec chaque page, jamais de retour à la page 1 hors expiration à 24 h ou jeton refusé. 50 000 colis : 106 pages, 62 s côté serveur, union exacte. Curseur retenu : celui de la première page. `max_delta_days` passe à 3 : au-delà, un téléchargement reprenable plutôt qu'un delta de 30 s tout ou rien.
+- **`changes`** : dépôt de 9,4 s à 2 à 3 s, chauffeur de 6,4 s à 1 s, index `order_service_packages (status, updated_at)`. L'empreinte économise le réseau, pas la lecture. Reste cher : `DepotReturns`, et un `ANALYZE TABLE` s'impose après un import.
+- **Accès** : une appartenance désactivée, un rôle inactif ou une organisation fermée ferment le back-office (`OrganizationUser::open`). Révocation d'appareil au back-office (`/users/mobile-devices`, `mobile_devices.manage`), 5 appareils actifs par compte, débits et quota de médias par compte (`config/mobile_security.php`), purge des médias jamais rattachés après 30 j.
+- **Compte invité** : poser son mot de passe ouvre le compte et ses appartenances invitées (`ActivateInvitedAccount`) ; avant cela, un chauffeur créé au back-office ne pouvait se connecter nulle part.
+- **Installation** : `ProductionSeeder` complet pour le mobile, `ProvisionMobileRoles` à la naissance d'une organisation, `DemoMobileSeeder` refusé en production, gzip et limites dans `docs/DEPLOYMENT_VPS.md` §3. Déploiement : `down`, `queue:restart`, `schedule:interrupt`, `migrate --isolated=1`, `tricolis:db-timezone-check`, `up`.
+- **Build Android sous Windows** : depuis un chemin court (ninja ne passe pas 260 caractères, `subst` ne suffit pas). Émulateur en `-gpu host`. Pour le mode avion : JavaScript embarqué, sinon l'appli dépend de Metro.
+- **Parcours Maestro** : validés statiquement (`maestroFlows.test.ts`), saisies en ASCII, jamais exécutés par Maestro. Audit du stockage local : [audit-stockage.md](audit-stockage.md).
+
 ## Décisions ouvertes
 
 - Import de fichier en une seule transaction : les réceptions concernées restent verrouillées pendant tout le fichier
@@ -331,7 +350,7 @@ Référence du protocole : [sync-protocol.md](sync-protocol.md). Plan et décisi
 - Appareil partagé : des opérations en attente d'un compte révoqué bloquent la connexion des autres comptes ; il faut
   une issue côté responsable.
 - Index unique des médias mobiles (`documents`) : modification d'une table existante, à valider.
-- Rétention des photos et des médias non rattachés : `BLOCKED_COMPLIANCE_DECISION`.
+- Rétention des photos déjà rattachées et de `driver_activities` : à décider ; les médias jamais rattachés partent après 30 j. Liste des champs personnels de l'audit à valider.
 - Regroupement, reconditionnement, création de colis depuis l'application : aucune action métier existante —
   `BLOCKED_DESIGN_DECISION`.
 - Sortie du dépôt (chargement en tournée) : aucun événement ne la dit encore ; un colis rangé reste au dépôt jusqu'à la
@@ -339,13 +358,13 @@ Référence du protocole : [sync-protocol.md](sync-protocol.md). Plan et décisi
 - Impression ZPL directe (Bluetooth) : modèle d'imprimante à confirmer ; le ZPL est servi, l'application imprime le PDF.
 - Manifeste de chargement imprimable : aucun module existant ; le manifeste est à l'écran du chauffeur.
 - Capacité du véhicule au chargement : aucune donnée de capacité fiable sur les véhicules — non contrôlée.
-- Instantané des tournées recalculé à chaque passage (phase 9 : l'empreinte évite de le renvoyer, pas de le calculer ; 5 à 6 s par `changes` sur un gros dépôt).
+- Instantanés recalculés à chaque `changes` : l'empreinte évite de les renvoyer, pas de les lire ; 2 à 3 s sur un gros dépôt, 30 s pour un rattrapage de 7 jours, d'où `max_delta_days` à 3.
 - Cache de l'appareil : la clé est `(type, id, périmètre)` depuis la migration locale 3, les dépôts ne se mélangent plus. Les champs recopiés (code d'emplacement, numéro de réception,
   client) ne se mettent à jour que quand le colis change, ou au bootstrap complet tous les 7 jours.
 - Étiquette : un jeton expiré pendant le téléchargement s'affiche comme une coupure réseau.
 - Pause / reprise d'une prestation : aucun workflow ne la prévoit — non implémentée.
-- Statut de réclamation par défaut : à choisir au back-office avant la première réclamation du chauffeur.
-- Règle de pause : conservée provisoirement et paramétrable (2026-11-01) ; sa conformité au droit applicable reste à valider.
+- Statut de réclamation par défaut : `open` semé si le référentiel est vide, modifiable à l'écran.
+- Règle de pause : configurable, adaptable après validation métier et réglementaire (procédure dans `retention.md`) ; **jamais présentée comme juridiquement validée**.
 - Une activité corrigée mais laissée ouverte reste signalée (l'oubli demeure), au filtre `anomaly=1` aussi, tant que personne ne la termine.
 - Liste des temps à l'échelle de l'organisation : l'heure officielle se calcule en PHP, chaque lecture parcourt les activités reçues sur la période (index posé en phase 9).
 - Clôture de tournée : une fois terminée, le dépôt peut clore le retour sans la déclaration du chauffeur (`terminal_tour_statuses`, règle
@@ -353,27 +372,18 @@ Référence du protocole : [sync-protocol.md](sync-protocol.md). Plan et décisi
 - Gestes antérieurs à la clôture, chargement antérieur à une anomalie : une tournée terminée sans heure de fin (back-office) les refuse tous, rien à comparer. Une heure
   plus ancienne que `mobile.driver.max_offline_days` à la réception n'est pas une preuve. **Limite résiduelle** : dans cette fenêtre, sans `sentAtDevice` connu (ancien client),
   une horloge qui retarde peut encore faire passer un geste postérieur pour antérieur ; aucun contrôle côté serveur ne peut le voir.
-- Colis confirmé après une sortie de stock : ni le retour d'un article sorti à la confirmation de sa commande, ni un colis réapparu
-  après régularisation ne recréditent le stock comptable : aucune action métier ne le fait, un mouvement d'entrée reste à la main ; rien ne le rattache
-  à la correction. Un colis rectifié ainsi puis perdu de nouveau ne ressort donc pas : `approvedRegularization` le compte encore (`settled`), l'écran le dit avant de décider.
-- Demande de correction née d'une régularisation : visible au portail client (elle porte sur son stock), avant toute décision. Texte neutre (motif, commentaire,
-  annulation) : ni code-barres, ni identifiant d'anomalie, ni motif interne. Reste visible : article, emplacement, quantités, statut, dates, et le commentaire du
-  valideur, en texte libre (`reviewComment` : la réponse adressée au client, recopiée aussi en note d'enquête en cas de refus) ; le mouvement approuvé au portail, avec
-  l'identifiant de la demande (jamais de l'anomalie). Une étape de suivi n'est publiée que si l'organisation l'a décrite (`tracking_event_definitions`) : c'est son texte.
-  Rien n'empêche la même personne de décider puis d'approuver (`stock_adjustment_requests.review`, règle existante).
+- Retour d'un article sorti à la confirmation de sa commande : pas de geste dédié, un mouvement d'entrée reste à la main. Un colis réapparu après régularisation passe par la réintégration.
+- Demande de correction née d'une régularisation : visible au portail, texte neutre, sans commentaire interne ; les anciens `reviewComment` ne sont ni repris ni affichés. Rien n'empêche la même personne de décider puis d'approuver : contrôle à quatre yeux à trancher avant la production.
 - Colis livré alors qu'une anomalie « introuvable » reste ouverte (geste antérieur à la clôture synchronisé après) : une note le dit, l'anomalie
   reste à résoudre à la main, sans confirmation de ligne ; elle ne se régularise plus.
 - Colis imbriqués : une anomalie porte sur un colis ; les enfants d'un colis perdu ont chacun leur anomalie et leurs articles.
 - Écart d'horloge (`sentAtDevice`) : activités et clôture de tournée ; les exécutions de service gardent leurs règles.
 
-- Preuve refusée sur l'appareil : gardée sans issue autre que l'effacement au changement de compte ; règle de conservation à décider. Média d'un conflit tranché « garder le serveur » : reste sur le disque, compté et annoncé au changement de compte.
-- Journal `mobile_operations` : conservation à décider (conformité), comme les noms de destinataires gardés à l'audit des preuves refusées. Environ 1 à 1,3 Mo de données et 0,5 Mo d'index pour 1000 opérations ordinaires.
-- Chauffeur dont la tournée est réaffectée pendant une coupure : ses opérations reviennent `not_found`, visibles dans « À traiter », preuve gardée à l'audit. Y compris le déchargement d'un colis physiquement dans son camion : le dépôt le confirme directement.
+- Preuve refusée sur l'appareil : jamais purgée, gardée jusqu'à une décision ou un effacement consenti au changement de compte.
+- Chauffeur réaffecté pendant une coupure : ses livraisons reviennent `not_found`, visibles « À traiter », preuve gardée à l'audit ; ses colis se restituent.
 - `lastLoadedOn` lit toutes les lignes en état de retour : les lignes `returned` s'accumulent, à surveiller à long terme.
 - Grosse reprise `changes` (18 s sur le portable de mesure) proche du délai de 30 s de l'appareil sur un serveur plus lent. Même délai pour envoyer un lot de 200 opérations sur un réseau très lent : à vérifier sur appareil.
-- Retéléchargement périodique sans reprise : interrompu, il repart de la page 1 au passage suivant ; au-delà d'environ 30 000 colis, le débit de 60 pages par minute peut l'empêcher de finir, à vérifier sur volume réel.
-- Jeton stocké avec l'accessibilité par défaut : sur iOS verrouillé, un passage de fond peut échouer, sans perte.
-- Une photo qui expire sans cesse (panne réseau, 120 s) n'est pas comptée : l'opération reste en attente sans passer « à traiter ».
+- Base locale SQLite en clair, sauvegardes iCloud de `Documents`, pas de verrouillage de l'application, jeton iOS sans `THIS_DEVICE_ONLY` : à trancher avant une livraison (`audit-stockage.md`). Un appareil révoqué voit un 401 et garde son cache : aucun effacement à distance.
 - Transport entrant (chauffeur, camion, fournisseur de la réception legacy) : non modélisé.
 - Réception par article (`ReceptionItemsSUP`) : non reprise.
 - Avertissement d'import quand une réception ne peut pas être créée (pas de dépôt).

@@ -67,6 +67,27 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
             "mkdir -p '$FRONTEND_PATH' '$BACKEND_PATH/storage/framework/cache' '$BACKEND_PATH/storage/framework/sessions' '$BACKEND_PATH/storage/framework/views' '$BACKEND_PATH/storage/logs' '$BACKEND_PATH/bootstrap/cache'"
 
+      # Avant toute copie : le nouveau code ouvre une session MySQL en UTC, et une écriture faite
+      # avant la conversion des dates serait décalée (docs/mobile/retention.md). `down` suspend aussi
+      # les files (`queue:work` sans --force) et les tâches planifiées, qui ne tournent pas en maintenance.
+      - name: Stop backend before replacing it
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/tricolisba
+
+          # Première installation : rien à arrêter.
+          if [ -f artisan ] && [ -f vendor/autoload.php ]; then
+            php artisan down --retry=60
+            php artisan queue:restart
+            php artisan schedule:interrupt
+          fi
+          REMOTE
+
       - name: Deploy Laravel backend
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -106,6 +127,21 @@ jobs:
           set -euo pipefail
           cd /var/www/tricolisba
 
+          # L'application n'est rouverte que si la base et le code s'accordent. Tant que la migration n'a pas
+          # abouti, elle reste en maintenance : une conversion UTC interrompue laisse des dates décalées, et
+          # des écritures la mêleraient. Relancer le déploiement la reprend là où elle s'est arrêtée.
+          MIGRATED=0
+          finish() {
+            status=$?
+            if [ "$status" -ne 0 ] && [ "$MIGRATED" = 1 ]; then
+              php artisan up || true
+              echo "::warning::Échec après la migration : base à jour, application rouverte, caches à refaire."
+            elif [ "$status" -ne 0 ]; then
+              echo "::error::Échec avant la fin de la migration : application laissée en maintenance. Voir docs/DEPLOYMENT_VPS.md."
+            fi
+          }
+          trap finish EXIT
+
           test -f .env || {
             echo "Missing /var/www/tricolisba/.env"
             exit 1
@@ -134,13 +170,17 @@ jobs:
             --prefer-dist \
             --optimize-autoloader
 
-          php artisan migrate --force --no-interaction
+          # --isolated=1 : un second `migrate` échoue au lieu de se dire réussi (code 0 par défaut).
+          php artisan migrate --force --no-interaction --isolated=1
+          php artisan tricolis:db-timezone-check
+          MIGRATED=1
           php artisan storage:link || true
           php artisan config:cache
           php artisan event:cache
           php artisan view:cache
           php artisan reload
           php artisan schedule:interrupt || true
+          php artisan up
           REMOTE
 
       - name: Check backend health

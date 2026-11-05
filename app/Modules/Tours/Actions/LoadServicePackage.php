@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
-use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\PackageAnomalies\Services\AnomalyFieldNotes;
 use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturnLine;
-use App\Shared\Database\MorphMap;
+use App\Modules\Tours\Services\LastLoads;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -26,26 +26,19 @@ use Illuminate\Support\Facades\DB;
  * préparation, faite hors ligne au dépôt, peut arriver après. Un colis déjà
  * chargé **sur cette tournée** ne réécrit rien ; chargé sur une autre (service
  * réaffecté), conflit. Chaque chargement est audité (qui, quand, tournée,
- * véhicule) : le dernier audit dit sur quelle tournée il est. Rechargé sur une
+ * véhicule) : le dernier audit dit sur quelle tournée il est, et qui l'a. La tournée a
+ * changé de chauffeur : son scan transfère un colis du même camion, audité ; un colis resté
+ * dans un autre camion ne se prend pas (`TruckCustody`). Rechargé sur une
  * tournée dont il était déjà revenu, le colis repart pour un nouveau cycle : sa
  * ligne de retour est remise à zéro (l'ancien cycle reste à l'audit), pour ne
  * pas le dire déjà confirmé alors qu'il est dans le camion. Une anomalie le
- * retient (`AnomalyStockHold`), sauf si l'appareil dit, heure plausible à l'appui
+ * retient (`AnomalyStockHold`), sauf si l'appareil dit, heure jugeable à l'appui
  * (`$physicallyAt`), qu'il était déjà chargé quand elle s'est ouverte : c'est un fait
- * physique, et il explique l'anomalie, qu'une note en informe.
+ * physique, et il explique l'anomalie, qu'une note en informe. Un colis régularisé ne repart pas ainsi.
  */
 final readonly class LoadServicePackage
 {
     public function __construct(private WriteAuditLog $audit, private AnomalyFieldNotes $notes) {}
-
-    /** La tournée sur laquelle la ligne a été chargée en dernier (audit de chargement). */
-    public static function loadedOn(OrderServicePackage $line): ?string
-    {
-        // Par l'index (type, entité) : sans le type, MySQL parcourt tous les chargements audités, à chaque livraison (650 ms par opération sur 330 000 lignes d'audit).
-        $on = AuditLog::where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)->where('entity_id', $line->id)->where('action', 'order_service_package.loaded')->latest('created_at')->latest('id')->value('new_values');
-
-        return $on['tourId'] ?? null;
-    }
 
     public function execute(OrderServicePackage $line, Tour $tour, string $ready, string $loaded, AuditContext $context, ?CarbonInterface $physicallyAt = null): OrderServicePackage
     {
@@ -53,11 +46,7 @@ final readonly class LoadServicePackage
             $locked = OrderServicePackage::whereKey($line->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === $loaded) {
-                if (self::loadedOn($locked) === $tour->id) {
-                    return $locked;
-                }
-
-                throw new ServicePackageConflict($locked, 'Ce colis est déjà chargé sur une autre tournée : faites-le décharger avant de le reprendre.');
+                return $this->alreadyLoaded($locked, $tour, $context);
             }
 
             if ($locked->status !== $ready) {
@@ -77,5 +66,24 @@ final readonly class LoadServicePackage
 
             return $locked;
         });
+    }
+
+    /** Déjà chargé : sur cette tournée et par ce compte, rien à réécrire ; par un autre compte, un transfert ou un refus. */
+    private function alreadyLoaded(OrderServicePackage $locked, Tour $tour, AuditContext $context): OrderServicePackage
+    {
+        $last = LastLoads::of([$locked->id], true)[$locked->id] ?? null;
+        if ($last === null || ($last->new_values['tourId'] ?? null) !== $tour->id) {
+            throw new ServicePackageConflict($locked, 'Ce colis est déjà chargé sur une autre tournée : faites-le décharger avant de le reprendre.');
+        }
+        if ($last->user_id === null || $last->user_id === $context->user?->id) {
+            return $locked;
+        }
+        if (TruckCustody::stranded($last, $tour)) {
+            throw new ServicePackageConflict($locked, TruckCustody::STRANDED);
+        }
+        $this->audit->execute($context->organizationId, $context->user, 'order_service_package.loaded', $locked, ['status' => $locked->status],
+            ['status' => $locked->status, 'tourId' => $tour->id, 'vehicleId' => $tour->vehicle_id, 'transferredFromUserId' => $last->user_id], null, $context->ipAddress);
+
+        return $locked;
     }
 }

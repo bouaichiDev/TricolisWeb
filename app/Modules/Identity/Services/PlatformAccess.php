@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Shared\Enums\RoleScope;
+use App\Shared\Enums\UserStatus;
 use Illuminate\Support\Collection;
 
 /**
@@ -109,9 +110,9 @@ class PlatformAccess
 
         $organizational = array_values(array_diff($all, self::PLATFORM_PERMISSIONS));
 
-        $membership = $organizationId === null ? null : OrganizationUser::where('organization_id', $organizationId)
+        $membership = $organizationId === null ? null : OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $user->id)
-            ->with('roles.permissions')
+            ->with('activeRoles.permissions')
             ->first();
 
         if ($membership === null) {
@@ -122,7 +123,7 @@ class PlatformAccess
             return $organizational;
         }
 
-        $held = $membership->roles
+        $held = $membership->activeRoles
             ->flatMap(fn (Role $role) => $role->permissions->pluck('code'))
             ->unique()
             ->all();
@@ -156,12 +157,16 @@ class PlatformAccess
     }
 
     /**
+     * Une appartenance fermée ou un rôle inactif n'ouvrent rien, ici non plus. L'état de l'organisation qui héberge le
+     * rôle n'entre pas en compte : la suspendre priverait la plateforme du seul compte capable de la rouvrir.
+     *
      * @return Collection<int, Role>
      */
     private function platformRoles(User $user): Collection
     {
         return Role::where('scope', RoleScope::PLATFORM->value)
-            ->whereHas('organizationUsers', fn ($query) => $query->where('user_id', $user->id))
+            ->where(fn ($role) => $role->where('status', 'active')->orWhereNull('status'))
+            ->whereHas('organizationUsers', fn ($query) => $query->where('user_id', $user->id)->where('organization_users.status', UserStatus::ACTIVE->value))
             ->with('permissions')
             ->get();
     }

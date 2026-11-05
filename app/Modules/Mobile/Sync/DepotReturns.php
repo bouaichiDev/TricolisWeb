@@ -7,6 +7,8 @@ namespace App\Modules\Mobile\Sync;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturnLine;
+use App\Modules\Tours\Services\TourDeparture;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Modules\Tours\Services\TruckLines;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
@@ -18,7 +20,10 @@ use Illuminate\Support\Facades\Config;
  * retour commencé, s'il reste des colis dans le camion — annulées comprises si
  * elles étaient parties ; et ses retours clos dont un colis non retrouvé attend
  * encore sa confirmation, avec `reconciledAt` : on peut toujours le confirmer,
- * pas clore une seconde fois. Avant le départ, un colis chargé n'est pas un retour.
+ * pas clore une seconde fois. Avant le départ, un colis chargé n'est pas un retour ; pas plus
+ * que sur une tournée qui continue alors que seul un ancien chauffeur a rendu des colis
+ * (`TourDeparture::truckNotExpected`). Y restent servis les colis rendus, et ceux restés chez le
+ * chauffeur précédent (`TruckCustody`) : le dépôt est leur issue.
  *
  * Servis entiers à chaque fois, comme les tournées : l'appareil remplace sa
  * liste, un retour clos sans colis en attente en sort (l'historique reste au
@@ -26,7 +31,7 @@ use Illuminate\Support\Facades\Config;
  */
 final class DepotReturns
 {
-    private const array WITH = ['driver:id,name', 'vehicle:id,registration_number', 'tourReturn.lines.stockLocation:id,location_code'];
+    private const array WITH = ['driver:id,name,user_id', 'vehicle:id,registration_number', 'tourReturn.lines.stockLocation:id,location_code'];
 
     private const array LINE_WITH = ['package:id,barcode', 'orderService:id,order_id', 'orderService.order:id,order_number,customer_id', 'orderService.order.customer:id,code,name'];
 
@@ -83,7 +88,7 @@ final class DepotReturns
         }
         $codes = ReturnCodes::all();
         $states = [...$codes['returnable'], $codes['unloaded'], $codes['returned']];
-        $on = TruckLines::lastLoadedOn($tours, $states);
+        $on = TruckLines::lastLoadsOn($tours, $states);
         $scanned = collect(); // ligne de service => tournée dont le retour la porte
         foreach ($tours as $tour) {
             $tour->tourReturn?->lines->each(static fn (TourReturnLine $line) => $scanned->put($line->order_service_package_id, $tour->id));
@@ -92,7 +97,13 @@ final class DepotReturns
             ->flatMap(static fn (array $ids) => OrderServicePackage::with(self::LINE_WITH)
                 ->whereIn('id', $ids)->get()->all());
 
-        return $tours->mapWithKeys(static fn (Tour $tour): array => [$tour->id => $lines->filter(static fn (OrderServicePackage $line): bool => $scanned->get($line->id) === $tour->id
-            || (($on[$line->id] ?? null) === $tour->id && in_array($line->status, $states, true)))->values()]);
+        $expected = static function (OrderServicePackage $line, Tour $tour) use ($on, $states): bool {
+            $load = $on[$line->id] ?? null;
+
+            return $load !== null && $load->new_values['tourId'] === $tour->id && in_array($line->status, $states, true)
+                && (! TourDeparture::truckNotExpected($tour, $tour->tourReturn) || TruckCustody::stranded($load, $tour));
+        };
+
+        return $tours->mapWithKeys(static fn (Tour $tour): array => [$tour->id => $lines->filter(static fn (OrderServicePackage $line): bool => $scanned->get($line->id) === $tour->id || $expected($line, $tour))->values()]);
     }
 }

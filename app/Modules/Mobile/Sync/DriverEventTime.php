@@ -50,6 +50,17 @@ final class DriverEventTime
         return $at !== null && $at->gte(now()->subDays((int) config('mobile.driver.max_offline_days'))) ? $at : null;
     }
 
+    /**
+     * L'heure du geste si elle peut soutenir une exception à une retenue : plausible, et l'écart d'horloge connu (`sentAtDevice`).
+     * Sans cet écart, un appareil dit l'heure qu'il veut : elle ne lève rien.
+     *
+     * @param  array<string, mixed>  $operation
+     */
+    public static function provable(array $operation): ?Carbon
+    {
+        return ($operation['clockOffsetSeconds'] ?? null) === null ? null : self::plausible($operation);
+    }
+
     /** La tournée est au statut que pose la clôture (`mobile.driver.complete_status`). */
     public static function closed(Tour $tour): bool
     {

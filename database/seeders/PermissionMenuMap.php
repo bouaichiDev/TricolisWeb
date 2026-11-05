@@ -53,6 +53,7 @@ final class PermissionMenuMap
         'receptions' => MenuSection::OPERATIONS,
         'depot_users' => MenuSection::RESOURCES,
         'mobile' => MenuSection::RESOURCES,
+        'mobile_devices' => MenuSection::RESOURCES,
         'tours' => MenuSection::OPERATIONS,
         'tour_stops' => MenuSection::OPERATIONS,
         'tour_stop_services' => MenuSection::OPERATIONS,

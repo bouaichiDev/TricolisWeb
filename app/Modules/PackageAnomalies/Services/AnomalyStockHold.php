@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\PackageAnomalies\Services;
 
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Support\AnomalyCodes;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
+use App\Shared\Database\MorphMap;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
 
 /**
  * Ce que l'anomalie fait au stock **opérationnel** (jamais au stock comptable) :
@@ -23,7 +26,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * - endommagé, non résolu : physiquement au dépôt, il y reste affiché ;
  * - ce qui le retient refuse de le remettre en circulation (préparation à « prêt »,
  *   chargement), comme tout type de `blocks_circulation_types`. Signaler reste possible.
- *   Un fait physique antérieur à l'anomalie n'est pas une remise en circulation : voir `assertCirculates`.
+ *   Un fait physique antérieur à une anomalie encore ouverte n'est pas une remise en circulation : voir `assertCirculates`.
  */
 final class AnomalyStockHold
 {
@@ -52,8 +55,9 @@ final class AnomalyStockHold
 
     /**
      * Sous verrou de la ligne, dans l'action qui la remet en circulation. Si le geste a physiquement eu lieu
-     * (`$physicallyAt`, l'heure de l'appareil) avant l'ouverture de tout ce qui le retient, il n'est pas refusé :
-     * le colis était déjà parti. Ces anomalies sont rendues, à l'appelant de les en informer.
+     * (`$physicallyAt`, l'heure de l'appareil, que l'appelant ne donne que jugeable) après le dernier passage à « prêt » et
+     * avant l'ouverture de tout ce qui le retient, il n'est pas refusé : le colis était déjà parti. Ces anomalies sont rendues, à
+     * l'appelant de les en informer. L'heure n'autorise jamais à passer une régularisation : la sortie du stock est actée.
      *
      * @return Collection<int, PackageAnomaly>
      */
@@ -62,11 +66,27 @@ final class AnomalyStockHold
         $blocking = PackageAnomaly::where('package_id', $line->package_id)->where(static fn (Builder $query) => self::holding($query)
             ->orWhere(static fn (Builder $open) => $open->whereIn('status', AnomalyCodes::unresolved())->whereIn('anomaly_type', AnomalyCodes::blocksCirculationTypes())))->get();
 
-        if ($blocking->isNotEmpty() && ($physicallyAt === null || ! $blocking->every(static fn (PackageAnomaly $anomaly): bool => $physicallyAt->lt($anomaly->opened_at)))) {
+        if ($blocking->isNotEmpty() && ! self::precedes($blocking, $line, $physicallyAt)) {
             throw new ServicePackageConflict($line, self::BLOCKED);
         }
 
         return $blocking;
+    }
+
+    /**
+     * @param  Collection<int, PackageAnomaly>  $blocking
+     */
+    private static function precedes(Collection $blocking, OrderServicePackage $line, ?CarbonInterface $at): bool
+    {
+        if ($at === null || $blocking->contains(static fn (PackageAnomaly $anomaly): bool => $anomaly->status === AnomalyCodes::regularized())
+            || ! $blocking->every(static fn (PackageAnomaly $anomaly): bool => $at->lt($anomaly->opened_at))) {
+            return false;
+        }
+        // Verrouillée : le passage à « prêt » validé juste avant le verrou de la ligne compte.
+        $ready = AuditLog::where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)->where('entity_id', $line->id)->where('action', 'order_service_package.prepared')
+            ->where('new_values->status', (string) config('mobile.driver.loading.ready'))->sharedLock()->max('created_at');
+
+        return $ready !== null && $at->gte(Carbon::parse($ready)->subMinutes((int) config('mobile.driver.clock_skew_minutes')));
     }
 
     /**

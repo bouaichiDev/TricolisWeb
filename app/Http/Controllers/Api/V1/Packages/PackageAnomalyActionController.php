@@ -9,12 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Packages\AddPackageAnomalyNoteRequest;
 use App\Http\Requests\Api\V1\Packages\FoundPackageAnomalyRequest;
 use App\Http\Requests\Api\V1\Packages\RegularizePackageAnomalyRequest;
+use App\Http\Requests\Api\V1\Packages\ReintegratePackageStockRequest;
 use App\Http\Requests\Api\V1\Packages\StorePackageAnomalyRequest;
 use App\Http\Resources\Api\V1\Packages\PackageAnomalyDetailResource;
 use App\Modules\PackageAnomalies\Actions\AddPackageAnomalyNote;
 use App\Modules\PackageAnomalies\Actions\ConfirmPackageAnomalyFound;
 use App\Modules\PackageAnomalies\Actions\OpenPackageAnomaly;
 use App\Modules\PackageAnomalies\Actions\RegularizePackageAnomaly;
+use App\Modules\PackageAnomalies\Actions\ReintegratePackageStock;
 use App\Modules\PackageAnomalies\Actions\ReportReappearedPackage;
 use App\Modules\PackageAnomalies\Exceptions\PackageAnomalyConflict;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
@@ -114,6 +116,20 @@ class PackageAnomalyActionController extends Controller
         $this->authorize('regularize', $packageAnomaly);
 
         return $this->respond(fn (): PackageAnomaly => $regularize->execute($packageAnomaly, (string) $request->validated('reason'), $request->validated('version'), $this->auditContext($request, $organizationId)));
+    }
+
+    /**
+     * Réintégrer au stock un colis retrouvé après une correction approuvée : un mouvement d'entrée par article.
+     *
+     * Permission requise : `packages.reintegrate_anomalies`. Motif et emplacement obligatoires. Anomalie non
+     * retrouvée, colis encore retenu ou livré, rien à réintégrer, déjà réintégré : 409, sans rien écrire.
+     */
+    public function reintegrate(ReintegratePackageStockRequest $request, PackageAnomaly $packageAnomaly, ReintegratePackageStock $reintegrate): JsonResponse
+    {
+        $organizationId = $this->guard($packageAnomaly);
+        $this->authorize('reintegrate', $packageAnomaly);
+
+        return $this->respond(fn (): PackageAnomaly => $reintegrate->execute($packageAnomaly, (string) $request->validated('reason'), (string) $request->validated('stockLocationId'), $request->validated('version'), $this->auditContext($request, $organizationId)));
     }
 
     /**

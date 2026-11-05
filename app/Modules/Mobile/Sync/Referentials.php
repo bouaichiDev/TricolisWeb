@@ -96,6 +96,11 @@ final class Referentials
                 'anomalies' => ['longBreakMinutes' => (int) config('mobile.driver.long_break_minutes', 120)],
                 // Activités que le chauffeur déclare ; les exclusives (pause, attente) ne s'ouvrent pas ensemble.
                 'activities' => ActivityTypes::settings(),
+                // Ce que l'appareil garde chez lui : jamais ce qui attend, en conflit ou refusé (`docs/mobile/retention.md`).
+                'retention' => [
+                    'acceptedDays' => (int) config('retention.device.accepted_days', 7),
+                    'resolvedFilesDays' => (int) config('retention.device.resolved_files_days', 30),
+                ],
             ],
         ];
     }

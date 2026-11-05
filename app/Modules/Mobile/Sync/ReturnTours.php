@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Builder;
  *   `mobile.returns.window_days` derniers jours : à l'appelant de ne garder que
  *   celles qui ont encore des colis dans le camion ;
  * - côté dépôt seulement (`$withUnconfirmed`), retour clos dont un colis non
- *   retrouvé attend encore sa confirmation : on peut le retrouver plus tard.
+ *   retrouvé attend encore sa confirmation : on peut le retrouver plus tard ; et tournée
+ *   encore à partir, à l'appelant de ne garder que celles qui ont un colis resté chez
+ *   un chauffeur précédent (`TruckCustody`) : le dépôt doit pouvoir le reprendre.
  */
 final class ReturnTours
 {
@@ -34,7 +36,17 @@ final class ReturnTours
         return $tours->where(static fn (Builder $tour) => $tour
             ->whereHas('tourReturn', static fn (Builder $return) => $return->whereNull('reconciled_at'))
             ->orWhere(static fn (Builder $fresh) => TourDeparture::servedAsDeparted($fresh->whereDoesntHave('tourReturn')->where('tour_date', '>=', $since)))
-            ->when($withUnconfirmed, static fn (Builder $query) => $query->orWhereHas('tourReturn', static fn (Builder $return) => self::withUnconfirmed($return))));
+            ->when($withUnconfirmed, static fn (Builder $query) => $query->orWhereHas('tourReturn', static fn (Builder $return) => self::withUnconfirmed($return))
+                ->orWhere(static fn (Builder $coming) => self::coming($coming->whereDoesntHave('tourReturn')->whereBetween('tour_date', [$since, today()->addDay()->toDateString()])))));
+    }
+
+    /**
+     * @param  Builder<Tour>  $tours
+     * @return Builder<Tour>
+     */
+    private static function coming(Builder $tours): Builder
+    {
+        return $tours->whereNull('actual_start_at')->whereNotIn('status', [...(array) config('mobile.returns.departed_tour_statuses'), ...(array) config('mobile.returns.terminal_tour_statuses')]);
     }
 
     /**

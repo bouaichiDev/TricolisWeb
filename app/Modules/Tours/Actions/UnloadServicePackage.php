@@ -6,9 +6,12 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Models\TourReturnLine;
+use App\Modules\Tours\Services\LastLoads;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Modules\Tours\Services\TruckLines;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonInterface;
@@ -23,7 +26,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Le colis doit être dans **ce** camion : chargé en dernier sur cette
  * tournée, ou, sans aucun chargement audité, d'un service planifié dessus ;
- * sinon conflit. Un colis livré, ou jamais chargé, ne se décharge pas
+ * sinon conflit. Un colis resté chez le chauffeur précédent (`TruckCustody`) ne se
+ * décharge qu'en son nom : la restitution. Un colis livré, ou jamais chargé, ne se décharge pas
  * (conflit, état inchangé). Un colis déjà déchargé ou déjà retourné (le dépôt
  * a confirmé avant que le scan n'arrive) ne régresse jamais : le scan tardif
  * est seulement noté s'il manquait, un second scan ne réécrit rien. Un colis
@@ -48,6 +52,12 @@ final readonly class UnloadServicePackage
             $back = in_array($old, [$codes['unloaded'], $codes['returned']], true);
 
             TruckLines::guard($locked, $tour, [...$codes['returnable'], $codes['unloaded'], $codes['returned']], $codes['delivered']);
+            if (! $back) {
+                $last = LastLoads::of([$locked->id], true)[$locked->id] ?? null;
+                if ($last !== null && $last->user_id !== $context->user?->id && TruckCustody::stranded($last, $tour)) {
+                    throw new ServicePackageConflict($locked, TruckCustody::STRANDED);
+                }
+            }
 
             $return = TourReturn::firstOrCreate(['tour_id' => $tour->id], ['organization_id' => $tour->organization_id, 'depot_id' => $tour->depot_id]);
             $unloaded = TourReturnLine::firstOrNew(['tour_return_id' => $return->id, 'order_service_package_id' => $locked->id], ['package_id' => $locked->package_id]);

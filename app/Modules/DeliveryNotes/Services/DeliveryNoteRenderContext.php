@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\DeliveryNotes\Services;
 
 use App\Modules\Orders\Models\OrderService;
+use App\Modules\Organizations\Support\OrganizationClock;
 
 /**
  * Les données qu'un modèle de bon de livraison a le droit de nommer.
@@ -47,13 +48,15 @@ final readonly class DeliveryNoteRenderContext
         ]);
 
         $packages = $this->contents->packages($service);
+        // Le bon se lit sur le terrain : son heure d'édition est celle de l'organisation.
+        $issuedAt = now(OrganizationClock::timezoneOf($service->order?->organization));
         $articles = $this->contents->articles($service);
 
         return [
             'deliveryNote' => [
                 'number' => $number,
-                'issuedAt' => now()->toDateString(),
-                'issuedAtTime' => now()->format('H:i'),
+                'issuedAt' => $issuedAt->toDateString(),
+                'issuedAtTime' => $issuedAt->format('H:i'),
             ],
             'organization' => $this->parties->organization($service),
             'orderer' => $this->parties->orderer($service),

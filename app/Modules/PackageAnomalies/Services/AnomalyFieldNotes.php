@@ -42,6 +42,12 @@ final readonly class AnomalyFieldNotes
         $this->record($open, "Issue de livraison reçue de l’appareil : {$outcome}. Le colis a été livré ou présenté : à résoudre par un responsable.", $context);
     }
 
+    /** Le dépôt a confirmé le colis alors qu'une enquête est en cours : un fait, pas une décision. */
+    public function foundAtDepot(PackageAnomaly $anomaly, Tour $tour, string $condition, AuditContext $context): void
+    {
+        $this->record($anomaly->newCollection([$anomaly]), "Confirmé au dépôt au retour de la tournée {$tour->tour_number}, état « {$condition} » : colis retrouvé, à décider par un responsable.", $context);
+    }
+
     /**
      * @param  Collection<int, PackageAnomaly>  $anomalies
      */

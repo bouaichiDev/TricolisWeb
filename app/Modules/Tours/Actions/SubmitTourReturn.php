@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Services\TourDeparture;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Modules\Tours\Services\TruckLines;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonInterface;
@@ -45,7 +46,7 @@ final readonly class SubmitTourReturn
                 throw ValidationException::withMessages(['tourId' => ['Cette tournée n’est pas encore partie : son déchargement ne peut pas être terminé.']]);
             }
 
-            $left = TruckLines::inTruck($tour, $returnable)
+            $left = TruckCustody::withDriver(TruckLines::inTruck($tour, $returnable), $tour)
                 ->map(static fn (OrderServicePackage $line): string => (string) ($line->package?->barcode ?? $line->id))->sort()->values()->all();
             $reason = trim((string) $reason) === '' ? null : trim((string) $reason);
             if ($left !== [] && $reason === null) {

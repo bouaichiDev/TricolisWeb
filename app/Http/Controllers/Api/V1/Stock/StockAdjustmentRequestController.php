@@ -72,6 +72,7 @@ class StockAdjustmentRequestController extends Controller
                 $request->validated('reviewComment'),
                 $this->auditContext($request, $organizationId),
                 now()->toDateTimeString(),
+                $request->validated('customerMessage'),
             );
         } catch (StockConflict $conflict) {
             return ApiResponse::error($conflict->getMessage(), 409);
@@ -92,6 +93,7 @@ class StockAdjustmentRequestController extends Controller
                 (string) $request->validated('reviewComment'),
                 $this->auditContext($request, $organizationId),
                 now()->toDateTimeString(),
+                $request->validated('customerMessage'),
             );
         } catch (StockConflict $conflict) {
             return ApiResponse::error($conflict->getMessage(), 409);
@@ -112,7 +114,7 @@ class StockAdjustmentRequestController extends Controller
     private function detail(StockAdjustmentRequest $adjustment): JsonResponse
     {
         return ApiResponse::ok(new StockAdjustmentRequestDetailResource(
-            $adjustment->load([...StockAdjustmentRequestListQuery::RELATIONS, 'stockMovement']),
+            $adjustment->load([...StockAdjustmentRequestListQuery::RELATIONS, 'stockMovement', 'customerReply']),
         ));
     }
 

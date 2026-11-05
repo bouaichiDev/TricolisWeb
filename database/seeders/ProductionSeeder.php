@@ -20,6 +20,13 @@ class ProductionSeeder extends Seeder
             PermissionSeeder::class,
             StatusSeeder::class,
             StatusTransitionSeeder::class,
+            // Sans ces deux référentiels, l’application mobile ne peut ni réceptionner ni préparer.
+            ReceptionStatusSeeder::class,
+            PreparationStatusSeeder::class,
+            // Après `StatusSeeder` : le cycle de vie relie des codes existants. N’ajoute que ce qui manque.
+            ServiceLifecycleSeeder::class,
+            // Sans statut par défaut, une réclamation du chauffeur est refusée.
+            ClaimStatusSeeder::class,
             // Le cycle de vie des anomalies de colis lit ce référentiel : sans lui, aucun geste ne passe.
             PackageAnomalyStatusSeeder::class,
             PricingVariableSeeder::class,

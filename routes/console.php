@@ -48,3 +48,17 @@ Schedule::command(PruneCustomerImportUploads::class)
 Schedule::command('sanctum:prune-expired --hours=24')
     ->daily()
     ->withoutOverlapping();
+
+/*
+ * Rétention de la synchronisation mobile (`docs/mobile/retention.md`) : à une heure creuse, par tranches.
+ */
+Schedule::command('tricolis:mobile-retention')
+    ->dailyAt('03:10')
+    ->withoutOverlapping();
+
+/*
+ * Les médias mobiles qu'aucune opération n'a cités, jamais une preuve rattachée (`docs/mobile/retention.md`).
+ */
+Schedule::command('tricolis:mobile-media-purge')
+    ->dailyAt('03:40')
+    ->withoutOverlapping();

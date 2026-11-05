@@ -8,6 +8,8 @@ use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Stock\Models\StockLocation;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturnLine;
+use App\Modules\Tours\Services\LastLoads;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Modules\Tours\Services\TruckLines;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -23,6 +25,8 @@ use Illuminate\Support\Collection;
  *
  * L'état et le motif du déchargement (`unloadCondition`, `unloadReason`) sont
  * servis tant que le colis est revenu ; un colis rechargé repart sans eux.
+ * `custody` dit d'un colis chargé par le chauffeur précédent ce qu'il en est (`TruckCustody`) :
+ * `transfer`, même camion, à scanner pour le reprendre ; `stranded`, resté chez lui, à ne pas compter.
  */
 final readonly class DriverLines
 {
@@ -40,7 +44,7 @@ final readonly class DriverLines
         $active = $this->tours->lines($tours->first()->organization_id, null, $tours->pluck('id')->all(), $lineId);
         $rows = [...$active, ...self::replanned($tours, array_column($active, 'id'), $lineId)];
 
-        return self::withUnload($rows, $tours->pluck('id')->all());
+        return self::withCustody(self::withUnload($rows, $tours->pluck('id')->all()), $tours);
     }
 
     /**
@@ -56,7 +60,7 @@ final readonly class DriverLines
         $tours = collect([$tour]);
 
         return $this->forTours($tours, $lineId)[0]
-            ?? self::withUnload(self::rows(self::query()->whereKey($lineId)->get(), [$lineId => $tour->id], $tours), [$tour->id])[0] ?? [];
+            ?? self::withCustody(self::withUnload(self::rows(self::query()->whereKey($lineId)->get(), [$lineId => $tour->id], $tours), [$tour->id]), $tours)[0] ?? [];
     }
 
     /**
@@ -66,15 +70,16 @@ final readonly class DriverLines
      */
     private static function replanned(Collection $tours, array $served, ?string $lineId): array
     {
+        $codes = ReturnCodes::all();
+        $states = [...$codes['returnable'], $codes['unloaded'], $codes['returned']];
         // Pour une seule ligne (réponse d'une opération), son dernier chargement suffit : pas tous ceux de la tournée.
-        $loaded = $lineId === null ? TruckLines::lastLoadedOn($tours) : array_intersect(array_filter(TruckLines::loadedOn([$lineId])), $tours->pluck('id')->all());
+        $loaded = $lineId === null ? TruckLines::lastLoadedOn($tours, $states) : array_intersect(array_filter(TruckLines::loadedOn([$lineId])), $tours->pluck('id')->all());
         $on = array_diff_key($loaded, array_flip($served));
         if ($on === []) {
             return [];
         }
-        $codes = ReturnCodes::all();
 
-        return self::rows(self::query()->whereIn('id', array_keys($on))->whereIn('status', [...$codes['returnable'], $codes['unloaded'], $codes['returned']])->get(), $on, $tours);
+        return self::rows(self::query()->whereIn('id', array_keys($on))->whereIn('status', $states)->get(), $on, $tours);
     }
 
     /**
@@ -103,6 +108,26 @@ final readonly class DriverLines
 
             return TourRows::replannedLine($line, (string) $tour?->id, $location !== null && $location->depot_id === $tour?->depot_id ? $location->location_code : null);
         })->values()->all();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  Collection<int, Tour>  $tours
+     * @return list<array<string, mixed>>
+     */
+    private static function withCustody(array $rows, Collection $tours): array
+    {
+        $loaded = (string) config('mobile.driver.loading.loaded');
+        $loads = LastLoads::of(array_column(array_filter($rows, static fn (array $row): bool => $row['preparation'] === $loaded), 'id'));
+        $byId = $tours->keyBy('id');
+
+        return array_map(static function (array $row) use ($loads, $byId): array {
+            $load = $loads[$row['id']] ?? null;
+            $tour = $byId->get($row['tourId']);
+            $previous = $load !== null && $tour !== null && ($load->new_values['tourId'] ?? null) === $tour->id && $load->user_id !== null && $load->user_id !== $tour->driver?->user_id;
+
+            return [...$row, 'custody' => $previous ? (TruckCustody::stranded($load, $tour) ? 'stranded' : 'transfer') : null];
+        }, $rows);
     }
 
     /**

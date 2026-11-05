@@ -18,15 +18,18 @@ use App\Shared\Support\AuditContext;
  * jamais refuser son geste : le colis est là ou il n'y est pas, c'est un fait.
  *
  * - **Non retrouvé à la clôture** : anomalie « introuvable » ouverte (idempotent).
- * - **Confirmé au dépôt** : une anomalie « introuvable » non résolue se résout. Si le colis
- *   a été régularisé et reste retenu malgré cela, il réapparaît : anomalie « réapparu », un
- *   responsable décide, il reste hors du stock jusque-là.
+ * - **Confirmé au dépôt** : une anomalie « introuvable » encore ouverte, que personne n'a
+ *   instruite, se résout. Si le colis a été régularisé et reste retenu malgré cela, il
+ *   réapparaît : anomalie « réapparu », un responsable décide, il reste hors du stock jusque-là.
+ *   En enquête ou en attente d'approbation, clore revient à qui a `packages.manage_anomalies` :
+ *   le dépôt garde son fait, une note le dit, l'anomalie se lit « retrouvé, à décider »
+ *   (`AnomalyDepotFinding`), et une correction en attente reste en attente.
  * - **Confirmé abîmé** : anomalie « endommagé ». Le dépôt n'est pas bloqué, il peut le
  *   re-préparer ; mais le responsable le voit : avant, personne n'en savait rien.
  */
 final readonly class ReturnAnomalies
 {
-    public function __construct(private OpenPackageAnomaly $open, private ResolveAnomalyAsFound $resolve, private AnomalyTransitions $transitions) {}
+    public function __construct(private OpenPackageAnomaly $open, private ResolveAnomalyAsFound $resolve, private AnomalyTransitions $transitions, private AnomalyFieldNotes $notes) {}
 
     public function missing(Tour $tour, OrderServicePackage $line, TourReturnLine $row, ?string $reason, AuditContext $context): void
     {
@@ -37,11 +40,15 @@ final readonly class ReturnAnomalies
     {
         $unresolved = PackageAnomaly::where('package_id', $line->package_id)->where('anomaly_type', AnomalyCodes::missing())->whereIn('status', AnomalyCodes::unresolved())->first();
 
-        if ($unresolved !== null) {
-            $this->resolve->execute($this->transitions->lock($unresolved), $reason ?? 'Confirmé au dépôt.', ResolveAnomalyAsFound::VIA_DEPOT_CONFIRM, $row->stock_location_id, $condition, $context);
-        }
-        if (AnomalyStockHold::isHeld($line->package_id)) {
-            $this->open->execute($line->package_id, AnomalyCodes::reappeared(), PackageAnomaly::SOURCE_TOUR_RETURN, $reason ?? 'Colis régularisé, confirmé au dépôt.', $context, self::links($tour, $line, $row));
+        if ($unresolved !== null && $unresolved->status !== AnomalyCodes::open()) {
+            $this->notes->foundAtDepot($unresolved, $tour, $condition, $context);
+        } else {
+            if ($unresolved !== null) {
+                $this->resolve->execute($this->transitions->lock($unresolved), $reason ?? 'Confirmé au dépôt.', ResolveAnomalyAsFound::VIA_DEPOT_CONFIRM, $row->stock_location_id, $condition, $context);
+            }
+            if (AnomalyStockHold::isHeld($line->package_id)) {
+                $this->open->execute($line->package_id, AnomalyCodes::reappeared(), PackageAnomaly::SOURCE_TOUR_RETURN, $reason ?? 'Colis régularisé, confirmé au dépôt.', $context, self::links($tour, $line, $row));
+            }
         }
 
         if (in_array($condition, (array) config('package_anomalies.damaged_conditions'), true)) {

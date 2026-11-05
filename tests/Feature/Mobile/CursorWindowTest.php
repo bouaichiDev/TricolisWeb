@@ -67,11 +67,11 @@ it('ne fait pas d’un colis re-servi une tombstone : l’état courant décide 
 });
 
 it('répond 410 resync_required à un curseur plus vieux que la limite, pour ce périmètre', function (): void {
-    expect(config('mobile.sync.max_delta_days'))->toBe(14);
+    expect(config('mobile.sync.max_delta_days'))->toBe(3);
 
-    ($this->changes)(SyncCursor::encode(CarbonImmutable::now()->subDays(14)->subMinute()))
+    ($this->changes)(SyncCursor::encode(CarbonImmutable::now()->subDays(3)->subMinute()))
         ->assertStatus(410)->assertJsonPath('code', 'resync_required');
-    ($this->changes)(SyncCursor::encode(CarbonImmutable::now()->subDays(14)->addMinute()))->assertOk();
+    ($this->changes)(SyncCursor::encode(CarbonImmutable::now()->subDays(3)->addMinute()))->assertOk();
 });
 
 it('suit la limite configurée', function (): void {

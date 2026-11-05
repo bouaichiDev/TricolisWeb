@@ -32,6 +32,7 @@ use App\Modules\Integrations\Models\CustomerApiConfiguration;
 use App\Modules\Integrations\Models\CustomerImportConfiguration;
 use App\Modules\Integrations\Models\OrganizationApiConfiguration;
 use App\Modules\Integrations\Models\OrganizationMailConfiguration;
+use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\Service;
 use App\Modules\Organizations\Models\Organization;
@@ -87,6 +88,7 @@ use App\Policies\EntityContactPolicy;
 use App\Policies\ExportJobPolicy;
 use App\Policies\InvoiceLinePolicy;
 use App\Policies\InvoicePolicy;
+use App\Policies\MobileDevicePolicy;
 use App\Policies\OrderCommunicationPolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\OrganizationApiConfigurationPolicy;
@@ -195,6 +197,7 @@ class AuthServiceProvider extends ServiceProvider
         RoleDashboardConfiguration::class => DashboardPolicy::class,
         AccessRequest::class => AccessRequestPolicy::class,
         PlatformSetting::class => PlatformSettingPolicy::class,
+        MobileDevice::class => MobileDevicePolicy::class,
     ];
 
     public function register(): void

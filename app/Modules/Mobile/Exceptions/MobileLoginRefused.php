@@ -32,6 +32,11 @@ final class MobileLoginRefused extends RuntimeException
         return new self('mobile_nothing_assigned', 403, 'Aucun dépôt ni aucune tournée ne vous est affecté : contactez votre responsable.');
     }
 
+    public static function deviceLimit(int $limit): self
+    {
+        return new self('device_limit_reached', 403, sprintf('Ce compte utilise déjà %d appareils : demandez à votre responsable d’en révoquer un (fiche du membre, au back-office).', $limit));
+    }
+
     /**
      * @param  list<array{id: string, name: string}>  $organizations
      */

@@ -104,6 +104,12 @@ it('sert un calendrier borné', function (): void {
     $this->withHeaders($this->admin)->getJson('/api/v1/provider/tours/calendar?from=2026-01-01&to=2026-12-31')->assertUnprocessable();
 });
 
+it('sert les heures du calendrier sans décalage : FullCalendar les montre telles quelles, quel que soit le navigateur', function (): void {
+    $events = collect($this->withHeaders($this->admin)->getJson('/api/v1/provider/tours/calendar?from=2026-11-01&to=2026-11-30')->assertOk()->json('data'))->keyBy('title');
+
+    expect($events['T-ALPHA-1'])->toMatchArray(['start' => '2026-11-03T07:00:00', 'end' => '2026-11-03T12:00:00', 'allDay' => false]);
+});
+
 it('ferme les tournées sans `provider.tours.view`', function (): void {
     Role::where('organization_id', $this->org->id)->where('code', ProviderPortalRoles::VIEWER)->firstOrFail()
         ->permissions()->detach(Permission::where('code', 'provider.tours.view')->value('id'));

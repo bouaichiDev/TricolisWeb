@@ -18,6 +18,7 @@ use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\ProofHandler;
 use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
+use App\Modules\Mobile\Sync\Handlers\RestituteHandler;
 use App\Modules\Mobile\Sync\Handlers\ServiceEndHandler;
 use App\Modules\Mobile\Sync\Handlers\ServiceStartHandler;
 use App\Modules\Mobile\Sync\Handlers\StopArriveHandler;
@@ -50,6 +51,8 @@ return [
         'logins_per_minute' => (int) env('MOBILE_LOGIN_RATE_LIMIT', 30),
         'api_per_minute' => (int) env('MOBILE_RATE_LIMIT', 300),
         'sync_per_minute' => (int) env('MOBILE_SYNC_RATE_LIMIT', 60),
+        // Pages du téléchargement initial, à part : 50 000 colis en font une centaine, qui ne doivent ni heurter le plafond ni priver l'envoi.
+        'bootstrap_per_minute' => (int) env('MOBILE_BOOTSTRAP_RATE_LIMIT', 240),
         'media_per_minute' => (int) env('MOBILE_MEDIA_RATE_LIMIT', 300),
     ],
     'sync' => [
@@ -60,20 +63,18 @@ return [
         'time_budget_seconds' => (int) env('MOBILE_SYNC_TIME_BUDGET', 20),
         // Listes d'identifiants liées en paramètres : au-delà de quelques milliers, MySQL compare chaque ligne à toute la liste (57 s mesurées).
         'id_chunk' => (int) env('MOBILE_SYNC_ID_CHUNK', 1000),
-        // Au-delà, plus de delta (410) : téléchargement initial du périmètre.
-        'max_delta_days' => (int) env('MOBILE_SYNC_MAX_DELTA_DAYS', 14),
+        // Au-delà, plus de delta (410) : téléchargement initial, reprenable (7 jours de delta frôlent la limite de PHP : 30 s mesurées).
+        'max_delta_days' => (int) env('MOBILE_SYNC_MAX_DELTA_DAYS', 3),
         // Recul du curseur rendu : une écriture validée après sa lecture n'est jamais manquée, une ligne re-servie la remplace.
         'cursor_overlap_seconds' => (int) env('MOBILE_SYNC_CURSOR_OVERLAP', 120),
     ],
-    // Preuve ou livraison refusée : ce qu'en garde l'audit (`mobile_operation.rejected`) : les champs listés, les médias seulement comptés.
+    // Preuve, livraison ou restitution refusée : ce qu'en garde l'audit (`mobile_operation.rejected`) : les champs listés, les médias seulement comptés.
     'rejected_evidence' => [
         'max_field_length' => 500,
         'types' => [
-            'tour.stop.proof' => [
-                'fields' => ['orderServiceId', 'recipientName', 'signerInformed', 'noSignatureReason', 'remark'],
-                'media' => ['signature' => 'signatureSha256', 'photos' => 'photoSha256s'],
-            ],
+            'tour.stop.proof' => ['fields' => ['orderServiceId', 'recipientName', 'signerInformed', 'noSignatureReason', 'remark'], 'media' => ['signature' => 'signatureSha256', 'photos' => 'photoSha256s']],
             'tour.package.deliver' => ['fields' => ['servicePackageId', 'packageBarcode', 'status', 'reason'], 'media' => []],
+            'tour.package.restitute' => ['fields' => ['servicePackageId', 'packageBarcode', 'condition', 'reason'], 'media' => ['photos' => 'photoSha256s']],
         ],
     ],
     // Types d'opérations appliqués par le serveur ; chaque phase y ajoute les siens.
@@ -98,6 +99,7 @@ return [
         ProofHandler::class,
         ClaimHandler::class,
         UnloadHandler::class,
+        RestituteHandler::class,
         SubmitReturnHandler::class,
         ConfirmReturnHandler::class,
         CloseReturnHandler::class,
@@ -146,10 +148,7 @@ return [
         'max_service_minutes' => (int) env('MOBILE_MAX_SERVICE_MINUTES', 720),
         // Cycle de vie validé (2026-11-01), appliqué par `php artisan tricolis:service-lifecycle --apply` et le seeder.
         // planned → completed : une livraison simple (non chronométrée) se clôt sans passer par « en cours ».
-        'service_lifecycle' => [
-            'planned' => ['in_progress', 'completed', 'failed', 'customer_no_response'],
-            'in_progress' => ['completed', 'failed', 'customer_no_response'],
-        ],
+        'service_lifecycle' => ['planned' => ['in_progress', 'completed', 'failed', 'customer_no_response'], 'in_progress' => ['completed', 'failed', 'customer_no_response']],
         // Issues qui exigent un motif (le chauffeur dit pourquoi).
         'service_reasons' => ['failed', 'customer_no_response'],
         // Types de réclamation proposés au chauffeur (`claims.claim_type` est un texte libre partout ailleurs).

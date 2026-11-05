@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Fuseau par défaut
+    |--------------------------------------------------------------------------
+    |
+    | Celui d'une nouvelle organisation qui n'en choisit pas, et le repli d'un
+    | fuseau illisible. Le serveur et la base restent en UTC ; le fuseau d'une
+    | organisation ne sert qu'à l'affichage et au jour métier.
+    |
+    */
+
+    'default_timezone' => env('TRICOLIS_DEFAULT_TIMEZONE', 'Africa/Casablanca'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Rétention des documents supprimés
     |--------------------------------------------------------------------------
     |

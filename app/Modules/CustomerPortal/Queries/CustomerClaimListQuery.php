@@ -6,6 +6,7 @@ namespace App\Modules\CustomerPortal\Queries;
 
 use App\Modules\Claims\Models\Claim;
 use App\Modules\Customers\Models\Customer;
+use App\Modules\Organizations\Support\OrganizationClock;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -37,7 +38,7 @@ final class CustomerClaimListQuery
             ->where('customer_id', $customer->id)
             ->with(['order:id,order_number,customer_reference', 'orderService:id,order_id,service_id,service_number', 'orderService.service:id,name']);
 
-        $this->filter($query, $filters);
+        $this->filter($query, $filters, $customer->organization_id);
 
         $column = self::SORTS[$filters['sort'] ?? 'createdAt'] ?? 'created_at';
         $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
@@ -49,7 +50,7 @@ final class CustomerClaimListQuery
      * @param  Builder<Claim>  $query
      * @param  array<string, mixed>  $filters
      */
-    private function filter(Builder $query, array $filters): void
+    private function filter(Builder $query, array $filters, string $organizationId): void
     {
         if (! empty($filters['search'])) {
             $search = '%'.$filters['search'].'%';
@@ -68,9 +69,10 @@ final class CustomerClaimListQuery
             $query->whereNotNull('closed_at');
         }
 
-        foreach (['createdFrom' => ['created_at', '>='], 'createdTo' => ['created_at', '<='], 'closedFrom' => ['closed_at', '>='], 'closedTo' => ['closed_at', '<=']] as $filter => [$column, $operator]) {
+        // Un jour choisi est un jour de l'organisation, celui que l'écran affiche ; les colonnes sont en UTC.
+        foreach (['createdFrom' => ['created_at', '>=', 'dayStart'], 'createdTo' => ['created_at', '<', 'dayEnd'], 'closedFrom' => ['closed_at', '>=', 'dayStart'], 'closedTo' => ['closed_at', '<', 'dayEnd']] as $filter => [$column, $operator, $bound]) {
             if (! empty($filters[$filter])) {
-                $query->whereDate($column, $operator, $filters[$filter]);
+                $query->where($column, $operator, OrganizationClock::{$bound}((string) $filters[$filter], $organizationId));
             }
         }
     }

@@ -11,6 +11,7 @@ use App\Modules\Mobile\Actions\LoginMobileUser;
 use App\Modules\Mobile\Exceptions\MobileLoginRefused;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Services\MobileAccess;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class MobileAuthController extends Controller
 
         return [
             'user' => ['id' => $user->id, 'firstName' => $user->first_name, 'lastName' => $user->last_name, 'email' => $user->email],
-            'organization' => ['id' => $membership->organization_id, 'name' => $membership->organization?->name],
+            'organization' => ['id' => $membership->organization_id, 'name' => $membership->organization?->name, 'timezone' => OrganizationClock::timezoneOf($membership->organization)],
             'device' => ['id' => $context->device()->id],
             'spaces' => $context->spaces(),
             'depots' => Depot::whereKey($context->depotIds())->orderBy('name')->get(['id', 'name', 'code'])

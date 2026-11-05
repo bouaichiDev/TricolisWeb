@@ -9,6 +9,8 @@ use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Models\PackageAnomalyAdjustment;
 use App\Modules\PackageAnomalies\Services\AnomalyTransitions;
 use App\Modules\PackageAnomalies\Services\PackageStockLinks;
+use App\Modules\PackageAnomalies\Services\RegularizationGuards;
+use App\Modules\PackageAnomalies\Services\RegularizationLedger;
 use App\Modules\PackageAnomalies\Services\RegularizationPlan;
 use App\Modules\PackageAnomalies\Support\AnomalyCodes;
 use App\Modules\Packages\Models\Package;
@@ -42,6 +44,8 @@ final readonly class RegularizePackageAnomaly
         private PackageStockLinks $links,
         private RegularizationPlan $plan,
         private CreateStockAdjustmentRequestAction $requests,
+        private RegularizationGuards $guards,
+        private RegularizationLedger $ledger,
     ) {}
 
     public function execute(PackageAnomaly $anomaly, string $reason, ?int $version, AuditContext $context): PackageAnomaly
@@ -90,6 +94,8 @@ final readonly class RegularizePackageAnomaly
     {
         $cycle = (int) $anomaly->adjustments()->max('cycle') + 1;
         $requestIds = [];
+        $this->guards->releaseRejected($package->id);
+        $withdrawn = $this->ledger->approvedByLine($package->id);
 
         foreach ($plan as $correction) {
             $request = $this->requests->execute($correction['item'], $correction['location'], $correction['target'], self::PORTAL_REASON, "Quantité concernée : {$correction['quantity']}.", $context);
@@ -98,6 +104,7 @@ final readonly class RegularizePackageAnomaly
                     'package_anomaly_id' => $anomaly->id, 'stock_adjustment_request_id' => $request->id, 'package_id' => $package->id, 'order_line_id' => $line['orderLineId'],
                     'stock_item_id' => $correction['item']->id, 'cycle' => $cycle, 'quantity' => $line['quantity'], 'created_at' => now(),
                 ]);
+                $this->guards->claim($package->id, $line['orderLineId'], $request->id, bcadd($withdrawn[$line['orderLineId']] ?? '0', (string) $line['quantity'], 3));
             }
             $requestIds[] = $request->id;
         }

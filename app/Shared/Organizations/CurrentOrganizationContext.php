@@ -12,7 +12,7 @@ use InvalidArgumentException;
 
 /**
  * Contexte de sécurité de la requête courante : organisation active,
- * rattachement, rôles et permissions.
+ * rattachement ouvert (`OrganizationUser::open`), rôles actifs et permissions.
  *
  * La requête et le garde sont résolus à chaque appel, jamais injectés dans le
  * constructeur : l'instance étant partagée pour la durée du scope, mémoriser la
@@ -52,9 +52,9 @@ final readonly class CurrentOrganizationContext
             return null;
         }
 
-        return OrganizationUser::where('user_id', $user->id)
+        return OrganizationUser::open()->where('user_id', $user->id)
             ->where('organization_id', $organizationId)
-            ->with('roles.permissions')
+            ->with('activeRoles.permissions')
             ->first();
     }
 
@@ -81,7 +81,7 @@ final readonly class CurrentOrganizationContext
             return true;
         }
 
-        foreach ($organizationUser->roles as $role) {
+        foreach ($organizationUser->activeRoles as $role) {
             if ($role->permissions->contains('code', $permission)) {
                 return true;
             }

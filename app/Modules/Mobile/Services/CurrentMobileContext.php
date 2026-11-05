@@ -88,7 +88,19 @@ final class CurrentMobileContext
         return $this->depotIds ??= $this->depots->depotIdsFor($this->user(), $this->organizationId());
     }
 
+    /** La fiche qui ouvre l'espace chauffeur : une fiche non active n'y donne plus rien. */
     public function driver(): ?Driver
+    {
+        $driver = $this->returningDriver();
+
+        return $driver !== null && in_array((string) $driver->status, (array) config('mobile_security.driver_active_statuses'), true) ? $driver : null;
+    }
+
+    /**
+     * La fiche quel que soit son statut, pour le seul retour d'un colis (déchargement, fin de déchargement, restitution) :
+     * un colis physique dans un camion doit pouvoir revenir, même si le chauffeur vient d'être désactivé.
+     */
+    public function returningDriver(): ?Driver
     {
         if (! $this->can(MobileAccess::DRIVER)) {
             return null;

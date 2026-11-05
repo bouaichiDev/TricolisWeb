@@ -7,6 +7,7 @@ namespace App\Modules\CustomerPortal\Services\Tracking;
 use App\Modules\CustomerPortal\Services\CustomerStatusLabels;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Services\OrganizationLogo;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Shared\Database\MorphMap;
 use Illuminate\Support\Facades\Config;
 
@@ -39,7 +40,7 @@ final readonly class PublicTrackingPresenter
         unset($eta['orderServiceId']);
 
         return [
-            'organization' => ['name' => $organization->name, 'hasLogo' => $this->logo->exists($organization)],
+            'organization' => ['name' => $organization->name, 'hasLogo' => $this->logo->exists($organization), 'timezone' => OrganizationClock::timezoneOf($organization)],
             'visibility' => $show,
             'reference' => $show['showReference'] ? ['reference' => $order->order_number, 'customerReference' => $order->customer_reference] : null,
             'status' => $show['showStatus'] ? $this->labels->present(MorphMap::ORDER, $order->status) : null,

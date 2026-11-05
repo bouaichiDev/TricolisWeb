@@ -118,13 +118,15 @@ it('répond 409 sans rien écrire quand une demande attend déjà pour cet artic
     expect($anomaly->fresh()->status)->toBe('investigating')->and(PackageAnomalyAdjustment::count())->toBe(0);
 });
 
-it('un colis confirmé par le dépôt pendant l’attente annule la demande : aucun mouvement sur un colis retrouvé', function (): void {
+it('un colis confirmé par le dépôt pendant l’attente ne décide rien ; le responsable qui le dit retrouvé annule la demande : aucun mouvement', function (): void {
     $link = PackageAnomalies::linkToStock($this->package, '2', '10');
     $anomaly = PackageAnomalies::investigated($this, $this->s);
     ($this->regularize)($anomaly)->assertOk();
 
     PackageAnomalies::operation($this, $this->s, 'depot', 'depot.return.confirm', ['packageBarcode' => 'B-1', 'condition' => 'ok']);
 
+    expect($anomaly->fresh()->status)->not->toBe('found')->and(StockAdjustmentRequest::sole()->status)->toBe(StockAdjustmentRequestStatus::PENDING);
+    PackageAnomalies::admin()->postJson("/api/v1/package-anomalies/{$anomaly->id}/found", ['reason' => 'Revenu au dépôt'])->assertOk();
     $request = StockAdjustmentRequest::sole();
 
     expect($anomaly->fresh()->status)->toBe('found')->and($request->status)->toBe(StockAdjustmentRequestStatus::REJECTED)

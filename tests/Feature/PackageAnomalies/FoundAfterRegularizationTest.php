@@ -63,7 +63,7 @@ it('« réapparu » retrouvé dit aussi ce que l’anomalie précédente a retir
     expect(StockAdjustments::balance($link->item, $link->location))->toBe('8.000');
 });
 
-it('une confirmation au dépôt retient aussi ce qui n’est pas recrédité', function (): void {
+it('confirmé au dépôt, le responsable tranche : sa décision retient aussi ce qui n’est pas recrédité', function (): void {
     $first = PackageAnomalies::linkToStock($this->package, '2', '10');
     PackageAnomalies::linkToStock($this->package, '1', '5');
     $anomaly = PackageAnomalies::investigated($this, $this->s);
@@ -72,8 +72,11 @@ it('une confirmation au dépôt retient aussi ce qui n’est pas recrédité', f
 
     PackageAnomalies::operation($this, $this->s, 'depot', 'depot.return.confirm', ['packageBarcode' => 'B-1', 'condition' => 'ok']);
 
+    expect($anomaly->fresh()->status)->not->toBe('found');
+    PackageAnomalies::admin()->postJson("/api/v1/package-anomalies/{$anomaly->id}/found", ['reason' => 'Revenu au dépôt', 'condition' => 'ok'])->assertOk();
+
     expect($anomaly->fresh()->status)->toBe('found')
-        ->and(AuditLog::where('action', 'package_anomaly.found')->sole()->new_values)->toMatchArray(['via' => 'depot_confirm', 'condition' => 'ok', 'approvedNotRecredited' => "{$first->item->article_code} : 2.000"]);
+        ->and(AuditLog::where('action', 'package_anomaly.found')->sole()->new_values)->toMatchArray(['via' => 'back_office', 'condition' => 'ok', 'approvedNotRecredited' => "{$first->item->article_code} : 2.000"]);
 });
 
 it('garde l’état constaté à l’audit hors du chemin de confirmation', function (): void {

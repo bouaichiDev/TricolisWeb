@@ -29,6 +29,7 @@ class CustomerStockAdjustmentRequestController extends Controller
         'stockItem:id,article_code,description',
         'stockLocation:id,depot_id,zone_code,aisle,rack,level,location_code',
         'stockLocation.depot:id,name',
+        'customerReply:id,stock_adjustment_request_id,message',
     ];
 
     public function __construct(private readonly CustomerStockScope $scope) {}

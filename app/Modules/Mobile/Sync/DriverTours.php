@@ -6,6 +6,7 @@ namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourDeparture;
 use App\Modules\Tours\Services\TruckLines;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,14 +24,15 @@ final readonly class DriverTours
 {
     public const int DAYS_AFTER = 1;
 
-    private const array WITH = ['driver:id,name', 'vehicle:id,registration_number', 'tourReturn'];
+    private const array WITH = ['driver:id,name,user_id', 'vehicle:id,registration_number', 'tourReturn.lines'];
 
-    public function __construct(private DriverLines $lines, private DriverActivities $activities) {}
+    public function __construct(private DriverLines $lines, private DriverActivities $activities, private TruckRestitutions $restitutions) {}
 
     /**
-     * Ses tournées, avec ses activités déclarées (service, pauses, attentes : `DriverActivities`).
+     * Ses tournées, ses activités déclarées (service, pauses, attentes : `DriverActivities`), et les colis restés dans
+     * son camion sur une tournée qui n'est plus la sienne (`TruckRestitutions`), sans rien d'autre de cette tournée.
      *
-     * @return array{tours: list<array<string, mixed>>, tourStops: list<array<string, mixed>>, tourPackages: list<array<string, mixed>>, driverActivities: list<array<string, mixed>>}
+     * @return array{tours: list<array<string, mixed>>, tourStops: list<array<string, mixed>>, tourPackages: list<array<string, mixed>>, driverActivities: list<array<string, mixed>>, truckRestitutions: list<array<string, mixed>>}
      */
     public function snapshot(string $organizationId, string $driverId): array
     {
@@ -43,6 +45,7 @@ final readonly class DriverTours
             'tourStops' => StopRows::forTours($tours->pluck('id')->all()),
             'tourPackages' => $this->lines->forTours($tours),
             'driverActivities' => $this->activities->snapshot($organizationId, $driverId),
+            'truckRestitutions' => $this->restitutions->snapshot($organizationId, $driverId),
         ];
     }
 
@@ -81,10 +84,12 @@ final readonly class DriverTours
     {
         $tours = ReturnTours::toHandle(Tour::with(self::WITH)->where('organization_id', $organizationId)->where('driver_id', $driverId), false)
             ->whereNotIn('id', $except)->get();
-        $on = TruckLines::lastLoadedOn($tours->whereNull('tourReturn')->values());
-        $inTruck = OrderServicePackage::whereIn('id', array_keys($on))->whereIn('status', ReturnCodes::all()['returnable'])->pluck('id')
+        $returnable = ReturnCodes::all()['returnable'];
+        $started = static fn (Tour $tour): bool => $tour->tourReturn !== null && ! TourDeparture::restitutionsOnly($tour, $tour->tourReturn);
+        $on = TruckLines::lastLoadedOn($tours->reject($started)->values(), $returnable);
+        $inTruck = OrderServicePackage::whereIn('id', array_keys($on))->whereIn('status', $returnable)->pluck('id')
             ->map(static fn (string $line): string => $on[$line])->flip();
 
-        return $tours->filter(static fn (Tour $tour): bool => $tour->tourReturn !== null || $inTruck->has($tour->id))->values();
+        return $tours->filter(static fn (Tour $tour): bool => $started($tour) || $inTruck->has($tour->id))->values();
     }
 }

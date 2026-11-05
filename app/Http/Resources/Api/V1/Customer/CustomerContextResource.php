@@ -6,6 +6,7 @@ namespace App\Http\Resources\Api\V1\Customer;
 
 use App\Modules\CustomerPortal\Services\CurrentCustomerContext;
 use App\Modules\CustomerPortal\Support\CustomerFeatureGate;
+use App\Modules\Organizations\Support\OrganizationClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -49,6 +50,7 @@ class CustomerContextResource extends JsonResource
             'carrier' => [
                 'id' => $customer->organization_id,
                 'name' => $customer->organization?->name,
+                'timezone' => OrganizationClock::timezoneOf($customer->organization),
             ],
             'membership' => [
                 'id' => $membership->id,

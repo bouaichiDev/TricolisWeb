@@ -87,7 +87,25 @@ it('compte les médias à part : deux cents photos ne consomment pas le budget d
 
     // Le budget de synchronisation est intact, et s'épuise de son côté.
     foreach (range(1, 2) as $ignored) {
-        $this->withHeaders($this->headers)->getJson("/api/v1/mobile/sync/bootstrap?{$this->scope}")->assertOk();
+        ($this->push)(['protocol' => 1, 'operations' => [($this->heartbeat)()]])->assertOk();
     }
-    $this->withHeaders($this->headers)->getJson("/api/v1/mobile/sync/bootstrap?{$this->scope}")->assertTooManyRequests();
+    ($this->push)(['protocol' => 1, 'operations' => [($this->heartbeat)()]])->assertTooManyRequests();
+});
+
+it('compte les pages du téléchargement initial à part : un long téléchargement ne bloque ni l’envoi ni les changements', function (): void {
+    config(['mobile.rate_limits.bootstrap_per_minute' => 2, 'mobile.rate_limits.sync_per_minute' => 1]);
+    $page = fn () => $this->withHeaders($this->headers)->getJson("/api/v1/mobile/sync/bootstrap?{$this->scope}");
+
+    $page()->assertOk();
+    $page()->assertOk();
+    $page()->assertTooManyRequests();
+
+    ($this->push)(['protocol' => 1, 'operations' => [($this->heartbeat)()]])->assertOk();
+    ($this->push)(['protocol' => 1, 'operations' => [($this->heartbeat)()]])->assertTooManyRequests();
+});
+
+it('laisse au téléchargement initial de quoi finir 50 000 colis en moins de deux minutes', function (): void {
+    $pages = (int) ceil(50000 / config('mobile.sync.page_size'));
+
+    expect(config('mobile.rate_limits.bootstrap_per_minute'))->toBeGreaterThanOrEqual((int) ceil($pages / 2));
 });

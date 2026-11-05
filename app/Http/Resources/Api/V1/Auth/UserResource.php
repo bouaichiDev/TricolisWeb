@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Api\V1\Auth;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Organizations\Support\OrganizationClock;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,6 +34,8 @@ class UserResource extends JsonResource
                 'id' => $membership->organization->id,
                 'code' => $membership->organization->code,
                 'name' => $membership->organization->name,
+                // Le fuseau d'affichage du back-office : celui de l'organisation active.
+                'timezone' => OrganizationClock::timezoneOf($membership->organization),
                 'isOwner' => $membership->is_owner,
                 'isPrimary' => $membership->is_primary,
                 // La barre latérale porte le logo de l'organisation active, et

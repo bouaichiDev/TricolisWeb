@@ -10,6 +10,8 @@ use App\Modules\PackageAnomalies\Services\AnomalyFieldNotes;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Services\LastLoads;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Shared\Database\MorphMap;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  * Livrer un colis à un arrêt atteint : la chaîne de possession continue sur la
  * ligne (`order_service_packages.status`) — chargé → livré, refusé, non livré.
  * L'issue est un code du référentiel parmi ceux offerts au chauffeur ; un code
- * qui exige un motif exige un motif. Seul un colis chargé se livre ; une autre
+ * qui exige un motif exige un motif. Seul un colis chargé se livre, et pas celui resté dans le
+ * camion du chauffeur précédent (`TruckCustody`) ; une autre
  * issue déjà posée → conflit ; la même issue ne réécrit rien (livré deux fois).
  * Audit `order_service_package.delivered` (issue, motif, tournée, arrêt). Une anomalie encore
  * ouverte qui disait le colis introuvable reçoit une note : le fait du terrain la contredit, un
@@ -52,8 +55,12 @@ final readonly class DeliverServicePackage
             if ($locked->status !== $loaded) {
                 throw new ServicePackageConflict($locked, 'Ce colis n’est pas (ou plus) dans le camion : son état a changé.');
             }
-            if (LoadServicePackage::loadedOn($locked) !== $stop->tour_id) {
+            $last = LastLoads::of([$locked->id], true)[$locked->id] ?? null;
+            if ($last === null || ($last->new_values['tourId'] ?? null) !== $stop->tour_id) {
                 throw new ServicePackageConflict($locked, 'Ce colis a été chargé sur une autre tournée : il n’est pas dans ce camion.');
+            }
+            if (TruckCustody::stranded($last, $stop->tour)) {
+                throw new ServicePackageConflict($locked, TruckCustody::STRANDED);
             }
 
             $locked->forceFill(['status' => $outcome])->save();

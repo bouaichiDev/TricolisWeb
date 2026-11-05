@@ -25,7 +25,7 @@ final class DepotAccess
      */
     public function depotIdsFor(User $user, string $organizationId): array
     {
-        $membership = OrganizationUser::with('roles.permissions')
+        $membership = OrganizationUser::open()->with('activeRoles.permissions')
             ->where('organization_id', $organizationId)
             ->where('user_id', $user->id)
             ->first();
@@ -34,7 +34,7 @@ final class DepotAccess
             return [];
         }
 
-        if ($membership->is_owner || $membership->roles->contains(static fn ($role): bool => $role->permissions->contains('code', self::MANAGE))) {
+        if ($membership->is_owner || $membership->activeRoles->contains(static fn ($role): bool => $role->permissions->contains('code', self::MANAGE))) {
             return Depot::whereHas('agency', static fn ($agency) => $agency->where('organization_id', $organizationId))->pluck('id')->all();
         }
 

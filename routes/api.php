@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Identity\MemberPasswordController;
+use App\Http\Controllers\Api\V1\Identity\MobileDeviceController;
 use App\Http\Controllers\Api\V1\Identity\OrganizationUserController;
 use App\Http\Controllers\Api\V1\Identity\PermissionController;
 use App\Http\Controllers\Api\V1\Identity\RoleController;
@@ -390,6 +391,8 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::delete('orders/{order}/packages/{package}/lines/{line}', [PackageLineController::class, 'destroy'])->name('orders.packages.lines.destroy');
         Route::apiResource('orders.packages', PackageController::class)->except(['create', 'edit']);
         // Colis introuvables et anomalies : recherche, historique, enquete, colis retrouve, regularisation.
+        Route::get('mobile-devices', [MobileDeviceController::class, 'index'])->name('mobile-devices.index');
+        Route::post('mobile-devices/{mobileDevice}/revoke', [MobileDeviceController::class, 'revoke'])->name('mobile-devices.revoke');
         Route::get('package-anomalies', [PackageAnomalyController::class, 'index'])->name('package-anomalies.index');
         Route::post('package-anomalies', [PackageAnomalyActionController::class, 'store'])->name('package-anomalies.store');
         Route::get('package-anomalies/settings', [PackageAnomalyController::class, 'settings'])->name('package-anomalies.settings');
@@ -399,6 +402,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('package-anomalies/{packageAnomaly}/notes', [PackageAnomalyActionController::class, 'note'])->name('package-anomalies.notes');
         Route::post('package-anomalies/{packageAnomaly}/found', [PackageAnomalyActionController::class, 'found'])->name('package-anomalies.found');
         Route::post('package-anomalies/{packageAnomaly}/regularize', [PackageAnomalyActionController::class, 'regularize'])->name('package-anomalies.regularize');
+        Route::post('package-anomalies/{packageAnomaly}/reintegrate', [PackageAnomalyActionController::class, 'reintegrate'])->name('package-anomalies.reintegrate');
         Route::post('orders/{order}/duplicate', [OrderController::class, 'duplicate'])->name('orders.duplicate');
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
         Route::get('orders/{order}/history', [OrderHistoryController::class, 'index'])->name('orders.history');

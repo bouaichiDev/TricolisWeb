@@ -43,6 +43,7 @@ class StockAdjustmentRequestDetailResource extends StockAdjustmentRequestListRes
             'drift' => $quantities->drift($this->resource, $current),
             'movementType' => app(StockAdjustmentSettings::class)->movementType($this->organization_id),
             'origin' => app(StockAdjustmentRequestOrigin::class)->of($this->resource),
+            'customerMessage' => $this->customerReply?->message,
             'stockMovement' => $movement === null ? null : [
                 'id' => $movement->id,
                 'movementType' => $movement->movement_type,

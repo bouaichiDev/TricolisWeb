@@ -14,8 +14,8 @@ use Illuminate\Database\Seeder;
  * n'est jamais réécrite, libellé et rang se règlent à l'écran.
  *
  * Le cycle : une anomalie s'enquête avant de se régulariser ; elle peut être retrouvée à tout
- * moment (le dépôt confirme sans attendre personne). Retrouvée ou régularisée, elle est
- * définitive. L'attente d'approbation suit la demande de correction : ni l'approbation ni le
+ * moment par un responsable ; le dépôt ne résout qu'une anomalie encore ouverte, et note son fait sur les autres
+ * (`ReturnAnomalies`). Retrouvée ou régularisée, elle est définitive. L'attente d'approbation suit la demande de correction : ni l'approbation ni le
  * refus ne sont un clic sur l'anomalie, leurs transitions ne sont pas manuelles.
  */
 class PackageAnomalyStatusSeeder extends Seeder

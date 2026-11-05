@@ -25,13 +25,19 @@ use Illuminate\Support\Facades\Config;
  *
  * Le téléchargement enchaîne les pages de réceptions puis celles des colis du
  * dépôt (curseur `packages:…`) ; la première page porte les emplacements,
- * les tournées à préparer et les retours de tournée (instantanés).
+ * les tournées à préparer et les retours de tournée (instantanés). Une page de
+ * réceptions est bornée aussi par le nombre de leurs colis, sans couper une réception.
  */
 final class DepotFeed
 {
     public const int RECENT_DAYS = 7;
 
+    public const string VIEW_RECEPTIONS = 'receptions.view';
+
     private const string PACKAGES = 'packages:';
+
+    /** Colis de réception par page, en multiple de `mobile.sync.page_size` : une telle ligne est plus légère qu'un colis du stock. Sans borne : 28 000 lignes, 24 s, 180 Mo. */
+    private const int LINKS_PER_PAGE_FACTOR = 4;
 
     /** Sans droit de préparer : des listes vides, qui vident l'appareil (instantanés). */
     private const array NO_TOURS = ['tours' => [], 'tourPackages' => []];
@@ -39,13 +45,27 @@ final class DepotFeed
     /** Sans droit de réceptionner les retours (`tours.receive_returns`) : une liste vide, de même. */
     private const array NO_RETURNS = ['tourReturns' => []];
 
+    /** Sans droit de voir les réceptions (`receptions.view`) : ni réception, ni colis du stock. Les emplacements restent : ils ne disent rien d'un colis. */
+    private const array NO_RECEPTIONS = ['receptions' => [], 'receptionPackages' => [], 'packages' => []];
+
     public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns) {}
 
     /**
      * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
      */
-    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true, bool $withReturns = true): array
+    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true): array
     {
+        if (! $withReceptions) {
+            return [
+                'entities' => $after === null
+                    ? [...self::NO_RECEPTIONS, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+                        ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
+                    : ['packages' => []],
+                'complete' => true,
+                'next' => null,
+            ];
+        }
+
         if ($after !== null && str_starts_with($after, self::PACKAGES)) {
             $stock = $this->stock->page($organizationId, $depotId, substr($after, strlen(self::PACKAGES)) ?: null, $size);
 
@@ -55,8 +75,9 @@ final class DepotFeed
         $receptions = ReceptionWindow::within(Reception::with('customer:id,code,name')->where('organization_id', $organizationId)->where('depot_id', $depotId))
             ->when($after !== null, static fn ($query) => $query->where('id', '>', $after))
             ->orderBy('id')->limit($size + 1)->get();
-        $more = $receptions->count() > $size;
-        $receptions = $receptions->take($size);
+        $fitting = self::fitting($receptions->take($size), $size * self::LINKS_PER_PAGE_FACTOR);
+        $more = $receptions->count() > $fitting->count();
+        $receptions = $fitting;
         $entities = $this->serialize($receptions, $this->packagesOf($receptions->pluck('id')->all()));
 
         return [
@@ -72,8 +93,17 @@ final class DepotFeed
     /**
      * @return array{upserts: array<string, list<array<string, mixed>>>, tombstones: list<array{type: string, id: string}>}
      */
-    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true, bool $withReturns = true): array
+    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true): array
     {
+        $snapshots = [
+            'stockLocations' => $this->stock->locations($depotId),
+            ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+            ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS),
+        ];
+        if (! $withReceptions) {
+            return ['upserts' => [...self::NO_RECEPTIONS, ...$snapshots], 'tombstones' => []];
+        }
+
         $inScope = Reception::with('customer:id,code,name')->where('organization_id', $organizationId)->where('depot_id', $depotId)
             ->where('updated_at', '>=', $since)->orderBy('id')->get();
         $packages = $this->packagesOf($inScope->pluck('id')->all())->merge(
@@ -84,13 +114,27 @@ final class DepotFeed
         $stock = $this->stock->changes($organizationId, $depotId, $since);
 
         return [
-            'upserts' => [
-                ...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], 'stockLocations' => $this->stock->locations($depotId),
-                ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
-                ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS),
-            ],
+            'upserts' => [...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], ...$snapshots],
             'tombstones' => $stock['tombstones'],
         ];
+    }
+
+    /**
+     * Les premières réceptions dont les colis tiennent dans la page ; la première y va quoi qu'il arrive : elle ne se coupe pas.
+     *
+     * @param  EloquentCollection<int, Reception>  $receptions
+     * @return EloquentCollection<int, Reception>
+     */
+    private static function fitting(EloquentCollection $receptions, int $maxLinks): EloquentCollection
+    {
+        $links = ReceptionPackage::whereIn('reception_id', $receptions->modelKeys())->selectRaw('reception_id, count(*) as total')->groupBy('reception_id')->pluck('total', 'reception_id');
+        $count = 0;
+
+        return $receptions->takeWhile(static function (Reception $reception, int $index) use ($links, &$count, $maxLinks): bool {
+            $count += (int) $links->get($reception->id, 0);
+
+            return $index === 0 || $count <= $maxLinks;
+        })->values();
     }
 
     /**

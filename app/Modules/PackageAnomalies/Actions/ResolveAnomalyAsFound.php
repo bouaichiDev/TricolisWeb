@@ -49,7 +49,7 @@ final readonly class ResolveAnomalyAsFound
             ...($moved === '' ? [] : ['approvedNotRecredited' => $moved]),
         ], $context);
 
-        $pending->each(fn (StockAdjustmentRequest $request) => $this->reject->execute($request, self::PORTAL_CANCELLATION, $context, now()->toDateTimeString()));
+        $pending->each(fn (StockAdjustmentRequest $request) => $this->reject->execute($request, self::PORTAL_CANCELLATION, $context, now()->toDateTimeString(), self::PORTAL_CANCELLATION));
 
         return $found;
     }

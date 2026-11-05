@@ -6,6 +6,7 @@ namespace App\Http\Resources\Api\V1\Customer\Stock;
 
 use App\Modules\CustomerPortal\Services\Stock\StockQuantity;
 use App\Modules\Stock\Models\StockMovement;
+use App\Shared\Database\MorphMap;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,15 +18,23 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * sortie ; seule une destination : entrée ; les deux : transfert — comme le
  * fait l'écran interne. L'auteur interne n'est pas exposé.
  *
+ * L'origine ne sort que si le client la connaît déjà : sa commande, sa demande. Une ligne de commande, une
+ * réintégration, ou tout autre geste interne sont des identifiants qui ne le regardent pas.
+ *
  * @mixin StockMovement
  */
 class CustomerStockMovementResource extends JsonResource
 {
+    /** @var list<string> */
+    public const array PUBLIC_SOURCES = [MorphMap::ORDER, MorphMap::STOCK_ADJUSTMENT_REQUEST];
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
+        $source = in_array($this->source_entity_type, self::PUBLIC_SOURCES, true);
+
         return [
             'id' => $this->id,
             'stockItem' => ['id' => $this->stockItem?->id, 'articleCode' => $this->stockItem?->article_code, 'description' => $this->stockItem?->description],
@@ -38,8 +47,8 @@ class CustomerStockMovementResource extends JsonResource
             'quantity' => StockQuantity::of($this->quantity),
             'sourceLocation' => CustomerStockLocation::present($this->sourceLocation),
             'destinationLocation' => CustomerStockLocation::present($this->destinationLocation),
-            'sourceEntityType' => $this->source_entity_type,
-            'sourceEntityId' => $this->source_entity_id,
+            'sourceEntityType' => $source ? $this->source_entity_type : null,
+            'sourceEntityId' => $source ? $this->source_entity_id : null,
             'createdAt' => $this->created_at?->toIso8601String(),
         ];
     }

@@ -29,9 +29,9 @@ Route::middleware(['auth:sanctum', 'mobile.context', 'throttle:mobile'])->group(
 // Le protocole est vérifié après le contexte (une révocation prime) et avant le débit (un appareil trop ancien ne consomme rien).
 Route::middleware(['auth:sanctum', 'mobile.context', 'mobile.protocol'])->prefix('sync')->name('sync.')->group(static function (): void {
     Route::middleware('throttle:mobile-sync')->group(static function (): void {
-        Route::get('bootstrap', [SyncController::class, 'bootstrap'])->name('bootstrap');
         Route::get('changes', [SyncController::class, 'changes'])->name('changes');
         Route::post('operations', [SyncController::class, 'operations'])->name('operations');
     });
+    Route::get('bootstrap', [SyncController::class, 'bootstrap'])->middleware('throttle:mobile-bootstrap')->name('bootstrap');
     Route::post('media', [SyncController::class, 'media'])->middleware('throttle:mobile-media')->name('media');
 });

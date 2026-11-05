@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RolePermission;
 use App\Modules\Identity\Models\UserRole;
 use App\Modules\Identity\Services\PlatformAccess;
+use App\Modules\Mobile\Actions\ProvisionMobileRoles;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Shared\Enums\RoleScope;
@@ -43,18 +44,9 @@ class RoleSeeder extends Seeder
     }
 
     /** Code du role porte par les comptes de chauffeur. */
-    public const string DRIVER_CODE = 'driver';
+    public const string DRIVER_CODE = ProvisionMobileRoles::DRIVER_CODE;
 
-    public const string DEPOT_AGENT_CODE = 'DEPOT_AGENT';
-
-    /**
-     * L'agent de dépôt constate les réceptions, range les colis, prépare les tournées de ses dépôts et réceptionne leurs
-     * retours ; clôturer une réception reste à l'encadrement.
-     */
-    private const array DEPOT_AGENT_PERMISSIONS = ['receptions.view', 'receptions.check', 'packages.store', 'tours.prepare', 'tours.receive_returns', 'mobile.depot.access'];
-
-    /** Le chauffeur n'ouvre rien au back-office : seulement l'espace chauffeur de l'application. */
-    private const array DRIVER_PERMISSIONS = ['mobile.driver.access'];
+    public const string DEPOT_AGENT_CODE = ProvisionMobileRoles::DEPOT_AGENT_CODE;
 
     private function seedPlatformRole(): void
     {
@@ -95,27 +87,8 @@ class RoleSeeder extends Seeder
             $this->revokeCustomerPortalPermissions($adminRole);
             $this->attachToOwners($organization, $adminRole);
 
-            // Role du chauffeur : il identifie qui peut etre rattache a un
-            // chauffeur, et **n'ouvre rien** dans le back-office. Le chauffeur
-            // travaille sur le terminal mobile ; lui donner des permissions ici
-            // reviendrait a ouvrir des ecrans qu'il n'a pas a voir.
-            $driverRole = Role::firstOrCreate(
-                ['organization_id' => $organization->id, 'code' => self::DRIVER_CODE],
-                [
-                    'name' => 'Chauffeur',
-                    'scope' => RoleScope::ORGANIZATION->value,
-                    'is_system' => true,
-                    'status' => 'active',
-                ]
-            );
-
-            $this->syncPermissions($driverRole, Permission::whereIn('code', self::DRIVER_PERMISSIONS)->pluck('id')->all());
-
-            $depotAgent = Role::firstOrCreate(
-                ['organization_id' => $organization->id, 'code' => self::DEPOT_AGENT_CODE],
-                ['name' => 'Agent de dépôt', 'scope' => RoleScope::ORGANIZATION->value, 'is_system' => true, 'status' => 'active'],
-            );
-            $this->syncPermissions($depotAgent, Permission::whereIn('code', self::DEPOT_AGENT_PERMISSIONS)->pluck('id')->all());
+            // Le chauffeur et l'agent de dépôt, comme à la naissance d'une organisation.
+            app(ProvisionMobileRoles::class)->execute($organization->id);
         });
     }
 

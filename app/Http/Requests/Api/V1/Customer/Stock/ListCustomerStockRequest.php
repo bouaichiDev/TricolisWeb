@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Customer\Stock;
 
+use App\Http\Resources\Api\V1\Customer\Stock\CustomerStockMovementResource;
 use App\Modules\CustomerPortal\Queries\Stock\CustomerStockItemsQuery;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,7 +36,7 @@ class ListCustomerStockRequest extends FormRequest
             'status' => ['sometimes', 'nullable'],
             'status.*' => ['string', 'max:32'],
             'movementType' => ['sometimes', 'nullable', 'string', 'max:64'],
-            'sourceEntityType' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'sourceEntityType' => ['sometimes', 'nullable', 'string', Rule::in(CustomerStockMovementResource::PUBLIC_SOURCES)],
             'state' => ['sometimes', 'nullable', Rule::in(['active', 'released'])],
             ...array_fill_keys(['catalogItemId', 'depotId', 'locationId', 'stockItemId', 'sourceLocationId', 'destinationLocationId', 'sourceEntityId', 'orderId'], $ulid),
             'createdFrom' => ['sometimes', 'nullable', 'date'],

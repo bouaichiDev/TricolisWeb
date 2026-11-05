@@ -10,6 +10,7 @@ use App\Modules\Stock\DTOs\CreateStockMovementData;
 use App\Modules\Stock\Enums\StockAdjustmentRequestStatus;
 use App\Modules\Stock\Events\StockAdjustmentRequestReviewed;
 use App\Modules\Stock\Exceptions\StockConflict;
+use App\Modules\Stock\Models\StockAdjustmentCustomerReply;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Modules\Stock\Models\StockBalance;
 use App\Modules\Stock\Models\StockLocation;
@@ -56,9 +57,9 @@ final readonly class ApproveStockAdjustmentRequestAction
         private StockAdjustmentApprovalGuard $approvals,
     ) {}
 
-    public function execute(StockAdjustmentRequest $request, ?string $locationId, ?string $reviewComment, AuditContext $context, string $now): StockAdjustmentRequest
+    public function execute(StockAdjustmentRequest $request, ?string $locationId, ?string $reviewComment, AuditContext $context, string $now, ?string $customerMessage = null): StockAdjustmentRequest
     {
-        return DB::transaction(function () use ($request, $locationId, $reviewComment, $context, $now): StockAdjustmentRequest {
+        return DB::transaction(function () use ($request, $locationId, $reviewComment, $context, $now, $customerMessage): StockAdjustmentRequest {
             $locked = StockAdjustmentRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
 
             if (! $locked->isPending()) {
@@ -79,6 +80,7 @@ final readonly class ApproveStockAdjustmentRequestAction
                 'review_comment' => $reviewComment,
                 'stock_movement_id' => $movement?->id,
             ]);
+            StockAdjustmentCustomerReply::record($locked, $customerMessage, $context->user?->id, $now);
 
             $this->audit->execute($context->organizationId, $context->user, 'stock_adjustment_request.approved', $locked,
                 ['status' => StockAdjustmentRequestStatus::PENDING->value],

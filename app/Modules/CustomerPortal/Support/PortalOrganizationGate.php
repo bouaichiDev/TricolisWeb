@@ -11,9 +11,8 @@ use App\Shared\Enums\OrganizationStatus;
 /**
  * L'organisation du client autorise-t-elle encore l'accès externe ?
  *
- * Aucune règle globale n'existait sur `Organization.status` (Phase 7, §11) :
- * celle-ci ne vaut que pour le **périmètre externe** — portail client et API
- * par clé —, l'interne n'est pas touché. Un transporteur suspendu ou fermé ne
+ * Le **périmètre externe** — portail client et API par clé — suit la même règle
+ * que l'interne (`OrganizationUser::open`) : un transporteur suspendu ou fermé ne
  * sert plus ses clients ; `pending` (organisation en cours d'ouverture) et
  * `active` restent ouverts. Aucun statut n'est inventé.
  *

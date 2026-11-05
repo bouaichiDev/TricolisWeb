@@ -6,8 +6,8 @@ namespace App\Modules\Mobile\Sync;
 
 /**
  * L'empreinte des instantanés d'un périmètre : ce que `changes` sert entier à
- * chaque passage faute d'horodatage (tournées, lignes, arrêts, retours,
- * activités, emplacements, référentiels). Égale à celle que l'appareil a reçue,
+ * chaque passage faute d'horodatage (tournées, lignes, arrêts, retours, activités,
+ * emplacements, colis à restituer, référentiels). Égale à celle que l'appareil a reçue,
  * ces listes ne repartent pas : il garde les siennes. Les deltas (réceptions,
  * colis, tombstones) partent toujours.
  *
@@ -23,7 +23,7 @@ namespace App\Modules\Mobile\Sync;
 final class SnapshotEtag
 {
     /** @var list<string> */
-    private const array SNAPSHOTS = ['tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'stockLocations'];
+    private const array SNAPSHOTS = ['tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'stockLocations', 'truckRestitutions'];
 
     /**
      * @param  array<string, list<array<string, mixed>>>  $upserts

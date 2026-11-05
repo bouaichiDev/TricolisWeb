@@ -28,7 +28,7 @@ use Throwable;
  * - Chaque opération a sa transaction : l'écriture métier et son entrée au
  *   journal sont validées ensemble, ou pas du tout.
  * - Refus métier (validation, introuvable, interdit) : rejet définitif, enregistré.
- *   Panne imprévue : `retry`, **non** enregistrée — l'appareil renverra. Une preuve
+ *   Panne imprévue : `retry`, **non** enregistrée — l'appareil renverra (`OperationJournal`). Une preuve
  *   ou une livraison refusée laisse une copie minimisée à l'audit (`RejectedEvidence`).
  * - Après un `retry`, le reste du lot répond `retry` sans être appliqué :
  *   l'ordre de l'appareil est tenu. De même une fois écoulé
@@ -42,7 +42,7 @@ final readonly class ApplyOperations
 {
     private const string RETRY = 'retry';
 
-    public function __construct(private OperationRegistry $registry, private RejectedEvidence $evidence) {}
+    public function __construct(private OperationRegistry $registry, private OperationJournal $journal) {}
 
     /**
      * @param  list<array<string, mixed>>  $operations
@@ -87,7 +87,7 @@ final readonly class ApplyOperations
             return DB::transaction(function () use ($operation, $context, $accepted): array {
                 $resolved = $this->resolve($operation, $context, $accepted);
 
-                return $resolved instanceof OperationResult ? $this->record($operation, $context, $resolved) : $resolved;
+                return $resolved instanceof OperationResult ? $this->journal->record($operation, $context, $resolved) : $resolved;
             });
         } catch (UniqueConstraintViolationException) {
             // Le même envoi est arrivé deux fois en même temps : l'autre a gagné.
@@ -108,6 +108,10 @@ final readonly class ApplyOperations
      */
     private function resolve(array $operation, CurrentMobileContext $context, array $accepted): OperationResult|array
     {
+        if (OperationAge::tooOld($operation)) {
+            return OperationResult::rejected(OperationAge::TOO_OLD, 'Cette opération est trop ancienne pour être appliquée : le serveur ne peut plus vérifier qu’elle n’a pas déjà été prise en compte.');
+        }
+
         $verdict = OperationDependencies::verdict($operation, $context, $accepted);
         if ($verdict === OperationDependencies::PENDING) {
             return self::retry((string) $operation['operationId'], 'dependency_pending', 'Une opération dont celle-ci dépend n’est pas encore arrivée.');
@@ -149,26 +153,6 @@ final readonly class ApplyOperations
         return $known->user_id === $context->user()->id && $known->organization_id === $context->organizationId()
             ? OperationResult::canonical((array) $known->response)
             : OperationResult::rejected('operation_id_taken', 'Cet identifiant d’opération est déjà utilisé.')->toResponse($id);
-    }
-
-    /**
-     * @param  array<string, mixed>  $operation
-     * @return array<string, mixed>
-     */
-    private function record(array $operation, CurrentMobileContext $context, OperationResult $result): array
-    {
-        $response = $result->toResponse((string) $operation['operationId']);
-
-        $journal = MobileOperation::create([
-            'operation_id' => $operation['operationId'], 'device_id' => $context->device()->id, 'user_id' => $context->user()->id,
-            'organization_id' => $context->organizationId(), 'type' => $operation['type'],
-            'target_type' => $operation['target']['type'] ?? null, 'target_id' => $operation['target']['id'] ?? null,
-            'occurred_at_device' => self::deviceTime($operation['occurredAtDevice'] ?? null),
-            'received_at' => now(), 'result' => $result->result, 'response' => $response, 'entity_version' => $result->version,
-        ]);
-        $this->evidence->keep($operation, $result, $journal, $context);
-
-        return $response;
     }
 
     /**

@@ -82,6 +82,8 @@ final readonly class ChangeOrderStatus
 
         $changed = DB::transaction(function () use ($order, $current, $target, $user, $reasonCode, $reasonText, $request, $stockLocations): Order {
             if ($target === OrderStatus::CONFIRMED) {
+                // Une réintégration en cours se termine d'abord : le plan voit ce qu'elle a rendu, et elle voit la confirmation.
+                Order::whereKey($order->id)->lockForUpdate()->first();
                 $this->stock->execute(
                     $order,
                     $stockLocations,

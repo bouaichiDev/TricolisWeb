@@ -8,6 +8,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Documents\Models\DocumentLink;
 use App\Modules\Identity\Models\User;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Shared\Database\MorphMap;
@@ -81,7 +82,7 @@ final readonly class DuplicateOrder
             // commande de plus pour lui, pas la reprise du numero d'origine.
             'order_number' => $this->numbers->execute(
                 $source->organization_id,
-                (int) now()->format('Y'),
+                OrganizationClock::today($source->organization_id)->year,
                 $source->customer->code,
             ),
             'customer_reference' => $source->customer_reference,

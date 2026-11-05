@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
-use App\Modules\Orders\Models\OrderServicePackage;
-use App\Modules\Packages\Models\Package;
-use App\Modules\Stock\Models\StockLocation;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
-use App\Modules\Tours\Models\TourStopService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
@@ -93,35 +89,55 @@ final class DepotTours
      * d'une opération) ; `alsoOn` seulement pour un dépôt (les autres tournées
      * de ce dépôt). L'emplacement n'est montré que s'il est du dépôt de la tournée.
      *
+     * Une seule jointure, sans modèles : 5 000 lignes coûtaient vingt requêtes et 20 000 modèles, soit 6 s à chaque passage.
+     *
      * @param  list<string>  $tourIds
      * @return list<array<string, mixed>>
      */
     public function lines(string $organizationId, ?string $depotId, array $tourIds, ?string $lineId = null): array
     {
-        $only = static fn ($query) => $query->when($lineId !== null, static fn ($line) => $line->whereKey($lineId));
-        $planned = TourStopService::with([
-            'tourStop.address:id,name,city', 'tourStop.tour:id,depot_id', 'orderService.service:id,name', 'orderService.order:id,order_number,customer_id',
-            'orderService.order.customer:id,code,name', 'orderService.servicePackages' => $only,
-        ])->where('is_active_assignment', true)->whereHas('tourStop', static fn (Builder $stop) => $stop->whereIn('tour_id', $tourIds))
-            ->when($lineId !== null, static fn ($query) => $query->whereHas('orderService.servicePackages', static fn (Builder $line) => $line->whereKey($lineId)))->get()
-            ->sortBy([static fn (TourStopService $a, TourStopService $b): int => [$a->tourStop?->sequence, $a->sequence_within_stop] <=> [$b->tourStop?->sequence, $b->sequence_within_stop]]);
+        $rows = DB::table('tour_stop_services as planned')
+            ->join('tour_stops as stop', 'stop.id', '=', 'planned.tour_stop_id')->join('tours as tour', 'tour.id', '=', 'stop.tour_id')
+            ->join('order_services as service', 'service.id', '=', 'planned.order_service_id')->join('order_service_packages as line', 'line.order_service_id', '=', 'service.id')
+            ->leftJoin('packages as package', 'package.id', '=', 'line.package_id')->leftJoin('stock_locations as location', 'location.id', '=', 'package.current_stock_location_id')
+            ->leftJoin('addresses as address', 'address.id', '=', 'stop.address_id')->leftJoin('services as catalog', 'catalog.id', '=', 'service.service_id')
+            ->leftJoin('orders as parcel_order', 'parcel_order.id', '=', 'service.order_id')->leftJoin('customers as customer', 'customer.id', '=', 'parcel_order.customer_id')
+            ->where('planned.is_active_assignment', true)->whereIn('stop.tour_id', $tourIds)->when($lineId !== null, static fn ($query) => $query->where('line.id', $lineId))
+            ->orderBy('stop.sequence')->orderBy('planned.sequence_within_stop')->orderBy('line.package_id')
+            ->get(TourRows::LINE_COLUMNS);
 
-        $lines = $planned->flatMap(static fn (TourStopService $service): Collection => $service->orderService?->servicePackages->map(static fn (OrderServicePackage $line): array => [$line, $service]) ?? collect());
-        $packageIds = $lines->map(static fn (array $pair): string => $pair[0]->package_id)->unique()->values()->all();
-        $packages = self::packages($packageIds);
-        $lines->each(static fn (array $pair) => $pair[0]->setRelation('package', $packages->get($pair[0]->package_id)));
-        $locations = StockLocation::whereIn('id', $lines->map(static fn (array $pair): ?string => $pair[0]->package?->current_stock_location_id)->filter()->unique())
-            ->get(['id', 'location_code', 'depot_id'])->keyBy('id');
-        $tours = ($depotId === null ? collect() : $this->toursOf($organizationId, $depotId, $packageIds))->groupBy('package_id');
+        $tours = $depotId === null ? [] : $this->toursByPackage($organizationId, $depotId, $rows->pluck('package_id')->unique()->values()->all());
 
-        return $lines->map(static function (array $pair) use ($locations, $tours): array {
-            [$line, $service] = $pair;
-            $alsoOn = collect($tours->get($line->package_id, []))->where('tour_id', '!=', $service->tourStop?->tour_id)->pluck('tour_number')->unique()->sort()->values()->all();
-            $location = $locations->get((string) $line->package?->current_stock_location_id);
-            $code = $location !== null && $location->depot_id === $service->tourStop?->tour?->depot_id ? $location->location_code : null;
+        return $rows->map(static fn (object $row): array => TourRows::line($row, self::alsoOn($tours[$row->package_id] ?? [], $row->tour_id)))->all();
+    }
 
-            return TourRows::line($line, $service, $code, $alsoOn);
-        })->values()->all();
+    /**
+     * Les numéros des autres tournées de ce colis, sans répétition.
+     *
+     * @param  array<string, string>  $tours  tournée => numéro
+     * @return list<string>
+     */
+    private static function alsoOn(array $tours, string $tourId): array
+    {
+        unset($tours[$tourId]);
+        $numbers = array_values(array_unique($tours));
+        sort($numbers);
+
+        return $numbers;
+    }
+
+    /**
+     * @param  list<string>  $packageIds
+     * @return array<string, array<string, string>> colis => tournée => numéro
+     */
+    private function toursByPackage(string $organizationId, string $depotId, array $packageIds): array
+    {
+        $tours = [];
+        foreach ($this->toursOf($organizationId, $depotId, $packageIds) as $row) {
+            $tours[$row->package_id][$row->tour_id] = $row->tour_number;
+        }
+
+        return $tours;
     }
 
     /**
@@ -142,16 +158,5 @@ final class DepotTours
             ->where('planned.is_active_assignment', true)->whereIn('tour.id', $tourIds)
             ->when(count($packageIds) <= Config::integer('mobile.sync.id_chunk'), static fn ($query) => $query->whereIn('line.package_id', $packageIds))
             ->distinct()->get(['line.package_id', 'tour.id as tour_id', 'tour.tour_number']);
-    }
-
-    /**
-     * Les colis de ces lignes, par paquets (`mobile.sync.id_chunk`).
-     *
-     * @param  list<string>  $ids
-     * @return Collection<string, Package>
-     */
-    private static function packages(array $ids): Collection
-    {
-        return collect(array_chunk($ids, Config::integer('mobile.sync.id_chunk')))->flatMap(static fn (array $chunk) => Package::whereKey($chunk)->get()->all())->keyBy('id');
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1\Provider;
 
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\ProviderPortal\Services\CurrentProviderContext;
 use App\Modules\ProviderPortal\Services\ProviderPermissions;
 use Illuminate\Http\Request;
@@ -43,6 +44,7 @@ class ProviderContextResource extends JsonResource
             ],
             'carrier' => [
                 'name' => $provider->organization?->name,
+                'timezone' => OrganizationClock::timezoneOf($provider->organization),
             ],
             'roles' => $membership->roles
                 ->filter(static fn ($role): bool => ProviderPermissions::countsFor($role, $provider->organization_id))

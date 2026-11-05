@@ -17,10 +17,12 @@ use Illuminate\Database\Eloquent\Builder;
  * à l'application de l'opération. Rien ne bloque ici (les arrêts ouverts, seuls
  * bloquants, sont vus par `CompleteDriverTour`) ; chaque anomalie se justifie :
  *
- * - `on_truck` : colis chargé sans issue, encore dans le camion ; il se décharge après ;
+ * - `on_truck` : colis chargé sans issue, encore dans le camion ; il se décharge après. Un colis resté
+ *   chez le chauffeur précédent n'y est pas : le chauffeur courant n'en répond pas (`TruckCustody`) ;
  * - `refused` : colis refusé ou non livré, encore dans le camion ; même chose ;
  * - `return_not_submitted` : le chauffeur n'a pas déclaré la fin du déchargement,
- *   alors qu'il reste des colis ou qu'un retour est commencé ; il le peut encore ;
+ *   alors qu'il reste des colis ou qu'un retour est commencé, autrement que par les seules
+ *   restitutions d'un ancien chauffeur (`TourDeparture::restitutionsOnly`) ; il le peut encore ;
  * - `open_services` : service sans issue. Pas bloquant : son statut ne dépend pas
  *   des colis, un arrêt passé n'en pose aucune, et le référentiel peut ne déclarer
  *   aucune transition (clôture impossible pour de bon) ;
@@ -48,9 +50,10 @@ final class TourCompletionAnomalies
         $returnable = array_values((array) config('mobile.returns.returnable'));
         $missing = self::missing($return, $returnable);
         $refusedCodes = array_diff((array) config('mobile.driver.delivery.outcomes'), [(string) config('mobile.driver.delivery.delivered')]);
-        [$refused, $loaded] = TruckLines::onBoard($tour, $returnable)->reject(static fn (OrderServicePackage $line): bool => isset($missing[$line->id]))
+        [$refused, $loaded] = TruckCustody::withDriver(TruckLines::onBoard($tour, $returnable), $tour)->reject(static fn (OrderServicePackage $line): bool => isset($missing[$line->id]))
             ->partition(static fn (OrderServicePackage $line): bool => in_array($line->status, $refusedCodes, true));
-        $unsubmitted = $return?->submitted_at === null && $return?->reconciled_at === null && ($return !== null || $refused->isNotEmpty() || $loaded->isNotEmpty());
+        $started = $return !== null && ! TourDeparture::restitutionsOnly($tour, $return);
+        $unsubmitted = $return?->submitted_at === null && $return?->reconciled_at === null && ($started || $refused->isNotEmpty() || $loaded->isNotEmpty());
 
         return array_filter([
             'on_truck' => self::names($loaded->map(self::barcode(...))->all()),

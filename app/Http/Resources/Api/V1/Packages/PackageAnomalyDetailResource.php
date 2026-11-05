@@ -12,6 +12,7 @@ use App\Modules\PackageAnomalies\Services\AnomalyStockView;
 use App\Modules\PackageAnomalies\Services\AnomalyTransitions;
 use App\Modules\PackageAnomalies\Services\RegularizationLedger;
 use App\Modules\PackageAnomalies\Services\RegularizationPreview;
+use App\Modules\PackageAnomalies\Services\ReintegrationView;
 use App\Modules\PackageAnomalies\Support\AnomalyCodes;
 use Illuminate\Http\Request;
 
@@ -43,6 +44,7 @@ class PackageAnomalyDetailResource extends PackageAnomalyResource
             'stock' => $stock->stock($this->resource),
             'regularization' => $stock->regularization($this->resource),
             'approvedRegularization' => app(RegularizationLedger::class)->movedByArticle($this->package_id),
+            'reintegration' => app(ReintegrationView::class)->of($this->resource),
             'regularizeEffect' => app(RegularizationPreview::class)->of($this->resource),
             'notes' => $this->notes->sortBy([['created_at', 'desc'], ['id', 'desc']])->values()->map(static fn (PackageAnomalyNote $note): array => [
                 'id' => $note->id, 'note' => $note->note, 'createdAt' => $note->created_at?->toIso8601String(),
@@ -59,7 +61,7 @@ class PackageAnomalyDetailResource extends PackageAnomalyResource
     private function availableActions(): array
     {
         if ($this->resource->isFinal()) {
-            return $this->canReappear() ? ['reappear'] : [];
+            return array_values(array_filter([$this->canReappear() ? 'reappear' : null, app(ReintegrationView::class)->of($this->resource)['state'] === ReintegrationView::AVAILABLE ? 'reintegrate' : null]));
         }
 
         return array_values(array_filter([

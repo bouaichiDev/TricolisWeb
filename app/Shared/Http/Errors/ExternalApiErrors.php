@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +18,7 @@ use Throwable;
 
 /**
  * Ce qu'une erreur montre au **périmètre externe** — portail client, lien
- * public, API par clé (Phase 8 portail, §25).
+ * public, API par clé (Phase 8 portail, §25), application mobile.
  *
  * Deux fuites fermées, quel que soit `APP_DEBUG` :
  *
@@ -32,7 +33,7 @@ use Throwable;
 final class ExternalApiErrors
 {
     /** @var list<string> */
-    private const array PATHS = ['api/v1/customer', 'api/v1/customer/*', 'api/v1/provider', 'api/v1/provider/*', 'api/v1/public/*', 'api/v1/client/*'];
+    private const array PATHS = ['api/v1/customer', 'api/v1/customer/*', 'api/v1/provider', 'api/v1/provider/*', 'api/v1/public/*', 'api/v1/client/*', 'api/v1/mobile/*'];
 
     public static function register(Exceptions $exceptions): void
     {
@@ -46,7 +47,9 @@ final class ExternalApiErrors
                 return new JsonResponse(['message' => 'Ressource introuvable.'], JsonResponse::HTTP_NOT_FOUND);
             }
 
+            // `HttpResponseException` porte sa réponse (`scope_revoked` du mobile) : ces rappels passent avant elle.
             if ($exception instanceof HttpExceptionInterface
+                || $exception instanceof HttpResponseException
                 || $exception instanceof ValidationException
                 || $exception instanceof AuthenticationException
                 || $exception instanceof AuthorizationException) {

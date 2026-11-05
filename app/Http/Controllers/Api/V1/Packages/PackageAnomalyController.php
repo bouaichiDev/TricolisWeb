@@ -96,12 +96,12 @@ class PackageAnomalyController extends Controller
     /**
      * Les emplacements où ranger le colis retrouvé : ceux, ouverts, de son dépôt.
      *
-     * Permission requise : `packages.manage_anomalies`.
+     * Permission requise : `packages.manage_anomalies` ou `packages.reintegrate_anomalies`.
      */
     public function locations(PackageAnomaly $packageAnomaly): JsonResponse
     {
         $this->guard($packageAnomaly);
-        $this->authorize('manage', $packageAnomaly);
+        $this->authorize('chooseLocation', $packageAnomaly);
 
         return ApiResponse::ok(AnomalyLocations::of($packageAnomaly)->orderBy('location_code')->get(['id', 'location_code'])
             ->map(static fn (StockLocation $location): array => ['id' => $location->id, 'code' => $location->location_code])->values()->all());

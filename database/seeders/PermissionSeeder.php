@@ -136,6 +136,7 @@ class PermissionSeeder extends Seeder
         ['code' => 'packages.view_anomalies', 'name' => 'Voir les anomalies de colis et leur historique', 'module' => 'packages', 'action' => 'view_anomalies'],
         ['code' => 'packages.manage_anomalies', 'name' => 'Ouvrir et instruire une anomalie, confirmer un colis retrouvé', 'module' => 'packages', 'action' => 'manage_anomalies'],
         ['code' => 'packages.regularize_anomalies', 'name' => 'Régulariser une anomalie de colis', 'module' => 'packages', 'action' => 'regularize_anomalies'],
+        ['code' => 'packages.reintegrate_anomalies', 'name' => 'Réintégrer au stock un colis retrouvé après régularisation', 'module' => 'packages', 'action' => 'reintegrate_anomalies'],
 
         ['code' => 'services.view', 'name' => 'Voir les services', 'module' => 'services', 'action' => 'view'],
         ['code' => 'services.create', 'name' => 'Créer un service', 'module' => 'services', 'action' => 'create'],
@@ -265,6 +266,7 @@ class PermissionSeeder extends Seeder
         // Application mobile : chaque permission ouvre un espace.
         ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],
         ['code' => 'mobile.driver.access', 'name' => 'Utiliser l’application mobile (chauffeur)', 'module' => 'mobile', 'action' => 'driver_access'],
+        ['code' => 'mobile_devices.manage', 'name' => 'Voir et révoquer les appareils mobiles', 'module' => 'mobile_devices', 'action' => 'manage'],
 
         ['code' => 'stock_items.view', 'name' => 'Voir les articles de stock', 'module' => 'stock_items', 'action' => 'view'],
         ['code' => 'stock_items.create', 'name' => 'Créer un article de stock', 'module' => 'stock_items', 'action' => 'create'],

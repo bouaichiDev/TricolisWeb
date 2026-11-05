@@ -32,6 +32,11 @@ final readonly class CustomerStockScope
 {
     public function __construct(private CurrentCustomerContext $context) {}
 
+    public function organizationId(): string
+    {
+        return $this->context->organizationId();
+    }
+
     /** @return Builder<StockItem> */
     public function items(): Builder
     {

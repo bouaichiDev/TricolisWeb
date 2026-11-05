@@ -13,11 +13,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Une demande de correction du client, et la réponse du transporteur.
+ * Une demande de correction du client, en **liste blanche** : l'article, l'emplacement, les quantités, le
+ * statut, son propre motif (ou un libellé neutre si elle vient du transporteur : `PORTAL_REASON`).
  *
- * `reviewComment` est la réponse adressée au client ; qui l'a rendue, en
- * interne, n'est pas exposé. `difference` est calculé en bcmath : constaté
- * moins affiché.
+ * Ne sortent jamais : le commentaire du valideur (`review_comment`, texte libre recopié en note d'enquête), son
+ * auteur, le mouvement, l'origine. Seul `customerMessage` lui répond : un texte écrit pour lui, facultatif
+ * (`StockAdjustmentCustomerReply`). `difference` est calculé en bcmath : constaté moins affiché.
  *
  * @mixin StockAdjustmentRequest
  */
@@ -42,7 +43,7 @@ class CustomerStockAdjustmentRequestResource extends JsonResource
             'comment' => $this->comment,
             'status' => app(CustomerStatusLabels::class)->present(MorphMap::STOCK_ADJUSTMENT_REQUEST, $this->status),
             'isPending' => $this->isPending(),
-            'reviewComment' => $this->review_comment,
+            'customerMessage' => $this->customerReply?->message,
             'reviewedAt' => $this->reviewed_at?->toIso8601String(),
             'createdAt' => $this->created_at?->toIso8601String(),
         ];

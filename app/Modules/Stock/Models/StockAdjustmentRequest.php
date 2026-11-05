@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Demande de correction de stock, déposée par un client, tranchée par le
@@ -78,6 +79,12 @@ class StockAdjustmentRequest extends Model
     public function stockLocation(): BelongsTo
     {
         return $this->belongsTo(StockLocation::class, 'stock_location_id');
+    }
+
+    /** @return HasOne<StockAdjustmentCustomerReply, $this> */
+    public function customerReply(): HasOne
+    {
+        return $this->hasOne(StockAdjustmentCustomerReply::class, 'stock_adjustment_request_id');
     }
 
     /** @return BelongsTo<StockMovement, $this> */

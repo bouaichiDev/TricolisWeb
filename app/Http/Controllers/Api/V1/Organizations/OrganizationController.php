@@ -11,8 +11,10 @@ use App\Http\Resources\Api\V1\Organizations\OrganizationResource;
 use App\Modules\CustomerPortal\Actions\ProvisionCustomerPortalRoles;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\PlatformAccess;
+use App\Modules\Mobile\Actions\ProvisionMobileRoles;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\ProviderPortal\Actions\ProvisionProviderPortalRoles;
 use App\Modules\Types\Actions\SeedSystemTypes;
 use App\Shared\Enums\OrganizationStatus;
@@ -56,7 +58,7 @@ class OrganizationController extends Controller
 
         if (! $this->platform->isPlatformAdmin($user)) {
             $query->whereHas('organizationUsers', static function ($query) use ($user): void {
-                $query->where('user_id', $user->id);
+                $query->open()->where('user_id', $user->id);
             });
         }
 
@@ -102,7 +104,7 @@ class OrganizationController extends Controller
                 'email' => $validated['email'] ?? null,
                 'phone' => $validated['phone'] ?? null,
                 'preferred_language' => $validated['preferredLanguage'] ?? 'fr',
-                'timezone' => $validated['timezone'] ?? 'Europe/Paris',
+                'timezone' => $validated['timezone'] ?? OrganizationClock::defaultTimezone(),
                 'currency_code' => $validated['currencyCode'] ?? 'EUR',
                 'status' => $validated['status'] ?? OrganizationStatus::PENDING->value,
                 'settings' => $validated['settings'] ?? [],
@@ -129,6 +131,7 @@ class OrganizationController extends Controller
             app(SeedSystemTypes::class)->execute($organization->id);
             app(ProvisionCustomerPortalRoles::class)->execute($organization->id);
             app(ProvisionProviderPortalRoles::class)->execute($organization->id);
+            app(ProvisionMobileRoles::class)->execute($organization->id);
 
             return $organization;
         });

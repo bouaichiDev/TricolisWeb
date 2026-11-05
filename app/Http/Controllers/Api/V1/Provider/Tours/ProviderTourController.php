@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Provider\Tours\ListProviderToursRequest;
 use App\Http\Requests\Api\V1\Provider\Tours\ProviderCalendarRequest;
 use App\Http\Resources\Api\V1\Provider\ProviderTourResource;
+use App\Modules\CustomerPortal\Services\Tracking\ServiceSlot;
 use App\Modules\ProviderPortal\Services\ProviderTourScope;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
@@ -61,7 +62,7 @@ class ProviderTourController extends Controller
 
     /**
      * Événements de calendrier : une tournée par événement, de son début à sa
-     * fin prévus (sa journée entière à défaut).
+     * fin prévus (sa journée entière à défaut). Ces heures sont celles du lieu : sans décalage, FullCalendar les montre telles quelles.
      */
     public function calendar(ProviderCalendarRequest $request): JsonResponse
     {
@@ -75,8 +76,8 @@ class ProviderTourController extends Controller
         return ApiResponse::ok($tours->map(static fn (Tour $tour): array => [
             'id' => $tour->id,
             'title' => $tour->tour_number,
-            'start' => $tour->planned_start_at?->toIso8601String() ?? $tour->tour_date->toDateString(),
-            'end' => $tour->planned_end_at?->toIso8601String(),
+            'start' => $tour->planned_start_at === null ? $tour->tour_date->toDateString() : ServiceSlot::format($tour->planned_start_at),
+            'end' => $tour->planned_end_at === null ? null : ServiceSlot::format($tour->planned_end_at),
             'allDay' => $tour->planned_start_at === null,
             'status' => $tour->status instanceof TourStatus ? $tour->status->value : (string) $tour->status,
         ])->values());

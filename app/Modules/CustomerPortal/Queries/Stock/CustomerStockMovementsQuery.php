@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\CustomerPortal\Queries\Stock;
 
+use App\Http\Resources\Api\V1\Customer\Stock\CustomerStockMovementResource;
 use App\Modules\CustomerPortal\Services\Stock\CustomerStockScope;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Stock\Models\StockMovement;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,12 +47,20 @@ final readonly class CustomerStockMovementsQuery
             }
         }
 
+        // Un identifiant seul ne doit pas confirmer un geste interne : seules les origines que le client connaît se cherchent.
+        if (! empty($filters['sourceEntityId'])) {
+            $query->whereIn('source_entity_type', CustomerStockMovementResource::PUBLIC_SOURCES);
+        }
+
+        // Un jour choisi est un jour de l'organisation, celui que l'écran affiche ; `created_at` est en UTC.
+        $organizationId = $this->scope->organizationId();
+
         if (! empty($filters['createdFrom'])) {
-            $query->whereDate('created_at', '>=', $filters['createdFrom']);
+            $query->where('created_at', '>=', OrganizationClock::dayStart((string) $filters['createdFrom'], $organizationId));
         }
 
         if (! empty($filters['createdTo'])) {
-            $query->whereDate('created_at', '<=', $filters['createdTo']);
+            $query->where('created_at', '<', OrganizationClock::dayEnd((string) $filters['createdTo'], $organizationId));
         }
 
         $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';

@@ -30,8 +30,9 @@ final readonly class RejectedEvidence
 
     /**
      * @param  array<string, mixed>  $operation
+     * @param  list<array{0: string, 1: string}>  $references  ce que l'opération concerne (`OperationReferences`) : la rétention s'en sert quand le journal aura disparu
      */
-    public function keep(array $operation, OperationResult $result, MobileOperation $journal, CurrentMobileContext $context): void
+    public function keep(array $operation, OperationResult $result, MobileOperation $journal, CurrentMobileContext $context, array $references = []): void
     {
         $rules = ((array) config('mobile.rejected_evidence.types'))[(string) $operation['type']] ?? null;
         if ($rules === null || $result->result === OperationResult::ACCEPTED) {
@@ -44,6 +45,7 @@ final readonly class RejectedEvidence
             'target' => $operation['target'] ?? null, 'occurredAtDevice' => $operation['occurredAtDevice'] ?? null,
             'result' => $result->result, 'code' => $result->payload['code'] ?? null,
             'fields' => self::fields($payload, (array) $rules['fields']), 'media' => self::media($payload, (array) $rules['media']),
+            'references' => array_map(static fn (array $reference): array => ['type' => $reference[0], 'id' => $reference[1]], $references),
         ], null, request()->ip());
     }
 

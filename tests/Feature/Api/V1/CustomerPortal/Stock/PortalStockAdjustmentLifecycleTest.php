@@ -34,7 +34,7 @@ it('validée par l’interne : le stock rejoint la quantité constatée par un m
     expect(StockAdjustments::balance($this->item, $this->location))->toBe('50.000')
         ->and(StockMovement::where('stock_item_id', $this->item->id)->count())->toBe(1);
 
-    StockAdjustments::approve(StockAdjustmentRequest::findOrFail($id), ['reviewComment' => 'Recompté.'])->assertOk();
+    StockAdjustments::approve(StockAdjustmentRequest::findOrFail($id), ['reviewComment' => 'Recompté.', 'customerMessage' => 'Votre stock est corrigé.'])->assertOk();
 
     $movement = StockMovement::where('source_entity_id', $id)->sole();
     expect(StockAdjustments::balance($this->item, $this->location))->toBe('47.000')
@@ -44,10 +44,11 @@ it('validée par l’interne : le stock rejoint la quantité constatée par un m
 
     ($this->portalView)($id)->assertOk()
         ->assertJsonPath('data.status.code', 'approved')
-        ->assertJsonPath('data.reviewComment', 'Recompté.');
+        ->assertJsonPath('data.customerMessage', 'Votre stock est corrigé.')
+        ->assertJsonMissingPath('data.reviewComment');
 });
 
-it('refusée par l’interne : aucun mouvement, stock inchangé, motif visible du client', function (): void {
+it('refusée par l’interne : aucun mouvement, stock inchangé, le motif interne ne sort pas', function (): void {
     $id = ($this->submit)('10')->assertCreated()->json('data.id');
 
     StockAdjustments::reject(StockAdjustmentRequest::findOrFail($id), ['reviewComment' => 'Le stock est juste.'])->assertOk();
@@ -56,7 +57,8 @@ it('refusée par l’interne : aucun mouvement, stock inchangé, motif visible d
         ->and(StockMovement::where('source_entity_id', $id)->exists())->toBeFalse();
     ($this->portalView)($id)->assertOk()
         ->assertJsonPath('data.status.code', 'rejected')
-        ->assertJsonPath('data.reviewComment', 'Le stock est juste.');
+        ->assertJsonPath('data.customerMessage', null)
+        ->assertJsonMissingPath('data.reviewComment');
 });
 
 it('ne donne au portail aucun moyen de trancher ni d’écrire une quantité', function (): void {

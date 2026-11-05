@@ -8,6 +8,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Orders\Models\Service;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Planning\Services\DepotAddress;
 use App\Modules\Planning\Services\LoadingServices;
 use App\Modules\Tours\Models\Tour;
@@ -109,7 +110,7 @@ final readonly class EnsureLoadingService
             'address_id' => $addressId,
             'service_number' => sprintf('%s-S%d', $order->order_number, $sequence),
             'sequence' => $sequence,
-            'requested_date' => $order->order_date?->toDateString() ?? now()->toDateString(),
+            'requested_date' => $order->order_date?->toDateString() ?? OrganizationClock::today($order->organization_id)->toDateString(),
             'requested_from' => $order->order_date,
             'requested_to' => null,
             'quantity' => 1,

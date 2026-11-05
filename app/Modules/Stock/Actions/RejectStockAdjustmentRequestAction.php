@@ -8,6 +8,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Stock\Enums\StockAdjustmentRequestStatus;
 use App\Modules\Stock\Events\StockAdjustmentRequestReviewed;
 use App\Modules\Stock\Exceptions\StockConflict;
+use App\Modules\Stock\Models\StockAdjustmentCustomerReply;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
@@ -23,9 +24,9 @@ final readonly class RejectStockAdjustmentRequestAction
 {
     public function __construct(private WriteAuditLog $audit) {}
 
-    public function execute(StockAdjustmentRequest $request, string $reviewComment, AuditContext $context, string $now): StockAdjustmentRequest
+    public function execute(StockAdjustmentRequest $request, string $reviewComment, AuditContext $context, string $now, ?string $customerMessage = null): StockAdjustmentRequest
     {
-        return DB::transaction(function () use ($request, $reviewComment, $context, $now): StockAdjustmentRequest {
+        return DB::transaction(function () use ($request, $reviewComment, $context, $now, $customerMessage): StockAdjustmentRequest {
             $locked = StockAdjustmentRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
 
             if (! $locked->isPending()) {
@@ -38,6 +39,7 @@ final readonly class RejectStockAdjustmentRequestAction
                 'reviewed_at' => $now,
                 'review_comment' => $reviewComment,
             ]);
+            StockAdjustmentCustomerReply::record($locked, $customerMessage, $context->user?->id, $now);
 
             $this->audit->execute($context->organizationId, $context->user, 'stock_adjustment_request.rejected', $locked,
                 ['status' => StockAdjustmentRequestStatus::PENDING->value],

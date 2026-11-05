@@ -5,7 +5,6 @@ use App\Modules\Mobile\Sync\SyncCursor;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Stock\Models\StockLocation;
-use App\Modules\Tours\Actions\LoadServicePackage;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Services\TruckLines;
@@ -92,10 +91,11 @@ it('cherche le dernier chargement d’une ligne par l’index (type, entité), �
     $c = $this->c;
     DB::enableQueryLog();
 
-    expect(LoadServicePackage::loadedOn($c->line('C-1')))->toBe($c->tour->id);
+    $line = $c->line('C-1')->id;
+    expect(TruckLines::loadedOn([$line], true)[$line])->toBe($c->tour->id);
 
     $lookup = collect(DB::getQueryLog())->pluck('query')->first(static fn (string $sql): bool => str_contains($sql, 'audit_logs'));
-    expect($lookup)->toContain('`entity_type` = ?')->toContain('`entity_id` = ?');
+    expect($lookup)->toContain('`entity_type` = ?')->toContain('`entity_id` in (?)');
 });
 
 it('répond à une opération sans relire tous les chargements : la ligne visée suffit', function (): void {

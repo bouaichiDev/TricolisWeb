@@ -6,6 +6,7 @@ namespace App\Http\Resources\Api\V1\Packages;
 
 use App\Modules\Identity\Models\User;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
+use App\Modules\PackageAnomalies\Services\AnomalyDepotFinding;
 use App\Modules\PackageAnomalies\Services\AnomalySettings;
 use App\Modules\PackageAnomalies\Support\AnomalyCodes;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class PackageAnomalyResource extends JsonResource
             'resolvedBy' => $person($this->resolver),
             'resolution' => $this->resolution,
             'version' => $this->version,
+            'foundAtDepot' => AnomalyDepotFinding::awaitsDecision($this->resource),
             'package' => $package === null ? null : [
                 'id' => $package->id, 'barcode' => $package->barcode, 'reference' => $package->reference, 'description' => $package->description, 'status' => $package->status,
                 'orderId' => $package->order_id, 'orderNumber' => $package->order?->order_number,

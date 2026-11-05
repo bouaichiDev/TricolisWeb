@@ -70,7 +70,7 @@ it('audits both decisions, without any secret', function (): void {
         ->and(json_encode([$rejected->new_values, $approved->new_values]))->not->toContain('password')->not->toContain('token');
 });
 
-it('lets the customer read the decision and the answer in the portal', function (): void {
+it('lets the customer read the decision in the portal, never the internal comment', function (): void {
     StockAdjustments::reject($this->request)->assertOk();
 
     $this->withHeaders(CustomerPortal::headers('admin@ikea.test'))
@@ -78,6 +78,6 @@ it('lets the customer read the decision and the answer in the portal', function 
         ->assertOk()
         ->assertJsonPath('data.status.code', 'rejected')
         ->assertJsonPath('data.isPending', false)
-        ->assertJsonPath('data.reviewComment', 'Recompté : le stock est juste.')
+        ->assertJsonMissingPath('data.reviewComment')
         ->assertJsonMissingPath('data.reviewer');
 });

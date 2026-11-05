@@ -7,6 +7,7 @@ namespace App\Modules\Mobile\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Mobile\Services\MobileMediaQuota;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -20,13 +21,14 @@ use Throwable;
  * envoyé par un autre compte en fait un autre — chacun ne rattache que les
  * siens. L'empreinte annoncée est
  * recalculée — un fichier tronqué en route est refusé. Le document reste sans
- * rattachement jusqu'à l'opération métier qui le lie.
+ * rattachement jusqu'à l'opération métier qui le lie. Un média neuf passe par le quota
+ * journalier du compte (`MobileMediaQuota`) ; un renvoi n'y passe pas.
  */
 final readonly class StoreMobileMedia
 {
     public const string DOCUMENT_TYPE = 'mobile_upload';
 
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(private WriteAuditLog $audit, private MobileMediaQuota $quota) {}
 
     /**
      * @return array{document: Document, created: bool}
@@ -47,6 +49,7 @@ final readonly class StoreMobileMedia
             return ['document' => $existing, 'created' => false];
         }
 
+        $this->quota->assertAllows($context->user()->id, (int) $file->getSize());
         $path = $file->store("documents/{$organizationId}", 'local');
 
         try {
@@ -65,6 +68,8 @@ final readonly class StoreMobileMedia
 
             throw $exception;
         }
+
+        $this->quota->record($context->user()->id, (int) $file->getSize());
 
         return ['document' => $document, 'created' => true];
     }

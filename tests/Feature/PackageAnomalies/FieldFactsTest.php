@@ -12,8 +12,9 @@ use Tests\Support\StockAdjustments;
 
 /**
  * Les faits du terrain priment : un chargement scanné hors ligne avant l'ouverture de l'anomalie
- * a eu lieu, et il explique l'anomalie (une note le dit). Après l'ouverture, le refus tient.
- * Un colis livré ne se régularise pas : il se résout « retrouvé ».
+ * a eu lieu, et il explique l'anomalie (une note le dit). L'heure de l'appareil n'est pas une autorisation : elle
+ * ne compte que si l'écart d'horloge est connu (`sentAtDevice`) et qu'elle suit le dernier passage à « prêt ».
+ * Un colis régularisé ne repart jamais sur la foi d'une heure. Un colis livré ne se régularise pas : il se résout « retrouvé ».
  */
 beforeEach(function (): void {
     $this->seed();
@@ -21,7 +22,19 @@ beforeEach(function (): void {
     $this->s = PackageAnomalies::scenario($this);
     $this->b1 = ($this->s->package)('B-1');
     $this->load = fn (?Carbon $when, array $extra = []) => [...DriverLoading::operation('tour.package.load', $this->s->tour, ['packageBarcode' => 'B-1']), 'occurredAtDevice' => $when?->toIso8601String(), ...$extra];
-    $this->push = fn (array $operation) => PackageAnomalies::sync($this, $this->s, 'driver', [$operation])[0];
+    $this->push = function (array $operation, bool $clockKnown = true): array {
+        app('auth')->forgetGuards();
+
+        return $this->withHeaders($this->s->headers['driver'])->postJson('/api/v1/mobile/sync/operations', [
+            'protocol' => 1, 'operations' => [$operation], ...($clockKnown ? ['sentAtDevice' => now()->toIso8601String()] : []),
+        ])->assertOk()->json('results.0');
+    };
+    // Préparé une heure plus tôt, par la vraie opération : le passage à « prêt » est audité.
+    ($this->s->line)('B-1')->update(['status' => 'pending']);
+    Carbon::setTestNow(now()->subHour());
+    [$prepared] = PackageAnomalies::operation($this, $this->s, 'depot', 'tour.package.prepare', ['packageBarcode' => 'B-1', 'status' => 'prepared', 'expectedStatus' => 'pending']);
+    expect($prepared['result'])->toBe('accepted');
+    Carbon::setTestNow(now()->addHour());
 });
 
 it('accepte un chargement antérieur à l’ouverture de l’anomalie, et le note sur elle', function (): void {
@@ -37,16 +50,33 @@ it('accepte un chargement antérieur à l’ouverture de l’anomalie, et le not
         ->and(AuditLog::where('action', 'package_anomaly.note_added')->sole()->new_values)->toMatchArray(['origin' => 'field']);
 });
 
-it('note aussi une régularisation que ce chargement antérieur explique', function (): void {
+it('refuse un colis régularisé, même antidaté : la sortie du stock est actée, seul un responsable le remet en circulation', function (): void {
     $id = PackageAnomalies::openManual($this->b1);
     PackageAnomalies::note($id);
     PackageAnomalies::regularize($id)->assertOk()->assertJsonPath('data.status.code', 'regularized');
+    $notes = PackageAnomaly::findOrFail($id)->notes()->count();
 
     $result = ($this->push)(($this->load)(now()->subMinutes(10)));
 
     $anomaly = PackageAnomaly::findOrFail($id);
-    expect($result['result'])->toBe('accepted')->and($anomaly->status)->toBe('regularized')
-        ->and($anomaly->notes()->pluck('note')->contains(fn (string $note) => str_contains($note, 'avant l’ouverture')))->toBeTrue();
+    expect($result['result'])->toBe('conflict')->and($result['message'])->toContain('responsable')->and(($this->s->line)('B-1')->status)->toBe('prepared')
+        ->and($anomaly->status)->toBe('regularized')->and($anomaly->notes()->count())->toBe($notes);
+});
+
+it('refuse une heure antidatée sans écart d’horloge connu : rien ne permet de la juger', function (): void {
+    $id = PackageAnomalies::openManual($this->b1);
+
+    $result = ($this->push)(($this->load)(now()->subMinutes(10)), false);
+
+    expect($result['result'])->toBe('conflict')->and(($this->s->line)('B-1')->status)->toBe('prepared')->and(PackageAnomaly::findOrFail($id)->notes()->count())->toBe(0);
+});
+
+it('refuse une heure antérieure au dernier passage à « prêt » : le colis ne pouvait pas être chargé', function (): void {
+    $id = PackageAnomalies::openManual($this->b1);
+
+    $result = ($this->push)(($this->load)(now()->subHours(2)));
+
+    expect($result['result'])->toBe('conflict')->and(($this->s->line)('B-1')->status)->toBe('prepared')->and(PackageAnomaly::findOrFail($id)->notes()->count())->toBe(0);
 });
 
 it('doit précéder tout ce qui retient le colis : la plus ancienne anomalie décide', function (): void {

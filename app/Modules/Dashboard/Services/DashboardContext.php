@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Dashboard\Services;
 
+use App\Modules\Organizations\Support\OrganizationClock;
 use Carbon\CarbonImmutable;
 
 /**
@@ -41,12 +42,12 @@ final readonly class DashboardContext
 
     public static function forOrganization(string $organizationId, ?DashboardPeriod $period = null): self
     {
-        return new self($organizationId, CarbonImmutable::now()->startOfDay(), $period);
+        return new self($organizationId, OrganizationClock::today($organizationId), $period);
     }
 
     public static function forCustomer(string $organizationId, string $customerId, ?DashboardPeriod $period = null): self
     {
-        return new self($organizationId, CarbonImmutable::now()->startOfDay(), $period, $customerId);
+        return new self($organizationId, OrganizationClock::today($organizationId), $period, $customerId);
     }
 
     /** Le même contexte, pour un widget qui ne suit pas la période. */

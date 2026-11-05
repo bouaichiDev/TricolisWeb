@@ -99,7 +99,7 @@ final readonly class RegularizationSettlement
         ]);
 
         $requests->filter(static fn (StockAdjustmentRequest $sister): bool => $sister->isPending())->each(fn (StockAdjustmentRequest $sister) => $this->reject->execute(
-            $sister, self::SISTER_CANCELLED, $context, now()->toDateTimeString(),
+            $sister, self::SISTER_CANCELLED, $context, now()->toDateTimeString(), self::SISTER_CANCELLED,
         ));
     }
 }

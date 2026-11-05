@@ -36,6 +36,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Integrations\Models\CustomerApiConfiguration;
 use App\Modules\Integrations\Models\CustomerImportConfiguration;
+use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Mobile\Models\MobileOperation;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderLine;
@@ -47,6 +48,7 @@ use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Organizations\Models\Subscription;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
+use App\Modules\PackageAnomalies\Models\PackageAnomalyReintegration;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
@@ -226,6 +228,8 @@ final class MorphMap
 
     public const string STOCK_ADJUSTMENT_REQUEST = 'stock_adjustment_request';
 
+    public const string STOCK_REINTEGRATION = 'stock_reintegration';
+
     public const string RECEPTION = 'reception';
 
     public const string RECEPTION_PACKAGE = 'reception_package';
@@ -233,6 +237,8 @@ final class MorphMap
     public const string DEPOT_USER = 'depot_user';
 
     public const string MOBILE_OPERATION = 'mobile_operation';
+
+    public const string MOBILE_DEVICE = 'mobile_device';
 
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
@@ -314,9 +320,11 @@ final class MorphMap
             self::RECEPTION => Reception::class,
             self::RECEPTION_PACKAGE => ReceptionPackage::class,
             self::MOBILE_OPERATION => MobileOperation::class,
+            self::MOBILE_DEVICE => MobileDevice::class,
             self::DEPOT_USER => DepotUser::class,
             self::PUBLIC_TRACKING_LINK => PublicTrackingLink::class,
             self::STOCK_ADJUSTMENT_REQUEST => StockAdjustmentRequest::class,
+            self::STOCK_REINTEGRATION => PackageAnomalyReintegration::class,
         ]);
     }
 

@@ -16,7 +16,7 @@ use App\Shared\Database\MorphMap;
  *
  * `state` distingue ce qui s'est produit (`done`) de ce qui est prévu
  * (`expected`) : un passage planifié s'affiche, mais il ne se présente pas
- * comme un fait accompli.
+ * comme un fait accompli. Il est aussi une heure du lieu, sans décalage (`ServiceSlot::format`) : elle s'affiche telle quelle.
  *
  * Pour le lien public, le nom du réceptionnaire disparaît : le client final
  * n'a pas à lire qui a signé.
@@ -85,7 +85,7 @@ final readonly class CustomerTrackingTimeline
         $items = [];
 
         if ($stop->planned_arrival_at !== null && $stop->actual_arrival_at === null) {
-            $items[] = $this->item('planned', $name.' : passage prévu', null, $stop->planned_arrival_at->toIso8601String(), $id, 'expected');
+            $items[] = $this->item('planned', $name.' : passage prévu', null, ServiceSlot::format($stop->planned_arrival_at), $id, 'expected');
         }
 
         if ($stop->actual_arrival_at !== null) {

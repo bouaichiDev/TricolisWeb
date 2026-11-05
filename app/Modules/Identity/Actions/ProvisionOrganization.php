@@ -11,8 +11,10 @@ use App\Modules\Identity\Models\RolePermission;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Models\UserRole;
 use App\Modules\Identity\Services\PlatformAccess;
+use App\Modules\Mobile\Actions\ProvisionMobileRoles;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\ProviderPortal\Actions\ProvisionProviderPortalRoles;
 use App\Modules\Types\Actions\SeedSystemTypes;
 use App\Shared\Enums\OrganizationStatus;
@@ -67,7 +69,7 @@ final readonly class ProvisionOrganization
                 'email' => $organizationData['email'] ?? $data['email'],
                 'phone' => $organizationData['phone'] ?? ($data['phone'] ?? null),
                 'preferred_language' => $organizationData['preferredLanguage'] ?? ($data['preferredLanguage'] ?? 'fr'),
-                'timezone' => $organizationData['timezone'] ?? 'Africa/Casablanca',
+                'timezone' => $organizationData['timezone'] ?? OrganizationClock::defaultTimezone(),
                 'currency_code' => $organizationData['currencyCode'] ?? 'MAD',
                 'status' => OrganizationStatus::ACTIVE,
                 'settings' => [],
@@ -94,6 +96,8 @@ final readonly class ProvisionOrganization
             app(ProvisionCustomerPortalRoles::class)->execute($organization->id);
             // Et ceux du portail fournisseur, pour la même raison.
             app(ProvisionProviderPortalRoles::class)->execute($organization->id);
+            // Et ceux de l'application mobile : sans eux, aucun compte n'y entre.
+            app(ProvisionMobileRoles::class)->execute($organization->id);
 
             return ['user' => $user, 'organization' => $organization];
         });

@@ -22,6 +22,7 @@ class ApproveStockAdjustmentRequestRequest extends FormRequest
         return [
             'stockLocationId' => ['sometimes', 'nullable', 'ulid'],
             'reviewComment' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'customerMessage' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
     }
 }

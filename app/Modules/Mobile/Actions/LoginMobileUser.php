@@ -12,21 +12,26 @@ use App\Modules\Mobile\Support\MobileToken;
 use App\Modules\Organizations\Models\OrganizationUser;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Connexion de l'application : identifiants, appartenance ouverte avec une
- * permission mobile, appareil enregistré (ou retrouvé) et non révoqué.
+ * permission mobile, appareil enregistré (ou retrouvé), non révoqué, dans le
+ * plafond du compte (`RegisterMobileDevice`).
  *
- * Cinq essais par minute pour une même adresse depuis une même IP. Un compte
- * sans accès mobile est refusé sans dire pourquoi. Plusieurs organisations :
- * 409 `organization_selection_required`, l'application renvoie son choix.
+ * Cinq essais par minute pour une même adresse depuis une même IP, et une borne
+ * par adresse seule : changer d'IP n'ouvre pas d'autres essais sur un compte. Une
+ * adresse inconnue coûte le même hachage qu'une connue : le temps de réponse ne dit
+ * pas qui a un compte. Un compte sans accès mobile est refusé sans dire pourquoi.
+ * Plusieurs organisations : 409 `organization_selection_required`, l'application
+ * renvoie son choix.
  */
 final readonly class LoginMobileUser
 {
-    public function __construct(private RateLimiter $limiter, private MobileAccess $access) {}
+    public function __construct(private RateLimiter $limiter, private MobileAccess $access, private RegisterMobileDevice $devices) {}
 
     /**
      * @param  array{email: string, password: string, organizationId?: string|null, deviceUid: string, deviceName: string, platform: string, appVersion?: string|null}  $data
@@ -36,15 +41,19 @@ final readonly class LoginMobileUser
     {
         $email = mb_strtolower(trim($data['email']));
         $key = 'mobile-login:'.$request->ip().'|'.$email;
+        $emailKey = 'mobile-login-email:'.$email;
 
-        if ($this->limiter->tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['email' => [sprintf('Trop de tentatives. Réessayez dans %d secondes.', $this->limiter->availableIn($key))]]);
+        foreach ([$key => 5, $emailKey => Config::integer('mobile_security.logins_per_email_per_minute', 20)] as $counter => $attempts) {
+            if ($this->limiter->tooManyAttempts($counter, $attempts)) {
+                throw ValidationException::withMessages(['email' => [sprintf('Trop de tentatives. Réessayez dans %d secondes.', $this->limiter->availableIn($counter))]]);
+            }
         }
 
         $user = User::where('email', $email)->first();
 
-        if ($user === null || ! Hash::check($data['password'], (string) $user->password)) {
+        if (! $this->passwordMatches($user, $data['password'])) {
             $this->limiter->hit($key, 60);
+            $this->limiter->hit($emailKey, 60);
             Log::warning('Mobile authentication failed.', ['email_hash' => hash('sha256', $email), 'ip' => $request->ip()]);
 
             throw ValidationException::withMessages(['email' => ['Adresse e-mail ou mot de passe incorrect.']]);
@@ -60,22 +69,26 @@ final readonly class LoginMobileUser
         }
 
         $membership = $this->choose($memberships->all(), $data['organizationId'] ?? null);
-        $device = MobileDevice::firstOrNew(['user_id' => $user->id, 'device_uid' => $data['deviceUid']]);
-
-        if ($device->exists && $device->isRevoked()) {
-            throw MobileLoginRefused::denied();
-        }
-
-        $device->fill([
-            'organization_id' => $membership->organization_id, 'name' => $data['deviceName'], 'platform' => $data['platform'],
-            'app_version' => $data['appVersion'] ?? null, 'last_seen_at' => now(),
-        ])->save();
+        $device = $this->devices->execute($user, $membership->organization_id, $data);
 
         $this->limiter->clear($key);
         $user->forceFill(['last_login_at' => now()])->save();
         $token = $user->createToken(MobileToken::NAME, MobileToken::abilitiesFor($device->id, $membership->organization_id), MobileToken::expiresAt());
 
         return ['token' => $token->plainTextToken, 'membership' => $membership, 'device' => $device];
+    }
+
+    /** Sans hachage à vérifier, on en calcule un : `make` coûte ce que coûte `check`. */
+    private function passwordMatches(?User $user, string $password): bool
+    {
+        $hash = (string) $user?->password;
+        if ($hash === '') {
+            Hash::make($password);
+
+            return false;
+        }
+
+        return Hash::check($password, $hash);
     }
 
     /**

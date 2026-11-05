@@ -10,9 +10,13 @@ use App\Modules\PackageAnomalies\Services\ReturnAnomalies;
 use App\Modules\Packages\Actions\StorePackageAtLocation;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Stock\Models\StockLocation;
+use App\Modules\Tours\Exceptions\ServicePackageConflict;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Models\TourReturnLine;
+use App\Modules\Tours\Services\LastLoads;
+use App\Modules\Tours\Services\TourDeparture;
+use App\Modules\Tours\Services\TruckCustody;
 use App\Modules\Tours\Services\TruckLines;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonInterface;
@@ -25,8 +29,10 @@ use Illuminate\Support\Facades\DB;
  * sur la ligne du retour, à côté du scan du chauffeur.
  *
  * Le colis doit être dans le camion de cette tournée (`TruckLines::guard`) :
- * livré ou jamais chargé → conflit. La confirmation peut précéder le scan du
- * chauffeur (réseau) : acceptée, l'écart est noté (`driverScanned: false`) ;
+ * livré ou jamais chargé → conflit. Le camion du chauffeur courant n'est pas attendu
+ * (`TourDeparture::truckNotExpected`) : un colis qu'il a chargé y reste, conflit ; seul celui resté
+ * chez un chauffeur précédent se reprend (`TruckCustody`). La tournée partie, la confirmation peut
+ * précéder le scan du chauffeur (réseau) : acceptée, l'écart est noté (`driverScanned: false`) ;
  * un état différent de celui du chauffeur aussi (`mismatch`). Un emplacement
  * donné range le colis (`StorePackageAtLocation`, audit `package.stored`).
  * Un colis déjà retourné et confirmé ne réécrit rien. Un colis de nouveau dans
@@ -47,6 +53,9 @@ final readonly class ConfirmReturnedPackage
             $locked = OrderServicePackage::whereKey($line->getKey())->lockForUpdate()->firstOrFail();
             $old = $locked->status;
             TruckLines::guard($locked, $tour, [...$codes['returnable'], $codes['unloaded'], $codes['returned']], $codes['delivered']);
+            if (in_array($old, $codes['returnable'], true) && self::stillInTruck($locked, $tour)) {
+                throw new ServicePackageConflict($locked, 'Ce colis est dans le camion d’une tournée en cours : il se décharge d’abord, le dépôt le confirme ensuite.');
+            }
 
             $return = TourReturn::firstOrCreate(['tour_id' => $tour->id], ['organization_id' => $tour->organization_id, 'depot_id' => $tour->depot_id]);
             $confirmed = TourReturnLine::firstOrNew(['tour_return_id' => $return->id, 'order_service_package_id' => $locked->id], ['package_id' => $locked->package_id]);
@@ -80,5 +89,15 @@ final readonly class ConfirmReturnedPackage
 
             return $confirmed;
         });
+    }
+
+    private static function stillInTruck(OrderServicePackage $locked, Tour $tour): bool
+    {
+        if (! TourDeparture::truckNotExpected($tour, TourReturn::where('tour_id', $tour->id)->first())) {
+            return false;
+        }
+        $last = LastLoads::of([$locked->id], true)[$locked->id] ?? null;
+
+        return $last === null || ! TruckCustody::stranded($last, $tour);
     }
 }

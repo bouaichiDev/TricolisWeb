@@ -34,6 +34,36 @@ final class PackageAnomalyConflict extends RuntimeException
         return new self('Seul un colis régularisé, encore retenu, peut réapparaître.');
     }
 
+    public static function alreadyRegularized(): self
+    {
+        return new self('Ce colis a déjà une correction en cours sur cet article : il ne se compte qu’une fois.');
+    }
+
+    public static function notFoundYet(): self
+    {
+        return new self('Seul un colis confirmé retrouvé se réintègre : confirmez-le d’abord.');
+    }
+
+    public static function stillHeld(): self
+    {
+        return new self('Ce colis est encore retenu : confirmez-le retrouvé avant de le réintégrer.');
+    }
+
+    public static function nothingToReintegrate(): self
+    {
+        return new self('Aucune correction approuvée à réintégrer pour ce colis.');
+    }
+
+    public static function coveredByOrder(): self
+    {
+        return new self('La commande de ce colis a été confirmée depuis la correction : celle-ci tient lieu de sortie de stock, rien ne se réintègre.');
+    }
+
+    public static function alreadyReintegrated(): self
+    {
+        return new self('Cette correction a déjà été réintégrée.');
+    }
+
     public static function notAllowed(): self
     {
         return new self('Ce geste n’est pas possible dans l’état actuel de l’anomalie.');

@@ -94,6 +94,14 @@ it('gives the planned arrival as ETA and the last position once the tour is on t
         ->and($data['services'][0]['stop']['plannedArrivalAt'])->not->toBeNull();
 });
 
+it('sert le passage prévu comme une heure murale, sans décalage : l’heure du lieu', function (): void {
+    CustomerPortalTracking::sharedTour(TourStatus::IN_PROGRESS, ['planned_arrival_at' => '2026-07-01 08:00:00', 'actual_arrival_at' => null]);
+
+    $planned = collect(portalTracking($this->ikea->id)->assertOk()->json('data.timeline'))->firstWhere('type', 'planned');
+
+    expect($planned['at'])->toBe('2026-07-01T08:00:00')->and($planned['state'])->toBe('expected');
+});
+
 it('hides the position before the tour leaves', function (): void {
     CustomerPortalTracking::sharedTour(TourStatus::PLANNED);
 

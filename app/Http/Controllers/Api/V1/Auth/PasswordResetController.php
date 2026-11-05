@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Api\V1\Auth\ResetPasswordRequest;
+use App\Modules\Identity\Actions\ActivateInvitedAccount;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\SelfServicePasswordReset;
 use App\Shared\Http\Responses\ApiResponse;
@@ -86,6 +87,8 @@ class PasswordResetController extends Controller
         $status = Password::reset($credentials, static function (User $user, string $password): void {
             $user->forceFill(['password' => Hash::make($password)])->setRememberToken(Str::random(60));
             $user->save();
+            // Le lien reçu prouve l'adresse : un compte invité s'ouvre ici.
+            app(ActivateInvitedAccount::class)->execute($user);
             // Un mot de passe réinitialisé ferme toutes les sessions, appareils mobiles compris.
             $user->tokens()->delete();
             event(new PasswordReset($user));

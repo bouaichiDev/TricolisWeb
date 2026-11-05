@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\Drivers\Models\Driver;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Services\MobileAccess;
 use App\Modules\Orders\Models\OrderServicePackage;
@@ -61,22 +62,22 @@ final readonly class TourLines
      * La tournée du chauffeur du compte, pour en faire le retour : être son
      * chauffeur affecté (relu au moment de l'application) suffit, quels que
      * soient son statut et sa date. Un colis descend du camion même d'une tournée
-     * terminée ou ancienne, et une opération hors ligne n'est pas perdue pour autant.
+     * terminée ou ancienne, et une opération hors ligne n'est pas perdue pour autant. Même d'une fiche
+     * désactivée entre-temps : ce colis est dans son camion.
      */
     public function driverReturnTour(CurrentMobileContext $context, string $tourId): Tour
     {
-        return $this->ownTour($context, $tourId, 'Seul le chauffeur de la tournée la décharge.');
+        return $this->ownTour($context, $tourId, 'Seul le chauffeur de la tournée la décharge.', $context->returningDriver());
     }
 
     /** La tournée du chauffeur du compte, pour la terminer : même règle, une clôture hors ligne n'est pas perdue. */
     public function driverTourToClose(CurrentMobileContext $context, string $tourId): Tour
     {
-        return $this->ownTour($context, $tourId, 'Seul le chauffeur de la tournée la termine.');
+        return $this->ownTour($context, $tourId, 'Seul le chauffeur de la tournée la termine.', $context->driver());
     }
 
-    private function ownTour(CurrentMobileContext $context, string $tourId, string $denied): Tour
+    private function ownTour(CurrentMobileContext $context, string $tourId, string $denied, ?Driver $driver): Tour
     {
-        $driver = $context->driver();
         if ($driver === null || ! $context->can(MobileAccess::DRIVER)) {
             throw new AccessDeniedHttpException($denied);
         }

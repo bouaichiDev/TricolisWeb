@@ -35,10 +35,9 @@ class SyncController extends Controller
     {
         $scope = $scopes->resolve((string) $request->query('scope', ''), $context);
         $cursor = SyncCursor::now();
-        $after = $request->query('after');
+        $after = SyncCursor::pageToken($request->query('after'), $scope['kind'] === 'depot');
         $page = $scope['kind'] === 'depot'
-            ? $depots->page($context->organizationId(), $scope['depotId'], is_string($after) ? $after : null, (int) config('mobile.sync.page_size', 500),
-                $context->can(PrepareHandler::PERMISSION), $context->can(ConfirmReturnHandler::PERMISSION))
+            ? $depots->page($context->organizationId(), $scope['depotId'], $after, (int) config('mobile.sync.page_size', 500), ...$this->feedRights($context))
             : ['entities' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'complete' => true, 'next' => null];
 
         return response()->json([
@@ -64,7 +63,7 @@ class SyncController extends Controller
         }
         $cursor = SyncCursor::now();
         $changes = $scope['kind'] === 'depot'
-            ? $depots->changes($context->organizationId(), $scope['depotId'], $since, $context->can(PrepareHandler::PERMISSION), $context->can(ConfirmReturnHandler::PERMISSION))
+            ? $depots->changes($context->organizationId(), $scope['depotId'], $since, ...$this->feedRights($context))
             : ['upserts' => $drivers->snapshot($context->organizationId(), $scope['driverId']), 'tombstones' => []];
         $etag = $request->query('etag');
 
@@ -73,6 +72,16 @@ class SyncController extends Controller
             ...SnapshotEtag::apply($changes['upserts'], $referentials->all(), is_string($etag) ? $etag : null),
             'tombstones' => $changes['tombstones'], 'cursor' => $cursor,
         ]);
+    }
+
+    /**
+     * Ce que ce compte peut lire du flux d'un dépôt : ouvrir l'espace ne donne pas tout.
+     *
+     * @return array{withTours: bool, withReturns: bool, withReceptions: bool}
+     */
+    private function feedRights(CurrentMobileContext $context): array
+    {
+        return ['withTours' => $context->can(PrepareHandler::PERMISSION), 'withReturns' => $context->can(ConfirmReturnHandler::PERMISSION), 'withReceptions' => $context->can(DepotFeed::VIEW_RECEPTIONS)];
     }
 
     /** Un média hors ligne, dédoublonné par empreinte : 201 à la création, 200 au renvoi. */

@@ -14,14 +14,12 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Les colis d'une tournée vus du camion : ceux de ses services encore
  * planifiés activement, et ceux chargés dessus (le dernier audit de chargement
- * dit sur quelle tournée) même si leur service a été replanifié depuis — le
- * colis est physiquement dans ce camion, il doit pouvoir en descendre.
+ * dit sur quelle tournée) même si leur service a été replanifié : il doit pouvoir en descendre.
  */
 final class TruckLines
 {
@@ -55,7 +53,7 @@ final class TruckLines
                 ? 'Ce colis a été livré : il n’est plus dans le camion, il ne revient pas au dépôt.'
                 : 'Ce colis n’a jamais été chargé : il est resté au dépôt, il n’est pas dans le camion.');
         }
-        $on = self::loadedOn([$locked->id])[$locked->id] ?? null;
+        $on = self::loadedOn([$locked->id], true)[$locked->id] ?? null;
         $planned = static fn (): bool => OrderServicePackage::whereKey($locked->getKey())
             ->whereHas('orderService.tourStopServices', static fn (Builder $line) => self::plannedOn($line, $tour))->exists();
         if ($on !== null ? $on !== $tour->id : ! $planned()) {
@@ -107,17 +105,29 @@ final class TruckLines
      */
     public static function lastLoadedOn(SupportCollection $tours, ?array $statuses = null): array
     {
+        return array_map(static fn (AuditLog $load): string => $load->new_values['tourId'], self::lastLoadsOn($tours, $statuses));
+    }
+
+    /**
+     * @param  SupportCollection<int, Tour>  $tours
+     * @param  list<string>|null  $statuses
+     * @return array<string, AuditLog> ligne => son dernier chargement
+     */
+    public static function lastLoadsOn(SupportCollection $tours, ?array $statuses = null): array
+    {
         if ($tours->isEmpty()) {
             return [];
         }
         $ids = $tours->pluck('id')->flip();
-        $audits = static fn (): Builder => self::loadAudits($tours)->whereIn('new_values->tourId', $tours->pluck('id')->all());
+        $since = self::since($tours);
         $candidates = $statuses === null
-            ? $audits()->distinct()->pluck('entity_id')->all()
-            : self::candidates($tours, $statuses)->chunk(Config::integer('mobile.sync.id_chunk'))
-                ->flatMap(static fn (SupportCollection $ids) => $audits()->whereIn('entity_id', $ids->values())->distinct()->pluck('entity_id'))->all();
+            ? self::loadAudits($tours)->whereIn('new_values->tourId', $tours->pluck('id')->all())->distinct()->pluck('entity_id')->all()
+            : self::candidates($tours, $statuses)->all();
+        $organizationId = $tours->first()->organization_id;
 
-        return array_filter(self::loadedOn($candidates), static fn (?string $tourId): bool => $tourId !== null && $ids->has($tourId));
+        // Le dernier chargement est sur l'une d'elles, dans la période et l'organisation : une seule lecture de l'audit.
+        return array_filter(LastLoads::of($candidates), static fn (AuditLog $load): bool => $load->organization_id === $organizationId
+            && $ids->has($load->new_values['tourId'] ?? '') && ($since === null || $load->created_at >= $since));
     }
 
     /**
@@ -174,19 +184,9 @@ final class TruckLines
      * @param  list<string>  $lineIds
      * @return array<string, string|null>
      */
-    public static function loadedOn(array $lineIds): array
+    public static function loadedOn(array $lineIds, bool $locked = false): array
     {
-        // Par paquets : une semaine de tournées parties porte des dizaines de milliers de lignes, trop pour une seule liste de paramètres.
-        $on = [];
-        foreach (array_chunk($lineIds, Config::integer('mobile.sync.id_chunk')) as $chunk) {
-            $audits = AuditLog::where('action', self::LOADED_ACTION)->where('entity_type', MorphMap::ORDER_SERVICE_PACKAGE)->whereIn('entity_id', $chunk)
-                ->orderBy('created_at')->orderBy('id')->get(['entity_id', 'new_values']);
-            foreach ($audits as $audit) {
-                $on[$audit->entity_id] = $audit->new_values['tourId'] ?? null;
-            }
-        }
-
-        return $on;
+        return array_map(static fn (AuditLog $audit): ?string => $audit->new_values['tourId'] ?? null, LastLoads::of($lineIds, $locked));
     }
 
     /**

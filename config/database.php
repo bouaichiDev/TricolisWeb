@@ -58,6 +58,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // UTC : l'application écrit et lit de l'UTC ; sur un fuseau à heure d'été, une heure peut ne pas exister (`docs/mobile/retention.md`).
+            'timezone' => env('DB_TIMEZONE', '+00:00'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
@@ -78,6 +80,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // UTC : l'application écrit et lit de l'UTC ; sur un fuseau à heure d'été, une heure peut ne pas exister (`docs/mobile/retention.md`).
+            'timezone' => env('DB_TIMEZONE', '+00:00'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
@@ -126,6 +130,9 @@ return [
     | the migrations on disk haven't actually been run on the database.
     |
     */
+
+    // Conversion UTC : le fuseau dans lequel les dates ont été écrites, si `@@global.time_zone` a changé depuis (`docs/mobile/retention.md`).
+    'utc_conversion_source' => env('DB_UTC_SOURCE_ZONE'),
 
     'migrations' => [
         'table' => 'migrations',

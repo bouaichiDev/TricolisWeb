@@ -7,6 +7,7 @@ namespace App\Modules\Integrations\Services\Sources;
 use App\Modules\CustomerPortal\Models\CustomerUser;
 use App\Modules\Identity\Models\User;
 use App\Modules\Integrations\Exceptions\PermanentIntegrationFailure;
+use App\Modules\Organizations\Models\OrganizationUser;
 use App\Shared\Enums\UserStatus;
 
 /**
@@ -39,7 +40,7 @@ final readonly class IntegrationActor
             throw new PermanentIntegrationFailure('Aucun utilisateur d’exécution n’est désigné pour cet import automatique.');
         }
 
-        $member = $user->organizations()->whereKey($organizationId)->exists();
+        $member = OrganizationUser::open()->where('user_id', $user->id)->where('organization_id', $organizationId)->exists();
         $portal = CustomerUser::where('user_id', $user->id)->exists();
 
         if ($user->status !== UserStatus::ACTIVE || ! $member || $portal) {

@@ -54,7 +54,7 @@ class ContactPolicy extends BaseOrganizationPolicy
 
     private function contactBelongsToOrganization(Contact $contact, User $user): bool
     {
-        $organizationIds = OrganizationUser::where('user_id', $user->id)
+        $organizationIds = OrganizationUser::open()->where('user_id', $user->id)
             ->pluck('organization_id');
 
         return $contact->entityContacts()

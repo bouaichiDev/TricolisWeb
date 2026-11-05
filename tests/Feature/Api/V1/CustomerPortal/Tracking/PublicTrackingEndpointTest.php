@@ -44,6 +44,14 @@ it('shows a minimal tracking without any authentication', function (): void {
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
+it('sert aussi le passage prévu en heure murale sur le lien public', function (): void {
+    CustomerPortalTracking::sharedTour(TourStatus::IN_PROGRESS, ['planned_arrival_at' => '2026-07-01 08:00:00', 'actual_arrival_at' => null]);
+
+    $planned = collect(publicTracking($this->token)->assertOk()->json('data.timeline'))->firstWhere('type', 'planned');
+
+    expect($planned['at'] ?? null)->toBe('2026-07-01T08:00:00');
+});
+
 it('exposes no internal data', function (): void {
     $body = publicTracking($this->token)->getContent();
 

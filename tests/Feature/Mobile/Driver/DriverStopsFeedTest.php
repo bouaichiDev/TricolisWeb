@@ -29,7 +29,10 @@ it('sert les arrêts du chauffeur avec adresse, instructions, services et contac
     expect($stop)->toMatchArray(['id' => $this->stop->id, 'tourId' => $this->s->tour->id, 'status' => 'pending', 'can' => ['arrive' => true, 'complete' => false, 'skip' => true]])
         ->and($stop['address'])->toMatchArray(['name' => 'Mme Dupont', 'line1' => 'Rue du Lac 4', 'postalCode' => '1003', 'city' => 'Lausanne', 'instructions' => 'Code 1234'])
         ->and($stop['services'][0]['instructions'])->toBe('Monter au 3e')
-        ->and($stop['services'][0]['contacts'])->toBe([['name' => 'Anne Dupont', 'phone' => '+41 79 000 00 00']])
+        ->and($stop['services'][0]['contacts'])->toHaveCount(1)
+        ->and($stop['services'][0]['contacts'][0])->toMatchArray(['name' => 'Anne Dupont', 'phone' => '+41 79 000 00 00'])
+        ->and(array_keys($stop['services'][0]['contacts'][0]))->toBe(['name', 'phone', 'role', 'primary'])
+        ->and($stop['services'][0]['order'])->toHaveKeys(['id', 'number', 'customer', 'remark'])
         ->and(json_encode($stop))->not->toContain('anne@example.test');
 });
 

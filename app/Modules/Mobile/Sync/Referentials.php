@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Drivers\Support\ActivityTypes;
+use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Mobile\Sync\Handlers\CollectionDeclareHandler;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Statuses\Models\StatusTransition;
 use App\Modules\Tours\Actions\AdvanceTourStop;
@@ -14,7 +16,8 @@ use App\Shared\Database\MorphMap;
 /**
  * Les référentiels que l'application met en cache pour travailler hors
  * ligne : statuts et transitions des entités qu'elle manipule, règles
- * paramétrées. Rien de ceci n'est écrit en dur dans l'application.
+ * paramétrées. Rien de ceci n'est écrit en dur dans l'application. Seul
+ * `settings.collection.canDeclare` dépend du compte (son droit) : il entre dans `SnapshotEtag`.
  */
 final class Referentials
 {
@@ -22,7 +25,10 @@ final class Referentials
     public const array SOURCES = [
         MorphMap::RECEPTION, MorphMap::RECEPTION_PACKAGE, MorphMap::PACKAGE, MorphMap::TOUR, MorphMap::TOUR_STOP,
         MorphMap::TOUR_STOP_SERVICE, MorphMap::ORDER_SERVICE, MorphMap::ORDER_SERVICE_PACKAGE, MorphMap::CLAIM,
+        MorphMap::ORDER_SERVICE_COLLECTION, MorphMap::COLLECTION_DECLARATION,
     ];
+
+    public function __construct(private CurrentMobileContext $context) {}
 
     /**
      * @return array<string, mixed>
@@ -71,6 +77,13 @@ final class Referentials
                 ],
                 'claims' => ['types' => collect((array) config('mobile.driver.claim_types'))
                     ->map(static fn (string $label, string $code): array => ['code' => $code, 'label' => $label])->values()->all()],
+                // Encaissement : moyens proposés, codes des déclarations (une déclarée n'est jamais validée), et le droit du compte.
+                'collection' => [
+                    'methods' => collect((array) config('mobile.driver.collection.methods'))
+                        ->map(static fn (string $label, string $code): array => ['code' => $code, 'label' => $label])->values()->all(),
+                    'statuses' => (array) config('collections.declaration_statuses'),
+                    'canDeclare' => $this->context->can(CollectionDeclareHandler::PERMISSION),
+                ],
                 'delivery' => [
                     'delivered' => (string) config('mobile.driver.delivery.delivered', 'delivered'),
                     'outcomes' => array_values((array) config('mobile.driver.delivery.outcomes')),

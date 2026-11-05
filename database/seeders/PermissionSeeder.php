@@ -233,6 +233,12 @@ class PermissionSeeder extends Seeder
         ['code' => 'claims.update', 'name' => 'Modifier une réclamation', 'module' => 'claims', 'action' => 'update'],
         ['code' => 'claims.delete', 'name' => 'Supprimer une réclamation', 'module' => 'claims', 'action' => 'delete'],
 
+        // Encaissements sur un service : le chauffeur déclare depuis l’application, le back-office pose l’attendu et tranche.
+        ['code' => 'collections.view', 'name' => 'Voir les encaissements', 'module' => 'collections', 'action' => 'view'],
+        ['code' => 'collections.manage', 'name' => 'Fixer le montant à encaisser sur un service', 'module' => 'collections', 'action' => 'manage'],
+        ['code' => 'collections.validate', 'name' => 'Valider ou refuser une déclaration d’encaissement', 'module' => 'collections', 'action' => 'validate'],
+        ['code' => 'collections.declare', 'name' => 'Déclarer un encaissement (chauffeur)', 'module' => 'collections', 'action' => 'declare'],
+
         ['code' => 'invoices.view', 'name' => 'Voir les factures', 'module' => 'invoices', 'action' => 'view'],
         ['code' => 'invoices.create', 'name' => 'Créer une facture', 'module' => 'invoices', 'action' => 'create'],
         ['code' => 'invoices.update', 'name' => 'Modifier une facture', 'module' => 'invoices', 'action' => 'update'],

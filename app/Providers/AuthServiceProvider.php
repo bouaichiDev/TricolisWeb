@@ -13,6 +13,8 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Catalogs\Models\CustomerCatalog;
 use App\Modules\Claims\Models\Claim;
+use App\Modules\Collections\Models\CollectionDeclaration;
+use App\Modules\Collections\Models\OrderServiceCollection;
 use App\Modules\Communications\Models\CommunicationAttachment;
 use App\Modules\Communications\Models\CommunicationRule;
 use App\Modules\Communications\Models\OrderCommunication;
@@ -70,6 +72,7 @@ use App\Policies\AddressPolicy;
 use App\Policies\AgencyPolicy;
 use App\Policies\AuditLogPolicy;
 use App\Policies\ClaimPolicy;
+use App\Policies\CollectionDeclarationPolicy;
 use App\Policies\CommunicationAttachmentPolicy;
 use App\Policies\CommunicationRulePolicy;
 use App\Policies\ContactPolicy;
@@ -91,6 +94,7 @@ use App\Policies\InvoicePolicy;
 use App\Policies\MobileDevicePolicy;
 use App\Policies\OrderCommunicationPolicy;
 use App\Policies\OrderPolicy;
+use App\Policies\OrderServiceCollectionPolicy;
 use App\Policies\OrganizationApiConfigurationPolicy;
 use App\Policies\OrganizationMailConfigurationPolicy;
 use App\Policies\OrganizationPolicy;
@@ -165,6 +169,8 @@ class AuthServiceProvider extends ServiceProvider
         TrackingEvent::class => TrackingEventPolicy::class,
         ProofOfDelivery::class => ProofOfDeliveryPolicy::class,
         Claim::class => ClaimPolicy::class,
+        OrderServiceCollection::class => OrderServiceCollectionPolicy::class,
+        CollectionDeclaration::class => CollectionDeclarationPolicy::class,
         Reception::class => ReceptionPolicy::class,
         Invoice::class => InvoicePolicy::class,
         PriceList::class => PriceListPolicy::class,

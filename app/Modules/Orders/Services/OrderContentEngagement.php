@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *   active. Le client ne peut plus ni modifier ni annuler seul : la tournée
  *   construite dessus ne serait pas prévenue ;
  * - **engagée** : un élément de la commande est référencé ailleurs — tournée
- *   (même passée), facture, règlement fournisseur, colis affecté à une
+ *   (même passée), facture, règlement fournisseur, encaissement attendu, colis affecté à une
  *   période, stock réservé, colis constaté en réception ou réception
  *   clôturée, colis réintégré au stock. Réécrire son contenu casserait ces liens, que la
  *   base protège d'ailleurs par des clés `restrict`.
@@ -61,6 +61,7 @@ final class OrderContentEngagement
 
         $query = $viaServices('tour_stop_services')
             ->union($viaServices('provider_settlement_lines'))
+            ->union($viaServices('order_service_collections'))
             ->union(DB::table('invoice_lines')->whereIn('order_id', $orderIds)->select('order_id'))
             ->union(DB::table('tour_period_assignments')
                 ->join('packages', 'packages.id', '=', 'tour_period_assignments.package_id')

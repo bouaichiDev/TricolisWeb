@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\Collections\Services\CollectionRows;
 use App\Modules\Orders\Models\OrderServiceContact;
 use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
 use App\Modules\Tours\Actions\AdvanceTourStop;
@@ -15,9 +16,10 @@ use Illuminate\Support\Collection;
 
 /**
  * Les arrêts des tournées du chauffeur : ordre, statut, heures, adresse et
- * instructions, et pour chaque service actif son créneau, ses instructions et
- * ses contacts **utiles** (nom, téléphone) — pas d'e-mail ni d'autre donnée
- * personnelle sur l'appareil.
+ * instructions, et pour chaque service actif son créneau, ses instructions, sa commande et son donneur d'ordre (un arrêt peut en
+ * regrouper plusieurs), et ses contacts **utiles** (nom, téléphone, rôle) — pas d'e-mail ni d'autre donnée personnelle sur l'appareil.
+ * Il n'y a pas de destinataire en base en dehors du contact du service : l'application n'en invente pas.
+ * `collection` : ce qu'il y a à encaisser sur le service (`CollectionRows`), ou `null`.
  */
 final class StopRows
 {
@@ -32,23 +34,26 @@ final class StopRows
         $stops = TourStop::with([
             'address',
             'services' => static fn ($planned) => $planned->where('is_active_assignment', true)->orderBy('sequence_within_stop'),
-            'services.orderService.service:id,name,default_duration_minutes', 'services.orderService.contacts',
+            'services.orderService.service:id,code,name,default_duration_minutes', 'services.orderService.contacts', 'services.orderService.order:id,order_number,customer_id,worker_remark', 'services.orderService.order.customer:id,name',
         ])->whereIn('tour_id', $tourIds)->when($stopId !== null, static fn ($query) => $query->whereKey($stopId))->orderBy('tour_id')->orderBy('sequence')->get();
         $executions = ServiceExecution::with('items')->whereIn('tour_stop_id', $stops->pluck('id'))->get()->groupBy('tour_stop_id');
-        $articles = ServiceArticles::of($stops->flatMap(static fn (TourStop $stop) => $stop->services->pluck('order_service_id'))->unique()->values()->all());
+        $serviceIds = $stops->flatMap(static fn (TourStop $stop) => $stop->services->pluck('order_service_id'))->unique()->values()->all();
+        $articles = ServiceArticles::of($serviceIds);
+        $collections = CollectionRows::of($serviceIds);
         $proofs = ProofOfDelivery::whereIn('tour_stop_id', $stops->pluck('id'))->get(['tour_stop_id', 'order_service_id'])
             ->map(static fn (ProofOfDelivery $proof): string => $proof->tour_stop_id.'|'.$proof->order_service_id)->flip();
 
-        return $stops->map(static fn (TourStop $stop): array => self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs, $articles))->values()->all();
+        return $stops->map(static fn (TourStop $stop): array => self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs, $articles, $collections))->values()->all();
     }
 
     /**
      * @param  Collection<string, ServiceExecution>  $executions
      * @param  Collection<string, int>  $proofs  clés « arrêt|service » des preuves enregistrées
      * @param  Collection<string, list<array<string, mixed>>>  $articles  articles par service
+     * @param  Collection<string, array<string, mixed>>|null  $collections  encaissements par service
      * @return array<string, mixed>
      */
-    public static function stop(TourStop $stop, Collection $executions, Collection $proofs, Collection $articles): array
+    public static function stop(TourStop $stop, Collection $executions, Collection $proofs, Collection $articles, ?Collection $collections = null): array
     {
         $address = $stop->address;
 
@@ -65,9 +70,9 @@ final class StopRows
                 'name' => $address?->name, 'line1' => $address?->address_line_1, 'line2' => $address?->address_line_2, 'floor' => $address?->floor,
                 'postalCode' => $address?->postal_code, 'city' => $address?->city, 'country' => $address?->country,
                 'latitude' => $address?->latitude === null ? null : (float) $address->latitude, 'longitude' => $address?->longitude === null ? null : (float) $address->longitude,
-                'instructions' => $address?->instructions,
+                'instructions' => $address?->instructions, 'timeWindowFrom' => $address?->time_window_from, 'timeWindowTo' => $address?->time_window_to,
             ],
-            'services' => self::services($stop, $executions, $proofs, $articles),
+            'services' => self::services($stop, $executions, $proofs, $articles, $collections ?? collect()),
         ];
     }
 
@@ -78,9 +83,10 @@ final class StopRows
      * @param  Collection<string, ServiceExecution>  $executions
      * @param  Collection<string, int>  $proofs
      * @param  Collection<string, list<array<string, mixed>>>  $articles
+     * @param  Collection<string, array<string, mixed>>  $collections
      * @return list<array<string, mixed>>
      */
-    private static function services(TourStop $stop, Collection $executions, Collection $proofs, Collection $articles): array
+    private static function services(TourStop $stop, Collection $executions, Collection $proofs, Collection $articles, Collection $collections): array
     {
         return $stop->services->map(static fn (TourStopService $line): array => [
             'articles' => $articles->get($line->order_service_id, []),
@@ -95,13 +101,17 @@ final class StopRows
                     'missing' => (float) $item->quantity_missing, 'damaged' => (float) $item->quantity_damaged, 'reason' => $item->reason,
                 ])->values()->all(),
             ],
-            'id' => $line->orderService?->id, 'number' => $line->orderService?->service_number, 'name' => $line->orderService?->service?->name,
+            'id' => $line->orderService?->id, 'number' => $line->orderService?->service_number, 'name' => $line->orderService?->service?->name, 'code' => $line->orderService?->service?->code,
+            'order' => ($order = $line->orderService?->order) === null ? null : ['id' => $order->id, 'number' => $order->order_number, 'customer' => $order->customer?->name, 'remark' => $order->worker_remark],
+            'quantity' => $line->orderService === null ? null : (float) $line->orderService->quantity, 'unit' => $line->orderService?->unit, 'plannedMinutes' => $line->orderService?->required_time_minutes,
             'status' => $line->orderService?->status?->value,
             'requestedFrom' => $line->orderService?->requested_from?->toIso8601String(), 'requestedTo' => $line->orderService?->requested_to?->toIso8601String(),
             'instructions' => $line->orderService?->instructions,
+            'collection' => $collections->get((string) $line->order_service_id),
             'contacts' => ($line->orderService?->contacts ?? collect())->map(static fn (OrderServiceContact $contact): array => [
                 'name' => trim($contact->first_name_snapshot.' '.$contact->last_name_snapshot),
                 'phone' => $contact->mobile_snapshot ?? $contact->phone_snapshot,
+                'role' => $contact->contact_role?->value, 'primary' => (bool) $contact->is_primary,
             ])->values()->all(),
         ])->values()->all();
     }

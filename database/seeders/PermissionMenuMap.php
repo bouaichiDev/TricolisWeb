@@ -20,7 +20,7 @@ use App\Shared\Enums\MenuSection;
 final class PermissionMenuMap
 {
     /**
-     * Section par module. Couvre les 49 modules du référentiel.
+     * Section par module. Couvre les 50 modules du référentiel.
      *
      * @var array<string, MenuSection>
      */
@@ -63,6 +63,7 @@ final class PermissionMenuMap
         'proofs_of_delivery' => MenuSection::OPERATIONS,
         'delivery_notes' => MenuSection::OPERATIONS,
         'claims' => MenuSection::OPERATIONS,
+        'collections' => MenuSection::BILLING,
 
         'tracking_event_definitions' => MenuSection::OPERATIONS,
         'api_configurations' => MenuSection::INTEGRATIONS,

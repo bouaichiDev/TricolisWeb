@@ -14,6 +14,8 @@ use App\Modules\Billing\Models\InvoiceLineAddressSnapshot;
 use App\Modules\Catalogs\Models\CustomerCatalog;
 use App\Modules\Catalogs\Models\CustomerCatalogItem;
 use App\Modules\Claims\Models\Claim;
+use App\Modules\Collections\Models\CollectionDeclaration;
+use App\Modules\Collections\Models\OrderServiceCollection;
 use App\Modules\Communications\Models\CommunicationAttachment;
 use App\Modules\Communications\Models\CommunicationRule;
 use App\Modules\Communications\Models\OrderCommunication;
@@ -240,6 +242,10 @@ final class MorphMap
 
     public const string MOBILE_DEVICE = 'mobile_device';
 
+    public const string ORDER_SERVICE_COLLECTION = 'order_service_collection';
+
+    public const string COLLECTION_DECLARATION = 'collection_declaration';
+
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
      *
@@ -325,6 +331,8 @@ final class MorphMap
             self::PUBLIC_TRACKING_LINK => PublicTrackingLink::class,
             self::STOCK_ADJUSTMENT_REQUEST => StockAdjustmentRequest::class,
             self::STOCK_REINTEGRATION => PackageAnomalyReintegration::class,
+            self::ORDER_SERVICE_COLLECTION => OrderServiceCollection::class,
+            self::COLLECTION_DECLARATION => CollectionDeclaration::class,
         ]);
     }
 

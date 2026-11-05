@@ -53,11 +53,36 @@ jamais la limite d'exécution de PHP. Une opération au moins avance à chaque e
 
 **Refus du lot entier.** Seul un **422** refuse le lot : sa forme est invalide, le renvoyer à l'identique échouerait toujours.
 
-**Preuve, livraison ou restitution refusée.** Le journal ne garde pas le contenu d'une opération. Quand un `tour.stop.proof`, un
-`tour.package.deliver` ou un `tour.package.restitute` finit `rejected` ou `conflict`, une copie **minimisée** va à l'audit (`mobile_operation.rejected`) :
+**Preuve, livraison, restitution ou encaissement refusé.** Le journal ne garde pas le contenu d'une opération. Quand un `tour.stop.proof`, un
+`tour.package.deliver`, un `tour.package.restitute` ou un `tour.collection.declare` finit `rejected` ou `conflict`, une copie **minimisée** va à l'audit (`mobile_operation.rejected`) :
 identifiant et type d'opération, tournée, cible, heure du geste, résultat, et les seuls champs métier de cette preuve (nom du
 destinataire compris : c'est la preuve). Des médias, un simple compte : ni empreinte, ni photo, ni signature. L'appareil garde
 aussi la sienne.
+
+### Encaissement — `tour.collection.declare`
+
+Le chauffeur déclare ce qu'il a encaissé pour un service de son arrêt. **Une déclaration n'est pas un paiement** : le
+back-office la valide ou la refuse (`POST collection-declarations/{id}/validate|reject`). Rien n'est écrit en facture ni en règlement.
+
+```json
+{"tourId": "…", "stopId": "…", "orderServiceId": "…", "amount": 40.5, "method": "cash", "reference": null, "currency": "CHF"}
+```
+
+- Droit `collections.declare` (rôle `driver`), tournée du chauffeur, service planifié **activement** à cet arrêt, arrêt atteint :
+  mêmes contrôles que `tour.service.*`. Heure du geste : `occurredAtDevice` (`declared_at_device`), corrigée de l'écart connu.
+- `amount` > 0, deux décimales au plus (jamais arrondi) ; `method` parmi `mobile.driver.collection.methods` ; `currency`
+  facultatif, mais s'il est envoyé il doit être celui de l'encaissement (et celui-ci celui de la commande) : sinon `invalid`.
+- Aucun encaissement prévu sur le service : `not_found`.
+- **Au-delà du reste à encaisser** : `conflict`, rien d'écrit, jamais de plafond ; `current.collection` porte l'état du serveur.
+- Accepté : `data` est la ligne de l'arrêt (`tourStops`), comme pour `tour.service.*`.
+- Rejeu : le journal rend la réponse d'origine ; en plus, `collection_declarations.operation_id` est unique.
+
+Chaque service de `tourStops` porte `collection` : `null`, ou
+`{id, expected, currency, beneficiary, reference, declared, validated, remaining, settled, declarations: [{id, amount, method, status, declaredAt}]}`.
+`declared` : déclaré, à valider ; `validated` : validé au back-office ; `remaining` = attendu − validé − déclaré, jamais
+négatif ; `settled` seulement quand le **validé** couvre l'attendu. Une déclaration faite hors ligne n'est donc jamais
+réglée. Les référentiels portent `settings.collection` : `methods` (`[{code, label}]`), `statuses` (codes déclaré, validé,
+refusé) et `canDeclare` (le droit du compte).
 
 ### Restitution — `tour.package.restitute`
 

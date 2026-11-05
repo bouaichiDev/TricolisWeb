@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             PreparationStatusSeeder::class,
             PackageAnomalyStatusSeeder::class,
             ServiceLifecycleSeeder::class,
+            // Les encaissements sur un service : sans eux, aucune déclaration du chauffeur ne se valide.
+            CollectionStatusSeeder::class,
             // Le catalogue de variables tarifaires : un referentiel de
             // plateforme, qui doit exister avant le premier bareme.
             PricingVariableSeeder::class,

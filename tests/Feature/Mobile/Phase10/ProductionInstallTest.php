@@ -131,6 +131,6 @@ it('donne les rôles mobiles à une organisation née en production, sans rejoue
     ['organization' => $organization] = ($this->provision)();
     $permissions = static fn (string $code): array => Role::where('organization_id', $organization->id)->where('code', $code)->sole()->permissions()->pluck('code')->sort()->values()->all();
 
-    expect($permissions('driver'))->toBe(['mobile.driver.access'])
+    expect($permissions('driver'))->toBe(['collections.declare', 'mobile.driver.access'])
         ->and($permissions('DEPOT_AGENT'))->toContain('mobile.depot.access', 'receptions.check', 'tours.prepare', 'tours.receive_returns', 'packages.store');
 });

@@ -668,5 +668,8 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::apiResource('order-communications', OrderCommunicationController::class)
             ->parameters(['order-communications' => 'orderCommunication'])
             ->except(['create', 'edit']);
+
+        // Encaissements sur un service : attendu, déclarations du chauffeur, validation.
+        require __DIR__.'/collections.php';
     });
 });

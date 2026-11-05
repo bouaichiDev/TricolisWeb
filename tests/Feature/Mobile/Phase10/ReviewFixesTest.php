@@ -147,5 +147,5 @@ it('pose les rôles mobiles à la création d’une organisation par la platefor
     $id = $this->actingAs($admin)->postJson('/api/v1/organizations', ['code' => 'nouvelle', 'name' => 'Nouvelle'])->assertCreated()->json('data.id');
 
     expect(Role::where('organization_id', $id)->pluck('code')->all())->toContain('driver')->toContain('DEPOT_AGENT')
-        ->and(Role::where('organization_id', $id)->where('code', 'driver')->sole()->permissions()->pluck('code')->all())->toBe(['mobile.driver.access']);
+        ->and(Role::where('organization_id', $id)->where('code', 'driver')->sole()->permissions()->pluck('code')->sort()->values()->all())->toBe(['collections.declare', 'mobile.driver.access']);
 });

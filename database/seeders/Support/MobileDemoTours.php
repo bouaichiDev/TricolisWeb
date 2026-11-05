@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders\Support;
 
 use App\Modules\Addresses\Models\Address;
+use App\Modules\Collections\Models\OrderServiceCollection;
 use App\Modules\Orders\Enums\OrderServiceStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
@@ -74,5 +75,28 @@ final readonly class MobileDemoTours
         }
 
         return $rows;
+    }
+
+    /**
+     * Un service d'encaissement ajouté après les autres à l'arrêt `$sequence` (déjà planifié), sans colis ni durée : il ne
+     * se chronomètre pas et ne retient pas la fin de l'arrêt. Il porte ce qu'il faut encaisser, dans la devise de la commande.
+     */
+    public function collection(Tour $tour, Order $order, int $sequence, string $amount, string $beneficiary, string $reference): OrderService
+    {
+        $stop = TourStop::where('tour_id', $tour->id)->where('sequence', $sequence)->firstOrFail();
+        $service = OrderService::firstOrCreate(['order_id' => $order->id, 'service_number' => "{$tour->tour_number}-{$sequence}-ENC"], [
+            'service_id' => $this->services['ENCAISSEMENT'], 'address_id' => $stop->address_id, 'sequence' => (int) OrderService::where('order_id', $order->id)->max('sequence') + 1,
+            'requested_date' => now()->toDateString(), 'quantity' => 1, 'unit' => 'commande', 'required_time_minutes' => 0, 'remaining_time_minutes' => 0,
+            'weight' => 0, 'volume' => 0, 'package_count' => 0, 'customer_unit_price' => 0, 'customer_total_price' => 0, 'provider_unit_cost' => 0, 'provider_total_cost' => 0,
+            'status' => OrderServiceStatus::PLANNED,
+        ]);
+        $within = (int) TourStopService::where('tour_stop_id', $stop->id)->where('order_service_id', '!=', $service->id)->max('sequence_within_stop') + 1;
+        TourStopService::firstOrCreate(['tour_stop_id' => $stop->id, 'order_service_id' => $service->id], ['sequence_within_stop' => $within, 'is_active_assignment' => true, 'status' => 'planned']);
+        OrderServiceCollection::firstOrCreate(['order_service_id' => $service->id], [
+            'organization_id' => $this->organization->id, 'expected_amount' => $amount, 'currency_code' => $order->currency_code, 'beneficiary' => $beneficiary,
+            'reference' => $reference, 'status' => (string) config('collections.statuses.pending'), 'created_by' => $this->accounts->agent->id,
+        ]);
+
+        return $service;
     }
 }

@@ -47,7 +47,7 @@ class DemoMobileSeeder extends Seeder
         $organization = Organization::where('code', DevelopmentOrganizationSeeder::ORGANIZATION_CODE)->first()
             ?? throw new RuntimeException('Organisation de développement introuvable : lancez d’abord le semis de base.');
 
-        foreach ([ReceptionStatusSeeder::class, PreparationStatusSeeder::class, ServiceLifecycleSeeder::class, ClaimStatusSeeder::class, RoleSeeder::class] as $referential) {
+        foreach ([ReceptionStatusSeeder::class, PreparationStatusSeeder::class, ServiceLifecycleSeeder::class, ClaimStatusSeeder::class, CollectionStatusSeeder::class, RoleSeeder::class] as $referential) {
             app()->call([app($referential), 'run']);
         }
 
@@ -82,7 +82,7 @@ class DemoMobileSeeder extends Seeder
         $tours->plan($tours->tour('T-JOUR', null), $order, ['B-1' => $pending, 'B-2' => $pending], 1);
     }
 
-    /** La tournée du chauffeur : un arrêt de livraison (dont M-2 pas prêt, R-2 à refuser), un arrêt de montage avec un article. */
+    /** La tournée du chauffeur : un arrêt de livraison (dont M-2 pas prêt, R-2 à refuser) avec un encaissement, un arrêt de montage avec un article. */
     private function driver(MobileDemoParcels $parcels, MobileDemoTours $tours, MobileDemoAccounts $accounts): void
     {
         $order = $parcels->order('DEMO-MOB-3');
@@ -93,6 +93,8 @@ class DemoMobileSeeder extends Seeder
         $tours->plan($tour, $order, ['M-1' => $ready, 'M-2' => (string) config('mobile.depot.preparation.pending'), 'M-3' => $ready, 'R-2' => $ready], 1);
         $tours->plan($tour, $order, ['M-4' => $ready], 2, 'MONTAGE');
         $parcels->article($order, $packages['M-4'], 'ARM-PAX', 'Armoire PAX', 2);
+        // Au premier arrêt, après la livraison : 120.00 à encaisser pour le compte du client.
+        $tours->collection($tour, $order, 1, '120.00', 'IKEA Suisse SA', 'FACT-DEMO-MOB-3');
     }
 
     /**

@@ -27,6 +27,8 @@ class ProductionSeeder extends Seeder
             ServiceLifecycleSeeder::class,
             // Sans statut par défaut, une réclamation du chauffeur est refusée.
             ClaimStatusSeeder::class,
+            // Sans ces codes, aucune déclaration d’encaissement du chauffeur ne se valide.
+            CollectionStatusSeeder::class,
             // Le cycle de vie des anomalies de colis lit ce référentiel : sans lui, aucun geste ne passe.
             PackageAnomalyStatusSeeder::class,
             PricingVariableSeeder::class,

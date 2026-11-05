@@ -6,6 +6,7 @@ use App\Modules\Mobile\Sync\Handlers\ClaimHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\CloseServiceHandler;
+use App\Modules\Mobile\Sync\Handlers\CollectionDeclareHandler;
 use App\Modules\Mobile\Sync\Handlers\CompleteTourHandler;
 use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\DeliverHandler;
@@ -68,13 +69,14 @@ return [
         // Recul du curseur rendu : une écriture validée après sa lecture n'est jamais manquée, une ligne re-servie la remplace.
         'cursor_overlap_seconds' => (int) env('MOBILE_SYNC_CURSOR_OVERLAP', 120),
     ],
-    // Preuve, livraison ou restitution refusée : ce qu'en garde l'audit (`mobile_operation.rejected`) : les champs listés, les médias seulement comptés.
+    // Preuve, livraison, restitution ou encaissement refusé : ce qu'en garde l'audit (`mobile_operation.rejected`) : les champs listés, les médias seulement comptés.
     'rejected_evidence' => [
         'max_field_length' => 500,
         'types' => [
             'tour.stop.proof' => ['fields' => ['orderServiceId', 'recipientName', 'signerInformed', 'noSignatureReason', 'remark'], 'media' => ['signature' => 'signatureSha256', 'photos' => 'photoSha256s']],
             'tour.package.deliver' => ['fields' => ['servicePackageId', 'packageBarcode', 'status', 'reason'], 'media' => []],
             'tour.package.restitute' => ['fields' => ['servicePackageId', 'packageBarcode', 'condition', 'reason'], 'media' => ['photos' => 'photoSha256s']],
+            'tour.collection.declare' => ['fields' => ['stopId', 'orderServiceId', 'amount', 'currency', 'method', 'reference'], 'media' => []],
         ],
     ],
     // Types d'opérations appliqués par le serveur ; chaque phase y ajoute les siens.
@@ -89,22 +91,19 @@ return [
         LoadHandler::class,
         DepartHandler::class,
         CompleteTourHandler::class,
-        StopArriveHandler::class,
-        StopCompleteHandler::class,
-        StopSkipHandler::class,
+        StopArriveHandler::class, StopCompleteHandler::class, StopSkipHandler::class,
         DeliverHandler::class,
         CloseServiceHandler::class,
-        ServiceStartHandler::class,
-        ServiceEndHandler::class,
+        ServiceStartHandler::class, ServiceEndHandler::class,
         ProofHandler::class,
         ClaimHandler::class,
+        CollectionDeclareHandler::class,
         UnloadHandler::class,
         RestituteHandler::class,
         SubmitReturnHandler::class,
         ConfirmReturnHandler::class,
         CloseReturnHandler::class,
-        DriverActivityStartHandler::class,
-        DriverActivityEndHandler::class,
+        DriverActivityStartHandler::class, DriverActivityEndHandler::class,
     ],
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
@@ -159,6 +158,8 @@ return [
             'customer_dispute' => 'Litige avec le client',
             'other' => 'Autre',
         ],
+        // Moyens d'encaissement que le chauffeur déclare (`collection_declarations.method`) ; le back-office valide.
+        'collection' => ['methods' => ['cash' => 'Espèces', 'card_terminal' => 'Terminal de paiement', 'cheque' => 'Chèque']],
         // Activités déclarées par le chauffeur (`driver_activities.activity_type`) : une seule ouverte par type ;
         // les types exclusifs (pause, attente) ne s'ouvrent ni ne se chevauchent entre eux. Heures de l'appareil
         // officielles si ordonnées, pas en avance (`clock_skew_minutes`), d'une durée plausible et pas plus anciennes
@@ -192,8 +193,5 @@ return [
         // Les chargements d'une tournée se cherchent dans l'audit à partir de sa date moins cette marge (jours).
         'audit_margin_days' => (int) env('MOBILE_RETURNS_AUDIT_MARGIN_DAYS', 30),
     ],
-    'breaks' => [
-        'after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240),
-        'duration_minutes' => (int) env('MOBILE_BREAK_DURATION_MINUTES', 45),
-    ],
+    'breaks' => ['after_minutes' => (int) env('MOBILE_BREAK_AFTER_MINUTES', 240), 'duration_minutes' => (int) env('MOBILE_BREAK_DURATION_MINUTES', 45)],
 ];

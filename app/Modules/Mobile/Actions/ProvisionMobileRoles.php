@@ -14,9 +14,10 @@ use App\Shared\Enums\RoleScope;
  * compte n'y entre. Idempotent, comme `ProvisionProviderPortalRoles`.
  *
  * Le chauffeur n'ouvre rien au back-office : seulement l'espace chauffeur de
- * l'application. L'agent de dépôt constate les réceptions, range les colis, prépare
- * les tournées de ses dépôts et réceptionne leurs retours ; clôturer une réception
- * reste à l'encadrement.
+ * l'application, où il déclare aussi ce qu'il encaisse (le back-office le valide).
+ * L'agent de dépôt constate les réceptions, range les colis, prépare les tournées
+ * de ses dépôts et réceptionne leurs retours ; clôturer une réception reste à
+ * l'encadrement.
  */
 final readonly class ProvisionMobileRoles
 {
@@ -25,7 +26,7 @@ final readonly class ProvisionMobileRoles
     public const string DEPOT_AGENT_CODE = 'DEPOT_AGENT';
 
     private const array ROLES = [
-        self::DRIVER_CODE => ['name' => 'Chauffeur', 'permissions' => ['mobile.driver.access']],
+        self::DRIVER_CODE => ['name' => 'Chauffeur', 'permissions' => ['mobile.driver.access', 'collections.declare']],
         self::DEPOT_AGENT_CODE => [
             'name' => 'Agent de dépôt',
             'permissions' => ['receptions.view', 'receptions.check', 'packages.store', 'tours.prepare', 'tours.receive_returns', 'mobile.depot.access'],

@@ -2,6 +2,7 @@
 
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Fleet\Models\Vehicle;
+use App\Modules\Packages\Models\Package;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\TourReturnLine;
@@ -175,4 +176,16 @@ it('à la clôture du retour, le dépôt voit encore un colis resté chez le pr�
     [$closed] = $c->push('depot', [$c->closeReturn()]);
 
     expect($closed['result'])->toBe('rejected')->and($closed['message'] ?? '')->toContain('C-1');
+});
+
+it('la carte du nouveau chauffeur ne compte pas les colis restés chez le précédent', function (): void {
+    $this->r = Restitution::loaded($this);
+    Package::where('barcode', 'C-1')->update(['weight' => 10, 'volume' => 1]);
+    Package::where('barcode', 'C-2')->update(['weight' => 20, 'volume' => 2]);
+    $this->r->reassign();
+    app('auth')->forgetGuards();
+
+    $tours = $this->withHeaders($this->r->newcomerHeaders)->getJson('/api/v1/mobile/sync/bootstrap?scope=driver')->assertOk()->json('entities.tours');
+
+    expect(collect($tours)->firstWhere('id', $this->r->c->tour->id)['card'])->toMatchArray(['weightKg' => null, 'volumeM3' => null]);
 });

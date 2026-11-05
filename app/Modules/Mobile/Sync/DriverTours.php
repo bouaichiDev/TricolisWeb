@@ -40,10 +40,13 @@ final readonly class DriverTours
         $tours = $active->merge($this->returning($organizationId, $driverId, $active->modelKeys()))
             ->sortBy(static fn (Tour $tour): string => $tour->tour_date?->toDateString().'|'.$tour->tour_number)->values();
 
+        $lines = $this->lines->forTours($tours);
+        $cards = TourCards::of($organizationId, $tours, $lines);
+
         return [
-            'tours' => $tours->map(static fn (Tour $tour): array => [...TourRows::tour($tour), 'returnOnly' => ! $active->contains($tour)])->all(),
+            'tours' => $tours->map(static fn (Tour $tour): array => [...TourRows::tour($tour), 'returnOnly' => ! $active->contains($tour), 'card' => $cards[$tour->id]])->all(),
             'tourStops' => StopRows::forTours($tours->pluck('id')->all()),
-            'tourPackages' => $this->lines->forTours($tours),
+            'tourPackages' => $lines,
             'driverActivities' => $this->activities->snapshot($organizationId, $driverId),
             'truckRestitutions' => $this->restitutions->snapshot($organizationId, $driverId),
         ];

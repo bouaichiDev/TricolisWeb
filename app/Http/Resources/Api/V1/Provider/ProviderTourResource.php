@@ -7,8 +7,10 @@ namespace App\Http\Resources\Api\V1\Provider;
 use App\Modules\ProviderPortal\Actions\ExecuteProviderTour;
 use App\Modules\ProviderPortal\Services\CurrentProviderContext;
 use App\Modules\ProviderPortal\Services\ProviderTourScope;
+use App\Modules\Tours\DTOs\TourLoadFigures;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +23,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class ProviderTourResource extends JsonResource
 {
+    /** @param  TourLoadFigures|null  $figures  charge déjà calculée (liste), sinon calculée ici */
+    public function __construct($resource, private readonly ?TourLoadFigures $figures = null)
+    {
+        parent::__construct($resource);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -56,6 +64,8 @@ class ProviderTourResource extends JsonResource
                 'drivingMinutes' => $this->driving_time_minutes,
                 'workingMinutes' => $this->working_time_minutes,
             ],
+            // Même calcul que `totals` ({@see TourLoad}), avec la complétude et la charge restante.
+            'load' => app(TourLoad::class)->shown($this->resource, $this->figures),
             'stops' => ProviderTourStopResource::collection($this->whenLoaded('stops')),
             'actions' => [
                 'canAssign' => $canAssign,

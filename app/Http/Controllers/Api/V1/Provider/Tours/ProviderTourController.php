@@ -12,6 +12,7 @@ use App\Modules\CustomerPortal\Services\Tracking\ServiceSlot;
 use App\Modules\ProviderPortal\Services\ProviderTourScope;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourLoad;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
@@ -42,7 +43,9 @@ class ProviderTourController extends Controller
             ->orderBy('tour_date')->orderBy('planned_start_at')
             ->paginate((int) ($request->validated('perPage') ?? 25));
 
-        return ApiResponse::paginated($tours->through(static fn (Tour $tour) => (new ProviderTourResource($tour))->resolve()));
+        $loads = app(TourLoad::class)->forTours(collect($tours->items()));
+
+        return ApiResponse::paginated($tours->through(static fn (Tour $tour) => (new ProviderTourResource($tour, $loads[$tour->id] ?? null))->resolve()));
     }
 
     public function show(string $tour): JsonResponse

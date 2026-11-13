@@ -8,8 +8,8 @@ use App\Modules\Addresses\Models\Address;
 use App\Modules\Addresses\Models\EntityAddress;
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Organizations\Support\OrganizationClock;
-use App\Modules\Packages\Models\Package;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourLoad;
 use App\Shared\Database\MorphMap;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -19,17 +19,10 @@ use Illuminate\Support\Collection;
  * Ce que la carte d'une tournée affiche, en plus de la tournée elle-même : distance, durées, poids, volume, point de départ.
  * Une valeur inconnue est `null`, jamais 0 : les colonnes `distance_meters` et `total_*` valent 0 tant que rien ne les a calculées.
  *
- * **Poids et volume** : la somme des colis distincts que la tournée porte, pas `tours.total_*`. Ces colonnes ont deux calculs
- * concurrents (`TourTotals`, tous les colis des commandes ; `RecalculateTourTotals`, les services, où un service de chargement recopie
- * sa commande), le dernier appelé gagne, et aucun ne connaît les imbrications. Ici :
- *
- * - un colis servi par deux services de la tournée compte une fois ;
- * - un colis contenu dans un autre colis de la tournée ne compte pas : la palette pèse déjà ses cartons ;
- * - on ne somme jamais les articles : répartis entre plusieurs colis, ou groupés dans un seul, ils compteraient deux fois ;
- * - un colis resté chez le chauffeur précédent (`custody = stranded`) n'est pas dans ce camion ;
- * - un colis sans poids rend le total incomplet, signalé : c'est alors un minimum.
- *
- * Sans aucun colis mesuré, `tours.total_*` reste la seule indication : il est servi s'il n'est pas nul.
+ * **Poids, volume, colis, charge restante** : {@see TourLoad}, la règle unique, la même que `tours.total_*` et les ressources
+ * (`docs/planning/charge-tournee.md`). `weightComplete` / `volumeComplete` faux : un colis sans mesure, le total est un minimum.
+ * Seul écart : un colis resté chez le chauffeur précédent (`custody = stranded`) n'est pas dans ce camion, il ne compte pas.
+ * Tournée réservée par un planificateur : les totaux figés, réputés complets (l'application n'a pas d'état « inconnu »).
  *
  * **Point de départ** : le dépôt de la tournée et son adresse principale (`DepotLocation`), sans repli sur l'agence ni sur le dépôt du
  * chauffeur. Sans dépôt, `null` : l'application dit « Départ non défini ». Ses coordonnées ne sont pas géocodées ici : pas d'appel externe à
@@ -48,20 +41,21 @@ final class TourCards
     public static function of(string $organizationId, Collection $tours, array $lines): array
     {
         $timezone = OrganizationClock::timezone($organizationId);
-        $packages = self::packages($lines);
         $departures = self::departures($tours);
-        $byTour = [];
+        $stranded = [];
         foreach ($lines as $line) {
-            if (($line['custody'] ?? null) !== 'stranded' && isset($line['tourId'], $line['package']['id'])) {
-                $byTour[$line['tourId']][$line['package']['id']] = true;
+            if (($line['custody'] ?? null) === 'stranded' && isset($line['tourId'], $line['package']['id'])) {
+                $stranded[$line['tourId']][] = $line['package']['id'];
             }
         }
+        $load = app(TourLoad::class);
+        $loads = $load->forTours($tours, $stranded);
 
         return $tours->mapWithKeys(static fn (Tour $tour): array => [$tour->id => [
             'distanceMeters' => (int) $tour->distance_meters > 0 ? (int) $tour->distance_meters : null,
             'plannedMinutes' => self::plannedMinutes($tour->planned_start_at, $tour->planned_end_at, $timezone),
             'estimatedMinutes' => self::positive($tour->working_time_minutes) ?? self::positive($tour->driving_time_minutes),
-            ...self::measures(array_keys($byTour[$tour->id] ?? []), $packages, $tour),
+            ...self::measures($load->shown($tour, $loads[$tour->id])),
             'departure' => $tour->depot_id === null ? null : ($departures[$tour->depot_id] ?? null),
         ]])->all();
     }
@@ -82,69 +76,18 @@ final class TourCards
     }
 
     /**
-     * Les colis des lignes et tous leurs ancêtres : un carton peut être sur la tournée dans une palette elle-même sur une autre.
+     * Les clés de la carte : `weightComplete` / `volumeComplete` restent des booléens (figé : réputé complet).
      *
-     * @param  list<array<string, mixed>>  $lines
-     * @return array<string, Package>
+     * @param  array<string, mixed>  $shown
+     * @return array<string, mixed>
      */
-    private static function packages(array $lines): array
+    private static function measures(array $shown): array
     {
-        $found = [];
-        $wanted = array_values(array_unique(array_filter(array_map(static fn (array $line): ?string => $line['package']['id'] ?? null, $lines))));
-        while ($wanted !== []) {
-            foreach (Package::whereIn('id', $wanted)->get(['id', 'parent_package_id', 'weight', 'volume']) as $package) {
-                $found[$package->id] = $package;
-            }
-            $wanted = array_values(array_diff(array_unique(array_filter(array_map(static fn (Package $package): ?string => $package->parent_package_id, $found))), array_keys($found)));
-        }
-
-        return $found;
-    }
-
-    /**
-     * @param  list<string>  $ids  les colis distincts de la tournée
-     * @param  array<string, Package>  $packages
-     * @return array{weightKg: ?float, weightComplete: bool, volumeM3: ?float, volumeComplete: bool}
-     */
-    private static function measures(array $ids, array $packages, Tour $tour): array
-    {
-        $outer = array_filter($ids, static fn (string $id): bool => ! self::insideAnother($id, $ids, $packages));
-        [$weight, $weightComplete] = self::total($outer, $packages, 'weight', $tour->total_weight, 3);
-        [$volume, $volumeComplete] = self::total($outer, $packages, 'volume', $tour->total_volume, 4);
-
-        return ['weightKg' => $weight, 'weightComplete' => $weightComplete, 'volumeM3' => $volume, 'volumeComplete' => $volumeComplete];
-    }
-
-    /**
-     * @param  list<string>  $ids
-     * @param  array<string, Package>  $packages
-     */
-    private static function insideAnother(string $id, array $ids, array $packages): bool
-    {
-        $seen = [$id => true];
-        for ($parent = $packages[$id]->parent_package_id ?? null; $parent !== null && ! isset($seen[$parent]); $parent = $packages[$parent]->parent_package_id ?? null) {
-            if (in_array($parent, $ids, true)) {
-                return true;
-            }
-            $seen[$parent] = true;
-        }
-
-        return false;
-    }
-
-    /**
-     * @param  array<int, string>  $ids
-     * @param  array<string, Package>  $packages
-     * @return array{0: ?float, 1: bool}
-     */
-    private static function total(array $ids, array $packages, string $column, mixed $stored, int $decimals): array
-    {
-        $known = array_filter(array_map(static fn (string $id): float => (float) ($packages[$id]->{$column} ?? 0), $ids), static fn (float $value): bool => $value > 0);
-        if ($known === []) {
-            return [(float) $stored > 0 ? round((float) $stored, $decimals) : null, true];
-        }
-
-        return [round(array_sum($known), $decimals), count($known) === count($ids)];
+        return [
+            'weightKg' => $shown['weightKg'], 'weightComplete' => $shown['weightComplete'] ?? true,
+            'volumeM3' => $shown['volumeM3'], 'volumeComplete' => $shown['volumeComplete'] ?? true,
+            'packageCount' => $shown['packageCount'], 'remaining' => $shown['remaining'],
+        ];
     }
 
     /**

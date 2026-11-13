@@ -53,6 +53,8 @@ export interface Tour {
   actualEndAt: string | null
   instructions: string | null
   totals: { weight: string; volume: string; packages: number; distanceMeters: number; drivingMinutes: number; workingMinutes: number }
+  /** Même calcul que `totals` ; `…Complete` à `false` : un colis sans mesure, le total est un minimum. Absent des anciennes réponses. */
+  load?: { weightComplete: boolean | null; volumeComplete: boolean | null }
   stops?: TourStop[]
   actions: { canAssign: boolean; canStart?: boolean; canComplete?: boolean }
 }

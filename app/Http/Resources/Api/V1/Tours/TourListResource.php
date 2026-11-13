@@ -6,7 +6,9 @@ namespace App\Http\Resources\Api\V1\Tours;
 
 use App\Modules\Planning\Actions\RecalculateTourRoute;
 use App\Modules\Planning\Services\ConfirmedContent;
+use App\Modules\Tours\DTOs\TourLoadFigures;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +38,9 @@ class TourListResource extends JsonResource
         private readonly array $holders = [],
         /** Montrer la composition en cours — seulement à celui qui la mène. */
         private readonly bool $includePending = false,
+        /** @var array<string, TourLoadFigures> charges de la page, calculées d'un coup */
+        private readonly array $loads = [],
+        private readonly array $stopLoads = [],
     ) {
         parent::__construct($resource);
     }
@@ -48,9 +53,9 @@ class TourListResource extends JsonResource
      *
      * @return list<array<string, mixed>>
      */
-    private function visibleStops(): array
+    private function visibleStops(Request $request): array
     {
-        return $this->stops
+        $stops = $this->stops
             ->map(fn ($stop) => new TourStopResource($stop, $this->resource, $this->includePending))
             ->filter(fn (TourStopResource $resource): bool => $this->locked_at === null
                 || $this->includePending
@@ -58,6 +63,13 @@ class TourListResource extends JsonResource
             ->map(fn (TourStopResource $resource) => $resource->toArray(request()))
             ->values()
             ->all();
+
+        $loads = $this->stopLoads;
+        if ($loads === [] && $request->query('stopLoadsFor') === $this->id) {
+            $loads = app(TourLoad::class)->byStop($this->resource, $stops);
+        }
+
+        return array_map(static fn (array $stop): array => [...$stop, ...($loads[$stop['id']] ?? [])], $stops);
     }
 
     /**
@@ -129,6 +141,8 @@ class TourListResource extends JsonResource
             'totalVolume' => $this->total_volume,
             'totalPackages' => $this->total_packages,
             'totalCustomers' => $this->total_customers,
+            // Même calcul que `total*` ({@see TourLoad}), avec la complétude et la charge restante.
+            'load' => app(TourLoad::class)->shown($this->resource, $this->loads[$this->id] ?? null, $this->includePending),
             'distanceMeters' => $this->distance_meters,
             'status' => $this->status->value,
             'agencyName' => $this->whenLoaded('agency', fn () => $this->agency->name),
@@ -160,7 +174,7 @@ class TourListResource extends JsonResource
             'stopCount' => $this->whenCounted('stops'),
             // Les arrêts sont rendus **par la tournée** : c'est elle qui sait
             // si une composition est en cours, donc ce qui doit rester caché.
-            'stops' => $this->whenLoaded('stops', fn () => $this->visibleStops()),
+            'stops' => $this->whenLoaded('stops', fn () => $this->visibleStops($request)),
             // Dire ce qui attend plutôt que le taire : une tournée dont le
             // contenu semble figé alors qu'on la compose ailleurs inquiéterait.
             'pendingChanges' => $this->whenLoaded(

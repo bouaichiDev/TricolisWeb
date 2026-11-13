@@ -60,7 +60,7 @@ export function TourDetailPage() {
           <DetailField label="Chauffeur">{data.driver?.name}</DetailField>
           <DetailField label="Véhicule">{data.vehicle ? `${data.vehicle.code} · ${data.vehicle.registrationNumber}` : null}</DetailField>
           <DetailField label="Horaires prévus">{`${formatPlannedDateTime(data.plannedStartAt)} → ${formatPlannedDateTime(data.plannedEndAt)}`}</DetailField>
-          <DetailField label="Charge">{`${Number(totals.weight).toLocaleString('fr-CH')} kg · ${Number(totals.volume).toLocaleString('fr-CH')} m³ · ${totals.packages} colis`}</DetailField>
+          <DetailField label="Charge">{`${data.load?.weightComplete === false ? '≥ ' : ''}${Number(totals.weight).toLocaleString('fr-CH')} kg · ${data.load?.volumeComplete === false ? '≥ ' : ''}${Number(totals.volume).toLocaleString('fr-CH')} m³ · ${totals.packages} colis`}</DetailField>
           <DetailField label="Distance">{`${(totals.distanceMeters / 1000).toLocaleString('fr-CH')} km`}</DetailField>
           <DetailField label="Consignes">{data.instructions}</DetailField>
         </dl>

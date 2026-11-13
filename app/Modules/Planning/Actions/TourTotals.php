@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Planning\Actions;
 
-use App\Modules\Orders\Models\OrderService;
-use App\Modules\Packages\Models\Package;
+use App\Modules\Tours\Actions\RecalculateTourTotals;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Recompte ce qu'une tournée transporte.
+ *
+ * Poids, volume et colis viennent de {@see TourLoad}, comme dans
+ * {@see RecalculateTourTotals} : quel que soit le
+ * dernier appelé, le résultat est le même.
  *
  * Les colonnes existent depuis la Phase 3 et sont restées à zéro : personne ne
  * les remplissait. Une tournée annoncée sans poids ni colis ne dit rien à qui
@@ -30,6 +34,8 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class TourTotals
 {
+    public function __construct(private TourLoad $load) {}
+
     public function recalculate(Tour $tour): Tour
     {
         // Figés pendant la composition : les colonnes montrent la tournée telle
@@ -40,36 +46,22 @@ final readonly class TourTotals
             return $tour;
         }
 
-        $serviceIds = DB::table('tour_stop_services')
+        // Clients distincts, pas commandes : deux commandes d'un même client ne font qu'un arrêt à servir.
+        $customers = DB::table('tour_stop_services')
             ->join('tour_stops', 'tour_stops.id', '=', 'tour_stop_services.tour_stop_id')
+            ->join('order_services', 'order_services.id', '=', 'tour_stop_services.order_service_id')
+            ->join('orders', 'orders.id', '=', 'order_services.order_id')
             ->where('tour_stops.tour_id', $tour->id)
             ->where('tour_stop_services.is_active_assignment', true)
-            ->pluck('tour_stop_services.order_service_id');
+            ->distinct()->count('orders.customer_id');
 
-        if ($serviceIds->isEmpty()) {
-            $tour->forceFill([
-                'total_weight' => 0,
-                'total_volume' => 0,
-                'total_packages' => 0,
-                'total_customers' => 0,
-            ])->save();
-
-            return $tour;
-        }
-
-        $orderIds = OrderService::whereIn('id', $serviceIds)->pluck('order_id')->unique();
-
-        // Le nombre de clients, pas de commandes : deux commandes d'un meme
-        // client ne font qu'un arret a servir.
-        $customers = DB::table('orders')->whereIn('id', $orderIds)
-            ->distinct()->count('customer_id');
-
-        $packages = Package::whereIn('order_id', $orderIds)->get();
+        // Poids, volume, colis : la règle unique de {@see TourLoad}.
+        $load = $this->load->of($tour);
 
         $tour->forceFill([
-            'total_weight' => (float) $packages->sum('weight'),
-            'total_volume' => (float) $packages->sum('volume'),
-            'total_packages' => $packages->count(),
+            'total_weight' => $load->weight,
+            'total_volume' => $load->volume,
+            'total_packages' => $load->packages,
             'total_customers' => $customers,
         ])->save();
 

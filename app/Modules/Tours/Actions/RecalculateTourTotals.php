@@ -6,19 +6,19 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStopService;
+use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Recalcule les totaux d'une tournée à partir de son contenu réel.
  *
- * Le §20 interdit d'inventer les formules. Ni le diagramme, ni ses notes, ni
- * les Phases 1 à 3 ne définissent de règle de calcul : cette Action ne dérive
- * donc que ce qui l'est sans ambiguïté, et **laisse le reste intact**.
+ * Le §20 interdit d'inventer les formules : cette Action ne dérive que ce qui
+ * l'est sans ambiguïté, et **laisse le reste intact**.
  *
  * | Champ | Source |
  * |---|---|
- * | `total_weight`, `total_volume`, `total_packages` | services de commande des affectations **actives** |
+ * | `total_weight`, `total_volume`, `total_packages` | {@see TourLoad}, la règle unique (`docs/planning/charge-tournee.md`) |
  * | `total_customers` | clients distincts de ces mêmes commandes |
  * | `distance_meters` | somme des distances des périodes |
  * | `driving_time_minutes`, `working_time_minutes` | **non recalculés** |
@@ -32,6 +32,8 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class RecalculateTourTotals
 {
+    public function __construct(private TourLoad $load) {}
+
     public function execute(Tour $tour): Tour
     {
         // Figés pendant une composition, comme {@see TourTotals} : un total qui
@@ -41,29 +43,17 @@ final readonly class RecalculateTourTotals
             return $tour;
         }
 
-        $totals = $this->serviceTotals($tour);
+        $load = $this->load->of($tour);
 
         $tour->update([
-            'total_weight' => $totals->weight ?? 0,
-            'total_volume' => $totals->volume ?? 0,
-            'total_packages' => $totals->packages ?? 0,
+            'total_weight' => $load->weight,
+            'total_volume' => $load->volume,
+            'total_packages' => $load->packages,
             'total_customers' => $this->distinctCustomerCount($tour),
             'distance_meters' => (int) $tour->periods()->sum('distance_meters'),
         ]);
 
         return $tour->refresh();
-    }
-
-    /**
-     * Somme des grandeurs portées par les services planifiés et actifs.
-     */
-    private function serviceTotals(Tour $tour): object
-    {
-        return $this->activeServices($tour)
-            ->selectRaw('SUM(order_services.weight) as weight')
-            ->selectRaw('SUM(order_services.volume) as volume')
-            ->selectRaw('SUM(order_services.package_count) as packages')
-            ->first() ?? (object) [];
     }
 
     private function distinctCustomerCount(Tour $tour): int

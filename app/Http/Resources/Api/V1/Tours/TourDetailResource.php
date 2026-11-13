@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\Drivers\DriverCompactResource;
 use App\Http\Resources\Api\V1\Fleet\VehicleCompactResource;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,6 +47,8 @@ class TourDetailResource extends JsonResource
             'totalVolume' => $this->total_volume,
             'totalPackages' => $this->total_packages,
             'totalCustomers' => $this->total_customers,
+            // Même calcul que `total*` ({@see TourLoad}), avec la complétude et la charge restante.
+            'load' => app(TourLoad::class)->shown($this->resource),
             'drivingTimeMinutes' => $this->driving_time_minutes,
             'workingTimeMinutes' => $this->working_time_minutes,
             'distanceMeters' => $this->distance_meters,

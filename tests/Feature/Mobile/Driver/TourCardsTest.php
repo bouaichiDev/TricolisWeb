@@ -1,13 +1,17 @@
 <?php
 
+use App\Http\Resources\Api\V1\Tours\TourDetailResource;
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Addresses\Models\EntityAddress;
 use App\Modules\Orders\Models\OrderLine;
 use App\Modules\Orders\Models\OrderService;
+use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
+use App\Modules\Tours\Actions\RecalculateTourTotals;
 use App\Shared\Database\MorphMap;
+use Illuminate\Support\Arr;
 use Tests\Support\Mobile\SyncChain;
 use Tests\Support\MobileTours;
 
@@ -37,15 +41,29 @@ it('additionne les colis distincts de la tournée', function (): void {
     expect(($this->card)())->toMatchArray(['weightKg' => 20.0, 'weightComplete' => true, 'volumeM3' => 0.75, 'volumeComplete' => true]);
 });
 
-it('préfère les colis à `tours.total_*`, qui peut compter deux fois ; le garde sans aucun colis mesuré', function (): void {
+it('ne reprend plus `tours.total_*` : sans aucun colis mesuré, le poids est inconnu', function (): void {
+    // Avant : repli sur `tours.total_*`, qui pouvait compter deux fois. Les colonnes viennent désormais du même calcul.
     $this->c->tour->update(['total_weight' => 999, 'total_volume' => 99]);
     ($this->measure)('C-1', 5, 1);
     ($this->measure)('C-2', 5, 1);
-    expect(($this->card)())->toMatchArray(['weightKg' => 10.0, 'volumeM3' => 2.0]);
+    expect(($this->card)())->toMatchArray(['weightKg' => 10.0, 'volumeM3' => 2.0, 'packageCount' => 2]);
 
     ($this->measure)('C-1', null, null);
     ($this->measure)('C-2', null, null);
-    expect(($this->card)())->toMatchArray(['weightKg' => 999.0, 'volumeM3' => 99.0, 'weightComplete' => true]);
+    expect(($this->card)())->toMatchArray(['weightKg' => null, 'volumeM3' => null, 'weightComplete' => false, 'packageCount' => 2]);
+});
+
+it('sert la même charge que les ressources et les colonnes, avec la charge restante', function (): void {
+    ($this->measure)('C-1', 12.5, 0.25);
+    ($this->measure)('C-2', 7.5, 0.5);
+    app(RecalculateTourTotals::class)->execute($this->c->tour->fresh());
+    $tour = $this->c->tour->fresh();
+    $load = (new TourDetailResource($tour))->resolve()['load'];
+    OrderServicePackage::whereHas('package', fn ($package) => $package->where('barcode', 'C-1'))->update(['status' => 'delivered']);
+
+    expect(Arr::except(($this->card)(), ['remaining']))->toMatchArray(Arr::only($load, ['weightKg', 'weightComplete', 'volumeM3', 'volumeComplete', 'packageCount']))
+        ->and((float) $tour->total_weight)->toBe($load['weightKg'])->and($tour->total_packages)->toBe($load['packageCount'])
+        ->and(($this->card)()['remaining'])->toBe(['weightKg' => 7.5, 'volumeM3' => 0.5, 'packages' => 1]);
 });
 
 it('signale un total incomplet quand un colis n’est pas mesuré', function (): void {

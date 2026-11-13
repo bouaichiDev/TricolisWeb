@@ -58,7 +58,12 @@ final class RouteEstimateRows
             'endAt' => $summary['endAt'] ?? null,
             'departureAt' => $summary['departureAt'] ?? null,
             'start' => $point($estimate->endpoints['start'] ?? null),
-            'end' => $point($estimate->endpoints['end'] ?? null),
+            // Le retour au point d'arrivée : sans lui, « ce qui reste à rouler » oublierait le dernier tronçon.
+            'end' => ($end = $estimate->endpoints['end'] ?? null) === null ? null : [
+                ...$point($end),
+                'legDistanceMeters' => ($end['leg']['known'] ?? false) ? ($end['leg']['distanceMeters'] ?? null) : null,
+                'legSeconds' => ($end['leg']['known'] ?? false) ? ($end['leg']['durationSeconds'] ?? null) : null,
+            ],
             'geometry' => $estimate->geometry ?? [],
             'complete' => $estimate->complete,
         ];

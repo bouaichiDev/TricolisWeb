@@ -1,4 +1,4 @@
-import { formatTime } from './dates'
+import { formatTime, formatWallTime } from './dates'
 
 /** Textes de la tournée du chauffeur : arrêts, livraison, prestations, preuve. */
 export const delivery = {
@@ -7,7 +7,8 @@ export const delivery = {
   notFound: 'Arrêt introuvable sur l’appareil : synchronisez.',
   stop: (sequence: number, name: string | null) => `Arrêt ${sequence}${name ? ` : ${name}` : ''}`,
   address: (line1: string | null, postalCode: string | null, city: string | null) => [line1, [postalCode, city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-  window: (from: string | null, to: string | null) => (from ? `Créneau ${formatTime(from)}${to ? ` – ${formatTime(to)}` : ''}` : ''),
+  // `requested_from/to` sont des heures murales (`+00:00` sans valeur d'instant) : on lit leurs chiffres, sans fuseau.
+  window: (from: string | null, to: string | null) => (from ? `Créneau ${formatWallTime(from)}${to ? ` – ${formatWallTime(to)}` : ''}` : ''),
   navigate: 'Itinéraire',
   call: (name: string) => `Appeler ${name}`,
   waiting: { arrive: 'Arrivée en attente d’envoi', complete: 'Fin d’arrêt en attente d’envoi', skip: 'Arrêt passé, en attente d’envoi' },

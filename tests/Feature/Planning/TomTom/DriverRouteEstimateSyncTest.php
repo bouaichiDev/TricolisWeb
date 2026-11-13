@@ -42,6 +42,8 @@ it('sert la route de la tournée et l’horaire de chaque arrêt', function (): 
     ])
         ->and($tours['T-ETA']['route']['computedAt'])->toBe(now()->toIso8601String())
         ->and($tours['T-ETA']['route']['start'])->toBe(['name' => 'Dépôt central', 'lat' => TomTomTours::DEPOT[0], 'lng' => TomTomTours::DEPOT[1]])
+        // Le retour au dépôt est servi : l'appareil le compte dans « ce qui reste à rouler ».
+        ->and($tours['T-ETA']['route']['end'])->toMatchArray(['name' => 'Dépôt central', 'legDistanceMeters' => 12000, 'legSeconds' => 1200])
         ->and($tours['T-ETA']['route']['geometry'])->not->toBeEmpty()
         ->and($stops[0]['estimate'])->toBe([
             'arrivalAt' => '2026-11-10T08:15:00+01:00', 'serviceStartAt' => '2026-11-10T08:15:00+01:00', 'serviceSeconds' => 600,

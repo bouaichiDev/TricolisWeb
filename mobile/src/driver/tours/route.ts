@@ -19,7 +19,7 @@ export interface RouteFacts {
   complete: boolean
 }
 
-export interface RoutePlace {
+export interface RoutePlace extends RouteLegEnd {
   name: string | null
   lat: number
   lng: number
@@ -42,21 +42,32 @@ interface EstimatedStop {
   estimate?: StopEstimate | null
 }
 
-/** Ce qui reste à rouler : la somme des tronçons des arrêts pas encore faits. Un tronçon inconnu rend le reste incomplet, jamais inventé. */
-export function remaining(stops: readonly EstimatedStop[], done: ReadonlySet<string>): { distanceMeters: number | null; seconds: number | null; complete: boolean } {
+/**
+ * Ce qui reste à rouler : les tronçons des arrêts pas encore faits, puis le retour au point d'arrivée (`end`).
+ * Un tronçon inconnu rend le reste incomplet, jamais inventé.
+ */
+export function remaining(stops: readonly EstimatedStop[], done: ReadonlySet<string>, end?: RouteLegEnd | null): { distanceMeters: number | null; seconds: number | null; complete: boolean } {
   let distance = 0
   let seconds = 0
   let complete = true
   let any = false
-  for (const stop of stops) {
-    if (done.has(stop.id)) continue
-    const estimate = stop.estimate
-    if (estimate?.legDistanceMeters == null || estimate.legSeconds == null) { complete = false; continue }
+  const add = (meters: number | null | undefined, legSeconds: number | null | undefined, waiting = 0) => {
+    if (meters == null || legSeconds == null) { complete = false; return }
     any = true
-    distance += estimate.legDistanceMeters
-    seconds += estimate.legSeconds + (estimate.waitingSeconds ?? 0)
+    distance += meters
+    seconds += legSeconds + waiting
   }
+  for (const stop of stops) {
+    if (!done.has(stop.id)) add(stop.estimate?.legDistanceMeters, stop.estimate?.legSeconds, stop.estimate?.waitingSeconds ?? 0)
+  }
+  if (end !== undefined) add(end?.legDistanceMeters, end?.legSeconds)
   return any ? { distanceMeters: distance, seconds, complete } : { distanceMeters: null, seconds: null, complete: false }
+}
+
+/** Le dernier tronçon, du dernier arrêt au point d'arrivée. */
+export interface RouteLegEnd {
+  legDistanceMeters?: number | null
+  legSeconds?: number | null
 }
 
 export function formatSeconds(seconds: number | null | undefined): string {

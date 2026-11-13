@@ -15,6 +15,15 @@ describe('ce qui reste à rouler', () => {
     expect(remaining([{ id: 'A', estimate: null }], new Set())).toEqual({ distanceMeters: null, seconds: null, complete: false })
   })
 
+  it('compte le retour au point d’arrivée : rien de fait, le reste vaut tout le trajet', () => {
+    const stops = [{ id: 'A', estimate: leg(0, 0) }, { id: 'B', estimate: leg(8_300, 1_800) }]
+
+    expect(remaining(stops, new Set(), { legDistanceMeters: 8_600, legSeconds: 1_300 })).toEqual({ distanceMeters: 16_900, seconds: 3_100, complete: true })
+    expect(remaining(stops, new Set(['A', 'B']), { legDistanceMeters: 8_600, legSeconds: 1_300 })).toEqual({ distanceMeters: 8_600, seconds: 1_300, complete: true })
+    // Retour inconnu (ou estimé d'une version sans ce tronçon) : un minimum, signalé incomplet.
+    expect(remaining(stops, new Set(), { legDistanceMeters: null, legSeconds: null })).toMatchObject({ distanceMeters: 8_300, complete: false })
+  })
+
   it('les durées se lisent en heures et minutes', () => {
     expect(formatSeconds(2_700)).toBe('45 min')
     expect(formatSeconds(5_400)).toBe('1 h 30')

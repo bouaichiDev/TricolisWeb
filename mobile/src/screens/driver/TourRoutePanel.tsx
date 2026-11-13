@@ -36,7 +36,8 @@ export function TourRoutePanel({ route, stops, done, nextId }: TourRoutePanelPro
     return <Card testID="tour-route-none"><Text style={[type.small, { color: palette.muted }]}>{t.none}</Text></Card>
   }
   const estimateOf = (stop: StopView) => stop.estimate as StopEstimate | null | undefined
-  const left = remaining(stops.map((stop) => ({ id: stop.id, estimate: estimateOf(stop) })), done)
+  // Le retour au point d'arrivée compte aussi : rien de fait, le reste vaut tout le trajet.
+  const left = remaining(stops.map((stop) => ({ id: stop.id, estimate: estimateOf(stop) })), done, route.end ?? null)
   const next = stops.find((stop) => stop.id === nextId) ?? null
   const nextEstimate = next ? estimateOf(next) : null
   const markers: RouteMarker[] = stops.flatMap((stop) => {

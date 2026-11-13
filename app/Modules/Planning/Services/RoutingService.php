@@ -8,10 +8,7 @@ use App\Modules\Integrations\Models\OrganizationApiConfiguration;
 use App\Modules\Planning\DTOs\RouteLeg;
 use App\Modules\Planning\TomTom\TomTomProvider;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use SimpleXMLElement;
-use Throwable;
 
 /**
  * Distance et durée entre des points, dans l'ordre donné.
@@ -38,13 +35,10 @@ use Throwable;
  */
 final readonly class RoutingService
 {
-    public function __construct(private TomTomProvider $tomtom) {}
+    public function __construct(private TomTomProvider $tomtom, private TrcGpsRouting $trc) {}
 
     /** Code de la configuration qui calcule les itinéraires. */
     public const string CONFIGURATION_CODE = 'gps_routing';
-
-    /** Profil par défaut, celui du service actuel. */
-    private const string DEFAULT_PROFILE = 'truckfast';
 
     /** Entre deux points fixes, la route ne change pas d'un jour a l'autre. */
     private const int CACHE_DAYS = 30;
@@ -114,8 +108,7 @@ final readonly class RoutingService
         array $from,
         array $to,
     ): ?RouteLeg {
-        $settings = $configuration->settings ?? [];
-        $profile = is_string($settings['profile'] ?? null) ? $settings['profile'] : self::DEFAULT_PROFILE;
+        $profile = TrcGpsRouting::profile($configuration);
 
         $key = sprintf(
             'routing:%s:%s:%s',
@@ -130,7 +123,7 @@ final readonly class RoutingService
             return $cached;
         }
 
-        $leg = $this->between($configuration, $from, $to);
+        $leg = $this->trc->between($configuration, $from, $to);
 
         if ($leg !== null) {
             Cache::put($key, $leg, self::CACHE_DAYS * 86400);
@@ -139,75 +132,21 @@ final readonly class RoutingService
         return $leg;
     }
 
-    private function between(OrganizationApiConfiguration $configuration, array $from, array $to): ?RouteLeg
-    {
-        $settings = $configuration->settings ?? [];
-        $path = is_string($settings['path'] ?? null) ? $settings['path'] : '';
-        $profile = is_string($settings['profile'] ?? null) ? $settings['profile'] : self::DEFAULT_PROFILE;
-
-        try {
-            $response = Http::timeout($configuration->timeout_seconds)
-                ->get(rtrim($configuration->base_url, '/').'/'.ltrim($path, '/'), [
-                    'profile' => $profile,
-                    'waypoints' => $this->waypoints($from, $to),
-                ]);
-        } catch (Throwable $exception) {
-            Log::warning('Itinéraire injoignable', ['message' => $exception->getMessage()]);
-
-            return null;
-        }
-
-        if (! $response->successful()) {
-            Log::warning('Itinéraire en erreur', ['status' => $response->status()]);
-
-            return null;
-        }
-
-        return $this->parse($response->body());
-    }
-
     /**
-     * `wy{lat}~{lng}*wy{lat}~{lng}` — la forme attendue par le service.
+     * `wy{lat}~{lng}*wy{lat}~{lng}` — la forme attendue par le service historique.
      *
      * @param  array{0: float, 1: float}  $from
      * @param  array{0: float, 1: float}  $to
      */
     public function waypoints(array $from, array $to): string
     {
-        return sprintf('wy%s~%s*wy%s~%s', $from[0], $from[1], $to[0], $to[1]);
+        return $this->trc->waypoints($from, $to);
     }
 
-    /**
-     * Lit `<Result><Distance/><TravelTime/>…</Result>`.
-     *
-     * **Les unités sont mètres et secondes.** Vérifié sur la réponse de
-     * référence Paris → Lyon : `Distance = 465536` et `TravelTime = 23611`,
-     * soit 465 km en 6 h 33 — cohérent avec le trajet réel, et incompatible
-     * avec toute autre lecture. Un test fige cette réponse.
-     */
+    /** Lit la réponse XML du service historique ({@see TrcGpsRouting::parse()}). */
     public function parse(string $body): ?RouteLeg
     {
-        try {
-            $xml = new SimpleXMLElement($body);
-        } catch (Throwable) {
-            Log::warning('Itinéraire : réponse illisible');
-
-            return null;
-        }
-
-        $distance = (string) ($xml->Distance ?? '');
-        $travel = (string) ($xml->TravelTime ?? '');
-
-        if (! is_numeric($distance) || ! is_numeric($travel)) {
-            return null;
-        }
-
-        return new RouteLeg(
-            distanceMeters: (int) $distance,
-            travelSeconds: (int) $travel,
-            trafficSeconds: is_numeric((string) ($xml->TrafficTime ?? '')) ? (int) $xml->TrafficTime : null,
-            baseSeconds: is_numeric((string) ($xml->BaseTime ?? '')) ? (int) $xml->BaseTime : null,
-        );
+        return $this->trc->parse($body);
     }
 
     private function configurationFor(string $organizationId): ?OrganizationApiConfiguration

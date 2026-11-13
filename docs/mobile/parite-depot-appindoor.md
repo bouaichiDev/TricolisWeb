@@ -65,6 +65,23 @@ Ce qui ressort :
 - Toute la **réception marchandise** par article (UR/UC/UV, palettes, quantités) manque, comme l'**inventaire**, l'**expédition inter-agences**, la **récupération client** et les **commandes de sortie**.
 - La **clôture forcée** a perdu sa signature et n'exige aucune justification.
 
+### État au 2026-11-13 (commit `8890525`)
+
+La matrice ci-dessous décrit l'état **avant** implémentation. Sept écarts sans décision métier ont depuis été comblés :
+
+| Écart | Fonctions | Nouveau statut | Ce qui a été fait |
+|---|---|---|---|
+| 1 | H3 | Implémenté | Clôture partielle avec motif obligatoire, signature (`ui/SignaturePad`) et droit distinct `receptions.close_partial` ; audit du nombre de colis non constatés |
+| 2 | C6 | Implémenté | Code inconnu → signalement `reception_exceptions` (opération `reception.exception.report`), visible hors ligne, traité au back-office (`receptions.resolve_exceptions`), audité. **Aucun colis ni réception créé.** |
+| 5 | B3, B11, E6 | Implémenté | Vue par commande dans la réception (`ReceptionOrders`) |
+| 6 | D1, D2 | Implémenté | Photos multiples et consultation sur l'appareil (`PackagePhotos`, `GET packages/{id}/photos`) |
+| 7 | H1 | Implémenté | Bilan de clôture : colis reçus non rangés, pour information (la clôture n'exige pas le rangement) |
+| 11 | A5 | Implémenté | `entryMode` (scanner, caméra, saisie) sur constat, rangement et préparation, reporté à l'audit |
+| 12 | I1 | Implémenté | Recherche dans la liste des tournées du dépôt |
+
+Restent soumis à décision métier : 3, 4 (créations exceptionnelles), 8, 9, 10, 13 à 19 (palettes et unités UV/UC/UR,
+inventaire, expédition inter-agences, récupération client, commandes de sortie, regroupement).
+
 ## 4. Matrice de parité
 
 ### A. Accueil, choix du dépôt, scan transversal

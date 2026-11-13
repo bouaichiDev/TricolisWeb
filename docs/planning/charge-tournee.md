@@ -2,7 +2,8 @@
 
 Poids, volume, nombre de colis d'une tournée, et charge restante à bord.
 Une seule règle, une seule implémentation : `App\Modules\Tours\Services\TourLoad`
-(calcul pur : `TourLoadSum`, résultat : `App\Modules\Tours\DTOs\TourLoadFigures`).
+(calcul pur : `TourLoadSum`, résultat : `App\Modules\Tours\DTOs\TourLoadFigures`,
+prévision arrêt par arrêt : `TourStopLoads`, lectures communes : `TourLoadRows`).
 
 ## Avant
 

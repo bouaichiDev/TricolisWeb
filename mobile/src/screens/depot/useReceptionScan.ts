@@ -106,7 +106,8 @@ export function useReceptionScan(reception: ReceptionView, afterWrite: () => Pro
   async function save(found: Finding, photos: Photo[]) {
     const code = checking!.barcode ?? checking!.id
     await receptions.commands.check(reception, checking!, found, photos, entry.current)
-    setNotice({ tone: found.presence === 'missing' || found.condition === 'damaged' ? 'warning' : 'info', code, title: describeFinding(found), stage: 'device' })
+    const damaged = found.condition === 'damaged'
+    setNotice({ tone: found.presence === 'missing' || damaged ? 'warning' : 'info', code, title: describeFinding(found), stage: 'device', ...(damaged ? { message: fr.depotReception.damage.anomalyQueued } : {}) })
     closeSheet()
     await afterWrite()
   }

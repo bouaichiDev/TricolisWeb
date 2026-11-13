@@ -2,7 +2,7 @@ import { EntityCache } from '@/offline/cache'
 import { receptionDb as setup } from '@/testing/receptionDb'
 
 const intact = { presence: 'received', condition: 'intact', comment: null } as const
-const damaged = { presence: 'received', condition: 'damaged', comment: 'Carton enfoncé' } as const
+const damaged = { presence: 'received', condition: 'damaged', comment: 'Carton enfoncé', causeCode: 'crushed' } as const
 
 describe('réceptions : reprises après la relecture de la phase 2', () => {
   it('montre ce que le serveur a accepté tant que les changements ne sont pas redescendus', async () => {

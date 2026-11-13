@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Receptions;
 
+use App\Modules\Receptions\Support\DamageCauses;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Le constat d'un colis, par code-barres scanné ou par lien. Présence et état
- * sont validés ici en forme ; leur cohérence l'est par l'Action.
+ * sont validés ici en forme ; leur cohérence l'est par l'Action. La cause codée d'un
+ * dommage est facultative ici (l'écran ne la propose pas encore), connue si elle est donnée.
  */
 class CheckReceptionPackageRequest extends FormRequest
 {
@@ -18,7 +20,7 @@ class CheckReceptionPackageRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
@@ -29,6 +31,7 @@ class CheckReceptionPackageRequest extends FormRequest
             'condition' => ['nullable', 'string', 'in:unknown,intact,damaged'],
             'comment' => ['nullable', 'string', 'max:500'],
             'expectedVersion' => ['nullable', 'integer', 'min:1'],
+            'causeCode' => DamageCauses::rules(requiredWhenDamaged: false),
         ];
     }
 }

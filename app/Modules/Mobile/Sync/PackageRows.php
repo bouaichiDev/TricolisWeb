@@ -46,6 +46,7 @@ final class PackageRows
         return [
             'id' => $location->id, 'depotId' => $location->depot_id, 'code' => $location->location_code, 'barcode' => $location->barcode,
             'zone' => $location->zone_code, 'aisle' => $location->aisle, 'rack' => $location->rack, 'level' => $location->level,
+            'status' => $location->status,
         ];
     }
 

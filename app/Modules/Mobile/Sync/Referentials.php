@@ -8,6 +8,7 @@ use App\Modules\Collections\Services\CollectionMethods;
 use App\Modules\Drivers\Support\ActivityTypes;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\Handlers\CollectionDeclareHandler;
+use App\Modules\Receptions\Support\DamageCauses;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Statuses\Models\StatusTransition;
 use App\Modules\Tours\Actions\AdvanceTourStop;
@@ -26,7 +27,7 @@ final class Referentials
     public const array SOURCES = [
         MorphMap::RECEPTION, MorphMap::RECEPTION_PACKAGE, MorphMap::PACKAGE, MorphMap::TOUR, MorphMap::TOUR_STOP,
         MorphMap::TOUR_STOP_SERVICE, MorphMap::ORDER_SERVICE, MorphMap::ORDER_SERVICE_PACKAGE, MorphMap::CLAIM,
-        MorphMap::ORDER_SERVICE_COLLECTION, MorphMap::COLLECTION_DECLARATION,
+        MorphMap::ORDER_SERVICE_COLLECTION, MorphMap::COLLECTION_DECLARATION, MorphMap::STOCK_LOCATION,
     ];
 
     public function __construct(private CurrentMobileContext $context) {}
@@ -53,6 +54,13 @@ final class Referentials
                 ])->values()->all(),
             'settings' => [
                 'receptionWindowDays' => DepotFeed::RECENT_DAYS,
+                // Constat « endommagé » : causes codées proposées (une cause est obligatoire, « Autre » exige un commentaire).
+                'receptions' => ['damageCauses' => DamageCauses::settings()],
+                // Rangement : statuts d'emplacement servis (où l'on range), et ceux signalés « temporaire » à l'agent.
+                'storage' => [
+                    'locationStatuses' => array_values((array) config('mobile.depot.storable_location_statuses')),
+                    'temporaryLocationStatuses' => array_values((array) config('mobile.depot.temporary_location_statuses')),
+                ],
                 // Les codes de préparation que l'application pose sans choix : « à préparer » et « prêt » d'un geste.
                 'preparation' => [
                     'pending' => (string) config('mobile.depot.preparation.pending', 'pending'),

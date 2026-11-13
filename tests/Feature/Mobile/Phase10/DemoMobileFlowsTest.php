@@ -34,7 +34,7 @@ it('déroule login, réception, rangement et préparation du dépôt', function 
     $check = static fn (array $payload) => $d->operation('reception.package.check', ['receptionId' => $reception, ...$payload], 'T-JOUR');
 
     ($this->accepted)($d->push('depot', [
-        $check(['packageBarcode' => 'B-1', 'presence' => 'received', 'condition' => 'damaged', 'comment' => 'Carton enfoncé']),
+        $check(['packageBarcode' => 'B-1', 'presence' => 'received', 'condition' => 'damaged', 'causeCode' => 'crushed', 'comment' => 'Carton enfoncé']),
         $check(['packageBarcode' => 'B-2', 'presence' => 'received', 'condition' => 'intact']),
     ]));
     ($this->accepted)($d->push('depot', array_map(static fn (string $code): array => $d->operation('package.store', ['depotId' => substr($scope, 6), 'packageBarcode' => $code, 'locationBarcode' => 'LOC-A01', 'expectedLocationId' => null], 'T-JOUR'), ['B-1', 'B-2'])));

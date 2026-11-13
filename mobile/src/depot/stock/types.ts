@@ -6,6 +6,8 @@ export interface StockLocationRow {
   code: string
   barcode: string | null
   zone: string | null
+  /** Statut du référentiel `stock_location` (« temporary » : emplacement d'attente) ; absent d'une ligne reçue avant son ajout. */
+  status?: string
 }
 
 /** Un colis présent au dépôt, tel que le serveur le sert (`PackageRows::package`). */

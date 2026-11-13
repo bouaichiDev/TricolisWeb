@@ -21,7 +21,7 @@ export interface PackageAnomalyRow {
   id: string
   status: AnomalyStatus
   type: CodeLabel
-  source: 'tour_return' | 'manual'
+  source: 'tour_return' | 'manual' | 'reception'
   reason: string | null
   openedAt: string
   openedBy: PersonRef | null

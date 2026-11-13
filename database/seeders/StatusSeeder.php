@@ -78,15 +78,8 @@ class StatusSeeder extends Seeder
         // enumerations. Ces deux-la n'en ont pas, et leurs codes sont ceux que
         // le projet emploie deja — `replanned` distingue une affectation qui
         // remplace une precedente.
-        MorphMap::TOUR_STOP_SERVICE => [
-            'planned' => 'Planifié',
-            'replanned' => 'Replanifié',
-            'done' => 'Effectué',
-        ],
-        MorphMap::TOUR_PERIOD => [
-            'planned' => 'Planifié',
-            'done' => 'Effectué',
-        ],
+        MorphMap::TOUR_STOP_SERVICE => ['planned' => 'Planifié', 'replanned' => 'Replanifié', 'done' => 'Effectué'],
+        MorphMap::TOUR_PERIOD => ['planned' => 'Planifié', 'done' => 'Effectué'],
         // Facturation. Aucun de ces codes n'était déclaré : seules les fabriques
         // de test les employaient, ce qui en faisait la convention réelle du
         // projet sans que le référentiel ne la connaisse. Ils sont en minuscules
@@ -97,10 +90,7 @@ class StatusSeeder extends Seeder
             'closed' => 'Clôturée',
         ],
         MorphMap::INVOICE_LINE => ['billable' => 'Facturable'],
-        MorphMap::PROVIDER_SETTLEMENT => [
-            'draft' => 'Brouillon',
-            'closed' => 'Clôturé',
-        ],
+        MorphMap::PROVIDER_SETTLEMENT => ['draft' => 'Brouillon', 'closed' => 'Clôturé'],
         // `processing` s'ajoute aux trois codes des fabriques : sans lui, une
         // reprise ne saurait pas distinguer un envoi en vol d'un envoi jamais
         // tenté.
@@ -127,15 +117,13 @@ class StatusSeeder extends Seeder
             // Un emplacement qui existe mais où l'on ne range plus : avarie,
             // travaux, quarantaine.
             'blocked' => 'Bloqué',
+            // Un emplacement d'attente (quai, zone tampon) où l'on range (`mobile.depot.storable_location_statuses`).
+            'temporary' => 'Temporaire',
         ],
         // `released` est écrit par `ReleaseStockReservationAction` en même temps
         // que `released_at` : il ne se choisit pas dans un formulaire de
         // création, mais il doit figurer au référentiel pour s'afficher.
-        MorphMap::STOCK_RESERVATION => [
-            'active' => 'Active',
-            'confirmed' => 'Confirmée',
-            'released' => 'Libérée',
-        ],
+        MorphMap::STOCK_RESERVATION => ['active' => 'Active', 'confirmed' => 'Confirmée', 'released' => 'Libérée'],
     ];
 
     public function run(): void

@@ -66,12 +66,13 @@ describe('scan rapide en réception', () => {
     expect(screen.getByText('Constat du colis B-1')).toBeOnTheScreen()
     expect(screen.getByTestId('condition-damaged')).toBeSelected()
 
+    await fireEvent.press(screen.getByTestId('cause-crushed'))
     await fireEvent.changeText(screen.getByTestId('check-comment'), 'Carton enfoncé')
     await fireEvent.press(screen.getByTestId('check-save'))
 
     expect(await within(await screen.findByTestId('scan-result')).findByText('Reçu, Endommagé')).toBeOnTheScreen()
     const batch = await outbox.nextBatch(5)
-    expect(batch.at(-1)).toMatchObject({ payload: { condition: 'damaged', comment: 'Carton enfoncé' } })
+    expect(batch.at(-1)).toMatchObject({ payload: { condition: 'damaged', causeCode: 'crushed', comment: 'Carton enfoncé' } })
   })
 
   it('un colis manquant se déclare depuis la liste', async () => {

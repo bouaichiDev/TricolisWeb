@@ -100,16 +100,15 @@ return [
         ProofHandler::class,
         ClaimHandler::class,
         CollectionDeclareHandler::class,
-        UnloadHandler::class,
-        RestituteHandler::class,
-        SubmitReturnHandler::class,
-        ConfirmReturnHandler::class,
-        CloseReturnHandler::class,
+        UnloadHandler::class, RestituteHandler::class,
+        SubmitReturnHandler::class, ConfirmReturnHandler::class, CloseReturnHandler::class,
         DriverActivityStartHandler::class, DriverActivityEndHandler::class,
     ],
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
-        'storable_location_statuses' => ['active'],
+        // `temporary` : emplacement d'attente (quai, zone tampon) où l'on range aussi, signalé « Temporaire » à l'agent (écart 13).
+        'storable_location_statuses' => ['active', 'temporary'],
+        'temporary_location_statuses' => ['temporary'],
         // Comment le code a été saisi (`entryMode` du constat, du rangement, de la préparation), reporté à l'audit.
         'entry_modes' => ['scanner', 'camera', 'manual'],
         // Codes du référentiel `order_service_package` : à préparer, et prêt (posé d'un geste par le scan).

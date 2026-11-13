@@ -1,48 +1,59 @@
 import { useState } from 'react'
 
 import { MAX_PHOTOS, type Photo, withPhoto } from '@/depot/entryMode'
+import { type DamageCause, damageProblem } from '@/depot/receptions/damage'
 import type { Condition, Finding, PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
 import { failureMessage } from '@/runtime/storageMessage'
 import { ActionRow, Banner, Button, FormSheet, PhotoPicker, Segmented, TextField } from '@/ui'
 
+import { DamageCausePicker } from './DamageCausePicker'
 import { PhotoCapture } from './PhotoCapture'
 
 interface CheckPackageSheetProps {
   pkg: PackageView | null
   /** L'état proposé à l'ouverture : « Signaler un problème » part d'un colis abîmé. */
   seed?: Condition
+  /** Causes de dommage servies par l'API : une est obligatoire pour un colis endommagé. */
+  causes?: DamageCause[]
   onSave: (found: Finding, photos: Photo[]) => Promise<void>
   onClose: () => void
 }
 
-/** La fiche de constat d'un colis : présence, état, commentaire, jusqu'à cinq photos (sans doublon). */
-export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: CheckPackageSheetProps) {
+/**
+ * La fiche de constat d'un colis : présence, état, cause d'un dommage (une anomalie s'ouvrira),
+ * commentaire (obligatoire si la cause l'exige), jusqu'à cinq photos (sans doublon).
+ */
+export function CheckPackageSheet({ pkg, seed = 'intact', causes = [], onSave, onClose }: CheckPackageSheetProps) {
   const [presence, setPresence] = useState<Finding['presence']>('received')
   const [condition, setCondition] = useState<Condition>(seed)
   const [comment, setComment] = useState('')
+  const [cause, setCause] = useState<string | null>(null)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const commentRequired = presence === 'received' && condition === 'damaged'
+  const damaged = presence === 'received' && condition === 'damaged'
+  const commentRequired = damaged && causes.some((entry) => entry.code === cause && entry.requiresComment)
 
   function reset() {
     setPresence('received')
     setCondition('intact')
     setComment('')
+    setCause(null)
     setPhotos([])
     setError(null)
   }
 
   function changeComment(value: string) {
     setComment(value)
-    if (error === fr.receptions.check.commentRequired && value.trim() !== '') setError(null)
+    if (commentRequired && value.trim() !== '') setError(null)
   }
 
   async function save() {
-    const found: Finding = { presence, condition: presence === 'missing' ? 'unknown' : condition, comment: comment.trim() === '' ? null : comment.trim() }
-    if (found.condition === 'damaged' && found.comment === null) return setError(fr.receptions.check.commentRequired)
+    const found: Finding = { presence, condition: presence === 'missing' ? 'unknown' : condition, comment: comment.trim() === '' ? null : comment.trim(), causeCode: damaged ? cause : null }
+    const problem = damageProblem(found, causes)
+    if (problem !== null) return setError(problem)
     setBusy(true)
     try {
       await onSave(found, photos)
@@ -82,6 +93,7 @@ export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: Che
           onChange={setCondition}
         />
       ) : null}
+      {damaged ? <DamageCausePicker causes={causes} value={cause} onChange={(code) => { setCause(code); setError(null) }} /> : null}
       <TextField
         label={commentRequired ? fr.receptions.check.requiredCommentLabel : fr.receptions.check.comment}
         value={comment}

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { EntryMode } from '@/depot/entryMode'
+import { useReferentials } from '@/depot/receptions/useReceptions'
+import { isTemporaryLocation, temporaryLabel } from '@/depot/stock/temporary'
 import type { PackageView, StockLocationRow } from '@/depot/stock/types'
 import { useStoredPackages } from '@/depot/stock/useStock'
 import { fr } from '@/i18n/fr'
@@ -39,12 +41,14 @@ export function StoreScreen({ depotId, initialLocation, onBack }: StoreProps) {
   const { stock } = useServices()
   const { runner } = useSync()
   const palette = usePalette()
+  const referentials = useReferentials()
   const [location, setLocation] = useState<StockLocationRow | null>(null)
   const [notice, setNotice] = useState<ScanNotice | null>(null)
   const [stored, setStored] = useState<{ id: string; code: string; locationCode: string }[]>([])
   const [camera, setCamera] = useState(false)
   const ids = useMemo(() => stored.map((entry) => entry.id), [stored])
   const { data: packages } = useStoredPackages(depotId, ids)
+  const temporary = location !== null && isTemporaryLocation(referentials, location)
   const waiting = stored.filter((entry) => !packages.has(entry.id) || packages.get(entry.id)?.local?.kind === 'pending').length
 
   useEffect(() => {
@@ -98,6 +102,12 @@ export function StoreScreen({ depotId, initialLocation, onBack }: StoreProps) {
               <Icon name="mapPin" size={24} color={location === null ? palette.muted : palette.primary} />
               <Text style={[styles.instruction, { color: palette.text }]}>{location === null ? fr.stock.store.scanLocation : fr.stock.store.location(location.code)}</Text>
             </View>
+            {temporary ? (
+              <View style={styles.temporary}>
+                <StatusBadge tone="warning" icon="clock" label={temporaryLabel(referentials, location)} testID="store-temporary" />
+                <Text style={[styles.hint, { color: palette.muted }]}>{t.temporaryHint}</Text>
+              </View>
+            ) : null}
           </Card>
           {waiting > 0 ? <StageBadge stage="device" label={fr.stock.store.queued(waiting)} /> : null}
         </>
@@ -117,4 +127,6 @@ export function StoreScreen({ depotId, initialLocation, onBack }: StoreProps) {
 const styles = StyleSheet.create({
   destination: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   instruction: { ...type.heading, flexShrink: 1 },
+  temporary: { gap: spacing.xs, marginTop: spacing.sm, alignItems: 'flex-start' },
+  hint: { ...type.small },
 })

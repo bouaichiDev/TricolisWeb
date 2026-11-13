@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { anomalyNote } from '@/depot/receptions/damage'
 import type { PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
 import { Button, PackageCard, spacing, Text, type Tone, type, usePalette } from '@/ui'
@@ -30,12 +31,18 @@ interface PackageRowProps {
 
 /**
  * Un colis de la réception : l'état serveur, recouvert du constat en attente
- * (« En attente d'envoi »), ou une carte de conflit avec les deux valeurs.
+ * (« En attente d'envoi »), ou une carte de conflit avec les deux valeurs ; et la suite
+ * donnée à un dommage : l'anomalie ouverte (servie), ou celle qui s'ouvrira à l'envoi.
  */
 export const PackageRow = memo(function PackageRow({ pkg, onCheck, onKeepServer }: PackageRowProps) {
   const palette = usePalette()
   const { local } = pkg
   const code = pkg.barcode ?? pkg.id
+  const note = anomalyNote(pkg)
+  const details = [
+    ...(note ? [{ text: note.text, icon: 'clipboard' as const, tone: note.served ? 'warning' as const : undefined, testID: `anomaly-${pkg.barcode}` }] : []),
+    ...(local?.kind === 'rejected' ? [{ text: fr.depot.reception.refused(local.message), icon: 'alertCircle' as const, tone: 'danger' as const }] : []),
+  ]
 
   return (
     <PackageCard
@@ -44,7 +51,7 @@ export const PackageRow = memo(function PackageRow({ pkg, onCheck, onKeepServer 
       status={{ label: describeFinding(local?.kind === 'pending' ? local.proposed : pkg), tone: toneOf(pkg) }}
       stage={local?.kind === 'pending' ? 'device' : null}
       stageLabel={fr.receptions.pendingBadge}
-      details={local?.kind === 'rejected' ? [{ text: fr.depot.reception.refused(local.message), icon: 'alertCircle', tone: 'danger' }] : []}
+      details={details}
       tone={local?.kind === 'conflict' ? 'warning' : local?.kind === 'rejected' ? 'danger' : undefined}
       onPress={onCheck ? () => onCheck(pkg) : undefined}
       testID={`package-${pkg.barcode}`}

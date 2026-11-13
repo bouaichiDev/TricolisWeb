@@ -59,18 +59,28 @@ describe('réceptions sur l’appareil', () => {
     expect(await outbox.counts()).toMatchObject({ pending: 1, conflict: 0, resolved: 1 })
   })
 
-  it('exige un commentaire pour un colis abîmé, sans rien écrire', async () => {
+  it('exige la cause d’un colis abîmé, sans rien écrire', async () => {
     const { repository, commands, outbox, view } = await setup()
 
-    await expect(commands.check(await view(), repository.findByBarcode(await view(), 'B-1')!, { presence: 'received', condition: 'damaged', comment: ' ' }))
-      .rejects.toThrow('commentaire est obligatoire')
+    await expect(commands.check(await view(), repository.findByBarcode(await view(), 'B-1')!, { presence: 'received', condition: 'damaged', comment: 'Coin' }))
+      .rejects.toThrow('Choisissez la cause du dommage.')
     expect(await outbox.counts()).toMatchObject({ pending: 0 })
+  })
+
+  it('envoie la cause avec un constat endommagé, jamais avec un autre', async () => {
+    const { repository, commands, outbox, view } = await setup()
+    await commands.check(await view(), repository.findByBarcode(await view(), 'B-1')!, { presence: 'received', condition: 'damaged', comment: null, causeCode: 'crushed' })
+    await commands.check(await view(), repository.findByBarcode(await view(), 'B-2')!, { presence: 'received', condition: 'intact', comment: null, causeCode: 'crushed' })
+
+    const [first, second] = await outbox.nextBatch(5)
+    expect(first.payload).toMatchObject({ condition: 'damaged', causeCode: 'crushed' })
+    expect(second.payload).not.toHaveProperty('causeCode')
   })
 
   it('une photo dépend de son constat et attend son envoi', async () => {
     const { db, repository, commands, outbox, view } = await setup()
     const check = await commands.check(await view(), repository.findByBarcode(await view(), 'B-3')!,
-      { presence: 'received', condition: 'damaged', comment: 'Carton enfoncé' }, { path: 'file:///p.jpg', sha256: 'c'.repeat(64) })
+      { presence: 'received', condition: 'damaged', comment: 'Carton enfoncé', causeCode: 'crushed' }, { path: 'file:///p.jpg', sha256: 'c'.repeat(64) })
 
     const photo = (await db.first<{ operation_id: string; depends_on: string; payload: string }>("SELECT * FROM outbox WHERE type = 'reception.package.photo'"))!
 

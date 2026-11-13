@@ -12,7 +12,8 @@ use App\Modules\Receptions\Enums\ReceptionPresence;
  *
  * `expectedVersion` est la version que l'agent avait sous les yeux : si le
  * serveur a changé depuis, le constat est refusé en conflit. `entryMode` : comment
- * le code a été saisi (douchette, caméra, clavier), reporté à l'audit.
+ * le code a été saisi (douchette, caméra, clavier), reporté à l'audit. `causeCode` :
+ * la cause codée d'un dommage (`receptions.damage_causes`), reportée à l'audit et à l'anomalie.
  */
 final readonly class CheckReceptionPackageData
 {
@@ -24,6 +25,7 @@ final readonly class CheckReceptionPackageData
         public ?string $comment = null,
         public ?int $expectedVersion = null,
         public ?string $entryMode = null,
+        public ?string $causeCode = null,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class CheckReceptionPackageData
             comment: $comment === '' ? null : $comment,
             expectedVersion: isset($data['expectedVersion']) ? (int) $data['expectedVersion'] : null,
             entryMode: isset($data['entryMode']) ? (string) $data['entryMode'] : null,
+            causeCode: isset($data['causeCode']) && $data['causeCode'] !== '' ? (string) $data['causeCode'] : null,
         );
     }
 }

@@ -14,11 +14,12 @@ export function targets(operation: TargetOperation, pkg: ReceptionPackageRow): b
 }
 
 function finding(operation: TargetOperation): Finding {
-  const { presence, condition, comment } = operation.payload
+  const { presence, condition, comment, causeCode } = operation.payload
   return {
     presence: presence === 'missing' ? 'missing' : 'received',
     condition: condition === 'intact' || condition === 'damaged' ? condition : 'unknown',
     comment: typeof comment === 'string' ? comment : null,
+    causeCode: typeof causeCode === 'string' ? causeCode : null,
   }
 }
 

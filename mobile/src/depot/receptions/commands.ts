@@ -4,6 +4,7 @@ import { Outbox } from '@/offline/outbox'
 
 import { distinctPhotos, type EntryMode, type Photo } from '../entryMode'
 
+import { damageProblem } from './damage'
 import { REPORT } from './exceptions'
 import { CHECK, targets, versionAfter } from './overlay'
 import type { Finding, PackageView, ReceptionView } from './types'
@@ -39,11 +40,12 @@ export class ReceptionCommands {
    * - un conflit sur ce colis → la version serveur montrée, et le conflit
    *   est tranché par ce nouveau constat.
    * Jusqu'à cinq photos, sans doublon : une opération chacune, qui dépend du constat.
+   * Endommagé : la cause codée part avec le constat ; le serveur ouvre l'anomalie « endommagé ».
    */
   async check(reception: ReceptionView, pkg: PackageView, found: Finding, photos?: Photo | readonly Photo[], entryMode?: EntryMode): Promise<string> {
-    if (found.condition === 'damaged' && (found.comment ?? '').trim() === '') {
-      throw new Error('Décrivez le dommage : le commentaire est obligatoire pour un colis abîmé.')
-    }
+    const problem = damageProblem(found)
+    if (problem !== null) throw new Error(problem)
+    const cause = found.condition === 'damaged' && found.causeCode ? { causeCode: found.causeCode } : {}
 
     const target = { type: 'reception', id: reception.id }
 
@@ -59,7 +61,7 @@ export class ReceptionCommands {
       const checkId = await this.outbox.enqueue(tx, {
         type: CHECK, target, dependsOn: pending ? [pending.operationId] : [],
         entityVersion: pending ? versionAfter(pkg, mine.filter((operation) => operation.status === 'pending')) : serverVersion,
-        payload: { receptionId: reception.id, receptionPackageId: pkg.id, presence: found.presence, condition: found.condition, comment: found.comment, ...(entryMode ? { entryMode } : {}) },
+        payload: { receptionId: reception.id, receptionPackageId: pkg.id, presence: found.presence, condition: found.condition, comment: found.comment, ...cause, ...(entryMode ? { entryMode } : {}) },
       })
 
       for (const photo of distinctPhotos(photos)) {

@@ -40,6 +40,8 @@ appId: com.tricolis.mobile
 - tapOn:
     id: "condition-damaged"
 - tapOn:
+    id: "cause-crushed"
+- tapOn:
     id: "check-comment"
 - inputText: "Carton enfonce"
 - tapOn:

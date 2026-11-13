@@ -35,12 +35,24 @@ export interface ReceptionPackageRow {
   comment: string | null
   checkedAt: string | null
   version: number
+  /** L'anomalie non résolue du colis (celle qu'ouvre un constat « endommagé ») ; absente d'une ligne reçue avant son ajout. */
+  anomaly?: ServedAnomaly | null
+}
+
+/** Une anomalie de colis telle que le serveur la sert sur la ligne (`ReceptionRows::package`). */
+export interface ServedAnomaly {
+  id: string
+  type: string
+  label: string
+  status: string
 }
 
 export interface Finding {
   presence: Exclude<Presence, 'expected'>
   condition: Condition
   comment: string | null
+  /** La cause codée d'un dommage (`settings.receptions.damageCauses`), obligatoire pour un colis endommagé. */
+  causeCode?: string | null
 }
 
 /**

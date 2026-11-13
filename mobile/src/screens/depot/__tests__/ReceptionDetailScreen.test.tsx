@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
 import { fr } from '@/i18n/fr'
+import { EntityCache } from '@/offline/cache'
 import { AppProvider } from '@/runtime/AppProvider'
 import { depotFixture } from '@/testing/depotFixture'
 
@@ -30,16 +31,22 @@ async function scan(code: string) {
 }
 
 describe('réception au dépôt', () => {
-  it('scanne un colis attendu, exige un commentaire pour un dommage, puis le montre en attente', async () => {
+  it('scanne un colis attendu, exige la cause d’un dommage (et un commentaire pour « Autre »), puis le montre en attente', async () => {
     const { outbox } = await open()
 
     await fireEvent.press(screen.getByTestId('scan-mode-detail'))
     await scan('b-1')
     expect(screen.getByText('Constat du colis B-1')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('condition-damaged'))
+    expect(screen.getByTestId('cause-anomaly-hint')).toHaveTextContent('Une anomalie « endommagé » sera ouverte pour le responsable.')
+    await fireEvent.press(screen.getByTestId('check-save'))
+    expect(screen.getByTestId('check-error')).toHaveTextContent('Choisissez la cause du dommage.')
+
+    await fireEvent.press(screen.getByTestId('cause-other'))
+    expect(screen.queryByTestId('check-error')).toBeNull()
     expect(screen.getByLabelText('Commentaire obligatoire')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('check-save'))
-    expect(screen.getByTestId('check-error')).toHaveTextContent('Décrivez le dommage : le commentaire est obligatoire pour un colis abîmé.')
+    expect(screen.getByTestId('check-error')).toHaveTextContent('Précisez le dommage : le commentaire est obligatoire pour la cause « Autre ».')
 
     await fireEvent.changeText(screen.getByTestId('check-comment'), 'Carton enfoncé')
     expect(screen.queryByTestId('check-error')).toBeNull()
@@ -47,7 +54,33 @@ describe('réception au dépôt', () => {
 
     expect(await screen.findByText('En attente d’envoi')).toBeOnTheScreen()
     expect(screen.getByText('1 constat en attente d’envoi')).toBeOnTheScreen()
-    expect(await outbox.counts()).toMatchObject({ pending: 1 })
+    expect(screen.getByTestId('anomaly-B-1')).toHaveTextContent('Une anomalie « endommagé » sera ouverte pour le responsable.')
+    expect((await outbox.nextBatch(5))[0].payload).toMatchObject({ condition: 'damaged', causeCode: 'other', comment: 'Carton enfoncé' })
+  })
+
+  it('une cause précise se passe de commentaire', async () => {
+    const { outbox } = await open()
+
+    await fireEvent.press(screen.getByTestId('package-B-2'))
+    await fireEvent.press(screen.getByTestId('condition-damaged'))
+    await fireEvent.press(screen.getByTestId('cause-crushed'))
+    expect(screen.queryByLabelText('Commentaire obligatoire')).toBeNull()
+    await fireEvent.press(screen.getByTestId('check-save'))
+
+    expect(await screen.findByTestId('anomaly-B-2')).toBeOnTheScreen()
+    expect((await outbox.nextBatch(5))[0].payload).toMatchObject({ causeCode: 'crushed', comment: null })
+  })
+
+  it('montre sur la ligne l’anomalie servie par le serveur', async () => {
+    const fixture = await depotFixture()
+    await fixture.db.transaction((tx) => new EntityCache(fixture.db).applyRows(tx, { receptionPackages: [{
+      id: 'PB-2', receptionId: 'R1', barcode: 'B-2', reference: null, description: null, presence: 'received', condition: 'damaged', status: 'checked',
+      comment: null, checkedAt: '2026-11-13T08:00:00Z', version: 2, anomaly: { id: 'A1', type: 'damaged', label: 'Endommagé', status: 'open' },
+    }] }, 'depot:DEP1'))
+    await render(<AppProvider services={fixture.services}><ReceptionDetailScreen id="R1" /></AppProvider>)
+
+    expect(await screen.findByTestId('anomaly-B-2')).toHaveTextContent('Anomalie ouverte : Endommagé')
+    expect(screen.queryByTestId('anomaly-B-1')).toBeNull()
   })
 
   it('dit qu’un code ne fait pas partie de la réception', async () => {

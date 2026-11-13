@@ -101,10 +101,13 @@ export function loadTestIds(): { fixed: Set<string>; templates: string[] } {
 }
 
 /** Les valeurs qu'un trou de `testID` peut prendre : codes de la démonstration, de la configuration et de l'application. */
+/** Les seules causes de dommage de `config/receptions.php` : le reste du fichier (« colis inconnu »…) n'est pas un code. */
+const damageCauseBlock = () => /'damage_causes' => \[([^\]]*)\]/.exec(read(REPO, 'config', 'receptions.php'))?.[1] ?? ''
+
 export function loadKnownValues(): { demo: string; codes: string } {
   const demo = ['DemoMobileSeeder.php', 'Support/MobileDemoAccounts.php', 'Support/MobileDemoTours.php'].map((file) => read(REPO, 'database', 'seeders', file)).join('\n')
   const codes = [
-    read(REPO, 'config', 'mobile.php'), read(REPO, 'database', 'seeders', 'PreparationStatusSeeder.php'),
+    read(REPO, 'config', 'mobile.php'), damageCauseBlock(), read(REPO, 'database', 'seeders', 'PreparationStatusSeeder.php'),
     read(MOBILE, 'src', 'navigation', 'tabs.ts'), read(MOBILE, 'src', 'driver', 'completion', 'summary.ts'), read(MOBILE, 'src', 'driver', 'activities', 'actions.ts'), read(MOBILE, 'src', 'screens', 'driver', 'ExecutionSheet.tsx'),
   ].join('\n')
   return { demo, codes }

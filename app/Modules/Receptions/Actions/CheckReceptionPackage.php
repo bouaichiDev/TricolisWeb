@@ -11,6 +11,8 @@ use App\Modules\Receptions\Enums\ReceptionPresence;
 use App\Modules\Receptions\Exceptions\ReceptionConflict;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
+use App\Modules\Receptions\Services\ReceptionDamageAnomaly;
+use App\Modules\Receptions\Support\DamageCauses;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,12 +25,17 @@ use Illuminate\Validation\ValidationException;
  * La réception (déjà verrouillée par l'appelant) puis le lien sont relus sous
  * verrou. Une version périmée — ou un scan sans version sur un colis déjà
  * constaté autrement — lève un conflit ; le même constat rejoué ne réécrit rien. Le premier constat fait passer la réception « en cours ».
+ *
+ * Endommagé : une cause codée (`receptions.damage_causes`) et, si elle ne suffit pas ou
+ * manque, un commentaire ; une anomalie « endommagé » s'ouvre dans la même transaction
+ * (`ReceptionDamageAnomaly`, sans doublon), sans effet sur le stock comptable.
+ * Manquant : aucune anomalie, le colis n'a jamais été reçu.
  */
 final readonly class CheckReceptionPackage
 {
     public const array CLOSED = ['closed', 'partial'];
 
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(private WriteAuditLog $audit, private ReceptionDamageAnomaly $damage) {}
 
     public function execute(Reception $reception, CheckReceptionPackageData $data, AuditContext $context): ReceptionPackage
     {
@@ -63,7 +70,11 @@ final readonly class CheckReceptionPackage
                 $reception->forceFill(['status' => 'in_progress', 'version' => $reception->version + 1])->save();
             }
 
-            $after = $link->only(['presence', 'condition', 'comment', 'status']) + ($data->entryMode === null ? [] : ['entryMode' => $data->entryMode]);
+            $anomaly = $data->condition === ReceptionCondition::DAMAGED ? $this->damage->open($reception, $link, $data->causeCode, $context) : null;
+
+            $after = $link->only(['presence', 'condition', 'comment', 'status']) + array_filter(
+                ['entryMode' => $data->entryMode, 'causeCode' => $data->causeCode, 'anomalyId' => $anomaly?->id], static fn (?string $value): bool => $value !== null,
+            );
             $this->audit->execute($context->organizationId, $context->user, 'reception_package.checked', $link, $before, $after, null, $context->ipAddress);
 
             return $link;
@@ -84,7 +95,16 @@ final readonly class CheckReceptionPackage
             $this->fail('condition', 'Indiquez si le colis reçu est intact ou endommagé.');
         }
 
-        if ($data->condition === ReceptionCondition::DAMAGED && $data->comment === null) {
+        if ($data->causeCode !== null && ! DamageCauses::known($data->causeCode)) {
+            $this->fail('causeCode', 'Cause de dommage inconnue.');
+        }
+
+        if ($data->causeCode !== null && $data->condition !== ReceptionCondition::DAMAGED) {
+            $this->fail('causeCode', 'Une cause de dommage ne se donne qu’à un colis endommagé.');
+        }
+
+        // Une cause codée suffit, sauf celle qui ne dit rien (« Autre ») ; sans cause, le commentaire décrit le dommage.
+        if ($data->condition === ReceptionCondition::DAMAGED && $data->comment === null && ($data->causeCode === null || DamageCauses::requiresComment($data->causeCode))) {
             $this->fail('comment', 'Décrivez le dommage constaté.');
         }
     }

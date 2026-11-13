@@ -44,6 +44,9 @@ class PackageAnomaly extends Model
 
     public const string SOURCE_MANUAL = 'manual';
 
+    /** Ouverte par un constat « endommagé » à la réception camion (écart 3). */
+    public const string SOURCE_RECEPTION = 'reception';
+
     protected $table = 'package_anomalies';
 
     protected $keyType = 'string';

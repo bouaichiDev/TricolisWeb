@@ -2,6 +2,7 @@
 
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Orders\Models\Order;
+use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Receptions\Actions\CheckReceptionPackage;
 use App\Modules\Receptions\DTOs\CheckReceptionPackageData;
@@ -75,4 +76,11 @@ it('ne réécrit rien quand le même constat est rejoué', function (): void {
 
     expect($again->version)->toBe(2)
         ->and(AuditLog::where('action', 'reception_package.checked')->count())->toBe(1);
+});
+
+it('ouvre aussi l’anomalie « endommagé » d’un constat du back-office, sans cause codée', function (): void {
+    $link = ($this->check)(['packageBarcode' => 'B-1', 'presence' => 'received', 'condition' => 'damaged', 'comment' => 'Carton enfoncé']);
+
+    expect(PackageAnomaly::where('package_id', $link->package_id)->sole()->only(['anomaly_type', 'source']))->toBe(['anomaly_type' => 'damaged', 'source' => 'reception'])
+        ->and(PackageAnomaly::sole()->reason)->toEndWith(' : Carton enfoncé');
 });

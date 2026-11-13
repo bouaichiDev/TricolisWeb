@@ -54,6 +54,8 @@ export const depot = {
     refused: (message: string | null) => `Rangement refusé par le serveur${message ? ` : ${message}` : ''}`,
     conflict: 'Conflit à trancher sur la fiche du colis',
     limit: 'Seuls les 50 premiers résultats sont affichés : précisez la recherche.',
+    temporary: 'Temporaire',
+    temporaryHint: 'Emplacement d’attente : le colis devra être rangé à sa place définitive.',
   },
   returnScan: {
     unknownTitle: 'Pas dans ce retour',

@@ -30,6 +30,15 @@ export const depotReception = {
     filtered: (number: string | null) => `Commande ${number ?? '—'} : seuls ses colis sont affichés`,
     showAll: 'Toutes les commandes',
   },
+  damage: {
+    cause: 'Cause du dommage',
+    causeRequired: 'Choisissez la cause du dommage.',
+    causesMissing: 'Les causes de dommage ne sont pas encore sur l’appareil : synchronisez avant de déclarer un colis endommagé.',
+    commentRequired: (label: string) => `Précisez le dommage : le commentaire est obligatoire pour la cause « ${label} ».`,
+    anomalyHint: 'Une anomalie « endommagé » sera ouverte pour le responsable.',
+    anomalyQueued: 'Anomalie « endommagé » ouverte à l’envoi du constat.',
+    anomalyOpen: (label: string) => `Anomalie ouverte : ${label}`,
+  },
   photos: {
     title: 'Photos',
     empty: 'Aucune photo pour ce colis.',

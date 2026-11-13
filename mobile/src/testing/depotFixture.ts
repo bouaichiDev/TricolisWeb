@@ -25,7 +25,10 @@ export async function depotFixture(permissions = ['mobile.depot.access', 'recept
   const fake = fakeServices({
     outcomes: [{ kind: 'ok', token: 't1', profile: profile({ permissions }) }],
     receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
-    referentials: { statuses: [{ source: 'reception', code: 'in_progress', label: 'En cours', position: 20, requiresReason: false }], transitions: [], settings: {} },
+    referentials: {
+      statuses: [{ source: 'reception', code: 'in_progress', label: 'En cours', position: 20, requiresReason: false }], transitions: [],
+      settings: { receptions: { damageCauses: [{ code: 'crushed', label: 'Écrasé', requiresComment: false }, { code: 'other', label: 'Autre', requiresComment: true }] } },
+    },
   })
   await fake.session.login({ email: 'sara@test', password: 'password' })
 

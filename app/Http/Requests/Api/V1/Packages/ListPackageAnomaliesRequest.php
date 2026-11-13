@@ -23,7 +23,7 @@ class ListPackageAnomaliesRequest extends ListRequest
         return array_merge(parent::rules(), [
             'status' => ['sometimes', 'string', Rule::in(AnomalyCodes::statuses())],
             'type' => ['sometimes', 'string', Rule::in(AnomalyCodes::types())],
-            'source' => ['sometimes', 'string', Rule::in([PackageAnomaly::SOURCE_TOUR_RETURN, PackageAnomaly::SOURCE_MANUAL])],
+            'source' => ['sometimes', 'string', Rule::in([PackageAnomaly::SOURCE_TOUR_RETURN, PackageAnomaly::SOURCE_MANUAL, PackageAnomaly::SOURCE_RECEPTION])],
             'depotId' => ['sometimes', 'ulid'],
             'tourId' => ['sometimes', 'ulid'],
             'from' => ['sometimes', 'date_format:Y-m-d'],

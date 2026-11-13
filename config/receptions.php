@@ -28,4 +28,17 @@ return [
             'exceptional_creation' => ['label' => 'Création exceptionnelle à faire', 'status' => 'resolved'],
         ],
     ],
+    // Causes codées d'un dommage constaté (écart 8), choisies au constat « endommagé » : code => libellé.
+    // Reportées à l'audit du constat et dans le motif de l'anomalie « endommagé » ouverte par lui (écart 3).
+    'damage_causes' => [
+        'crushed' => 'Écrasé',
+        'torn' => 'Déchiré ou ouvert',
+        'wet' => 'Mouillé',
+        'pierced' => 'Percé',
+        'missing_parts' => 'Contenu manquant',
+        'other' => 'Autre',
+    ],
+    // Les causes qui ne disent pas assez à elles seules : le commentaire devient obligatoire.
+    // Sans cause (constat du back-office), il l'est toujours.
+    'damage_causes_requiring_comment' => ['other'],
 ];

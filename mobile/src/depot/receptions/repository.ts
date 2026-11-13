@@ -3,6 +3,7 @@ import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
 import { CLOSE } from './commands'
+import { exceptionsOf, type ReceptionExceptionRow } from './exceptions'
 import { freshest, overlay, progress } from './overlay'
 import type { PackageView, ReceptionPackageRow, ReceptionRow, ReceptionView } from './types'
 
@@ -25,8 +26,8 @@ export class ReceptionRepository {
     this.outbox = new Outbox(db)
   }
 
-  /** Les réceptions d'un dépôt, ouvertes d'abord, puis par date attendue. */
-  async list(depotId: string, search = ''): Promise<(ReceptionRow & { progress: ReturnType<typeof progress> })[]> {
+  /** Les réceptions d'un dépôt, ouvertes d'abord, puis par date attendue ; `exceptions` : colis inconnus signalés encore ouverts. */
+  async list(depotId: string, search = ''): Promise<(ReceptionRow & { progress: ReturnType<typeof progress>; exceptions: number })[]> {
     const needle = normalize(search)
     const receptions = (await this.cache.list<ReceptionRow>('reception', DEPOTS))
       .filter((reception) => reception.depotId === depotId)
@@ -34,7 +35,9 @@ export class ReceptionRepository {
         .some((field) => normalize(field).includes(needle)))
       .sort((a, b) => Number(a.closedAt !== null) - Number(b.closedAt !== null) || (a.expectedAt ?? '').localeCompare(b.expectedAt ?? ''))
 
-    return Promise.all(receptions.map(async (reception) => ({ ...reception, progress: progress(await this.packages(reception.id)) })))
+    return Promise.all(receptions.map(async (reception) => ({
+      ...reception, progress: progress(await this.packages(reception.id)), exceptions: (await this.exceptions(reception.id)).length,
+    })))
   }
 
   async detail(id: string): Promise<ReceptionView | null> {
@@ -54,6 +57,7 @@ export class ReceptionRepository {
       closeConflict: lastClose?.status === 'conflict'
         ? { operationId: lastClose.operationId, server: (lastClose.result?.current ?? {}) as Partial<ReceptionRow>, message: lastClose.result?.message ?? null }
         : null,
+      exceptions: await this.exceptions(id),
     }
   }
 
@@ -74,6 +78,11 @@ export class ReceptionRepository {
       const pkg = this.findByBarcode(reception, code)
       return pkg === null ? [] : [{ reception, pkg }]
     })
+  }
+
+  private async exceptions(receptionId: string) {
+    const rows = (await this.cache.list<ReceptionExceptionRow>('reception_exception', DEPOTS)).filter((row) => row.receptionId === receptionId)
+    return exceptionsOf(rows, await this.outbox.forTarget(undefined, { type: 'reception', id: receptionId }, ['pending']))
   }
 
   private async packages(receptionId: string): Promise<PackageView[]> {

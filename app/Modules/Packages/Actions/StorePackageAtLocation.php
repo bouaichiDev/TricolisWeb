@@ -19,15 +19,15 @@ use Illuminate\Support\Facades\DB;
  * (`$expectedLocationId`, `null` : aucun) en tient lieu. S'il a changé
  * entre-temps, conflit — jamais d'écrasement. Ranger un colis là où il est
  * déjà ne réécrit rien. Chaque rangement est audité (`package.stored`, de →
- * vers) : c'est la chaîne de garde du colis.
+ * vers, et le mode de saisie s'il est connu) : c'est la chaîne de garde du colis.
  */
 final readonly class StorePackageAtLocation
 {
     public function __construct(private WriteAuditLog $audit) {}
 
-    public function execute(Package $package, StockLocation $location, ?string $expectedLocationId, AuditContext $context): Package
+    public function execute(Package $package, StockLocation $location, ?string $expectedLocationId, AuditContext $context, ?string $entryMode = null): Package
     {
-        return DB::transaction(function () use ($package, $location, $expectedLocationId, $context): Package {
+        return DB::transaction(function () use ($package, $location, $expectedLocationId, $context, $entryMode): Package {
             $locked = Package::whereKey($package->getKey())->lockForUpdate()->firstOrFail();
             $current = $locked->current_stock_location_id;
 
@@ -41,7 +41,8 @@ final readonly class StorePackageAtLocation
 
             $locked->forceFill(['current_stock_location_id' => $location->id])->save();
             $this->audit->execute($context->organizationId, $context->user, 'package.stored', $locked,
-                ['locationId' => $current], ['locationId' => $location->id, 'locationCode' => $location->location_code], null, $context->ipAddress);
+                ['locationId' => $current], ['locationId' => $location->id, 'locationCode' => $location->location_code] + ($entryMode === null ? [] : ['entryMode' => $entryMode]),
+                null, $context->ipAddress);
 
             return $locked;
         });

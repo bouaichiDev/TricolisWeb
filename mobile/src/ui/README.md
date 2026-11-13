@@ -59,6 +59,7 @@ Une couleur nouvelle ou une paire nouvelle : l'ajouter à `theme.ts` (les deux t
 | `TextField` | `label`, `icon`, `trailing`, `hint`, `error`, et les props de `TextInput` |
 | `QuantityStepper` | `label`, `value`, `onChange`, `min`, `max`, `disabled`, `testID` (préfixe `-minus`, `-plus`, `-value`) |
 | `PhotoPicker` | `label`, `photos` (`{ key, uri? }`), `onAdd`, `onRemove`, `max`, `required`, `error`, `testID` (préfixe `-add`, `-remove-<key>`). N'écrit rien : `onAdd` ouvre `screens/depot/PhotoCapture` |
+| `SignaturePad` | `onSigned` (`{ path, sha256 }`, PNG rangé sur l'appareil au doigt levé), `onCleared`, `kept` ; `testID="signature-pad"`, `signature-clear`. Preuve de livraison et clôture partielle de réception |
 | `ConfirmBottomSheet` | `visible`, `title`, `message`, `confirmLabel`, `cancelLabel`, `tone`, `busy`, `onConfirm`, `onCancel`, `children`, `testID` (préfixe `-confirm`, `-cancel`) |
 
 ### Métier (données par props uniquement)

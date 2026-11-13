@@ -3,12 +3,14 @@ import { type ReactNode, useRef } from 'react'
 import { Modal, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import type { EntryMode } from '@/depot/entryMode'
 import { fr } from '@/i18n/fr'
 import { Banner, Button, radius, spacing } from '@/ui'
 
 interface CameraScannerProps {
   visible: boolean
-  onCode: (code: string) => void
+  /** `mode` vaut toujours `camera` : le geste le dit à l'audit. */
+  onCode: (code: string, mode: EntryMode) => void
   onClose: () => void
   /** En série : la vue reste ouverte entre deux codes, et le même code vu en boucle ne compte qu'une fois. */
   continuous?: boolean
@@ -31,11 +33,11 @@ export function CameraScanner({ visible, onCode, onClose, continuous = false, ov
       const now = Date.now()
       if (last.current?.code === data && now - last.current.at < SAME_CODE_MS) return
       last.current = { code: data, at: now }
-      return onCode(data)
+      return onCode(data, 'camera')
     }
     if (read.current) return
     read.current = true
-    onCode(data)
+    onCode(data, 'camera')
     onClose()
   }
 

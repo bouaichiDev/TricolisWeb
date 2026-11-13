@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 
 import { useTourList } from '@/depot/tours/useTours'
 import { formatPlainDate, formatWallTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
-import { EmptyState, ListScreen, LoadingSkeleton, StageBadge, StatusBadge, TourCard } from '@/ui'
+import { EmptyState, ListScreen, LoadingSkeleton, StageBadge, StatusBadge, TextField, TourCard } from '@/ui'
 
 import { DepotPicker, useDepotChoice } from './DepotPicker'
 
@@ -11,24 +12,28 @@ const when = (date: string | null, start: string | null) =>
   [date ? formatPlainDate(date) : null, start ? formatWallTime(start) : null]
     .filter(Boolean).join(', ')
 
-/** Les tournées du dépôt à préparer, lues sur l'appareil, avec leur progression. */
+/** Les tournées du dépôt à préparer, lues sur l'appareil, avec leur progression ; recherche par numéro, chauffeur ou véhicule. */
 export function TourListScreen() {
   const router = useRouter()
   const { depots, depotId, setDepotId, depot } = useDepotChoice()
-  const { data: tours, loading } = useTourList(depotId)
+  const [search, setSearch] = useState('')
+  const { data: tours, loading } = useTourList(depotId, search)
 
   return (
     <ListScreen
       title={fr.tours.title}
       subtitle={depot?.name ?? null}
       brand
-      header={depots.length > 1 || loading ? (
+      header={(
         <>
           <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
+          <TextField label={fr.depot.tour.search} icon="search" value={search} onChangeText={setSearch} autoCorrect={false} testID="tour-search" />
           {loading ? <LoadingSkeleton variant="card" rows={3} /> : null}
         </>
-      ) : null}
-      empty={loading ? null : <EmptyState icon="clipboard" title={fr.tours.empty} testID="tours-empty" />}
+      )}
+      empty={loading ? null : search.trim() !== ''
+        ? <EmptyState icon="search" title={fr.depot.tour.searchEmpty} testID="tours-search-empty" />
+        : <EmptyState icon="clipboard" title={fr.tours.empty} testID="tours-empty" />}
       data={tours}
       keyExtractor={(tour) => tour.id}
       renderItem={(tour) => (

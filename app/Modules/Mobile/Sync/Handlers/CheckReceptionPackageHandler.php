@@ -6,6 +6,7 @@ namespace App\Modules\Mobile\Sync\Handlers;
 
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\DepotReceptions;
+use App\Modules\Mobile\Sync\EntryMode;
 use App\Modules\Mobile\Sync\OperationHandler;
 use App\Modules\Mobile\Sync\OperationResult;
 use App\Modules\Mobile\Sync\ReceptionRows;
@@ -40,6 +41,7 @@ final readonly class CheckReceptionPackageHandler implements OperationHandler
             'presence' => ['required', 'string', 'in:received,missing'],
             'condition' => ['nullable', 'string', 'in:unknown,intact,damaged'],
             'comment' => ['nullable', 'string', 'max:500'],
+            'entryMode' => EntryMode::rules(),
         ])->validate();
 
         try {

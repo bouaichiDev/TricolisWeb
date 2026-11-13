@@ -25,7 +25,8 @@ use Illuminate\Support\Facades\Config;
  *
  * Le téléchargement enchaîne les pages de réceptions puis celles des colis du
  * dépôt (curseur `packages:…`) ; la première page porte les emplacements,
- * les tournées à préparer et les retours de tournée (instantanés). Une page de
+ * les tournées à préparer, les retours de tournée et les colis inconnus signalés
+ * encore ouverts (instantanés). Une page de
  * réceptions est bornée aussi par le nombre de leurs colis, sans couper une réception.
  */
 final class DepotFeed
@@ -46,7 +47,7 @@ final class DepotFeed
     private const array NO_RETURNS = ['tourReturns' => []];
 
     /** Sans droit de voir les réceptions (`receptions.view`) : ni réception, ni colis du stock. Les emplacements restent : ils ne disent rien d'un colis. */
-    private const array NO_RECEPTIONS = ['receptions' => [], 'receptionPackages' => [], 'packages' => []];
+    private const array NO_RECEPTIONS = ['receptions' => [], 'receptionPackages' => [], 'packages' => [], 'receptionExceptions' => []];
 
     public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns) {}
 
@@ -82,7 +83,7 @@ final class DepotFeed
 
         return [
             'entities' => $after === null
-                ? [...$entities, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+                ? [...$entities, 'receptionExceptions' => ReceptionExceptionRows::openAt($organizationId, $depotId), 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
                     ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
                 : $entities,
             'complete' => false,
@@ -114,7 +115,8 @@ final class DepotFeed
         $stock = $this->stock->changes($organizationId, $depotId, $since);
 
         return [
-            'upserts' => [...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], ...$snapshots],
+            'upserts' => [...$this->serialize($inScope, $packages), 'packages' => $stock['packages'], ...$snapshots,
+                'receptionExceptions' => ReceptionExceptionRows::openAt($organizationId, $depotId)],
             'tombstones' => $stock['tombstones'],
         ];
     }
@@ -154,7 +156,7 @@ final class DepotFeed
      */
     private static function withPackages(EloquentCollection $links): EloquentCollection
     {
-        $links->chunk(Config::integer('mobile.sync.id_chunk'))->each(static fn (EloquentCollection $chunk) => $chunk->load('package:id,barcode,reference,description'));
+        $links->chunk(Config::integer('mobile.sync.id_chunk'))->each(static fn (EloquentCollection $chunk) => $chunk->load(ReceptionRows::PACKAGE_RELATIONS));
 
         return $links;
     }

@@ -8,7 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Receptions\Models\Reception;
 
 /**
- * Réceptions : voir, constater, clôturer. Le périmètre par dépôt est appliqué
+ * Réceptions : voir, constater, clôturer, traiter les colis inconnus. Le périmètre par dépôt est appliqué
  * en plus par `ReceptionScope` : la permission seule n'ouvre aucun dépôt.
  */
 class ReceptionPolicy extends BaseOrganizationPolicy
@@ -26,5 +26,17 @@ class ReceptionPolicy extends BaseOrganizationPolicy
     public function close(User $user, Reception $reception): bool
     {
         return $this->hasPermission($user, $reception->organization_id, 'receptions.close');
+    }
+
+    /** Clôture exceptionnelle (colis non constatés), en plus de `close`. */
+    public function closePartially(User $user, Reception $reception): bool
+    {
+        return $this->hasPermission($user, $reception->organization_id, 'receptions.close_partial');
+    }
+
+    /** Traiter les colis inconnus signalés en réception. */
+    public function resolveExceptions(User $user, Reception $reception): bool
+    {
+        return $this->hasPermission($user, $reception->organization_id, 'receptions.resolve_exceptions');
     }
 }

@@ -63,7 +63,8 @@ final readonly class CheckReceptionPackage
                 $reception->forceFill(['status' => 'in_progress', 'version' => $reception->version + 1])->save();
             }
 
-            $this->audit->execute($context->organizationId, $context->user, 'reception_package.checked', $link, $before, $link->only(['presence', 'condition', 'comment', 'status']), null, $context->ipAddress);
+            $after = $link->only(['presence', 'condition', 'comment', 'status']) + ($data->entryMode === null ? [] : ['entryMode' => $data->entryMode]);
+            $this->audit->execute($context->organizationId, $context->user, 'reception_package.checked', $link, $before, $after, null, $context->ipAddress);
 
             return $link;
         });

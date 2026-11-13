@@ -36,7 +36,7 @@ export function DepotDashboard() {
     ...(profile.spaces.includes(other) ? [{ icon: 'swap' as const, label: fr.home.switchToDriver, onPress: () => router.replace(`/${other}`), testID: 'switch-space' }] : []),
     { icon: 'logout', label: fr.common.logout, onPress: () => { void session.logout() }, testID: 'logout' },
   ]
-  const anomalyTarget = { receptions: '/depot/receptions', tours: '/depot/tours', returns: '/depot/returns' } as const
+  const anomalyTarget = { receptions: '/depot/receptions', exceptions: '/depot/receptions', tours: '/depot/tours', returns: '/depot/returns' } as const
   const anomalies = summary.anomalies.reduce((total, entry) => total + entry.count, 0)
 
   const depotName = depot?.name ?? null

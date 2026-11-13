@@ -34,9 +34,11 @@ beforeEach(function (): void {
     ];
     $this->push = fn (array $operations, ?array $headers = null): array => $this->withHeaders($headers ?? $this->headers)
         ->postJson('/api/v1/mobile/sync/operations', ['protocol' => 1, 'operations' => $operations])->assertOk()->json('results');
-    $this->grantClose = function (): void {
+    $this->grantClose = function (string ...$codes): void {
         $role = Role::where('organization_id', $this->org->id)->where('code', RoleSeeder::DEPOT_AGENT_CODE)->sole();
-        RolePermission::firstOrCreate(['role_id' => $role->id, 'permission_id' => Permission::where('code', 'receptions.close')->value('id')]);
+        foreach (['receptions.close', ...$codes] as $code) {
+            RolePermission::firstOrCreate(['role_id' => $role->id, 'permission_id' => Permission::where('code', $code)->value('id')]);
+        }
     };
     $this->media = function (string $email = 'agent@depot.test'): string {
         $file = UploadedFile::fake()->image('constat.jpg', 64, 64);
@@ -56,10 +58,11 @@ it('refuse la clôture à qui n’en a pas le droit', function (): void {
 });
 
 it('clôture partiellement sur demande explicite, jamais par défaut', function (): void {
-    ($this->grantClose)();
+    ($this->grantClose)('receptions.close_partial');
+    $signature = ($this->media)();
 
     [$full] = ($this->push)([($this->op)('reception.close', ['partial' => false], 1)]);
-    [$partial] = ($this->push)([($this->op)('reception.close', ['partial' => true], 1)]);
+    [$partial] = ($this->push)([($this->op)('reception.close', ['partial' => true, 'reason' => 'Camion incomplet', 'signatureSha256' => $signature], 1)]);
 
     expect($full)->toMatchArray(['result' => 'rejected', 'code' => 'invalid'])
         ->and($partial['result'])->toBe('accepted')
@@ -71,7 +74,7 @@ it('met en conflit une clôture décidée sur une réception qui a changé', fun
     ($this->grantClose)();
     ($this->push)([($this->op)('reception.package.check', ['packageBarcode' => 'B-1', 'presence' => 'received', 'condition' => 'intact'])]);
 
-    [$late] = ($this->push)([($this->op)('reception.close', ['partial' => true], 1)]);
+    [$late] = ($this->push)([($this->op)('reception.close', ['partial' => true, 'reason' => 'Camion incomplet'], 1)]);
 
     expect($late)->toMatchArray(['result' => 'conflict'])
         ->and($late['current'])->toMatchArray(['status' => 'in_progress'])

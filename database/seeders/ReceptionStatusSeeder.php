@@ -68,5 +68,35 @@ class ReceptionStatusSeeder extends Seeder
                 );
             }
         }
+
+        $this->seedExceptions();
+    }
+
+    /**
+     * Exceptions « colis inconnu » : codes et libellés lus en configuration
+     * (`receptions.exceptions`). Une exception ouverte se traite ou se rejette, une fois.
+     */
+    private function seedExceptions(): void
+    {
+        $codes = (array) config('receptions.exceptions.statuses');
+        $labels = (array) config('receptions.exceptions.status_labels');
+        $rank = 0;
+
+        foreach ($codes as $role => $code) {
+            $rank++;
+            Status::firstOrCreate(
+                ['source' => MorphMap::RECEPTION_EXCEPTION, 'code' => $code],
+                ['status' => $rank, 'label' => $labels[$role] ?? $code, 'position' => $rank * 10],
+            );
+        }
+
+        $statuses = Status::where('source', MorphMap::RECEPTION_EXCEPTION)->get()->keyBy('code');
+
+        foreach (['resolved', 'rejected'] as $role) {
+            StatusTransition::firstOrCreate(
+                ['from_status_id' => $statuses[$codes['open']]->id, 'to_status_id' => $statuses[$codes[$role]]->id],
+                ['is_manual' => true],
+            );
+        }
     }
 }

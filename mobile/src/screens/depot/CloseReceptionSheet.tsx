@@ -1,62 +1,74 @@
-import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useCallback, useState } from 'react'
 
+import type { CloseJustification, Photo } from '@/depot/receptions/commands'
 import { fr } from '@/i18n/fr'
-import { Banner, Button, radius, spacing, Text, type, usePalette } from '@/ui'
+import { failureMessage } from '@/runtime/storageMessage'
+import { ActionRow, Banner, Button, FormSheet, SignaturePad, TextField } from '@/ui'
+
+const t = fr.depotReception.close
+const REASON_MIN = 3
 
 interface CloseReceptionSheetProps {
   visible: boolean
   /** Colis sans constat (ni serveur ni en attente). */
   remaining: number
-  onClose: (partial: boolean) => Promise<void>
+  /** Reçus mais pas rangés : pour information, la clôture n'exige pas le rangement. */
+  unstored: number
+  /** Droit `receptions.close_partial` : sans lui, seule la clôture complète s'offre. */
+  canClosePartial: boolean
+  onClose: (partial: boolean, justification?: CloseJustification) => Promise<void>
   onCancel: () => void
 }
 
 /**
  * Clôturer : complète quand tout est constaté ; sinon, la clôture partielle
- * est un choix explicite, jamais un défaut.
+ * est un choix explicite, jamais un défaut, motivé et signé par l'agent.
  */
-export function CloseReceptionSheet({ visible, remaining, onClose, onCancel }: CloseReceptionSheetProps) {
-  const palette = usePalette()
-  const { bottom } = useSafeAreaInsets()
+export function CloseReceptionSheet({ visible, remaining, unstored, canClosePartial, onClose, onCancel }: CloseReceptionSheetProps) {
+  const [reason, setReason] = useState('')
+  const [signature, setSignature] = useState<Photo | undefined>()
+  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const clearSignature = useCallback(() => setSignature(undefined), [])
+  const partial = remaining > 0
 
-  async function close(partial: boolean) {
+  function cancel() {
+    setReason('')
+    setSignature(undefined)
+    setError(null)
+    onCancel()
+  }
+
+  async function close() {
+    if (partial && reason.trim().length < REASON_MIN) return setError(t.reasonRequired)
+    if (partial && signature === undefined) return setError(t.signatureRequired)
     setBusy(true)
     try {
-      await onClose(partial)
+      await onClose(partial, partial && signature ? { reason: reason.trim(), signature } : undefined)
+    } catch (failure) {
+      setError(failureMessage(failure))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onCancel}>
-      <View style={styles.root}>
-        <Pressable accessibilityRole="button" accessibilityLabel={fr.receptions.check.cancel} style={styles.backdrop} onPress={onCancel} />
-        <View style={[styles.sheet, { backgroundColor: palette.surface, paddingBottom: spacing.lg + bottom }]}>
-          <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{fr.receptions.close.title}</Text>
-          {remaining > 0 ? <Banner tone="warning" message={fr.receptions.close.remaining(remaining)} /> : null}
-          <View style={styles.actions}>
-            <View style={styles.action}><Button label={fr.receptions.check.cancel} variant="secondary" onPress={onCancel} /></View>
-            <View style={styles.action}>
-              {remaining > 0
-                ? <Button label={fr.receptions.close.partial} variant="danger" busy={busy} onPress={() => close(true)} testID="close-partial" />
-                : <Button label={fr.receptions.close.full} icon="check" busy={busy} onPress={() => close(false)} testID="close-full" />}
-            </View>
-          </View>
-        </View>
-      </View>
-    </Modal>
+    <FormSheet visible={visible} title={fr.receptions.close.title} onClose={cancel}>
+      {partial ? <Banner tone="warning" message={fr.receptions.close.remaining(remaining)} testID="close-remaining" /> : null}
+      {unstored > 0 ? <Banner tone="info" message={`${t.unstored(unstored)}. ${t.unstoredHint}`} testID="close-unstored" /> : null}
+      {partial && !canClosePartial ? <Banner tone="danger" message={t.notAllowed} testID="close-partial-forbidden" /> : null}
+      {partial && canClosePartial ? (
+        <>
+          <TextField label={t.reason} value={reason} onChangeText={setReason} multiline maxLength={500} testID="close-partial-reason" />
+          <SignaturePad onSigned={setSignature} onCleared={clearSignature} kept={signature !== undefined} />
+        </>
+      ) : null}
+      {error ? <Banner tone="danger" message={error} testID="close-error" /> : null}
+      <ActionRow>
+        <Button label={fr.receptions.check.cancel} variant="secondary" onPress={cancel} />
+        {!partial ? <Button label={fr.receptions.close.full} icon="check" busy={busy} onPress={() => { void close() }} testID="close-full" /> : null}
+        {partial && canClosePartial ? <Button label={fr.receptions.close.partial} variant="danger" busy={busy} onPress={() => { void close() }} testID="close-partial" /> : null}
+      </ActionRow>
+    </FormSheet>
   )
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  title: { ...type.heading },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  action: { flex: 1 },
-})

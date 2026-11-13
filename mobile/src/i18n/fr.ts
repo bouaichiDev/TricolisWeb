@@ -3,6 +3,7 @@ import { completion } from './fr.completion'
 import { connectivity } from './fr.connectivity'
 import { delivery } from './fr.delivery'
 import { depot } from './fr.depot'
+import { depotReception } from './fr.depotReception'
 import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
 import { diagnostics, issues } from './fr.issues'
@@ -82,6 +83,7 @@ export const fr = {
     check: {
       title: (code: string) => `Constat du colis ${code}`,
       comment: 'Commentaire',
+      requiredCommentLabel: 'Commentaire obligatoire',
       commentRequired: 'Décrivez le dommage : le commentaire est obligatoire pour un colis abîmé.',
       photo: 'Prendre une photo',
       photoTaken: 'Photo prise',
@@ -186,6 +188,7 @@ export const fr = {
   restitution,
   depotReturns,
   depot,
+  depotReception,
   activities,
   nav,
   profile: profileScreen,

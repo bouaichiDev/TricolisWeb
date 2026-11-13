@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import type { EntryMode } from '@/depot/entryMode'
 import type { OperationStage, ScanResultTone } from '@/ui'
 import { ScanResult } from '@/ui'
 
@@ -17,7 +18,7 @@ export interface ScanNotice {
 interface ScanDockProps {
   notice: ScanNotice | null
   /** Absent : l'écran ne prend plus de scan (réception close), le retour reste lisible. */
-  onCode?: (code: string) => void
+  onCode?: (code: string, mode: EntryMode) => void
   onCamera?: () => void
   cameraTestID?: string
   focusToken?: number

@@ -53,7 +53,8 @@ it('répond 409 avec l’état serveur sur un constat périmé', function (): vo
 
 it('réserve la clôture à l’encadrement, et cache les autres organisations et dépôts', function (): void {
     ($this->agent)()->postJson("{$this->url}/close", ['partial' => true])->assertForbidden();
-    ($this->admin)()->postJson("{$this->url}/close", ['partial' => true])->assertOk()->assertJsonPath('data.status', 'partial');
+    ($this->admin)()->postJson("{$this->url}/close", ['partial' => true])->assertUnprocessable()->assertJsonValidationErrors('reason');
+    ($this->admin)()->postJson("{$this->url}/close", ['partial' => true, 'reason' => 'Camion incomplet'])->assertOk()->assertJsonPath('data.status', 'partial');
     ($this->admin)()->postJson("{$this->url}/reopen", ['reason' => 'Correction'])->assertOk()->assertJsonPath('data.status', 'in_progress');
 
     ($this->agent)()->getJson("/api/v1/receptions/{$this->r->foreignReception->id}")->assertNotFound();

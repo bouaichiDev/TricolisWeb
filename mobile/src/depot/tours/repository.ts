@@ -7,6 +7,8 @@ import type { LineView, PreparationCodes, TourLineRow, TourRow, TourView } from 
 
 const scope = (depotId: string) => `depot:${depotId}`
 const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
+/** `T-JOUR`, `t jour`, `VD 123 456` : on compare sans casse, espaces ni tirets. */
+const normalize = (value: string | null | undefined) => (value ?? '').toLowerCase().replace(/[\s\-_/]/g, '')
 
 /**
  * Les tournées d'un dépôt lues sur l'appareil, leurs lignes recouvertes des
@@ -22,9 +24,11 @@ export class TourRepository {
     this.outbox = new Outbox(db)
   }
 
-  /** Les tournées du dépôt, par date puis numéro, avec leur progression. */
-  async list(depotId: string): Promise<TourView[]> {
+  /** Les tournées du dépôt, par date puis numéro, avec leur progression ; `search` : numéro, chauffeur ou véhicule. */
+  async list(depotId: string, search = ''): Promise<TourView[]> {
+    const needle = normalize(search)
     const tours = (await this.cache.inScope<TourRow>('tour', scope(depotId)))
+      .filter((tour) => needle === '' || [tour.number, tour.driver?.name, tour.vehicle?.registration].some((field) => normalize(field).includes(needle)))
       .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.number.localeCompare(b.number))
     return Promise.all(tours.map((tour) => this.view(tour)))
   }

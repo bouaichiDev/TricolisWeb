@@ -26,6 +26,7 @@ export const sync = {
     'reception.package.check': 'Constat d’un colis',
     'reception.package.photo': 'Photo d’un colis',
     'reception.close': 'Clôture d’une réception',
+    'reception.exception.report': 'Signalement d’un colis inconnu',
     'package.store': 'Rangement d’un colis',
     'tour.package.prepare': 'Préparation d’un colis',
     'tour.package.photo': 'Photo de préparation',

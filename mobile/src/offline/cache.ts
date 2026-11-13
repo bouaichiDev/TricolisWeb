@@ -13,6 +13,8 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   receptionPackages: { type: 'reception_package', parent: 'receptionId' },
   packages: { type: 'package' },
   stockLocations: { type: 'stock_location', snapshot: true },
+  // Colis inconnus signalés et encore ouverts du dépôt : liste entière, une exception traitée en sort.
+  receptionExceptions: { type: 'reception_exception', snapshot: true },
   tours: { type: 'tour', snapshot: true, children: 'tourPackages' },
   tourPackages: { type: 'tour_package', parent: 'tourId' },
   tourStops: { type: 'tour_stop', parent: 'tourId', snapshot: true },

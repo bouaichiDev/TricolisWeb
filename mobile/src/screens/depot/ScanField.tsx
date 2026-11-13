@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { TextInputInstance } from 'react-native'
 
+import type { EntryMode } from '@/depot/entryMode'
 import { fr } from '@/i18n/fr'
 import { IconButton, TextField } from '@/ui'
 
 interface ScanFieldProps {
-  onCode: (code: string) => void
+  /** `mode` : douchette (le champ a reçu le code sans qu'on y touche) ou clavier (l'agent l'a tapé). */
+  onCode: (code: string, mode: EntryMode) => void
   autoFocus?: boolean
   /** Le bouton caméra, dans le champ : pas une ligne de plus à l'écran. */
   onCamera?: () => void
@@ -56,7 +58,7 @@ export function ScanField({ onCode, autoFocus = true, onCamera, cameraTestID, fo
         const code = value.trim()
         setValue('')
         input.current?.focus()
-        if (code !== '') onCode(code)
+        if (code !== '') onCode(code, typing ? 'manual' : 'scanner')
       }}
       testID="scan-field"
     />

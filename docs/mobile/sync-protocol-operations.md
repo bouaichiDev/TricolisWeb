@@ -65,12 +65,14 @@ Le chauffeur déclare ce qu'il a encaissé pour un service de son arrêt. **Une 
 back-office la valide ou la refuse (`POST collection-declarations/{id}/validate|reject`). Rien n'est écrit en facture ni en règlement.
 
 ```json
-{"tourId": "…", "stopId": "…", "orderServiceId": "…", "amount": 40.5, "method": "cash", "reference": null, "currency": "CHF"}
+{"tourId": "…", "stopId": "…", "orderServiceId": "…", "amount": 40.5, "method": "cash", "reference": null, "currency": "CHF", "photoSha256s": []}
 ```
 
 - Droit `collections.declare` (rôle `driver`), tournée du chauffeur, service planifié **activement** à cet arrêt, arrêt atteint :
   mêmes contrôles que `tour.service.*`. Heure du geste : `occurredAtDevice` (`declared_at_device`), corrigée de l'écart connu.
-- `amount` > 0, deux décimales au plus (jamais arrondi) ; `method` parmi `mobile.driver.collection.methods` ; `currency`
+- `photoSha256s` (facultatif, 5 au plus) : reçu, chèque, envoyés avant par `sync/media` et rattachés comme les photos
+  d'une réclamation (`collection_evidence`). Une photo absente du serveur refuse la déclaration (`invalid`), d'un bloc.
+- `amount` > 0, deux décimales au plus (jamais arrondi) ; `method` parmi les moyens de l'organisation (`CollectionMethods`) ; `currency`
   facultatif, mais s'il est envoyé il doit être celui de l'encaissement (et celui-ci celui de la commande) : sinon `invalid`.
 - Aucun encaissement prévu sur le service : `not_found`.
 - **Au-delà du reste à encaisser** : `conflict`, rien d'écrit, jamais de plafond ; `current.collection` porte l'état du serveur.

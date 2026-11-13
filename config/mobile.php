@@ -19,6 +19,7 @@ use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\ProofHandler;
 use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
+use App\Modules\Mobile\Sync\Handlers\ReportReceptionExceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\RestituteHandler;
 use App\Modules\Mobile\Sync\Handlers\ServiceEndHandler;
 use App\Modules\Mobile\Sync\Handlers\ServiceStartHandler;
@@ -76,7 +77,7 @@ return [
             'tour.stop.proof' => ['fields' => ['orderServiceId', 'recipientName', 'signerInformed', 'noSignatureReason', 'remark'], 'media' => ['signature' => 'signatureSha256', 'photos' => 'photoSha256s']],
             'tour.package.deliver' => ['fields' => ['servicePackageId', 'packageBarcode', 'status', 'reason'], 'media' => []],
             'tour.package.restitute' => ['fields' => ['servicePackageId', 'packageBarcode', 'condition', 'reason'], 'media' => ['photos' => 'photoSha256s']],
-            'tour.collection.declare' => ['fields' => ['stopId', 'orderServiceId', 'amount', 'currency', 'method', 'reference'], 'media' => []],
+            'tour.collection.declare' => ['fields' => ['stopId', 'orderServiceId', 'amount', 'currency', 'method', 'reference'], 'media' => ['photos' => 'photoSha256s']],
         ],
     ],
     // Types d'opérations appliqués par le serveur ; chaque phase y ajoute les siens.
@@ -85,6 +86,7 @@ return [
         CheckReceptionPackageHandler::class,
         CloseReceptionHandler::class,
         ReceptionPhotoHandler::class,
+        ReportReceptionExceptionHandler::class,
         StorePackageHandler::class,
         PrepareHandler::class,
         PreparePhotoHandler::class,
@@ -108,6 +110,8 @@ return [
     // Statuts d'emplacement où l'on peut ranger un colis (référentiel `stock_location`).
     'depot' => [
         'storable_location_statuses' => ['active'],
+        // Comment le code a été saisi (`entryMode` du constat, du rangement, de la préparation), reporté à l'audit.
+        'entry_modes' => ['scanner', 'camera', 'manual'],
         // Codes du référentiel `order_service_package` : à préparer, et prêt (posé d'un geste par le scan).
         'preparation' => ['pending' => 'pending', 'ready' => 'prepared'],
         // La préparation s'arrête au chargement : ces codes ne se posent pas à la préparation (chaîne de garde)…

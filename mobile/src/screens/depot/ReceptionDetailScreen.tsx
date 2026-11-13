@@ -1,23 +1,23 @@
 import { useCallback, useState } from 'react'
-import { StyleSheet } from 'react-native'
 
 import { receptionRows, type ReceptionFilter, remainingCount } from '@/depot/receptions/selectors'
 import type { ReceptionView } from '@/depot/receptions/types'
-import { statusLabel, useReception, useReferentials } from '@/depot/receptions/useReceptions'
+import { statusLabel, useReception, useReferentials, useUnstoredCount } from '@/depot/receptions/useReceptions'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { Banner, Button, EmptyState, ListScreen, LoadingSkeleton, ProgressIndicator, ScanResult, Screen, Segmented, spacing, StageBadge, Text, type, usePalette } from '@/ui'
+import { Banner, Button, EmptyState, ListScreen, LoadingSkeleton, ScanResult, Screen } from '@/ui'
 
 import { CameraScanner } from './CameraScanner'
 import { CheckPackageSheet } from './CheckPackageSheet'
 import { CloseReceptionSheet } from './CloseReceptionSheet'
 import { useDepotAccess } from './DepotPicker'
 import { PackageRow } from './PackageRow'
+import { ReceptionHeader } from './ReceptionHeader'
+import { ReportUnknownSheet } from './ReportUnknownSheet'
 import { ScanDock } from './ScanDock'
 import { useReceptionScan } from './useReceptionScan'
 
 const t = fr.depot.reception
-const FILTERS: ReceptionFilter[] = ['all', 'todo', 'issues']
 
 interface ReceptionDetailProps {
   id: string
@@ -28,8 +28,8 @@ interface ReceptionDetailProps {
 
 /**
  * Le travail sur une réception : scanner (douchette ou caméra), constater,
- * trancher un conflit, clôturer. Tout s'écrit sur l'appareil puis part à la
- * synchronisation ; l'écran montre ce qui attend encore.
+ * trancher un conflit, signaler un colis inconnu, clôturer. Tout s'écrit sur
+ * l'appareil puis part à la synchronisation ; l'écran montre ce qui attend encore.
  */
 export function ReceptionDetailScreen({ id, initialCode, onBack }: ReceptionDetailProps) {
   const access = useDepotAccess()
@@ -49,12 +49,13 @@ export function ReceptionDetailScreen({ id, initialCode, onBack }: ReceptionDeta
 function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: ReceptionView; reload: () => Promise<void>; initialCode?: string; onBack?: () => void }) {
   const { receptions } = useServices()
   const { runner } = useSync()
-  const palette = usePalette()
   const referentials = useReferentials()
   const access = useDepotAccess()
   const [camera, setCamera] = useState(false)
   const [closing, setClosing] = useState(false)
   const [filter, setFilter] = useState<ReceptionFilter>('all')
+  const [orderId, setOrderId] = useState<string | null>(null)
+  const unstored = useUnstoredCount(closing ? reception : null)
 
   const afterWrite = useCallback(async () => {
     await reload()
@@ -62,7 +63,7 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
     runner.syncSoon()
   }, [reload, runner])
 
-  const scan = useReceptionScan(reception, afterWrite, initialCode)
+  const scan = useReceptionScan(reception, afterWrite, initialCode, setOrderId)
   const { open: openSheet } = scan
   const keepServer = useCallback((operationId: string) => { void receptions.commands.keepServerValue(operationId).then(afterWrite) }, [receptions, afterWrite])
 
@@ -70,14 +71,14 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
   const open = reception.closedAt === null && !reception.closing
   const checking = open && access.check
   const canClose = access.closeReception && open
-  const closeConflict = reception.closeConflict
-  const remaining = remainingCount(reception.packages)
-  const { progress } = reception
-  const rows = receptionRows(reception.packages, filter)
+  const rows = receptionRows(reception.packages, filter, orderId)
   const subtitle = [reception.customer.name, statusLabel(referentials, 'reception', reception.status)].filter(Boolean).join(', ')
-  const actions = scan.last !== null && scan.notice?.code === (scan.last.barcode ?? scan.last.id)
-    ? <Button label={scan.notice.tone === 'warning' ? t.correct : t.report} icon="alert" size="sm" variant="secondary" inline onPress={scan.report} testID="scan-report" />
-    : null
+  const known = scan.last !== null && scan.notice?.code === (scan.last.barcode ?? scan.last.id)
+  const actions = known
+    ? <Button label={scan.notice?.tone === 'warning' ? t.correct : t.report} icon="alert" size="sm" variant="secondary" inline onPress={scan.report} testID="scan-report" />
+    : checking && scan.unknown !== null && scan.notice?.code === scan.unknown
+      ? <Button label={fr.depotReception.exceptions.report} icon="alert" size="sm" variant="secondary" inline onPress={scan.reportUnknown} testID="scan-report-unknown" />
+      : null
 
   return (
     <ListScreen
@@ -96,46 +97,34 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
       renderItem={(pkg) => <PackageRow pkg={pkg} onCheck={checking ? openSheet : undefined} onKeepServer={keepServer} />}
       empty={<EmptyState icon="package" title={t.filterEmpty} testID="reception-filter-empty" />}
       header={(
-        <>
-          <ProgressIndicator value={progress.received + progress.missing} total={progress.total} label={t.progress} testID="progress" />
-          {progress.waiting > 0 ? <StageBadge stage="device" label={fr.receptions.waiting(progress.waiting)} /> : null}
-          {progress.conflicts > 0 ? <Banner tone="warning" message={fr.receptions.conflicts(progress.conflicts)} /> : null}
-          {reception.closing ? <Banner tone="warning" message={fr.receptions.close.pending} /> : null}
-          {closeConflict ? (
-            <>
-              <Banner tone="warning" message={closeConflict.message ?? fr.receptions.conflict.title} />
-              <Text style={[styles.value, { color: palette.text }]}>{fr.receptions.close.server(statusLabel(referentials, 'reception', String(closeConflict.server.status ?? '')))}</Text>
-              <Button label={fr.receptions.close.keep} icon="server" variant="secondary" onPress={() => keepServer(closeConflict.operationId)} testID="keep-close" />
-            </>
-          ) : null}
-          {checking ? (
-            <Segmented
-              options={[
-                { value: 'fast', label: t.modes.fast, icon: 'timer', testID: 'scan-mode-fast' },
-                { value: 'detail', label: t.modes.detail, icon: 'clipboard', testID: 'scan-mode-detail' },
-              ]}
-              value={scan.mode}
-              onChange={scan.setMode}
-            />
-          ) : null}
-          <Segmented variant="tabs" options={FILTERS.map((key) => ({ value: key, label: t.filters[key], testID: `filter-${key}` }))} value={filter} onChange={setFilter} />
-        </>
+        <ReceptionHeader
+          reception={reception}
+          scan={checking ? scan : null}
+          filter={filter}
+          onFilter={setFilter}
+          orderId={orderId}
+          onOrder={setOrderId}
+          onKeepClose={keepServer}
+        />
       )}
     >
       <CheckPackageSheet key={scan.checking?.id ?? 'none'} pkg={scan.checking} seed={scan.seed} onSave={scan.save} onClose={scan.closeSheet} />
+      <ReportUnknownSheet code={scan.reporting} onSave={scan.saveReport} onClose={scan.closeSheet} />
       <CameraScanner
         continuous
-        visible={camera && scan.checking === null}
+        visible={camera && scan.checking === null && scan.reporting === null}
         onCode={scan.scanned}
         onClose={() => setCamera(false)}
         overlay={scan.notice ? <ScanResult {...scan.notice} /> : null}
       />
       <CloseReceptionSheet
         visible={closing}
-        remaining={remaining}
+        remaining={remainingCount(reception.packages)}
+        unstored={unstored}
+        canClosePartial={access.closePartial}
         onCancel={() => setClosing(false)}
-        onClose={async (partial) => {
-          await receptions.commands.close(reception, partial)
+        onClose={async (partial, justification) => {
+          await receptions.commands.close(reception, partial, justification)
           setClosing(false)
           scan.setNotice({ tone: 'info', message: fr.receptions.close.queued, stage: 'device' })
           await afterWrite()
@@ -144,8 +133,3 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
     </ListScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  value: { ...type.small },
-})

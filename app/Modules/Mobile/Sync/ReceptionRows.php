@@ -11,9 +11,13 @@ use App\Modules\Receptions\Models\ReceptionPackage;
  * La forme des réceptions et de leurs colis côté application : la même au
  * téléchargement, dans les changements, dans la réponse d'une opération et
  * dans l'état serveur d'un conflit — l'appareil remplace sa ligne telle quelle.
+ * Chaque colis porte sa commande (`order`) : le dépôt regroupe et filtre par commande.
  */
 final class ReceptionRows
 {
+    /** Ce qu'un colis de réception lit : son colis et le numéro de sa commande. */
+    public const array PACKAGE_RELATIONS = ['package:id,barcode,reference,description,order_id', 'package.order:id,order_number'];
+
     /**
      * @return array<string, mixed>
      */
@@ -33,11 +37,13 @@ final class ReceptionRows
      */
     public static function package(ReceptionPackage $link): array
     {
-        $link->loadMissing('package:id,barcode,reference,description');
+        $link->loadMissing(self::PACKAGE_RELATIONS);
+        $order = $link->package?->order;
 
         return [
             'id' => $link->id, 'receptionId' => $link->reception_id, 'packageId' => $link->package_id, 'barcode' => $link->package?->barcode,
-            'reference' => $link->package?->reference, 'description' => $link->package?->description, 'presence' => $link->presence->value,
+            'reference' => $link->package?->reference, 'description' => $link->package?->description,
+            'order' => $order === null ? null : ['id' => $order->id, 'number' => $order->order_number], 'presence' => $link->presence->value,
             'condition' => $link->condition->value, 'status' => $link->status, 'comment' => $link->comment,
             'checkedAt' => $link->checked_at?->toIso8601String(), 'version' => $link->version, 'updatedAt' => $link->updated_at?->toIso8601String(),
         ];

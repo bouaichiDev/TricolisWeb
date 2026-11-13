@@ -55,6 +55,14 @@ export class StockRepository {
     return locations.find((location) => location.barcode?.toLowerCase() === wanted) ?? locations.find((location) => location.code.toLowerCase() === wanted) ?? null
   }
 
+  /** Parmi ces colis, ceux qui ont un emplacement : servi par le serveur, ou rangement en attente sur l'appareil. */
+  async located(depotId: string, ids: readonly string[]): Promise<Set<string>> {
+    const wanted = new Set(ids)
+    const rows = (await this.cache.inScope<PackageRow>('package', scope(depotId))).filter((row) => wanted.has(row.id))
+    const views = await Promise.all(rows.filter((row) => row.locationId === null).map((row) => this.view(row)))
+    return new Set([...rows.filter((row) => row.locationId !== null).map((row) => row.id), ...views.filter((view) => view.local?.kind === 'pending').map((view) => view.id)])
+  }
+
   /** `depotId` : la copie de ce dépôt, jamais celle, peut-être périmée, d'un autre. */
   async detail(id: string, depotId?: string): Promise<PackageView | null> {
     const row = await this.cache.get<PackageRow>('package', id, depotId === undefined ? 'depot:%' : scope(depotId))

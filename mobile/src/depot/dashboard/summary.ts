@@ -2,7 +2,7 @@ import type { Progress } from '@/depot/receptions/types'
 import type { LineGroup, ReturnLineView, ReturnProgress } from '@/depot/returns/types'
 import type { TourProgress } from '@/depot/tours/types'
 
-export type AnomalyKind = 'receptions' | 'tours' | 'returns'
+export type AnomalyKind = 'receptions' | 'exceptions' | 'tours' | 'returns'
 
 export interface DepotSummary {
   /** `null` : pas lu (pas le droit, ou panne) : le tableau de bord n'affiche rien plutôt qu'un zéro inventé. */
@@ -14,7 +14,8 @@ export interface DepotSummary {
 }
 
 interface Sources {
-  receptions: readonly { closedAt: string | null; progress: Progress }[] | null
+  /** `exceptions` : colis inconnus signalés encore ouverts (servis ou en attente d'envoi). */
+  receptions: readonly { closedAt: string | null; progress: Progress; exceptions?: number }[] | null
   tours: readonly { progress: TourProgress }[] | null
   returns: readonly { groups: Record<LineGroup, ReturnLineView[]>; progress: ReturnProgress }[] | null
 }
@@ -28,6 +29,7 @@ export function summarize({ receptions, tours, returns }: Sources): DepotSummary
   const toConfirm = (entry: NonNullable<Sources['returns']>[number]) => entry.groups.toConfirm.filter((line) => line.local?.kind !== 'pending').length
   const anomalies: DepotSummary['anomalies'] = [
     { kind: 'receptions' as const, count: open === null ? 0 : sum(open, ({ progress }) => progress.missing + progress.damaged) },
+    { kind: 'exceptions' as const, count: receptions === null ? 0 : sum(receptions, ({ exceptions }) => exceptions ?? 0) },
     { kind: 'tours' as const, count: tours === null ? 0 : sum(tours, ({ progress }) => progress.anomalies) },
     { kind: 'returns' as const, count: returns === null ? 0 : sum(returns, ({ progress }) => progress.discrepancies) },
   ].filter((entry) => entry.count > 0)

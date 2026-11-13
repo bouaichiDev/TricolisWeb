@@ -11,6 +11,7 @@ use App\Http\Requests\Api\V1\Receptions\ReceptionDecisionRequest;
 use App\Http\Resources\Api\V1\Receptions\ReceptionResource;
 use App\Modules\Receptions\Actions\CloseReception;
 use App\Modules\Receptions\Actions\ReopenReception;
+use App\Modules\Receptions\DTOs\CloseJustification;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Queries\ReceptionListQuery;
 use App\Modules\Receptions\Services\ReceptionScope;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
 
 /**
  * Réceptions des dépôts de l'utilisateur. Voir : `receptions.view` ;
- * clôturer et rouvrir : `receptions.close`. Aucune création : l'import crée.
+ * clôturer et rouvrir : `receptions.close` ; clôturer partiellement, avec motif :
+ * `receptions.close_partial` en plus. Aucune création : l'import crée.
  */
 class ReceptionController extends Controller
 {
@@ -47,7 +49,8 @@ class ReceptionController extends Controller
     {
         $model = $this->find($request, $reception);
         $this->authorize('close', $model);
-        $close->execute($model, $request->boolean('partial'), $this->auditContext($request, $model->organization_id));
+        $justification = new CloseJustification($request->validated('reason'), null, $request->user()->can('closePartially', $model));
+        $close->execute($model, $request->boolean('partial'), $this->auditContext($request, $model->organization_id), $justification);
 
         return ApiResponse::ok(new ReceptionResource($this->fresh($model->id)));
     }

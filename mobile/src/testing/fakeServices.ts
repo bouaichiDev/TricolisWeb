@@ -111,7 +111,7 @@ export function fakeServices(options: FakeOptions = {}) {
     restitutions: options.restitutions ?? { get repository() { return unset() }, get commands() { return unset() } },
     activities: options.activities ?? { get repository() { return unset() }, get commands() { return unset() } },
     depotReturns: options.depotReturns ?? { get repository() { return unset() }, get commands() { return unset() } },
-    labels: options.labels ?? { print: async () => unset() },
+    labels: options.labels ?? { print: async () => unset(), photos: async () => unset() },
     drafts: options.drafts ?? memoryDrafts(),
     resume: options.resume ?? { plan: async () => ({ activities: [], stale: [], settled: [] }) },
     clock: options.clock ?? clockSkew(),

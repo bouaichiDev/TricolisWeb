@@ -1,3 +1,4 @@
+import type { EntryMode } from '@/depot/entryMode'
 import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
@@ -19,7 +20,8 @@ export class StockCommands {
     this.outbox = new Outbox(db)
   }
 
-  async store(depotId: string, pkg: PackageView, location: StockLocationRow): Promise<string> {
+  /** `entryMode` : comment le colis a été saisi (douchette, caméra, clavier), reporté à l'audit. */
+  async store(depotId: string, pkg: PackageView, location: StockLocationRow, entryMode?: EntryMode): Promise<string> {
     const target = { type: 'package', id: pkg.id }
 
     return this.db.transaction(async (tx) => {
@@ -35,6 +37,7 @@ export class StockCommands {
         payload: {
           depotId, packageId: pkg.id, locationId: location.id, locationCode: location.code,
           expectedLocationId: pending ? (pending.payload.locationId as string) : conflict ? (shown ?? null) : pkg.locationId,
+          ...(entryMode ? { entryMode } : {}),
         },
       })
     })

@@ -17,13 +17,14 @@ namespace App\Modules\Mobile\Sync;
  * et l'appareil relit de toute façon ses listes par identifiant. Aucune heure de
  * calcul n'y entre. Une heure de lecture dans une ligne (une anomalie d'activité
  * calculée) ne ferait que resservir la liste : jamais l'inverse, jamais de perte.
+ * Les colis inconnus signalés (`receptionExceptions`) sont un instantané du dépôt.
  *
  * Le calcul lit les instantanés : il économise le réseau de l'appareil, pas la base.
  */
 final class SnapshotEtag
 {
     /** @var list<string> */
-    private const array SNAPSHOTS = ['tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'stockLocations', 'truckRestitutions'];
+    private const array SNAPSHOTS = ['tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'stockLocations', 'truckRestitutions', 'receptionExceptions'];
 
     /**
      * @param  array<string, list<array<string, mixed>>>  $upserts

@@ -11,7 +11,8 @@ use App\Modules\Receptions\Enums\ReceptionPresence;
  * Le constat d'un colis : par son code-barres (scan) ou par son lien.
  *
  * `expectedVersion` est la version que l'agent avait sous les yeux : si le
- * serveur a changé depuis, le constat est refusé en conflit.
+ * serveur a changé depuis, le constat est refusé en conflit. `entryMode` : comment
+ * le code a été saisi (douchette, caméra, clavier), reporté à l'audit.
  */
 final readonly class CheckReceptionPackageData
 {
@@ -22,6 +23,7 @@ final readonly class CheckReceptionPackageData
         public ReceptionCondition $condition,
         public ?string $comment = null,
         public ?int $expectedVersion = null,
+        public ?string $entryMode = null,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class CheckReceptionPackageData
             condition: ReceptionCondition::from((string) ($data['condition'] ?? ReceptionCondition::UNKNOWN->value)),
             comment: $comment === '' ? null : $comment,
             expectedVersion: isset($data['expectedVersion']) ? (int) $data['expectedVersion'] : null,
+            entryMode: isset($data['entryMode']) ? (string) $data['entryMode'] : null,
         );
     }
 }

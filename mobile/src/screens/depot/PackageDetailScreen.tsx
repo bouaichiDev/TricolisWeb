@@ -7,6 +7,7 @@ import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, Card, type DetailLine, DetailLines, Icon, LoadingSkeleton, Screen, Section, spacing, StageBadge, Text, type, usePalette } from '@/ui'
 
 import { useDepotAccess } from './DepotPicker'
+import { PackagePhotos } from './PackagePhotos'
 
 interface PackageDetailProps {
   id: string
@@ -16,8 +17,8 @@ interface PackageDetailProps {
 
 /**
  * La fiche d'un colis du dépôt : commande, réception, emplacement (avec le
- * rangement en attente ou en conflit), contenu ; réimpression de l'étiquette
- * pour qui range.
+ * rangement en attente ou en conflit), contenu, photos (en ligne) ; réimpression
+ * de l'étiquette pour qui range.
  */
 export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps) {
   const { stock, labels } = useServices()
@@ -96,6 +97,7 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
           <Text key={`${line.articleCode ?? ''}-${index}`} style={[styles.line, { color: palette.text }]}>{fr.stock.contentLine(line.name, line.quantity)}</Text>
         ))}
       </Section>
+      {access.receptions ? <PackagePhotos packageId={pkg.id} depotId={depotId} /> : null}
     </Screen>
   )
 }

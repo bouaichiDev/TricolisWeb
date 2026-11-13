@@ -23,6 +23,7 @@ export const depot = {
       receptions: (count: number) => `${count} colis ${plural(count, 'abîmé ou manquant', 'abîmés ou manquants')} en réception`,
       tours: (count: number) => `${count} colis ${plural(count, 'signalé', 'signalés')} en préparation`,
       returns: (count: number) => `${count} ${plural(count, 'écart', 'écarts')} sur les retours`,
+      exceptions: (count: number) => `${count} ${plural(count, 'colis inconnu signalé', 'colis inconnus signalés')} en réception`,
     },
   },
   reception: {
@@ -37,6 +38,8 @@ export const depot = {
     refused: (message: string | null) => `Constat refusé par le serveur${message ? ` : ${message}` : ''}`,
   },
   tour: {
+    search: 'Rechercher (numéro, chauffeur, véhicule)',
+    searchEmpty: 'Aucune tournée ne correspond à cette recherche.',
     progress: 'Colis prêts',
     done: (label: string) => `« ${label} » enregistré`,
     otherTour: 'Autre tournée',

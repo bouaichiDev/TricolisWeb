@@ -4,6 +4,8 @@ export interface DepotAccess {
   receptions: boolean
   check: boolean
   closeReception: boolean
+  /** Clôture exceptionnelle (colis non constatés), motivée et signée : un droit en plus de clôturer. */
+  closePartial: boolean
   stock: boolean
   store: boolean
   prepare: boolean
@@ -18,6 +20,7 @@ export function depotAccess(permissions: readonly string[]): DepotAccess {
     receptions,
     check: receptions && has('receptions.check'),
     closeReception: receptions && has('receptions.close'),
+    closePartial: receptions && has('receptions.close') && has('receptions.close_partial'),
     stock: receptions,
     store: receptions && has('packages.store'),
     prepare: has('tours.prepare'),

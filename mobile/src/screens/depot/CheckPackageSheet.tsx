@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
-import type { Photo } from '@/depot/receptions/commands'
+import { MAX_PHOTOS, type Photo, withPhoto } from '@/depot/entryMode'
 import type { Condition, Finding, PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
 import { failureMessage } from '@/runtime/storageMessage'
-import { ActionRow, Banner, Button, FormSheet, Segmented, TextField } from '@/ui'
+import { ActionRow, Banner, Button, FormSheet, PhotoPicker, Segmented, TextField } from '@/ui'
 
 import { PhotoCapture } from './PhotoCapture'
 
@@ -12,26 +12,32 @@ interface CheckPackageSheetProps {
   pkg: PackageView | null
   /** L'état proposé à l'ouverture : « Signaler un problème » part d'un colis abîmé. */
   seed?: Condition
-  onSave: (found: Finding, photo?: Photo) => Promise<void>
+  onSave: (found: Finding, photos: Photo[]) => Promise<void>
   onClose: () => void
 }
 
-/** La fiche de constat d'un colis : présence, état, commentaire, photo. */
+/** La fiche de constat d'un colis : présence, état, commentaire, jusqu'à cinq photos (sans doublon). */
 export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: CheckPackageSheetProps) {
   const [presence, setPresence] = useState<Finding['presence']>('received')
   const [condition, setCondition] = useState<Condition>(seed)
   const [comment, setComment] = useState('')
-  const [photo, setPhoto] = useState<Photo | undefined>()
+  const [photos, setPhotos] = useState<Photo[]>([])
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const commentRequired = presence === 'received' && condition === 'damaged'
 
   function reset() {
     setPresence('received')
     setCondition('intact')
     setComment('')
-    setPhoto(undefined)
+    setPhotos([])
     setError(null)
+  }
+
+  function changeComment(value: string) {
+    setComment(value)
+    if (error === fr.receptions.check.commentRequired && value.trim() !== '') setError(null)
   }
 
   async function save() {
@@ -39,7 +45,7 @@ export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: Che
     if (found.condition === 'damaged' && found.comment === null) return setError(fr.receptions.check.commentRequired)
     setBusy(true)
     try {
-      await onSave(found, photo)
+      await onSave(found, photos)
       reset()
     } catch (failure) {
       setError(failureMessage(failure))
@@ -56,7 +62,7 @@ export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: Che
       title={fr.receptions.check.title(pkg?.barcode ?? '')}
       subtitle={pkg?.description ?? null}
       onClose={close}
-      after={<PhotoCapture visible={camera} onTaken={setPhoto} onClose={() => setCamera(false)} />}
+      after={<PhotoCapture visible={camera} onTaken={(taken) => setPhotos((current) => withPhoto(current, taken))} onClose={() => setCamera(false)} />}
     >
       <Segmented
         options={[
@@ -76,8 +82,22 @@ export function CheckPackageSheet({ pkg, seed = 'intact', onSave, onClose }: Che
           onChange={setCondition}
         />
       ) : null}
-      <TextField label={fr.receptions.check.comment} value={comment} onChangeText={setComment} multiline maxLength={500} testID="check-comment" />
-      <Button label={photo ? fr.receptions.check.photoTaken : fr.receptions.check.photo} icon={photo ? 'image' : 'camera'} variant="secondary" onPress={() => setCamera(true)} testID="check-photo" />
+      <TextField
+        label={commentRequired ? fr.receptions.check.requiredCommentLabel : fr.receptions.check.comment}
+        value={comment}
+        onChangeText={changeComment}
+        multiline
+        maxLength={500}
+        testID="check-comment"
+      />
+      <PhotoPicker
+        label={fr.depotReception.photos.title}
+        photos={photos.map((photo) => ({ key: photo.sha256 }))}
+        max={MAX_PHOTOS}
+        onAdd={() => setCamera(true)}
+        onRemove={(key) => setPhotos((current) => current.filter((photo) => photo.sha256 !== key))}
+        testID="check-photo"
+      />
       {error ? <Banner tone="danger" message={error} testID="check-error" /> : null}
       <ActionRow>
         <Button label={fr.receptions.check.cancel} variant="secondary" onPress={close} />

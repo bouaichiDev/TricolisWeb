@@ -1,3 +1,5 @@
+import type { ExceptionView } from './exceptions'
+
 /** Une réception telle que le serveur la sert (`ReceptionRows`). */
 export interface ReceptionRow {
   [key: string]: unknown
@@ -20,6 +22,10 @@ export interface ReceptionPackageRow {
   [key: string]: unknown
   id: string
   receptionId: string
+  /** Le colis (fiche du stock) ; absent d'une ligne reçue avant son ajout. */
+  packageId?: string
+  /** Sa commande : on regroupe et on filtre par commande. Absente d'une ligne reçue avant son ajout. */
+  order?: { id: string; number: string | null } | null
   barcode: string | null
   reference: string | null
   description: string | null
@@ -70,4 +76,6 @@ export interface ReceptionView extends ReceptionRow {
   closing: boolean
   /** La dernière clôture demandée est en conflit avec l'état serveur. */
   closeConflict: { operationId: string; server: Partial<ReceptionRow>; message: string | null } | null
+  /** Colis inconnus signalés encore ouverts : servis par le serveur, ou en attente d'envoi. */
+  exceptions: ExceptionView[]
 }

@@ -7,6 +7,7 @@ namespace App\Modules\Mobile\Sync\Handlers;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\DepotLocations;
 use App\Modules\Mobile\Sync\DepotStock;
+use App\Modules\Mobile\Sync\EntryMode;
 use App\Modules\Mobile\Sync\OperationHandler;
 use App\Modules\Mobile\Sync\OperationResult;
 use App\Modules\Packages\Actions\StorePackageAtLocation;
@@ -53,6 +54,7 @@ final readonly class StorePackageHandler implements OperationHandler
             'locationId' => ['required_without:locationBarcode', 'nullable', 'string', 'ulid'],
             'locationBarcode' => ['required_without:locationId', 'nullable', 'string', 'max:128'],
             'expectedLocationId' => ['present', 'nullable', 'string', 'ulid'],
+            'entryMode' => EntryMode::rules(),
         ])->validate();
 
         $organizationId = $context->organizationId();
@@ -60,7 +62,7 @@ final readonly class StorePackageHandler implements OperationHandler
         $location = $this->location($depotId, $data);
 
         try {
-            $stored = $this->store->execute($package, $location, $data['expectedLocationId'] ?? null, $context->auditContext());
+            $stored = $this->store->execute($package, $location, $data['expectedLocationId'] ?? null, $context->auditContext(), $data['entryMode'] ?? null);
         } catch (PackageLocationConflict $conflict) {
             $current = $this->stock->row($organizationId, $depotId, $conflict->current->id) ?? throw new NotFoundHttpException('Ce colis a quitté le dépôt.');
 

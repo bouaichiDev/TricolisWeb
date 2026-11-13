@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
+import { fr } from '@/i18n/fr'
 import { AppProvider } from '@/runtime/AppProvider'
 import { depotFixture } from '@/testing/depotFixture'
 
@@ -7,6 +8,14 @@ import { ReceptionDetailScreen } from '../ReceptionDetailScreen'
 
 jest.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: false }, jest.fn()] }))
 jest.mock('@/runtime/photos', () => ({ storePhoto: jest.fn() }))
+jest.mock('@/ui/SignaturePad', () => {
+  const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native')
+  return {
+    SignaturePad: ({ onSigned }: { onSigned: (photo: { path: string; sha256: string }) => void }) => (
+      <Pressable testID="capture-signature" onPress={() => onSigned({ path: 'file:///signature.png', sha256: 'a'.repeat(64) })} />
+    ),
+  }
+})
 
 async function open(permissions?: string[]) {
   const fixture = await depotFixture(permissions)
@@ -28,10 +37,12 @@ describe('réception au dépôt', () => {
     await scan('b-1')
     expect(screen.getByText('Constat du colis B-1')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('condition-damaged'))
+    expect(screen.getByLabelText('Commentaire obligatoire')).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('check-save'))
     expect(screen.getByTestId('check-error')).toHaveTextContent('Décrivez le dommage : le commentaire est obligatoire pour un colis abîmé.')
 
     await fireEvent.changeText(screen.getByTestId('check-comment'), 'Carton enfoncé')
+    expect(screen.queryByTestId('check-error')).toBeNull()
     await fireEvent.press(screen.getByTestId('check-save'))
 
     expect(await screen.findByText('En attente d’envoi')).toBeOnTheScreen()
@@ -63,16 +74,37 @@ describe('réception au dépôt', () => {
     expect(await outbox.counts()).toMatchObject({ conflict: 0, resolved: 1 })
   })
 
-  it('n’offre la clôture qu’à qui en a le droit, et la veut partielle s’il reste des colis', async () => {
+  it('refuse la clôture partielle sans permission dédiée', async () => {
     const { outbox } = await open(['mobile.depot.access', 'receptions.view', 'receptions.check', 'receptions.close'])
 
     await fireEvent.press(screen.getByTestId('close-open'))
     expect(screen.getByText('3 colis n’ont pas été constatés.')).toBeOnTheScreen()
     expect(screen.queryByTestId('close-full')).toBeNull()
+    expect(screen.queryByTestId('close-partial')).toBeNull()
+    expect(screen.getByTestId('close-partial-forbidden')).toBeOnTheScreen()
+    expect(await outbox.nextBatch(5)).toEqual([])
+  })
+
+  it('enregistre la clôture partielle seulement après saisie du motif et signature', async () => {
+    const { outbox } = await open(['mobile.depot.access', 'receptions.view', 'receptions.close', 'receptions.close_partial'])
+    await fireEvent.press(screen.getByTestId('close-open'))
+    await fireEvent.press(screen.getByTestId('close-partial'))
+    expect(screen.getByTestId('close-error')).toHaveTextContent(fr.depotReception.close.reasonRequired)
+    await fireEvent.changeText(screen.getByTestId('close-partial-reason'), 'Colis absent du quai')
+    await fireEvent.press(screen.getByTestId('close-partial'))
+    expect(screen.getByTestId('close-error')).toHaveTextContent(fr.depotReception.close.signatureRequired)
+    expect(await outbox.nextBatch(5)).toEqual([])
+    await fireEvent.press(screen.getByTestId('capture-signature'))
     await fireEvent.press(screen.getByTestId('close-partial'))
 
     expect(await screen.findByText('Clôture enregistrée : elle partira à la prochaine synchronisation.')).toBeOnTheScreen()
-    expect((await outbox.nextBatch(5))[0]).toMatchObject({ type: 'reception.close', payload: { partial: true } })
+    const operations = await outbox.forTarget(undefined, { type: 'reception', id: 'R1' }, ['pending'])
+    expect(operations).toHaveLength(1)
+    expect(operations[0]).toMatchObject({
+      type: 'reception.close',
+      payload: { partial: true, reason: 'Colis absent du quai', signatureSha256: 'a'.repeat(64) },
+    })
+    expect(await outbox.nextBatch(5)).toEqual([])
   })
 
   it('une clôture en attente arrête les constats ; en conflit, elle se montre et se tranche', async () => {

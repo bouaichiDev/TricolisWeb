@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mobile\Sync\Handlers;
 
 use App\Modules\Mobile\Services\CurrentMobileContext;
+use App\Modules\Mobile\Sync\EntryMode;
 use App\Modules\Mobile\Sync\OperationHandler;
 use App\Modules\Mobile\Sync\OperationResult;
 use App\Modules\Mobile\Sync\TourLines;
@@ -38,6 +39,7 @@ final readonly class PrepareHandler implements OperationHandler
             'status' => ['required', 'string', 'max:32'],
             'comment' => ['nullable', 'string', 'max:500'],
             'expectedStatus' => ['present', 'nullable', 'string', 'max:32'],
+            'entryMode' => EntryMode::rules(),
         ])->validate();
 
         $tour = $this->lines->tour($context, $data['tourId'], self::PERMISSION);
@@ -45,7 +47,7 @@ final readonly class PrepareHandler implements OperationHandler
 
         try {
             $this->prepare->execute($line, $data['status'], $data['comment'] ?? null, $data['expectedStatus'] ?? null, $context->auditContext(),
-                array_values((array) config('mobile.depot.prepare_refused_targets')), array_values((array) config('mobile.depot.prepare_refused_sources')));
+                array_values((array) config('mobile.depot.prepare_refused_targets')), array_values((array) config('mobile.depot.prepare_refused_sources')), $data['entryMode'] ?? null);
         } catch (ServicePackageConflict $conflict) {
             return OperationResult::conflict($this->lines->row($tour, $line), $conflict->getMessage());
         }

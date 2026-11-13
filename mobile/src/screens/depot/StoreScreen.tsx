@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import type { EntryMode } from '@/depot/entryMode'
 import type { PackageView, StockLocationRow } from '@/depot/stock/types'
 import { useStoredPackages } from '@/depot/stock/useStock'
 import { fr } from '@/i18n/fr'
@@ -51,7 +52,7 @@ export function StoreScreen({ depotId, initialLocation, onBack }: StoreProps) {
     void stock.repository.findLocation(depotId, initialLocation).then((place) => { if (place !== null) setLocation(place) })
   }, [stock, depotId, initialLocation])
 
-  async function scanned(code: string) {
+  async function scanned(code: string, entryMode: EntryMode) {
     const place = await stock.repository.findLocation(depotId, code)
     if (place !== null || location === null) {
       setLocation(place ?? location)
@@ -67,16 +68,16 @@ export function StoreScreen({ depotId, initialLocation, onBack }: StoreProps) {
     const current = pkg.local?.kind === 'pending' ? pkg.local.locationId : pkg.locationId
     if (current === location.id) return setNotice({ tone: 'warning', title: t.alreadyTitle, code: shown, message: fr.stock.store.already(shown) })
 
-    await stock.commands.store(depotId, pkg, location)
+    await stock.commands.store(depotId, pkg, location, entryMode)
     setStored((entries) => [{ id: pkg.id, code: pkg.barcode ?? pkg.id, locationCode: location.code }, ...entries.filter((known) => known.id !== pkg.id)])
     setNotice({ tone: 'info', title: t.stored(location.code), code: shown, stage: 'device' })
     await runner.refresh()
     runner.syncSoon()
   }
 
-  function onScan(code: string) {
+  function onScan(code: string, entryMode: EntryMode = 'manual') {
     // Disque plein ou base occupée : l'agent doit savoir que ce rangement n'est pas enregistré.
-    scanned(code).catch((error: unknown) => setNotice({ tone: 'danger', code, message: storageMessage(error) }))
+    scanned(code, entryMode).catch((error: unknown) => setNotice({ tone: 'danger', code, message: storageMessage(error) }))
   }
 
   return (

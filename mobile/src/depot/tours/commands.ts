@@ -1,4 +1,4 @@
-import type { Photo } from '@/depot/receptions/commands'
+import { distinctPhotos, type EntryMode, type Photo } from '@/depot/entryMode'
 import type { Db } from '@/offline/db'
 import { MediaStore } from '@/offline/media'
 import { Outbox } from '@/offline/outbox'
@@ -14,7 +14,8 @@ import type { LineView, TourView } from './types'
  * - un conflit → l'état serveur montré, et le conflit est tranché ;
  * - sinon l'état de la ligne.
  * Refaire une préparation en conflit sans nouvelle photo rattache de nouveau
- * celle de la préparation refusée (sa photo est restée sans lien).
+ * celle de la préparation refusée (sa photo est restée sans lien). Jusqu'à cinq
+ * photos, sans doublon : une opération chacune, qui dépend de la préparation.
  */
 export class TourCommands {
   private readonly outbox: Outbox
@@ -25,8 +26,9 @@ export class TourCommands {
     this.media = new MediaStore(db)
   }
 
-  async prepare(tour: TourView, line: LineView, status: string, comment: string | null, photo?: Photo): Promise<string> {
+  async prepare(tour: TourView, line: LineView, status: string, comment: string | null, photos?: Photo | readonly Photo[], entryMode?: EntryMode): Promise<string> {
     const target = { type: 'tour', id: tour.id }
+    const taken = distinctPhotos(photos)
 
     return this.db.transaction(async (tx) => {
       const mine = (await this.outbox.forTarget(tx, target, ['pending', 'conflict']))
@@ -37,7 +39,7 @@ export class TourCommands {
 
       if (conflict && !pending) await this.outbox.resolve(tx, conflict.operationId)
       // Seulement si l'agent refait le même constat, et si la photo est encore utilisable.
-      const lost = photo || !conflict || pending || conflict.payload.status !== status ? null
+      const lost = taken.length > 0 || !conflict || pending || conflict.payload.status !== status ? null
         : await tx.first<{ sha256: string }>('SELECT media.sha256 FROM media JOIN outbox ON outbox.operation_id = media.operation_id '
           + "WHERE outbox.type = ? AND outbox.status = 'rejected' AND media.status IN ('pending', 'uploaded') "
           + 'AND EXISTS (SELECT 1 FROM json_each(outbox.depends_on) WHERE value = ?)', [PREPARE_PHOTO, conflict.operationId])
@@ -47,17 +49,17 @@ export class TourCommands {
         payload: {
           tourId: tour.id, servicePackageId: line.id, status, comment: comment?.trim() || null,
           expectedStatus: pending ? (pending.payload.status as string) : conflict ? (shown ?? null) : line.preparation,
+          ...(entryMode ? { entryMode } : {}),
         },
       })
 
-      const sha256 = photo?.sha256 ?? lost?.sha256
-      if (sha256) {
+      for (const photo of taken.length > 0 ? taken : lost ? [{ sha256: lost.sha256, path: null }] : []) {
         const photoId = await this.outbox.enqueue(tx, {
           type: PREPARE_PHOTO, target, dependsOn: [id],
-          payload: { tourId: tour.id, servicePackageId: line.id, mediaSha256: sha256 },
+          payload: { tourId: tour.id, servicePackageId: line.id, mediaSha256: photo.sha256 },
         })
-        if (photo) await this.media.add(tx, { sha256, path: photo.path, operationId: photoId })
-        else await tx.run('UPDATE media SET operation_id = ? WHERE sha256 = ?', [photoId, sha256])
+        if (photo.path !== null) await this.media.add(tx, { sha256: photo.sha256, path: photo.path, operationId: photoId })
+        else await tx.run('UPDATE media SET operation_id = ? WHERE sha256 = ?', [photoId, photo.sha256])
       }
 
       return id

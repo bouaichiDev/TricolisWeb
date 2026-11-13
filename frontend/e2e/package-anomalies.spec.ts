@@ -87,7 +87,9 @@ test.describe('colis en anomalie', () => {
     await expect(page).toHaveURL(new RegExp(`search=${found}`))
     await page.reload()
     const row = page.getByRole('row').filter({ hasText: found })
-    await expect(row).toContainText('Ouverte')
+    // Après un rechargement, `artisan serve` (un seul processus sous Windows) sert à la file les six appels
+    // d'amorçage de la page (≈ 0,8 s de démarrage Laravel chacun) : la liste arrive vers 10 s, d'où ce délai.
+    await expect(row).toContainText('Ouverte', { timeout: 30_000 })
     await expect(page.getByRole('row').filter({ hasText: lost })).toHaveCount(0)
 
     // L'autre colis : retrouvé.

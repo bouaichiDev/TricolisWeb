@@ -10,13 +10,19 @@ use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
 use App\Modules\Exports\Services\Content\OrderStatusExportContent;
 use App\Modules\Orders\Events\OrderStatusChanged;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderService;
+use App\Modules\Orders\Models\OrderServicePackage;
+use App\Modules\Packages\Models\Package;
 use App\Shared\Database\MorphMap;
+use App\Shared\Support\AuditContext;
 
 /**
  * Pousse le statut d'une commande vers les systèmes clients qui l'ont
  * demandé — REST Push générique, quel que soit le client.
  *
- * Écoute `OrderStatusChanged` ; retient les configurations actives du client
+ * Écoute `OrderStatusChanged` et, sur option, les changements de statut des
+ * services et colis. Retient les configurations actives du client
  * de la commande dont `exportType = order_status` et
  * `frequency = on_order_status_changed` ; crée un `ExportJob` par
  * configuration et le met en file **après commit**. Jamais d'appel réseau
@@ -32,8 +38,25 @@ final readonly class OrderStatusExportTrigger
 
     public function handle(OrderStatusChanged $event): void
     {
-        $order = $event->order;
+        $this->enqueue($event->order, $event->context, false);
+    }
 
+    public function detailChanged(OrderService|OrderServicePackage|Package $detail): void
+    {
+        if (! $detail->wasChanged('status')) {
+            return;
+        }
+
+        $order = $detail instanceof OrderServicePackage
+            ? $detail->orderService?->order
+            : $detail->order;
+        if ($order !== null) {
+            $this->enqueue($order, new AuditContext($order->organization_id), true);
+        }
+    }
+
+    private function enqueue(Order $order, AuditContext $context, bool $detailChange): void
+    {
         $configurations = CustomerExportConfiguration::where('customer_id', $order->customer_id)
             ->where('is_active', true)
             ->where('export_type', OrderStatusExportContent::EXPORT_TYPE)
@@ -42,14 +65,20 @@ final readonly class OrderStatusExportTrigger
             ->get();
 
         foreach ($configurations as $configuration) {
-            $pending = ExportJob::where('configuration_id', $configuration->id)
+            if ($detailChange && ($configuration->settings['includePackages'] ?? false) !== true) {
+                continue;
+            }
+
+            $pendingId = ExportJob::where('configuration_id', $configuration->id)
                 ->where('entity_type', MorphMap::ORDER)
                 ->where('entity_id', $order->id)
                 ->whereNull('sent_at')
-                ->whereIn('status', ['pending', 'processing'])
-                ->exists();
+                ->where('status', 'pending')
+                ->value('id');
 
-            if ($pending) {
+            // Le worker passe l'envoi à « processing » avant de lire la
+            // commande. S'il attend encore, retenir sa ligne jusqu'au commit.
+            if ($pendingId !== null && ExportJob::lockForUpdate()->find($pendingId)?->status === 'pending') {
                 continue;
             }
 
@@ -63,14 +92,15 @@ final readonly class OrderStatusExportTrigger
             ]);
 
             $this->audit->execute(
-                $event->context->organizationId,
-                $event->context->user,
+                $context->organizationId,
+                $context->user,
                 'export_job.created',
                 $job,
                 null,
-                ['configurationId' => $configuration->id, 'entityType' => MorphMap::ORDER, 'trigger' => OrderStatusExportContent::ON_STATUS_CHANGED],
+                ['configurationId' => $configuration->id, 'entityType' => MorphMap::ORDER,
+                    'trigger' => $detailChange ? 'on_order_detail_status_changed' : OrderStatusExportContent::ON_STATUS_CHANGED],
                 null,
-                $event->context->ipAddress,
+                $context->ipAddress,
             );
 
             ProcessExportJob::dispatch($job->id)->afterCommit();

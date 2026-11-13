@@ -57,6 +57,10 @@ Accept: application/json
 | `GET /api/v1/client/me` | *aucun* | le client, le nom de l'accès, ses droits |
 | `GET /api/v1/client/orders` | `orders.view` | ses commandes, paginées |
 | `GET /api/v1/client/orders/{order}` | `orders.view` | une de ses commandes |
+| `POST /api/v1/client/orders` | `orders.create` | résultat d’import pour une commande |
+
+Pour configurer l’import direct et vérifier le webhook de statuts, suivre le
+[guide de test de l’API client](test-api-client.md).
 
 `client/me` n'exige aucun droit délibérément : une clé sans permission doit
 pouvoir constater qu'elle n'en a aucune, plutôt que de recevoir un 403 muet.

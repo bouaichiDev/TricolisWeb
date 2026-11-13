@@ -14,8 +14,8 @@ use RuntimeException;
 /**
  * Le statut d'une commande, poussé vers le système du client (REST Push).
  *
- * **Jamais la commande sérialisée** : seuls les champs de `ORDER_FIELDS` et
- * `SERVICE_FIELDS` partent, renommables par `settings.fieldMapping`
+ * Les champs de `ORDER_FIELDS`, `SERVICE_FIELDS` et, sur option,
+ * `PACKAGE_FIELDS` partent, renommables par `settings.fieldMapping`
  * (`{"reference": "orderRef", "services.status": "state"}`), complétés par
  * `settings.staticValues`. Aucun identifiant interne, aucun prix, aucune
  * adresse ni personne.
@@ -33,6 +33,8 @@ final readonly class OrderStatusExportContent implements ExportContentBuilder
     private const array ORDER_FIELDS = ['reference', 'externalReference', 'customerReference', 'status', 'orderDate', 'eventDate'];
 
     private const array SERVICE_FIELDS = ['serviceReference', 'sequence', 'status', 'requestedDate'];
+
+    private const array PACKAGE_FIELDS = ['reference', 'barcode', 'status'];
 
     public function build(ExportJob $job, CustomerExportConfiguration $configuration): ExportContent
     {
@@ -53,20 +55,40 @@ final readonly class OrderStatusExportContent implements ExportContentBuilder
         }
 
         $settings = $configuration->settings ?? [];
+        $includePackages = ($settings['includePackages'] ?? false) === true;
+        if ($includePackages) {
+            $order->load(['packages', 'orderServices.servicePackages.package']);
+        }
         $map = is_array($settings['fieldMapping'] ?? null) ? $settings['fieldMapping'] : [];
         $payload = $this->pick($this->orderValues($order), self::ORDER_FIELDS, $map, '');
 
         if (($settings['includeServices'] ?? true) !== false) {
             $payload[$this->name($map, 'services', 'services')] = $order->orderServices
                 ->sortBy('sequence')
-                ->map(fn ($service): array => $this->pick([
+                ->map(fn ($service): array => [...$this->pick([
                     'serviceReference' => $service->service_number,
                     'sequence' => $service->sequence,
                     'status' => $service->status?->value ?? $service->status,
                     'requestedDate' => $service->requested_date?->format('Y-m-d'),
-                ], self::SERVICE_FIELDS, $map, 'services.'))
+                ], self::SERVICE_FIELDS, $map, 'services.'), ...($includePackages ? [
+                    $this->name($map, 'services.packages', 'packages') => $service->servicePackages
+                        ->filter(fn ($link): bool => $link->package?->order_id === $order->id)
+                        ->map(fn ($link): array => $this->pick([
+                            'reference' => $link->package->reference,
+                            'barcode' => $link->package->barcode,
+                            'status' => $link->status,
+                        ], self::PACKAGE_FIELDS, $map, 'services.packages.'))->values()->all(),
+                ] : [])])
                 ->values()
                 ->all();
+        }
+        if ($includePackages) {
+            $payload[$this->name($map, 'packages', 'packages')] = $order->packages
+                ->map(fn ($package): array => $this->pick([
+                    'reference' => $package->reference,
+                    'barcode' => $package->barcode,
+                    'status' => $package->status,
+                ], self::PACKAGE_FIELDS, $map, 'packages.'))->values()->all();
         }
 
         foreach (is_array($settings['staticValues'] ?? null) ? $settings['staticValues'] : [] as $key => $value) {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AsyncSelect } from '@/shared/components/form/AsyncSelect'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
+import { Switch } from '@/shared/components/ui/switch'
 
 import { INVOICE_FORMATS, INVOICE_TRANSPORTS, type ExportSettings } from '../types/export'
 import { EXPORT_CONTENTS, type ExportContent } from '../types/exportContents'
@@ -60,6 +61,11 @@ export function ExportTypeFields(props: ExportTypeFieldsProps) {
 
       {props.transport === 'rest_api' ? (
         <>
+          {props.content === 'order_status' && <div className="flex items-center justify-between gap-3 rounded-md border p-2 sm:col-span-2">
+            <Label htmlFor="export-include-packages">Inclure les colis et envoyer les changements de statut des services et colis</Label>
+            <Switch id="export-include-packages" checked={props.settings.includePackages === true}
+              onCheckedChange={(includePackages) => props.onSettingsChange({ includePackages })} />
+          </div>}
           <div className="flex flex-col gap-2">
             <Label htmlFor="export-retry-attempts">{t('exports.configurations.fields.retryAttempts')}</Label>
             <Input id="export-retry-attempts" type="number" min={1} max={5} value={retry.maxAttempts ?? ''} onChange={(e) => setRetry('maxAttempts', e.target.value)} placeholder="1" />

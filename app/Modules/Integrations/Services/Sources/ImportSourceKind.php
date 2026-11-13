@@ -16,12 +16,15 @@ use App\Modules\Orders\Enums\OrderSource;
  * classe seulement :
  *
  * - `rest_pull` — `rest`, `api`, `http` : Tricolis appelle l'API du client ;
+ * - `rest_push` — le client appelle l'API Tricolis ;
  * - `sftp` / `ftp` — Tricolis relève les fichiers déposés ;
  * - `upload` — tout le reste : un fichier déposé par un utilisateur.
  */
 final class ImportSourceKind
 {
     public const string REST_PULL = 'rest_pull';
+
+    public const string REST_PUSH = 'rest_push';
 
     public const string SFTP = 'sftp';
 
@@ -34,6 +37,7 @@ final class ImportSourceKind
         $type = strtolower(trim((string) $configuration->source_type));
 
         return match (true) {
+            $type === self::REST_PUSH => self::REST_PUSH,
             str_contains($type, 'rest'), str_contains($type, 'api'), str_contains($type, 'http') => self::REST_PULL,
             str_contains($type, 'sftp') => self::SFTP,
             str_contains($type, 'ftp') => self::FTP,
@@ -44,7 +48,7 @@ final class ImportSourceKind
     /** Le canal est-il relevé par le runner horaire ? */
     public static function isScheduled(CustomerImportConfiguration $configuration): bool
     {
-        return self::of($configuration) !== self::UPLOAD;
+        return in_array(self::of($configuration), [self::REST_PULL, self::FTP, self::SFTP], true);
     }
 
     /**
@@ -55,7 +59,7 @@ final class ImportSourceKind
      */
     public static function orderSource(CustomerImportConfiguration $configuration): OrderSource
     {
-        if (self::of($configuration) === self::REST_PULL) {
+        if (in_array(self::of($configuration), [self::REST_PULL, self::REST_PUSH], true)) {
             return OrderSource::REST_API;
         }
 
@@ -70,6 +74,6 @@ final class ImportSourceKind
     /** Un utilisateur peut-il déposer un fichier pour cette configuration ? */
     public static function acceptsUpload(CustomerImportConfiguration $configuration): bool
     {
-        return PayloadParsers::kind((string) $configuration->file_format) !== null;
+        return self::of($configuration) !== self::REST_PUSH && PayloadParsers::kind((string) $configuration->file_format) !== null;
     }
 }

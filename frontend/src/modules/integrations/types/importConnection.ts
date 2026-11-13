@@ -11,7 +11,7 @@ export interface ImportTargetFieldsCatalog {
   duplicateStrategies: string[]
 }
 
-export type ImportChannel = 'upload' | 'rest_pull' | 'sftp' | 'ftp'
+export type ImportChannel = 'upload' | 'rest_pull' | 'rest_push' | 'sftp' | 'ftp'
 
 export interface RestPullSettings {
   path?: string | null

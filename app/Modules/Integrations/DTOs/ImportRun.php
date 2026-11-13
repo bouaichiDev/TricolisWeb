@@ -29,6 +29,8 @@ final readonly class ImportRun
     /** Import automatique : FTP/SFTP ou pull REST. */
     public const string PULL = 'pull';
 
+    public const string PUSH = 'push';
+
     public function __construct(
         public CustomerImportConfiguration $configuration,
         public string $organizationId,

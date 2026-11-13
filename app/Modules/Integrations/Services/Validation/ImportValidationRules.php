@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Integrations\Services\Validation;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
  * Le moteur de `CustomerImportConfiguration.validationRules`.
@@ -43,6 +44,8 @@ final class ImportValidationRules
     public const string ON_DUPLICATE = '@onDuplicate';
 
     public const string REQUIRE_REFERENCE = '@requireReference';
+
+    public const string PUSH_ACTOR = '@actorUserId';
 
     /**
      * Que faire d'une référence déjà importée : `skip` par défaut.
@@ -110,6 +113,10 @@ final class ImportValidationRules
             } elseif ($field === self::REQUIRE_REFERENCE) {
                 if (! is_bool($declared)) {
                     $problems[] = '@requireReference : vrai ou faux.';
+                }
+            } elseif ($field === self::PUSH_ACTOR) {
+                if (! is_string($declared) || ! Str::isUlid($declared)) {
+                    $problems[] = '@actorUserId : identifiant ULID d’un utilisateur interne actif.';
                 }
             } elseif (str_starts_with($field, '@')) {
                 $problems[] = "Option « {$field} » inconnue.";

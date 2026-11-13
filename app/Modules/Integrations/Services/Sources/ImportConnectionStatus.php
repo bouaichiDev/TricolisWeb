@@ -50,7 +50,7 @@ final readonly class ImportConnectionStatus
 
         return [
             'channel' => $channel,
-            'frequency' => $channel === ImportSourceKind::UPLOAD ? 'manual' : 'hourly',
+            'frequency' => ImportSourceKind::isScheduled($configuration) ? 'hourly' : 'manual',
             'orderSource' => ImportSourceKind::orderSource($configuration)->value,
             'connection' => $connection,
             'mapping' => [...$diagnosis, 'problems' => MappingSyntax::problems($mapping)],

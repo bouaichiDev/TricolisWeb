@@ -21,7 +21,7 @@ export interface ImportRunError {
 export interface ImportRun {
   id: string
   configuration?: { id: string; name: string }
-  channel: 'internal' | 'portal' | 'pull'
+  channel: 'internal' | 'portal' | 'pull' | 'push'
   source: string
   status: ImportRunStatus
   fileName: string | null

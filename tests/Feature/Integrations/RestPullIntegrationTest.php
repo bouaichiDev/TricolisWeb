@@ -1,12 +1,18 @@
 <?php
 
+use App\Modules\Exports\Models\ExportJob;
 use App\Modules\Integrations\Exceptions\PermanentIntegrationFailure;
 use App\Modules\Integrations\Exceptions\TransientIntegrationFailure;
 use App\Modules\Integrations\Jobs\RunCustomerPullIntegrationJob;
+use App\Modules\Integrations\Models\CustomerApiConfiguration;
 use App\Modules\Integrations\Services\Pull\PullIntegrationRunner;
 use App\Modules\Integrations\Services\Sources\RestPullConnections;
+use App\Modules\Orders\Actions\ChangeOrderStatus;
 use App\Modules\Orders\Enums\OrderSource;
+use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Packages\Models\Package;
+use App\Shared\Support\Secret;
 use Database\Seeders\CustomerPortalDemoSeeder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -57,6 +63,40 @@ it('ignore au pull suivant une référence déjà importée, et filtre par date 
     expect($summary->counts())->toMatchArray(['created' => 0, 'skipped' => 1])
         ->and(Order::where('external_reference', 'SC-10')->count())->toBe(1);
     Http::assertSent(static fn (Request $request): bool => str_contains($request->url(), 'updated_since='));
+});
+
+it('relève une commande client, la publie par API et pousse son changement de statut', function (): void {
+    Http::fake([
+        'api.partner.example.com/v1/orders*' => Http::response(['data' => [CustomerIntegrations::apiOrder('ERP-FLUX-1')]]),
+        'partner.example.com/tricolis/status' => Http::response('', 202),
+    ]);
+
+    expect($this->runner->run($this->configuration)->counts()['created'])->toBe(1);
+    $order = Order::where('external_reference', 'ERP-FLUX-1')->sole();
+    $package = Package::factory()->forOrder($order)->create();
+    $key = Str::random(64);
+    CustomerApiConfiguration::factory()->forCustomer($this->configuration->customer)->create([
+        'api_key_hash' => hash('sha256', $key),
+        'permissions' => ['orders.view'],
+        'is_active' => true,
+    ]);
+    CustomerIntegrations::statusPush($this->configuration->customer, [], [
+        'encrypted_password' => Secret::encrypt('jeton-webhook-test'),
+    ]);
+
+    app(ChangeOrderStatus::class)->execute($order->fresh(), OrderStatus::CONFIRMED, authUser());
+
+    $response = $this->getJson("/api/v1/client/orders/{$order->id}", ['X-Api-Key' => $key])
+        ->assertOk()->assertJsonPath('data.status', 'confirmed');
+    expect(collect($response->json('data.packages'))->firstWhere('barcode', $package->barcode)['status'])->toBe($package->fresh()->status)
+        ->and($response->json('data.services.0.status'))->not->toBeNull()
+        ->and(ExportJob::where('entity_id', $order->id)->sole()->status)->toBe('sent');
+    Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+        && $request->url() === 'https://partner.example.com/tricolis/status'
+        && $request->hasHeader('Authorization', 'Bearer jeton-webhook-test')
+        && $request['externalReference'] === 'ERP-FLUX-1'
+        && $request['status'] === 'confirmed'
+        && isset($request['services'][0]['status']));
 });
 
 it('classe 500, 429 et un délai dépassé comme passagers', function (mixed $response): void {

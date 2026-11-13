@@ -58,7 +58,7 @@ final class DocumentExternalPerimeter implements OperationTransformer
                 || ! in_array($parameter->name, ServerControlledFields::TENANT, true),
         ));
 
-        if ($uri === 'api/v1/client/orders') {
+        if ($uri === 'api/v1/client/orders' && in_array('GET', $routeInfo->route->methods(), true)) {
             $operation->parameters = array_values(array_filter(
                 $operation->parameters,
                 static fn (mixed $parameter): bool => ! $parameter instanceof Parameter

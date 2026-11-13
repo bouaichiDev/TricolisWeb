@@ -129,6 +129,25 @@ final readonly class ImportedOrderWriter
             unset($payload['status'], $payload['orderNumber'], $payload['internalRemark'], $payload['currencyCode']);
         }
 
+        if ($run->channel === ImportRun::PUSH) {
+            foreach ((array) ($payload['packages'] ?? []) as $position => $package) {
+                if (is_array($package)) {
+                    unset($payload['packages'][$position]['status']);
+                }
+            }
+            foreach ((array) ($payload['services'] ?? []) as $position => $service) {
+                if (! is_array($service)) {
+                    continue;
+                }
+                unset($payload['services'][$position]['status']);
+                foreach ((array) ($service['packages'] ?? []) as $linkPosition => $link) {
+                    if (is_array($link)) {
+                        unset($payload['services'][$position]['packages'][$linkPosition]['status']);
+                    }
+                }
+            }
+        }
+
         $resolved = $this->references->resolve($payload, $run->customerId(), $run->organizationId, $index);
 
         $full = array_merge($resolved, [

@@ -75,11 +75,12 @@ it('exige la permission, l’organisation ne suffisant pas', function (): void {
     $as()->postJson("/api/v1/order-services/{$this->s->service->id}/collection", ['expectedAmount' => '5'])->assertForbidden();
 });
 
-it('engage la commande : son contenu ne se réécrit plus en effaçant l’attendu', function (): void {
+it('n’engage la commande qu’une fois un montant déclaré ou validé', function (): void {
     $order = Order::factory()->create(['organization_id' => $this->s->org->id, 'currency_code' => 'CHF']);
     $service = OrderService::factory()->create(['order_id' => $order->id]);
-    $before = app(OrderContentEngagement::class)->engaged([$order->id]);
     app(SaveCollection::class)->execute($service, ['expectedAmount' => '12.00'], new AuditContext($this->s->org->id, authUser()));
+    $before = app(OrderContentEngagement::class)->engaged([$order->id]);
+    app(DeclareCollection::class)->execute(new DeclareCollectionData($service->id, '5.00', 'cash', null, null, (string) Str::uuid(), null, null), new AuditContext($this->s->org->id));
 
     expect($before)->toBe([])->and(app(OrderContentEngagement::class)->engaged([$order->id]))->toBe([$order->id => true]);
 });

@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * Le back-office tranche une déclaration : validée, ou refusée avec son motif (le montant redevient à encaisser). La
  * transition vient du référentiel ; déjà tranchée, c'est un conflit. L'encaissement est verrouillé d'abord, comme à la
- * déclaration : le reste calculé en face reste juste. Qui a refusé se lit à l'audit.
+ * déclaration : le reste calculé en face reste juste. Qui a validé ou refusé, et quand, est sur la déclaration et à l'audit.
+ *
+ * Pas de « quatre yeux » (le déclarant valide sa propre déclaration) : aucune règle de ce genre n'existe ailleurs dans
+ * l'application ; le déclarant est l'appareil du chauffeur, sans droit `collections.validate`. Recommandé : docs/collections.
  */
 final readonly class ReviewDeclaration
 {
@@ -32,7 +35,9 @@ final readonly class ReviewDeclaration
 
     public function reject(CollectionDeclaration $declaration, string $reason, AuditContext $context): CollectionDeclaration
     {
-        return $this->move($declaration, (string) config('collections.declaration_statuses.rejected'), 'collection_declaration.rejected', ['rejection_reason' => $reason], $context);
+        return $this->move($declaration, (string) config('collections.declaration_statuses.rejected'), 'collection_declaration.rejected', [
+            'rejected_by' => $context->user?->id, 'rejected_at' => now(), 'rejection_reason' => $reason,
+        ], $context);
     }
 
     /**
@@ -49,10 +54,12 @@ final readonly class ReviewDeclaration
                 throw CollectionConflict::notReviewable($from, $target);
             }
 
+            $keys = ['status', ...array_keys($values)];
+            $before = $locked->only($keys);
             $locked->update(['status' => $target, ...$values]);
             $this->status->sync($collection);
-            $this->audit->execute($context->organizationId, $context->user, $action, $locked, ['status' => $from],
-                ['status' => $target, 'order_service_collection_id' => $collection->id, 'amount' => $locked->amount, ...array_intersect_key($values, ['rejection_reason' => true])], null, $context->ipAddress);
+            $this->audit->execute($context->organizationId, $context->user, $action, $locked, $before,
+                [...$locked->only($keys), 'order_service_collection_id' => $collection->id, 'amount' => (string) $locked->amount], null, $context->ipAddress);
 
             return $locked;
         });

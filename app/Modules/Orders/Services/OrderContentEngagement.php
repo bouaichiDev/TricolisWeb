@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *   active. Le client ne peut plus ni modifier ni annuler seul : la tournée
  *   construite dessus ne serait pas prévenue ;
  * - **engagée** : un élément de la commande est référencé ailleurs — tournée
- *   (même passée), facture, règlement fournisseur, encaissement attendu, colis affecté à une
+ *   (même passée), facture, règlement fournisseur, encaissement déjà déclaré ou validé, colis affecté à une
  *   période, stock réservé, colis constaté en réception ou réception
  *   clôturée, colis réintégré au stock. Réécrire son contenu casserait ces liens, que la
  *   base protège d'ailleurs par des clés `restrict`.
@@ -61,7 +61,12 @@ final class OrderContentEngagement
 
         $query = $viaServices('tour_stop_services')
             ->union($viaServices('provider_settlement_lines'))
-            ->union($viaServices('order_service_collections'))
+            ->union(DB::table('order_service_collections')
+                ->join('order_services', 'order_services.id', '=', 'order_service_collections.order_service_id')
+                ->join('collection_declarations', 'collection_declarations.order_service_collection_id', '=', 'order_service_collections.id')
+                ->whereIn('order_services.order_id', $orderIds)
+                ->whereIn('collection_declarations.status', [config('collections.declaration_statuses.declared'), config('collections.declaration_statuses.validated')])
+                ->select('order_services.order_id'))
             ->union(DB::table('invoice_lines')->whereIn('order_id', $orderIds)->select('order_id'))
             ->union(DB::table('tour_period_assignments')
                 ->join('packages', 'packages.id', '=', 'tour_period_assignments.package_id')

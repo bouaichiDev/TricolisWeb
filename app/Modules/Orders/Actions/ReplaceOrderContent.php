@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Orders\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Collections\Services\CollectionOrderGuard;
 use App\Modules\Identity\Models\User;
 use App\Modules\Mobile\Sync\DeletedPackages;
 use App\Modules\Orders\DTOs\CreateOrderLineData;
@@ -14,6 +15,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Services\OrderContentEngagement;
 use App\Modules\Planning\Actions\GeocodeMissingAddresses;
 use App\Modules\Receptions\Services\ReceptionMembership;
+use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -25,7 +27,8 @@ use RuntimeException;
  * Réservé à une commande dont le contenu n'est pas engagé : rien en aval
  * (tournée, facture, stock réservé…) ne s'y appuie encore. C'est ce qui rend
  * le remplacement sûr, et l'action le revérifie elle-même, sous transaction,
- * plutôt que de s'en remettre à l'appelant.
+ * plutôt que de s'en remettre à l'appelant. Un encaissement attendu sans montant
+ * engagé n'engage pas : il est reposé sur le service recréé (`CollectionOrderGuard`).
  */
 final readonly class ReplaceOrderContent
 {
@@ -38,6 +41,7 @@ final readonly class ReplaceOrderContent
         private GeocodeMissingAddresses $geocode,
         private WriteAuditLog $audit,
         private ReceptionMembership $receptions,
+        private CollectionOrderGuard $collections,
     ) {}
 
     /**
@@ -50,6 +54,9 @@ final readonly class ReplaceOrderContent
     {
         return DB::transaction(function () use ($order, $header, $lines, $packages, $services, $user, $ipAddress): Order {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $context = new AuditContext($order->organization_id, $user, $ipAddress);
+            // Les services sont recréés : un encaissement engagé refuse (409), les autres sont reposés à séquence égale.
+            $collections = $this->collections->release($order->orderServices()->pluck('id')->map(static fn ($id): string => (string) $id)->all(), 'réécriture de la commande', $context);
 
             if ($this->engagement->engaged([$order->id]) !== []) {
                 throw new RuntimeException('Le contenu de cette commande est engagé : il ne peut plus être réécrit.');
@@ -69,6 +76,7 @@ final readonly class ReplaceOrderContent
             $createdPackages = $this->packages->execute($order, array_map(CreatePackageData::fromArray(...), $packages), $createdLines);
             $createdServices = $this->services->execute($order, array_map(CreateOrderServiceData::fromArray(...), $services), $createdPackages);
 
+            $this->collections->carryOver($createdServices, $collections, $order->currency_code, $context);
             $this->receptions->relink($order, $receptions);
             $this->totals->execute($order);
             $this->geocode->execute(collect($createdServices)->pluck('address_id')->all(), $order->organization_id);

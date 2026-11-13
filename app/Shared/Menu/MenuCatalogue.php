@@ -409,6 +409,17 @@ final class MenuCatalogue
                 permission: 'export_jobs.view',
                 parent: 'billing',
             ),
+            // Encaissements : ce que les chauffeurs déclarent avoir perçu, à valider.
+            new MenuEntry(
+                code: 'collections',
+                labelKey: 'nav.collections',
+                icon: 'HandCoins',
+                section: MenuSection::BILLING,
+                position: 56,
+                route: '/billing/collections',
+                permission: 'collections.view',
+                parent: 'billing',
+            ),
 
             // Configuration des messages — Phase 9.
             //

@@ -268,6 +268,9 @@ class PermissionSeeder extends Seeder
         ['code' => 'receptions.view', 'name' => 'Voir les réceptions', 'module' => 'receptions', 'action' => 'view'],
         ['code' => 'receptions.check', 'name' => 'Constater les colis d’une réception', 'module' => 'receptions', 'action' => 'check'],
         ['code' => 'receptions.close', 'name' => 'Clôturer ou rouvrir une réception', 'module' => 'receptions', 'action' => 'close'],
+        // Clôture exceptionnelle (colis non constatés) : motivée et signée, droit distinct de la clôture normale.
+        ['code' => 'receptions.close_partial', 'name' => 'Clôturer partiellement une réception', 'module' => 'receptions', 'action' => 'close_partial'],
+        ['code' => 'receptions.resolve_exceptions', 'name' => 'Traiter les colis inconnus signalés en réception', 'module' => 'receptions', 'action' => 'resolve_exceptions'],
         ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
         // Application mobile : chaque permission ouvre un espace.
         ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],

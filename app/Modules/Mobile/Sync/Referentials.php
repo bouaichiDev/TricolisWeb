@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\Collections\Services\CollectionMethods;
 use App\Modules\Drivers\Support\ActivityTypes;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\Handlers\CollectionDeclareHandler;
@@ -77,9 +78,9 @@ final class Referentials
                 ],
                 'claims' => ['types' => collect((array) config('mobile.driver.claim_types'))
                     ->map(static fn (string $label, string $code): array => ['code' => $code, 'label' => $label])->values()->all()],
-                // Encaissement : moyens proposés, codes des déclarations (une déclarée n'est jamais validée), et le droit du compte.
+                // Encaissement : moyens proposés (ceux que garde l'organisation), codes des déclarations (une déclarée n'est jamais validée), et le droit du compte.
                 'collection' => [
-                    'methods' => collect((array) config('mobile.driver.collection.methods'))
+                    'methods' => collect(CollectionMethods::for($this->context->resolvedOrganizationId()))
                         ->map(static fn (string $label, string $code): array => ['code' => $code, 'label' => $label])->values()->all(),
                     'statuses' => (array) config('collections.declaration_statuses'),
                     'canDeclare' => $this->context->can(CollectionDeclareHandler::PERMISSION),

@@ -16,14 +16,20 @@ use App\Modules\Collections\Queries\CollectionListQuery;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Déclarations d'encaissement du chauffeur. Lire : `collections.view`. Valider ou refuser (motif) : `collections.validate`.
+ * Les justificatifs se téléchargent par la déclaration.
  * Ni création ni modification : une déclaration naît sur l'appareil. Déjà tranchée, ou transition absente du référentiel : 409.
  */
 class CollectionDeclarationController extends Controller
 {
     use BuildsAuditContext;
+
+    /** @var list<string> */
+    private const array RELATIONS = ['driver:id,name', 'declarer:id,first_name,last_name', 'validator:id,first_name,last_name', 'rejecter:id,first_name,last_name', 'documents', 'collection.declarations'];
 
     public function index(ListCollectionRequest $request, CollectionListQuery $query): JsonResponse
     {
@@ -38,7 +44,18 @@ class CollectionDeclarationController extends Controller
         $this->guard($declaration);
         $this->authorize('view', $declaration);
 
-        return ApiResponse::ok(new CollectionDeclarationResource($declaration));
+        return ApiResponse::ok(new CollectionDeclarationResource($declaration->load(self::RELATIONS)));
+    }
+
+    /** Un justificatif de la déclaration (reçu, chèque) : `collections.view` suffit, jamais un document d'ailleurs. */
+    public function document(CollectionDeclaration $declaration, string $document): StreamedResponse
+    {
+        $this->guard($declaration);
+        $this->authorize('view', $declaration);
+        $file = $declaration->documents()->whereKey($document)->first() ?? abort(404, 'Justificatif introuvable.');
+        abort_unless(Storage::disk('local')->exists($file->storage_path), 404, 'Justificatif introuvable.');
+
+        return Storage::disk('local')->download($file->storage_path, $file->file_name, ['Content-Type' => $file->mime_type]);
     }
 
     public function approve(Request $request, CollectionDeclaration $declaration, ReviewDeclaration $review): JsonResponse
@@ -70,7 +87,7 @@ class CollectionDeclarationController extends Controller
     private function decided(callable $decide): JsonResponse
     {
         try {
-            return ApiResponse::ok(new CollectionDeclarationResource($decide()));
+            return ApiResponse::ok(new CollectionDeclarationResource($decide()->load(self::RELATIONS)));
         } catch (CollectionConflict $conflict) {
             return ApiResponse::error($conflict->getMessage(), 409);
         }

@@ -166,6 +166,7 @@
     "billing": "Facturation",
     "invoices": "Factures clients",
     "settlements": "Décomptes fournisseurs",
+    "collections": "Encaissements",
     "exportConfigurations": "Destinations d’export",
     "exports": "Exports / Envois",
     "prebilling": "Préfacturation",
@@ -2518,6 +2519,7 @@
     "planAbandoned": "Modifications abandonnées. Les commandes sont revenues à planifier.",
     "working": "Planification en cours…",
     "autoLoading": "Créer le chargement manquant",
+    "autoLoadingSaveError": "Impossible d’enregistrer le réglage du chargement automatique.",
     "autoLoadingHint": "À la planification, une commande qui n’a pas de chargement en reçoit un, posé à l’adresse du dépôt de la tournée.",
     "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser."
   },
@@ -2526,6 +2528,39 @@
     "subtitle": "Les tournées de votre organisation, de la préparation à leur achèvement",
     "empty": "Aucune tournée.",
     "notComputed": "Non calculé",
+    "routePlanning": {
+      "title": "Itinéraire et horaires estimés",
+      "loading": "Chargement de l’estimation…",
+      "queued": "Le recalcul est en file d’attente. Les données affichées peuvent être périmées.",
+      "stale": "Estimation absente ou périmée.",
+      "refresh": "Vérifier si le calcul est terminé",
+      "finish": "Fin estimée à {{time}}",
+      "finishUnknown": "Heure de fin indisponible.",
+      "partial": "Estimation partielle.",
+      "alert": "Alerte de planification",
+      "alerts": {
+        "missing_depot": "Dépôt de départ manquant",
+        "missing_planned_start": "Heure de départ manquante",
+        "missing_coordinates": "Coordonnées manquantes",
+        "incompatible_windows": "Créneaux incompatibles",
+        "no_route": "Aucun itinéraire trouvé",
+        "late": "Arrivée estimée hors créneau",
+        "ends_after_planned_end": "Fin estimée après l’heure prévue",
+        "capacity_exceeded": "Capacité du véhicule dépassée"
+      },
+      "recalculate": "Recalculer les horaires",
+      "propose": "Proposer un ordre optimisé",
+      "locked": "Arrêts à conserver à leur position",
+      "stop": "Arrêt {{number}}",
+      "current": "Ordre actuel",
+      "proposed": "Ordre proposé",
+      "lateStops_one": "{{count}} arrêt en retard",
+      "lateStops_other": "{{count}} arrêts en retard",
+      "expires": "Proposition valable jusqu’au {{time}}",
+      "accept": "Appliquer cet ordre",
+      "applied": "Le nouvel ordre des arrêts a été appliqué.",
+      "noGain": "Le calcul conserve l’ordre actuel."
+    },
     "overCapacity": "dépasse la capacité du véhicule ({{capacity}})",
     "loadSummary": "{{packages}} colis · {{customers}} clients",
     "minutes": "{{count}} min",
@@ -2778,6 +2813,158 @@
       "totalCost": "Total",
       "empty": "Aucune ligne",
       "confirmRemove": "Retirer la ligne « {{description}} » du décompte ?"
+    }
+  },
+  "collections": {
+    "title": "Encaissements",
+    "subtitle": "Montants attendus, déclarés par les chauffeurs et validés au bureau.",
+    "detailTitle": "Encaissement {{number}}",
+    "empty": "Aucun encaissement pour ces critères.",
+    "provisionalNote": "Un montant déclaré reste provisoire : seul le montant validé règle l’encaissement.",
+    "status": {
+      "pending": "À encaisser",
+      "settled": "Réglé"
+    },
+    "flags": {
+      "pendingReview": "En attente",
+      "gap": "Écart",
+      "possibleDuplicate": "Doublon possible"
+    },
+    "declarationStatus": {
+      "declared": "Déclarée",
+      "validated": "Validée",
+      "rejected": "Refusée"
+    },
+    "fields": {
+      "orderService": "Commande / service",
+      "order": "Commande",
+      "service": "Service",
+      "customer": "Client",
+      "tour": "Tournée",
+      "driver": "Chauffeur",
+      "provider": "Fournisseur",
+      "expected": "Attendu",
+      "declared": "Déclaré",
+      "validated": "Validé",
+      "rejected": "Refusé",
+      "remaining": "Restant",
+      "currency": "Devise",
+      "beneficiary": "Bénéficiaire",
+      "reference": "Référence",
+      "status": "Statut"
+    },
+    "filters": {
+      "search": "Rechercher un encaissement",
+      "searchPlaceholder": "Commande, service, référence…",
+      "periodField": "Période sur",
+      "createdAt": "Créé le",
+      "declaredAt": "Déclaré le",
+      "from": "Du",
+      "to": "Au",
+      "orderNeedsCustomer": "Choisissez d’abord un client."
+    },
+    "totals": {
+      "title": "Totaux",
+      "none": "Aucun montant pour ces critères.",
+      "count_one": "{{count}} encaissement",
+      "count_other": "{{count}} encaissements",
+      "pendingReview_one": "{{count}} en attente",
+      "pendingReview_other": "{{count}} en attente",
+      "gaps_one": "{{count}} écart",
+      "gaps_other": "{{count}} écarts",
+      "possibleDuplicates_one": "{{count}} doublon possible",
+      "possibleDuplicates_other": "{{count}} doublons possibles"
+    },
+    "sections": {
+      "amounts": "Montants",
+      "declarations": "Déclarations",
+      "history": "Historique"
+    },
+    "declarations": {
+      "empty": "Aucune déclaration du chauffeur.",
+      "amount": "Montant",
+      "method": "Mode",
+      "reference": "Référence",
+      "declaredAtDevice": "Heure appareil",
+      "declaredAt": "Heure serveur",
+      "driver": "Chauffeur",
+      "status": "Statut",
+      "review": "Traitement",
+      "evidence": "Justificatifs"
+    },
+    "evidence": {
+      "none": "Aucun",
+      "open": "Agrandir {{name}}",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "failed": "Le justificatif n’a pas pu être ouvert."
+    },
+    "actions": {
+      "validate": "Valider",
+      "reject": "Refuser",
+      "editExpected": "Modifier l’attendu"
+    },
+    "review": {
+      "validateTitle": "Valider la déclaration",
+      "validateDescription": "Les {{amount}} déclarés compteront comme encaissés.",
+      "rejectTitle": "Refuser la déclaration",
+      "rejectDescription": "Les {{amount}} déclarés ne compteront pas. Le motif est conservé à l’historique.",
+      "reason": "Justification",
+      "validatedBy": "Validée par {{name}} le {{at}}",
+      "rejectedBy": "Refusée par {{name}} le {{at}}"
+    },
+    "expected": {
+      "createTitle": "Créer l’encaissement attendu",
+      "editTitle": "Modifier l’encaissement attendu",
+      "description": "Le montant à encaisser auprès du destinataire pour ce service."
+    },
+    "orderService": {
+      "title": "Encaissement",
+      "expected": "Attendu : {{amount}}",
+      "none": "Aucun encaissement attendu.",
+      "create": "Définir l’encaissement",
+      "edit": "Modifier l’encaissement",
+      "error": "Les encaissements n’ont pas pu être chargés."
+    },
+    "form": {
+      "reasonMin": "Au moins 3 caractères.",
+      "reasonMax": "Au plus 500 caractères.",
+      "amountFormat": "Montant attendu : nombre à deux décimales au plus.",
+      "amountPositive": "Le montant doit être supérieur à zéro.",
+      "textMax": "Au plus 255 caractères."
+    },
+    "toast": {
+      "saved": "Encaissement enregistré.",
+      "validated": "Déclaration validée.",
+      "rejected": "Déclaration refusée."
+    },
+    "history": {
+      "empty": "Aucun événement.",
+      "system": "Système",
+      "actions": {
+        "collection": {
+          "created": "Encaissement créé",
+          "updated": "Montant attendu modifié",
+          "deleted": "Encaissement supprimé",
+          "carried_over": "Encaissement reporté"
+        },
+        "collection_declaration": {
+          "declared": "Déclaration du chauffeur",
+          "validated": "Déclaration validée",
+          "rejected": "Déclaration refusée",
+          "evidence_linked": "Justificatif joint"
+        }
+      },
+      "fields": {
+        "expectedAmount": "Attendu",
+        "amount": "Montant",
+        "status": "Statut",
+        "reason": "Motif",
+        "rejectionReason": "Motif du refus",
+        "beneficiary": "Bénéficiaire",
+        "reference": "Référence",
+        "currencyCode": "Devise",
+        "method": "Mode"
+      }
     }
   },
   "exports": {
@@ -3101,7 +3288,7 @@
       },
       "generalHint": "À qui appartient cette configuration, et ce qu’elle lit.",
       "nameHint": "Unique chez ce client.",
-      "sourceTypeHint": "Champ libre : le modèle n’en énumère aucune valeur.",
+      "sourceTypeHint": "Pour recevoir des commandes via l’API client, saisir rest_push.",
       "fileFormatHint": "Champ libre, distinct des formats d’export.",
       "activeHint": "Une configuration inactive reste enregistrée mais n’est plus employée.",
       "mappingSectionHint": "Deux objets JSON libres : le serveur les conserve sans jamais les exécuter.",
@@ -3184,6 +3371,7 @@
         "channels": {
           "upload": "Dépôt de fichier",
           "rest_pull": "Pull REST",
+          "rest_push": "Réception REST",
           "sftp": "Relève SFTP",
           "ftp": "Relève FTP"
         },
@@ -3278,7 +3466,8 @@
         "channel": {
           "internal": "Back-office",
           "portal": "Portail client",
-          "pull": "Relève automatique"
+          "pull": "Relève automatique",
+          "push": "API client"
         },
         "summary": "{{created}} créée(s), {{updated}} mise(s) à jour, {{skipped}} déjà importée(s), {{refused}} refusée(s)",
         "failedSummary": "Rien n'a été importé",

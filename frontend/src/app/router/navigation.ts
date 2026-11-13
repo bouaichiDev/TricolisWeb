@@ -83,7 +83,6 @@ export const organizationNavigation: NavEntry[] = [
     labelKey: 'nav.transport',
     icon: Route,
     children: [
-      { labelKey: 'nav.planning', to: '/planning', permission: 'tours.view' },
       { labelKey: 'nav.tours', to: '/tours', permission: 'tours.view' },
       { labelKey: 'nav.packageAnomalies', to: '/package-anomalies', permission: 'packages.view_anomalies' },
     ],
@@ -148,6 +147,7 @@ export const organizationNavigation: NavEntry[] = [
         to: '/billing/settlements',
         permission: 'provider_settlements.view',
       },
+      { labelKey: 'nav.collections', to: '/billing/collections', permission: 'collections.view' },
       {
         labelKey: 'nav.exportConfigurations',
         to: '/billing/export-configurations',

@@ -55,6 +55,12 @@ final class CurrentMobileContext
         return $this->membership()->organization_id;
     }
 
+    /** L'organisation si un appareil est résolu, `null` sinon (référentiels servis hors requête mobile, installation). */
+    public function resolvedOrganizationId(): ?string
+    {
+        return $this->membership?->organization_id;
+    }
+
     public function membership(): OrganizationUser
     {
         return $this->membership ?? throw new LogicException('Contexte mobile non résolu.');

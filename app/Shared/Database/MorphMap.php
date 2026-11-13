@@ -61,6 +61,7 @@ use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
 use App\Modules\Receptions\Models\Reception;
+use App\Modules\Receptions\Models\ReceptionException;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Stock\Models\StockAdjustmentRequest;
@@ -236,6 +237,8 @@ final class MorphMap
 
     public const string RECEPTION_PACKAGE = 'reception_package';
 
+    public const string RECEPTION_EXCEPTION = 'reception_exception';
+
     public const string DEPOT_USER = 'depot_user';
 
     public const string MOBILE_OPERATION = 'mobile_operation';
@@ -325,6 +328,7 @@ final class MorphMap
             self::PROVIDER_USER_INVITATION => ProviderUserInvitation::class,
             self::RECEPTION => Reception::class,
             self::RECEPTION_PACKAGE => ReceptionPackage::class,
+            self::RECEPTION_EXCEPTION => ReceptionException::class,
             self::MOBILE_OPERATION => MobileOperation::class,
             self::MOBILE_DEVICE => MobileDevice::class,
             self::DEPOT_USER => DepotUser::class,

@@ -2,6 +2,7 @@ import { ArrowRightLeft, FileText, History, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { OrderServiceCollection } from '@/modules/collections/components/OrderServiceCollection'
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -24,6 +25,8 @@ interface OrderServicePanelProps {
   /** Colis de la commande, proposés à la prise en charge. */
   packages: OrderPackage[]
   editable: boolean
+  /** Devise de la commande, reprise par l'encaissement du service. */
+  currencyCode?: string | null
   onClose: () => void
   onEdit: () => void
   onDelete: () => void
@@ -45,6 +48,7 @@ export function OrderServicePanel({
   service,
   packages,
   editable,
+  currencyCode = null,
   onClose,
   onEdit,
   onDelete,
@@ -117,6 +121,10 @@ export function OrderServicePanel({
                 packages={packages}
                 editable={editable}
               />
+            </div>
+
+            <div className="border-t pt-4">
+              <OrderServiceCollection orderId={orderId} orderServiceId={service.id} currencyCode={currencyCode} />
             </div>
 
             <div className="flex flex-wrap gap-2 border-t pt-4">

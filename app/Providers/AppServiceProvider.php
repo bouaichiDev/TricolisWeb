@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Collections\Listeners\GuardOrderCollections;
 use App\Modules\Communications\Listeners\CreateCommunicationsForOrderEvents;
 use App\Modules\CustomerPortal\Services\CurrentCustomerContext;
 use App\Modules\CustomerPortal\Services\CustomerStatusLabels;
@@ -12,6 +13,8 @@ use App\Modules\Integrations\Services\CustomerApiContext;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Orders\Events\OrderCreated;
 use App\Modules\Orders\Events\OrderStatusChanged;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Models\OrderService;
 use App\Modules\PackageAnomalies\Listeners\SettleRegularization;
 use App\Modules\PackageAnomalies\Services\RegularizationApprovalGuard;
 use App\Modules\PackageAnomalies\Services\RegularizationLedger;
@@ -106,10 +109,19 @@ class AppServiceProvider extends ServiceProvider
         // Phase 6 : le statut part aussi vers les systèmes clients abonnés
         // (REST Push), par un ExportJob mis en file après commit.
         Event::listen(OrderStatusChanged::class, [OrderStatusExportTrigger::class, 'handle']);
+        foreach ([OrderService::class, \App\Modules\Orders\Models\OrderServicePackage::class, \App\Modules\Packages\Models\Package::class] as $model) {
+            Event::listen('eloquent.updated: '.$model, [OrderStatusExportTrigger::class, 'detailChanged']);
+        }
         // Phase 8 : `/up` vérifie aussi la base, le disque privé et le cache.
         Event::listen(DiagnosingHealth::class, [CheckApplicationHealth::class, 'handle']);
         // Une demande de correction tranchée : l'anomalie de colis qui l'a déposée suit.
         Event::listen(StockAdjustmentRequestReviewed::class, [SettleRegularization::class, 'handle']);
+        // Un encaissement engagé fige ce qui touche son argent : annuler, supprimer, changer de devise ou de client.
+        foreach (['updating' => 'orderUpdating', 'updated' => 'orderUpdated', 'deleting' => 'orderDeleting'] as $event => $method) {
+            Event::listen("eloquent.{$event}: ".Order::class, [GuardOrderCollections::class, $method]);
+        }
+        Event::listen('eloquent.updating: '.OrderService::class, [GuardOrderCollections::class, 'serviceUpdating']);
+        Event::listen('eloquent.deleting: '.OrderService::class, [GuardOrderCollections::class, 'serviceDeleting']);
 
         // Toute entite qui nait sans statut recoit celui que l'administrateur a
         // choisi dans le referentiel. L'ecoute est generale : un module ajoute

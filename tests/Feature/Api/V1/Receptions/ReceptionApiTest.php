@@ -71,3 +71,11 @@ it('accepte une photo de constat, refuse un SVG, et refuse sans permission', fun
 
     ($this->as)(User::factory()->create())->getJson('/api/v1/receptions')->assertForbidden();
 });
+
+it('sert au back-office les causes de dommage du référentiel, à qui lit les réceptions', function (): void {
+    ($this->agent)()->getJson('/api/v1/receptions/damage-causes')->assertOk()
+        ->assertJsonFragment(['code' => 'crushed', 'label' => 'Écrasé', 'requiresComment' => false])
+        ->assertJsonFragment(['code' => 'other', 'requiresComment' => true]);
+
+    ($this->as)(User::factory()->create())->getJson('/api/v1/receptions/damage-causes')->assertForbidden();
+});

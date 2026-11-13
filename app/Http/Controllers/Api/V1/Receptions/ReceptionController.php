@@ -15,6 +15,7 @@ use App\Modules\Receptions\DTOs\CloseJustification;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Queries\ReceptionListQuery;
 use App\Modules\Receptions\Services\ReceptionScope;
+use App\Modules\Receptions\Support\DamageCauses;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,18 @@ class ReceptionController extends Controller
             ->paginate((int) ($request->validated('perPage') ?? 25));
 
         return ApiResponse::paginated($page->through(static fn (Reception $reception) => (new ReceptionResource($reception))->resolve()));
+    }
+
+    /**
+     * Les causes codées d'un dommage (`receptions.damage_causes`), les mêmes que celles servies à l'application.
+     *
+     * Permission requise : `receptions.view`.
+     */
+    public function damageCauses(): JsonResponse
+    {
+        $this->authorize('viewAny', [Reception::class, $this->requireOrganizationId()]);
+
+        return ApiResponse::ok(DamageCauses::settings());
     }
 
     public function show(Request $request, string $reception): JsonResponse

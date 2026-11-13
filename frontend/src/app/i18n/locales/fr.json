@@ -1330,13 +1330,18 @@
       "intact": "Reçu intact",
       "damaged": "Endommagé",
       "missing": "Manquant",
-      "comment": "Commentaire"
+      "cause": "Cause du dommage",
+      "causePlaceholder": "Choisir une cause",
+      "anomalyHint": "Une anomalie « endommagé » sera ouverte pour ce colis.",
+      "comment": "Commentaire",
+      "commentRequired": "Commentaire (obligatoire)"
     },
     "close": {
       "action": "Clôturer",
       "title": "Clôturer la réception",
       "complete": "Tous les colis ont été constatés. La clôture fige les constats ; ce n’est pas une entrée en stock.",
       "partial": "{{count}} colis n’ont pas été constatés : la réception sera clôturée partiellement.",
+      "reason": "Motif de la clôture partielle (obligatoire)",
       "confirm": "Clôturer",
       "confirmPartial": "Clôturer partiellement"
     },

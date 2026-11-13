@@ -57,7 +57,16 @@ export interface CheckPayload {
   presence: Exclude<Presence, 'expected'>
   condition: Condition
   comment?: string | null
+  /** Cause codée d'un dommage (`receptions.damage_causes`). */
+  causeCode?: string | null
   expectedVersion?: number
+}
+
+/** Une cause de dommage du référentiel serveur. « Autre » exige un commentaire. */
+export interface DamageCause {
+  code: string
+  label: string
+  requiresComment: boolean
 }
 
 export interface DepotUser {

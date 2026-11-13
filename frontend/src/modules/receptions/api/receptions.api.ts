@@ -1,7 +1,7 @@
 import { api } from '@/shared/api/client'
 import type { ApiCollection, ApiResource } from '@/shared/api/types'
 
-import type { CheckPayload, DepotUser, Presence, Reception, ReceptionFilters, ReceptionPackage } from '../types/reception'
+import type { CheckPayload, DamageCause, DepotUser, Presence, Reception, ReceptionFilters, ReceptionPackage } from '../types/reception'
 
 /**
  * Réceptions : lecture, constat, clôture. Aucune création — l'import crée la
@@ -21,8 +21,10 @@ export const receptionsApi = {
   check: (id: string, payload: CheckPayload) =>
     api.post<ApiResource<ReceptionPackage>>(`/receptions/${id}/packages/check`, payload).then((r) => r.data),
 
-  close: (id: string, partial: boolean) =>
-    api.post<ApiResource<Reception>>(`/receptions/${id}/close`, { partial }).then((r) => r.data),
+  close: (id: string, partial: boolean, reason: string | null = null) =>
+    api.post<ApiResource<Reception>>(`/receptions/${id}/close`, reason ? { partial, reason } : { partial }).then((r) => r.data),
+
+  damageCauses: () => api.get<ApiResource<DamageCause[]>>('/receptions/damage-causes').then((r) => r.data),
 
   reopen: (id: string, reason: string) =>
     api.post<ApiResource<Reception>>(`/receptions/${id}/reopen`, { reason }).then((r) => r.data),

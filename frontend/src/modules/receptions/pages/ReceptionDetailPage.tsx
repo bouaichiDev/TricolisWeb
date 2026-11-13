@@ -100,7 +100,7 @@ export function ReceptionDetailPage() {
         pending={counts.expected}
         isPending={close.isPending}
         onOpenChange={setClosing}
-        onConfirm={(partial) => close.mutate(partial, { onSuccess: () => setClosing(false) })}
+        onConfirm={(partial, reason) => close.mutate({ partial, reason }, { onSuccess: () => setClosing(false) })}
       />
       <ReopenReceptionDialog
         open={reopening}

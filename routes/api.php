@@ -275,6 +275,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
 
         // Réceptions (conception mobile) : créées par l'import, constatées ici.
         Route::get('receptions', [ReceptionController::class, 'index'])->name('receptions.index');
+        Route::get('receptions/damage-causes', [ReceptionController::class, 'damageCauses'])->name('receptions.damage-causes');
         Route::get('receptions/{reception}', [ReceptionController::class, 'show'])->name('receptions.show');
         Route::post('receptions/{reception}/close', [ReceptionController::class, 'close'])->name('receptions.close');
         Route::post('receptions/{reception}/reopen', [ReceptionController::class, 'reopen'])->name('receptions.reopen');

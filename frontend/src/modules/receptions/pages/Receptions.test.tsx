@@ -31,6 +31,9 @@ function renderDetail(permissions: string[]) {
     http.get(`${API}/statuses`, () => HttpResponse.json(paginated([]))),
     http.get(`${API}/receptions/${ID}/exceptions`, () => HttpResponse.json({ data: [], meta: [] })),
     http.get(`${API}/receptions/${ID}/exceptional-creations`, () => HttpResponse.json({ data: [], meta: [] })),
+    http.get(`${API}/receptions/damage-causes`, () => HttpResponse.json({ data: [
+      { code: 'crushed', label: 'Écrasé', requiresComment: false }, { code: 'other', label: 'Autre', requiresComment: true },
+    ], meta: [] })),
     http.post(`${API}/receptions/${ID}/packages/check`, async ({ request }) => {
       checks.push(await request.json())
       return HttpResponse.json({ data: link('B-2', { presence: 'received', status: 'checked', version: 2 }), meta: [] })
@@ -67,17 +70,35 @@ describe('réceptions', () => {
     await waitFor(() => expect(checks).toEqual([{ packageBarcode: 'B-2', presence: 'received', condition: 'intact' }]))
   })
 
-  it('déclare un colis endommagé avec un commentaire et la version vue', async () => {
+  it('déclare un colis endommagé avec sa cause, un commentaire et la version vue', async () => {
     const checks = renderDetail(['receptions.view', 'receptions.check'])
     const row = (await screen.findByText('B-2')).closest('tr') as HTMLElement
 
     await userEvent.click(within(row).getByRole('button', { name: 'Constater' }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByLabelText('Endommagé'))
+    const save = within(dialog).getByRole('button', { name: 'Enregistrer' })
+    expect(save).toBeDisabled()
+    await userEvent.selectOptions(await within(dialog).findByLabelText('Cause du dommage'), 'crushed')
+    expect(within(dialog).getByText('Une anomalie « endommagé » sera ouverte pour ce colis.')).toBeInTheDocument()
     await userEvent.type(within(dialog).getByLabelText('Commentaire'), 'Coin écrasé')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await userEvent.click(save)
 
-    await waitFor(() => expect(checks).toEqual([{ receptionPackageId: 'link-B-2', presence: 'received', condition: 'damaged', comment: 'Coin écrasé', expectedVersion: 1 }]))
+    await waitFor(() => expect(checks).toEqual([{ receptionPackageId: 'link-B-2', presence: 'received', condition: 'damaged', comment: 'Coin écrasé', causeCode: 'crushed', expectedVersion: 1 }]))
+  })
+
+  it('exige un commentaire pour la cause « Autre »', async () => {
+    renderDetail(['receptions.view', 'receptions.check'])
+    const row = (await screen.findByText('B-2')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Constater' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByLabelText('Endommagé'))
+    await userEvent.selectOptions(await within(dialog).findByLabelText('Cause du dommage'), 'other')
+
+    expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+    await userEvent.type(within(dialog).getByLabelText('Commentaire (obligatoire)'), 'Étiquette arrachée')
+    expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeEnabled()
   })
 
   it('annonce un conflit quand un autre agent a déjà constaté le colis', async () => {
@@ -97,6 +118,23 @@ describe('réceptions', () => {
     expect(screen.queryByRole('button', { name: 'Constater' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clôturer' }))
     expect(await screen.findByText(/1 colis n’ont pas été constatés/)).toBeInTheDocument()
+  })
+
+  it('exige et envoie le motif d’une clôture partielle', async () => {
+    let sent: unknown = null
+    server.use(http.post(`${API}/receptions/${ID}/close`, async ({ request }) => {
+      sent = await request.json()
+      return HttpResponse.json({ data: {} })
+    }))
+    renderDetail(['receptions.view', 'receptions.close', 'receptions.close_partial'])
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Clôturer' }))
+    const confirm = await screen.findByRole('button', { name: 'Clôturer partiellement' })
+    expect(confirm).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Motif de la clôture partielle (obligatoire)'), 'Camion reparti, colis manquant')
+    await userEvent.click(confirm)
+
+    await waitFor(() => expect(sent).toEqual({ partial: true, reason: 'Camion reparti, colis manquant' }))
   })
 })
 

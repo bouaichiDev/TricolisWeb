@@ -27,6 +27,11 @@ export function useReception(id: string) {
   return useQuery({ queryKey: receptionKeys.detail(id), queryFn: () => receptionsApi.get(id), enabled: id !== '' })
 }
 
+/** Les causes de dommage : un référentiel stable, lu une fois. */
+export function useDamageCauses() {
+  return useQuery({ queryKey: ['reception-damage-causes'], queryFn: () => receptionsApi.damageCauses(), staleTime: Infinity })
+}
+
 export function useReceptionPackages(id: string) {
   return useQuery({ queryKey: receptionKeys.packages(id), queryFn: () => receptionsApi.packages(id), enabled: id !== '' })
 }
@@ -67,7 +72,11 @@ const showError = (error: Error) => toast.error(error.message)
 export function useCloseReception(id: string) {
   const refresh = useRefresh(id)
 
-  return useMutation({ mutationFn: (partial: boolean) => receptionsApi.close(id, partial), onError: showError, onSettled: refresh })
+  return useMutation({
+    mutationFn: ({ partial, reason }: { partial: boolean; reason: string | null }) => receptionsApi.close(id, partial, reason),
+    onError: showError,
+    onSettled: refresh,
+  })
 }
 
 export function useReopenReception(id: string) {

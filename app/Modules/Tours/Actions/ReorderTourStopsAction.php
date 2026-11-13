@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
 use App\Modules\Planning\Jobs\RecalculateTourRouteJob;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
@@ -49,5 +50,10 @@ final readonly class ReorderTourStopsAction
         // un ordre qui n'existe plus. Le calcul part en file, apres la
         // transaction, pour ne pas faire attendre le geste.
         RecalculateTourRouteJob::dispatch($tour->id)->afterCommit();
+
+        // Le réordonnancement écrit en requêtes groupées : aucun événement
+        // `TourStop::updated`, donc aucun déclencheur. L'estimé d'horaire
+        // (ETA servies au chauffeur) décrit l'ancien ordre : il est périmé ici.
+        RouteEstimateInvalidator::tours([$tour->id]);
     }
 }

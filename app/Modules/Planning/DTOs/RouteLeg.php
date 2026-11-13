@@ -21,6 +21,8 @@ final readonly class RouteLeg
         public ?int $trafficSeconds = null,
         /** Durée sans trafic, quand le service la distingue. */
         public ?int $baseSeconds = null,
+        /** Retard dû au trafic (TomTom `trafficDelayInSeconds`), déjà compris dans `travelSeconds`. */
+        public ?int $trafficDelaySeconds = null,
     ) {}
 
     /**

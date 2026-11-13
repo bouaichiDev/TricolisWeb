@@ -40,6 +40,9 @@ export function StopPlace({ stop, address, status }: StopPlaceProps) {
   const to = hhmm(place.timeWindowTo)
   const lines: DetailLine[] = [
     ...(estimate?.arrivalAt ? [{ text: fr.stopUi.route.eta(formatTime(estimate.arrivalAt)), icon: 'clock' as const, tone: estimate.late ? 'warning' as const : undefined }] : []),
+    ...(estimate?.serviceStartAt ? [{ text: `Début estimé des prestations · ${formatTime(estimate.serviceStartAt)}`, icon: 'clock' as const }] : []),
+    ...(estimate?.serviceSeconds != null ? [{ text: `Durée prévue des prestations · ${formatSeconds(estimate.serviceSeconds)}`, icon: 'clock' as const }] : []),
+    ...(estimate?.departureAt ? [{ text: `Départ estimé · ${formatTime(estimate.departureAt)}`, icon: 'clock' as const }] : []),
     ...(estimate?.late ? [{ text: fr.stopUi.route.late, icon: 'alert' as const, tone: 'warning' as const }] : []),
     ...(estimate?.legDistanceMeters != null ? [{ text: fr.stopUi.route.leg(formatDistance(estimate.legDistanceMeters), formatSeconds(estimate.legSeconds)), icon: 'route' as const }] : []),
     ...(place.line2 ? [{ text: place.line2, icon: 'mapPin' as const }] : []),

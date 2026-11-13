@@ -10,6 +10,7 @@ export interface RouteFacts {
   breakSeconds: number | null
   totalSeconds: number | null
   endAt: string | null
+  departureAt?: string | null
   start: RoutePlace | null
   end: RoutePlace | null
   /** Le tracé simplifié, `[lat, lng]`. */
@@ -27,6 +28,8 @@ export interface RoutePlace {
 /** L'estimation d'un arrêt (`StopRows` : `estimate`). */
 export interface StopEstimate {
   arrivalAt: string | null
+  serviceStartAt?: string | null
+  serviceSeconds?: number | null
   departureAt: string | null
   legDistanceMeters: number | null
   legSeconds: number | null

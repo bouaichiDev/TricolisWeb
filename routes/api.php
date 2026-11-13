@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Addresses\AddressContactController;
 use App\Http\Controllers\Api\V1\Addresses\AddressController;
+use App\Http\Controllers\Api\V1\Addresses\AddressValidationController;
 use App\Http\Controllers\Api\V1\Addresses\AddressLinkController;
 use App\Http\Controllers\Api\V1\Agencies\AgencyController;
 use App\Http\Controllers\Api\V1\Agencies\DepotController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\V1\Catalogs\CustomerCatalogItemController;
 use App\Http\Controllers\Api\V1\Claims\ClaimController;
 use App\Http\Controllers\Api\V1\Client\ClientIdentityController;
 use App\Http\Controllers\Api\V1\Client\ClientOrderController;
+use App\Http\Controllers\Api\V1\Client\ClientOrderImportController;
 use App\Http\Controllers\Api\V1\Communications\CommunicationAttachmentController;
 use App\Http\Controllers\Api\V1\Communications\CommunicationRuleController;
 use App\Http\Controllers\Api\V1\Communications\NotificationController;
@@ -93,6 +95,7 @@ use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementController
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementLineController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\SettleableServiceController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionController;
+use App\Http\Controllers\Api\V1\Receptions\ReceptionExceptionController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionPackageController;
 use App\Http\Controllers\Api\V1\Statuses\StatusController;
 use App\Http\Controllers\Api\V1\Statuses\StatusDefaultController;
@@ -108,7 +111,9 @@ use App\Http\Controllers\Api\V1\Templates\TemplateController;
 use App\Http\Controllers\Api\V1\Tours\TourController;
 use App\Http\Controllers\Api\V1\Tours\TourPeriodAssignmentController;
 use App\Http\Controllers\Api\V1\Tours\TourPeriodController;
+use App\Http\Controllers\Api\V1\Tours\TourOptimizationController;
 use App\Http\Controllers\Api\V1\Tours\TourPlanningController;
+use App\Http\Controllers\Api\V1\Tours\TourRouteEstimateController;
 use App\Http\Controllers\Api\V1\Tours\TourRouteController;
 use App\Http\Controllers\Api\V1\Tours\TourStatusController;
 use App\Http\Controllers\Api\V1\Tours\TourStopController;
@@ -191,6 +196,8 @@ Route::prefix('client')->name('client.')->middleware('throttle:customer-api')->g
         Route::get('orders', [ClientOrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [ClientOrderController::class, 'show'])->name('orders.show');
     });
+    Route::post('orders', [ClientOrderImportController::class, 'store'])
+        ->middleware('customer-api:orders.create')->name('orders.store');
 });
 
 Route::middleware(['auth:sanctum', 'internal.token'])->group(static function (): void {
@@ -273,6 +280,9 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::get('receptions/{reception}/packages', [ReceptionPackageController::class, 'index'])->name('receptions.packages.index');
         Route::post('receptions/{reception}/packages/check', [ReceptionPackageController::class, 'check'])->name('receptions.packages.check');
         Route::post('receptions/{reception}/packages/{receptionPackage}/photos', [ReceptionPackageController::class, 'photo'])->name('receptions.packages.photos');
+        // Colis inconnus signalés au dépôt : traités ici, jamais créés par le scan.
+        Route::get('receptions/{reception}/exceptions', [ReceptionExceptionController::class, 'index'])->name('receptions.exceptions.index');
+        Route::post('receptions/{reception}/exceptions/{exception}/resolve', [ReceptionExceptionController::class, 'resolve'])->name('receptions.exceptions.resolve');
         Route::patch('customers/{customer}/status', [CustomerController::class, 'updateStatus'])->name('customers.status');
         // Le portail du client : le transporteur y invite le premier compte.
         Route::get('customers/{customer}/portal-users', [CustomerPortalUserController::class, 'index'])->name('customers.portal-users.index');
@@ -289,6 +299,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::get('addresses/{address}/contacts', [AddressContactController::class, 'index'])->name('addresses.contacts.index');
         Route::post('addresses/{address}/contacts', [AddressContactController::class, 'store'])->name('addresses.contacts.store');
         Route::delete('addresses/{address}/contacts/{addressContact}', [AddressContactController::class, 'destroy'])->name('addresses.contacts.destroy');
+        Route::get('addresses/{address}/validate', AddressValidationController::class)->name('addresses.validate');
         Route::apiResource('addresses', AddressController::class)->except(['create', 'edit']);
         Route::get('contacts/{contact}/links', [ContactLinkController::class, 'index'])->name('contacts.links.index');
         Route::post('contacts/{contact}/links', [ContactLinkController::class, 'store'])->name('contacts.links.store');
@@ -448,6 +459,12 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('tours/{tour}/reserve', [TourPlanningController::class, 'reserve'])->name('tours.reserve');
         Route::post('tours/{tour}/release', [TourPlanningController::class, 'release'])->name('tours.release');
         Route::get('tours/{tour}/route-geometry', [TourRouteController::class, 'routeGeometry'])->name('tours.route-geometry');
+        // Horaire estimé (ETA) et optimisation de l'ordre : docs/planning/tomtom-integration.md.
+        Route::get('tours/{tour}/route-estimate', [TourRouteEstimateController::class, 'show'])->name('tours.route-estimate');
+        Route::post('tours/{tour}/route-estimate/recalculate', [TourRouteEstimateController::class, 'recalculate'])->name('tours.route-estimate.recalculate');
+        Route::post('tours/{tour}/optimization-proposals', [TourOptimizationController::class, 'propose'])->name('tours.optimization-proposals.store');
+        Route::post('tours/{tour}/optimization-proposals/{proposal}/accept', [TourOptimizationController::class, 'acceptForTour'])->name('tours.optimization-proposals.accept');
+        Route::post('optimization-proposals/{proposal}/accept', [TourOptimizationController::class, 'accept'])->name('optimization-proposals.accept');
         Route::apiResource('tours', TourController::class)->except(['create', 'edit']);
 
         // Suivi — pas de PATCH ni de DELETE : un evenement est historique.

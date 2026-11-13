@@ -62,3 +62,11 @@ Schedule::command('tricolis:mobile-retention')
 Schedule::command('tricolis:mobile-media-purge')
     ->dailyAt('03:40')
     ->withoutOverlapping();
+
+/*
+ * Estimés d'horaire et propositions d'optimisation expirés (Résultats TomTom : cache
+ * borné par les CGU, docs/planning/tomtom-integration.md).
+ */
+Schedule::command('tricolis:purge-route-estimates')
+    ->hourly()
+    ->withoutOverlapping();

@@ -42,10 +42,15 @@ final readonly class DriverTours
 
         $lines = $this->lines->forTours($tours);
         $cards = TourCards::of($organizationId, $tours, $lines);
+        // Horaire estimé (ETA, tracé) : une requête pour toutes les tournées, `null` sans estimé valable.
+        $estimates = RouteEstimateRows::forTours($tours->pluck('id')->all());
 
         return [
-            'tours' => $tours->map(static fn (Tour $tour): array => [...TourRows::tour($tour), 'returnOnly' => ! $active->contains($tour), 'card' => $cards[$tour->id]])->all(),
-            'tourStops' => StopRows::forTours($tours->pluck('id')->all()),
+            'tours' => $tours->map(static fn (Tour $tour): array => [
+                ...TourRows::tour($tour), 'returnOnly' => ! $active->contains($tour), 'card' => $cards[$tour->id],
+                'route' => RouteEstimateRows::route($estimates[$tour->id] ?? null),
+            ])->all(),
+            'tourStops' => StopRows::forTours($tours->pluck('id')->all(), null, $estimates),
             'tourPackages' => $lines,
             'driverActivities' => $this->activities->snapshot($organizationId, $driverId),
             'truckRestitutions' => $this->restitutions->snapshot($organizationId, $driverId),
@@ -61,7 +66,7 @@ final readonly class DriverTours
     {
         $active = $this->assigned(Tour::query(), $tour->organization_id, $driverId)->whereKey($tour->id)->exists();
 
-        return [...TourRows::tour($tour), 'returnOnly' => ! $active];
+        return [...TourRows::tour($tour), 'returnOnly' => ! $active, 'route' => RouteEstimateRows::route(RouteEstimateRows::forTours([$tour->id])[$tour->id] ?? null)];
     }
 
     /**

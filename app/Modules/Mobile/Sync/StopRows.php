@@ -6,6 +6,7 @@ namespace App\Modules\Mobile\Sync;
 
 use App\Modules\Collections\Services\CollectionRows;
 use App\Modules\Orders\Models\OrderServiceContact;
+use App\Modules\Planning\Models\TourRouteEstimate;
 use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
 use App\Modules\Tours\Actions\AdvanceTourStop;
 use App\Modules\Tours\Models\ServiceExecution;
@@ -20,6 +21,7 @@ use Illuminate\Support\Collection;
  * regrouper plusieurs), et ses contacts **utiles** (nom, téléphone, rôle) — pas d'e-mail ni d'autre donnée personnelle sur l'appareil.
  * Il n'y a pas de destinataire en base en dehors du contact du service : l'application n'en invente pas.
  * `collection` : ce qu'il y a à encaisser sur le service (`CollectionRows`), ou `null`.
+ * `estimate` : l'horaire estimé de l'arrêt (`RouteEstimateRows`), ou `null`.
  */
 final class StopRows
 {
@@ -27,9 +29,10 @@ final class StopRows
      * Les arrêts de ces tournées (ou le seul `$stopId`, pour la réponse d'une opération).
      *
      * @param  list<string>  $tourIds
+     * @param  array<string, TourRouteEstimate>|null  $estimates  estimés déjà lus ({@see RouteEstimateRows::forTours()})
      * @return list<array<string, mixed>>
      */
-    public static function forTours(array $tourIds, ?string $stopId = null): array
+    public static function forTours(array $tourIds, ?string $stopId = null, ?array $estimates = null): array
     {
         $stops = TourStop::with([
             'address',
@@ -43,7 +46,12 @@ final class StopRows
         $proofs = ProofOfDelivery::whereIn('tour_stop_id', $stops->pluck('id'))->get(['tour_stop_id', 'order_service_id'])
             ->map(static fn (ProofOfDelivery $proof): string => $proof->tour_stop_id.'|'.$proof->order_service_id)->flip();
 
-        return $stops->map(static fn (TourStop $stop): array => self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs, $articles, $collections))->values()->all();
+        $estimated = collect($estimates ?? RouteEstimateRows::forTours($tourIds))->flatMap(static fn ($estimate): array => RouteEstimateRows::stops($estimate));
+
+        return $stops->map(static fn (TourStop $stop): array => [
+            ...self::stop($stop, ($executions->get($stop->id) ?? collect())->keyBy('order_service_id'), $proofs, $articles, $collections),
+            'estimate' => $estimated->get($stop->id),
+        ])->values()->all();
     }
 
     /**

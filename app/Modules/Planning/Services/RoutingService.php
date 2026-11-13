@@ -6,6 +6,7 @@ namespace App\Modules\Planning\Services;
 
 use App\Modules\Integrations\Models\OrganizationApiConfiguration;
 use App\Modules\Planning\DTOs\RouteLeg;
+use App\Modules\Planning\TomTom\TomTomProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -31,9 +32,14 @@ use Throwable;
  *   "profile": "truckfast"
  * }
  * ```
+ *
+ * **TomTom** ({@see TomTomProvider}) : un seul appel pour tous les points, sans
+ * cache par paire de 30 jours — les CGU bornent la conservation (TTL, max-age).
  */
 final readonly class RoutingService
 {
+    public function __construct(private TomTomProvider $tomtom) {}
+
     /** Code de la configuration qui calcule les itinéraires. */
     public const string CONFIGURATION_CODE = 'gps_routing';
 
@@ -53,6 +59,11 @@ final readonly class RoutingService
     {
         if (count($points) < 2) {
             return [];
+        }
+
+        // TomTom choisi : tout ou rien, comme le fournisseur historique.
+        if (($tomtom = $this->tomtom->legs($organizationId, self::CONFIGURATION_CODE, $points)) !== null) {
+            return $tomtom;
         }
 
         $configuration = $this->configurationFor($organizationId);
@@ -80,10 +91,6 @@ final readonly class RoutingService
         return $legs;
     }
 
-    /**
-     * @param  array{0: float, 1: float}  $from
-     * @param  array{0: float, 1: float}  $to
-     */
     /**
      * Un segment, repris du cache quand la même paire a déjà été demandée.
      *

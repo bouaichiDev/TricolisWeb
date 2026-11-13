@@ -6,6 +6,7 @@ namespace App\Modules\Planning\Services;
 
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Integrations\Models\OrganizationApiConfiguration;
+use App\Modules\Planning\TomTom\TomTomProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use SimpleXMLElement;
@@ -29,11 +30,13 @@ use Throwable;
  * }
  * ```
  *
- * `adress` s'écrit bien ainsi : c'est l'orthographe du service appelé, et la
- * corriger ferait échouer la requête.
+ * `adress` s'écrit bien ainsi : c'est l'orthographe du service appelé.
+ * TomTom (`{"provider": "tomtom"}`, ou clé serveur) : {@see TomTomProvider::locate()}.
  */
 final readonly class GeocodingService
 {
+    public function __construct(private TomTomProvider $tomtom) {}
+
     /** Code de la configuration qui géocode. */
     public const string CONFIGURATION_CODE = 'gps_geocoding';
 
@@ -59,6 +62,10 @@ final readonly class GeocodingService
 
         if ($address->latitude !== null && $address->longitude !== null) {
             return true;
+        }
+
+        if (($tomtom = $this->tomtom->locate($address, $organizationId, self::CONFIGURATION_CODE)) !== null) {
+            return $tomtom;
         }
 
         $configuration = $this->configurationFor($organizationId);

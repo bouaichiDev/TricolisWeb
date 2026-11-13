@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Planning\Schedule;
+
+use App\Modules\Addresses\Models\Address;
+use App\Modules\Organizations\Support\OrganizationClock;
+use App\Modules\Planning\Services\DepotLocation;
+use App\Modules\Planning\Services\GeocodingService;
+use App\Modules\Planning\TomTom\VehicleParameters;
+use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Models\TourStop;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+
+/**
+ * Lit en base les entrées de l'horaire d'une tournée.
+ *
+ * - départ et arrivée : l'adresse du dépôt ({@see DepotLocation}) ; le modèle n'a
+ *   pas de lieu d'arrivée distinct, la tournée revient donc au dépôt ;
+ * - heure de départ : `planned_start_at`, **heure murale** de l'organisation
+ *   (saisie comme une heure du lieu, rendue avec `+00:00`) : on relit ses chiffres
+ *   dans le fuseau de l'organisation. Même règle pour `requested_from/to` ;
+ * - arrêts passés (`skipped`) ou annulés : hors trajet.
+ *
+ * `$resolve` géocode au passage ce qui manque (calcul) ; sans lui, rien d'externe
+ * n'est appelé (comparaison d'empreinte à la lecture).
+ */
+final readonly class TourScheduleInputs
+{
+    public const array EXCLUDED_STATUSES = ['skipped', 'cancelled'];
+
+    public function __construct(private DepotLocation $depots, private GeocodingService $geocoding) {}
+
+    public function for(Tour $tour, bool $resolve = false): ScheduleInput
+    {
+        $timezone = OrganizationClock::timezone($tour->organization_id);
+        $stops = $tour->stops()->with([
+            'address',
+            'services' => static fn ($services) => $services->where('is_active_assignment', true),
+            'services.orderService.service:id,default_duration_minutes',
+        ])->orderBy('sequence')->get()
+            ->reject(static fn (TourStop $stop): bool => in_array($stop->status->value, self::EXCLUDED_STATUSES, true))
+            ->values();
+
+        $depot = $this->depotPoint($tour, $resolve);
+        $vehicle = $tour->vehicle_id === null ? null : $tour->vehicle;
+
+        return new ScheduleInput(
+            tourId: $tour->id,
+            organizationId: $tour->organization_id,
+            timezone: $timezone,
+            departure: self::wall($tour->planned_start_at, $timezone),
+            plannedEnd: self::wall($tour->planned_end_at, $timezone),
+            start: $depot,
+            end: $depot,
+            stops: $stops->map(fn (TourStop $stop): ScheduleStop => $this->stop($stop, $tour, $timezone, $resolve))->all(),
+            vehicleId: $vehicle?->id,
+            capacity: [
+                'weightKg' => (float) ($vehicle?->payload_capacity ?? 0) > 0 ? (float) $vehicle->payload_capacity : null,
+                'volumeM3' => (float) ($vehicle?->volume_capacity ?? 0) > 0 ? (float) $vehicle->volume_capacity : null,
+            ],
+            load: [
+                'weightKg' => (float) $tour->total_weight > 0 ? (float) $tour->total_weight : null,
+                'volumeM3' => (float) $tour->total_volume > 0 ? (float) $tour->total_volume : null,
+            ],
+            breakAfterSeconds: max(0, (int) config('mobile.breaks.after_minutes', 240)) * 60,
+            breakSeconds: max(0, (int) config('mobile.breaks.duration_minutes', 45)) * 60,
+            vehicleParameters: VehicleParameters::for($vehicle),
+        );
+    }
+
+    /** Heure murale relue dans le fuseau de l'organisation. */
+    public static function wall(?DateTimeInterface $value, string $timezone): ?CarbonImmutable
+    {
+        return $value === null ? null : CarbonImmutable::parse($value->format('Y-m-d H:i:s'), $timezone);
+    }
+
+    private function depotPoint(Tour $tour, bool $resolve): SchedulePoint
+    {
+        $depot = $tour->depot_id === null ? null : $tour->depot;
+        $address = $depot === null ? null : $this->depots->addressOf($depot);
+
+        if ($address !== null && $resolve) {
+            $this->locate($address, $tour->organization_id);
+        }
+
+        return new SchedulePoint($depot?->name, ...$this->coordinates($address));
+    }
+
+    private function stop(TourStop $stop, Tour $tour, string $timezone, bool $resolve): ScheduleStop
+    {
+        $address = $stop->address;
+
+        if ($address !== null && $resolve) {
+            $this->locate($address, $tour->organization_id);
+        }
+
+        $from = $to = null;
+        $seconds = 0;
+        $orderIds = [];
+
+        foreach ($stop->services as $line) {
+            $service = $line->orderService;
+
+            if ($service === null) {
+                continue;
+            }
+
+            $orderIds[] = (string) $service->order_id;
+            $minutes = (int) $service->required_time_minutes > 0
+                ? (int) $service->required_time_minutes
+                : (int) ($service->service?->default_duration_minutes ?? 0);
+            $seconds += $minutes * 60;
+            $serviceFrom = self::wall($service->requested_from, $timezone);
+            $serviceTo = self::wall($service->requested_to, $timezone);
+            $from = $serviceFrom !== null && ($from === null || $serviceFrom->greaterThan($from)) ? $serviceFrom : $from;
+            $to = $serviceTo !== null && ($to === null || $serviceTo->lessThan($to)) ? $serviceTo : $to;
+        }
+
+        return new ScheduleStop(
+            stopId: $stop->id,
+            sequence: $stop->sequence,
+            status: $stop->status->value,
+            point: new SchedulePoint($address?->name ?? $address?->city, ...$this->coordinates($address)),
+            serviceSeconds: $seconds,
+            windowFrom: $from,
+            windowTo: $to,
+            addressFrom: $address?->time_window_from ?: null,
+            addressTo: $address?->time_window_to ?: null,
+            orderIds: array_values(array_unique($orderIds)),
+        );
+    }
+
+    private function locate(Address $address, string $organizationId): void
+    {
+        if ($address->latitude === null || $address->longitude === null) {
+            $this->geocoding->locate($address, $organizationId);
+            $address->refresh();
+        }
+    }
+
+    /** @return array{0: ?float, 1: ?float} */
+    private function coordinates(?Address $address): array
+    {
+        return $address?->latitude === null || $address->longitude === null
+            ? [null, null]
+            : [(float) $address->latitude, (float) $address->longitude];
+    }
+}

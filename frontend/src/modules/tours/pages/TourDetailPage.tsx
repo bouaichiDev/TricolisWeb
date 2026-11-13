@@ -11,7 +11,9 @@ import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate } from '@/shared/utils/format'
 
+import { TourRoutePlanning } from '../components/TourRoutePlanning'
 import { useChangeTourStatus, useTour } from '../hooks/useTours'
+import { atLeast } from '../types/tour'
 
 /**
  * Fiche d'une tournée.
@@ -94,7 +96,7 @@ export function TourDetailPage() {
               {t('tours.fields.weight')}
             </dt>
             <dd className="mt-1 text-sm">
-              {tour.totalWeight} kg · {tour.totalVolume} m³
+              {atLeast(tour.load?.weightComplete)}{tour.totalWeight} kg · {atLeast(tour.load?.volumeComplete)}{tour.totalVolume} m³
             </dd>
           </div>
 
@@ -132,6 +134,7 @@ export function TourDetailPage() {
           )}
         </dl>
       </SectionCard>
+      <TourRoutePlanning key={tour.id} tour={tour} />
     </div>
   )
 }

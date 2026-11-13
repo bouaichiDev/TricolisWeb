@@ -1,25 +1,24 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 
-import { LayoutGrid, List, Plus } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 
-import { PermissionGuard } from '@/app/guards/PermissionGuard'
 import { PlanningPoolSidebar } from '@/modules/planning/components/PlanningPoolSidebar'
 import { DataTable } from '@/shared/components/data/DataTable'
 import { BusyOverlay } from '@/shared/components/feedback/BusyOverlay'
 import { ErrorState } from '@/shared/components/feedback/ErrorState'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 
-import { Button } from '@/shared/components/ui/button'
-
 import { TourBoard } from '../components/TourBoard'
+import { TourDayStats } from '../components/TourDayStats'
 import { ALL_CUSTOMERS, TourFilterBar, todayIso } from '../components/TourFilterBar'
 import { TourEditDialog } from '../components/TourEditDialog'
+import { TourListActions, type TourListView } from '../components/TourListActions'
 import { TourMapDialog } from '../components/TourMapDialog'
 import { useTourColumns } from '../components/useTourColumns'
 import { useBoardPlanning } from '../hooks/useBoardPlanning'
-import { useTourList } from '../hooks/useTours'
+import { useTour, useTourList } from '../hooks/useTours'
 import type { Tour, TourFilters } from '../types/tour'
 
 /** Liste des tournées, tous états confondus. */
@@ -29,9 +28,11 @@ export function TourListPage() {
   // Deux lectures d'une meme liste : le tableau pour retrouver une tournee,
   // les colonnes pour les comparer entre elles. Les arrets ne sont demandes
   // que par la seconde, qui seule les montre.
-  const [view, setView] = useState<'list' | 'board'>('board')
+  const [view, setView] = useState<TourListView>('board')
 
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const linkedTourId = params.get('carte')
+  const linkedTour = useTour(linkedTourId)
 
   // La date est obligatoire : une tournee se lit par jour, et une liste sans
   // date melangerait un mois de preparation. Le jour courant au depart.
@@ -63,9 +64,11 @@ export function TourListPage() {
   // serveur n'expose aucun filtre client sur `/tours`.
   const [customerId, setCustomerId] = useState(ALL_CUSTOMERS)
 
-  const { data, isPending, error, refetch } = useTourList({
+  const { data, isPending, isFetching, isPlaceholderData, error, refetch } = useTourList({
     ...filters,
     withStops: view === 'board',
+    withStopLoads: view === 'board' ? true : undefined,
+    withStats: true,
   })
 
   const patch = (next: Partial<TourFilters>) =>
@@ -76,7 +79,7 @@ export function TourListPage() {
   // Une seule tournee brouillon : le bouton du pool sait ou verser sans qu'on
   // ait a la designer. Au-dela, seul le glisser tranche, et les boutons se
   // retirent plutot que de choisir a la place du planificateur.
-  const drafts = (data?.data ?? []).filter((tour) => tour.status === 'draft')
+  const drafts = (isPlaceholderData ? [] : data?.data ?? []).filter((tour) => tour.status === 'draft')
   const soleDraft = drafts.length === 1 ? drafts[0] : undefined
 
   const columns = useTourColumns()
@@ -92,46 +95,12 @@ export function TourListPage() {
       <PageHeader
         title={t('tours.title')}
         description={t('tours.subtitle')}
-        actions={
-          <span className="flex gap-1">
-            <Button
-              type="button"
-              variant={view === 'board' ? 'secondary' : 'ghost'}
-              size="icon"
-              title={t('tours.viewBoard')}
-              aria-label={t('tours.viewBoard')}
-              aria-pressed={view === 'board'}
-              onClick={() => setView('board')}
-            >
-              <LayoutGrid className="size-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant={view === 'list' ? 'secondary' : 'ghost'}
-              size="icon"
-              title={t('tours.viewList')}
-              aria-label={t('tours.viewList')}
-              aria-pressed={view === 'list'}
-              onClick={() => setView('list')}
-            >
-              <List className="size-4" aria-hidden />
-            </Button>
-
-            <PermissionGuard permission="tours.create">
-              <Button asChild className="ml-2">
-                <Link to="/tours/create">
-                  <Plus className="size-4" aria-hidden />
-                  {t('tours.create')}
-                </Link>
-              </Button>
-            </PermissionGuard>
-          </span>
-        }
+        actions={<TourListActions view={view} onViewChange={setView} />}
       />
 
       <TourFilterBar
         date={filters.tourDate ?? todayIso()}
-        onDateChange={(tourDate) => patch({ tourDate })}
+        onDateChange={(tourDate) => patch({ tourDate, tourDateFrom: undefined, tourDateTo: undefined })}
         customerId={customerId}
         onCustomerChange={setCustomerId}
         search={filters.search ?? ''}
@@ -139,6 +108,13 @@ export function TourListPage() {
         status={filters.status}
         onStatusChange={(status) => patch({ status })}
       />
+
+      {(isFetching || linkedTour.isFetching) && <div role="status" className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm">
+        <LoaderCircle className="size-4 animate-spin text-primary" aria-hidden />
+        Chargement des tournées…
+      </div>}
+      {!isPlaceholderData && data?.meta.statistics && <TourDayStats stats={data.meta.statistics}
+        date={filters.tourDate} from={filters.tourDateFrom} to={filters.tourDateTo} />}
 
       {view === 'board' ? (
         <div className="relative flex gap-4">
@@ -150,9 +126,7 @@ export function TourListPage() {
           <div className="min-w-0 flex-1">
             {error ? (
               <ErrorState error={error} onRetry={() => void refetch()} />
-            ) : isPending ? (
-              <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
-            ) : (
+            ) : !isPending && !isPlaceholderData ? (
               <TourBoard
                 tours={data?.data ?? []}
                 emptyMessage={t('tours.empty')}
@@ -161,7 +135,7 @@ export function TourListPage() {
                 onShowMap={setMapped}
                 onEdit={setEdited}
               />
-            )}
+            ) : null}
           </div>
 
           <PlanningPoolSidebar
@@ -191,10 +165,17 @@ export function TourListPage() {
       {/* La carte d'une tournee est l'ecran de planification entier : on y vient
           pour arbitrer entre tournees, pas pour en regarder une seule. */}
       <TourMapDialog
-        tour={mapped}
+        tour={mapped ?? linkedTour.data ?? null}
         tours={data?.data ?? []}
         date={filters.tourDate}
-        onClose={() => setMapped(null)}
+        onClose={() => {
+          setMapped(null)
+          if (linkedTourId !== null) {
+            const next = new URLSearchParams(params)
+            next.delete('carte')
+            setParams(next, { replace: true })
+          }
+        }}
       />
       <TourEditDialog tour={edited} onClose={() => setEdited(null)} />
     </div>

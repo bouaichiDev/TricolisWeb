@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronRight, GripVertical, MapPin, Package } from 'lucide-react'
+import { Box, ChevronDown, ChevronRight, Clock3, GripVertical, MapPin, Package, Truck, Weight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate } from '@/shared/utils/format'
+import { formatDate, formatPlannedDateTime } from '@/shared/utils/format'
+import { Link } from 'react-router-dom'
 
 import { startPlanningDrag } from '../dnd'
 import type { PoolOrder } from '../types/pool'
@@ -44,10 +45,14 @@ export function PoolOrderCard({
 }: PoolOrderCardProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const delivery = order.services.some((service) => service.serviceCode === 'DELIVERY')
+  const address = (order.services.find((service) => !service.isLoading && service.addressLabel)
+    ?? order.services.find((service) => service.addressLabel))?.addressLabel
+  const ServiceIcon = delivery ? Truck : Package
 
   return (
     <li
-      className={`flex flex-col gap-2 rounded-lg border bg-card p-3 ${
+      className={`flex flex-col gap-2 rounded-lg border-2 border-foreground/20 bg-card p-3 shadow-sm ${
         draggable ? 'cursor-grab active:cursor-grabbing' : ''
       }`}
       draggable={draggable}
@@ -81,7 +86,7 @@ export function PoolOrderCard({
                 <ChevronRight className="size-4" aria-hidden />
               )}
             </button>
-            {order.orderNumber}
+            <Link to={`/orders/${order.id}`} className="text-primary hover:underline">{order.orderNumber}</Link>
           </p>
           <p className="truncate pl-6 text-sm text-muted-foreground">
             {order.customerName ?? order.customerId}
@@ -95,6 +100,10 @@ export function PoolOrderCard({
         )}
       </div>
 
+      <div className="space-y-1 pl-6 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5"><ServiceIcon className="size-3.5 text-amber-700" aria-hidden />{delivery ? 'Avec livraison' : 'Autres prestations'}</div>
+        {address && <div className="flex items-start gap-1.5"><MapPin className="size-3.5 shrink-0" aria-hidden />{address}</div>}
+      </div>
       <div className="flex flex-wrap items-center gap-2 pl-6 text-xs text-muted-foreground">
         <Badge variant="outline">
           {t('planning.serviceCount', { count: order.serviceCount })}
@@ -105,9 +114,10 @@ export function PoolOrderCard({
         </span>
         <span className="flex items-center gap-1">
           <Package className="size-3" aria-hidden />
-          {order.totalPackages}
+          {order.totalPackages} colis
         </span>
-        <span>{order.totalWeight} kg</span>
+        <span className="inline-flex items-center gap-1"><Weight className="size-3" aria-hidden />{order.totalWeight.toLocaleString('fr-CH')} kg</span>
+        <span className="inline-flex items-center gap-1"><Box className="size-3" aria-hidden />{order.totalVolume.toLocaleString('fr-CH', { maximumFractionDigits: 4 })} m³</span>
         {order.earliestRequestedDate === null ? null : (
           <span>{formatDate(order.earliestRequestedDate)}</span>
         )}
@@ -144,6 +154,10 @@ export function PoolOrderCard({
                 <span className="block truncate text-xs text-muted-foreground">
                   {service.addressLabel ?? t('planning.noAddress')}
                 </span>
+                {(service.requestedFrom || service.requestedTo) && <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock3 className="size-3 shrink-0" aria-hidden />
+                  {[service.requestedFrom, service.requestedTo].map(formatPlannedDateTime).filter(Boolean).join(' → ')}
+                </span>}
               </span>
 
               {onPlanService === null ? null : (

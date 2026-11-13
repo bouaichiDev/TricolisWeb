@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/shared/utils/cn'
 
-import type { Tour } from '../types/tour'
+import { atLeast, type Tour } from '../types/tour'
 import { capacityOverrun } from '../utils/vehicleCapacity'
 
 /**
@@ -56,13 +56,13 @@ export function TourColumnHeader({ tour }: { tour: Tour }) {
         <Metric
           icon={Weight}
           label={labelled(t('tours.fields.weightShort'), overrun.weight)}
-          value={`${tour.totalWeight}`}
+          value={`${atLeast(tour.load?.weightComplete)}${tour.totalWeight}`}
           over={overrun.weight !== null}
         />
         <Metric
           icon={Ruler}
           label={labelled(t('tours.fields.volume'), overrun.volume)}
-          value={`${tour.totalVolume}`}
+          value={`${atLeast(tour.load?.volumeComplete)}${tour.totalVolume}`}
           over={overrun.volume !== null}
         />
         {/* Le tiret dit « pas de valeur » ; l'infobulle dit pourquoi. Sans elle,

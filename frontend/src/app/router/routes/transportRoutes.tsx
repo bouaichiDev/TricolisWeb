@@ -1,11 +1,14 @@
-import { Route } from 'react-router-dom'
+import { Navigate, Route, useParams } from 'react-router-dom'
 
 import { guarded } from './guarded'
-import { PlanningPage } from '@/modules/planning/pages/PlanningPage'
 import { TourCreatePage } from '@/modules/tours/pages/TourCreatePage'
-import { TourDetailPage } from '@/modules/tours/pages/TourDetailPage'
 import { TourEditPage } from '@/modules/tours/pages/TourEditPage'
 import { TourListPage } from '@/modules/tours/pages/TourListPage'
+
+function OpenTourOnMap() {
+  const { id } = useParams()
+  return <Navigate to={id ? `/tours?carte=${encodeURIComponent(id)}` : '/tours'} replace />
+}
 
 /**
  * Transport : la planification et les tournées.
@@ -17,7 +20,7 @@ export const transportRoutes = [
   <Route
     key="planning"
     path="/planning"
-    element={guarded('tours.view', <PlanningPage />, { organizationOnly: true })}
+    element={guarded('tours.view', <Navigate to="/tours" replace />, { organizationOnly: true })}
   />,
   <Route
     key="tours"
@@ -37,6 +40,6 @@ export const transportRoutes = [
   <Route
     key="tour-detail"
     path="/tours/:id"
-    element={guarded('tours.view', <TourDetailPage />, { organizationOnly: true })}
+    element={guarded('tours.view', <OpenTourOnMap />, { organizationOnly: true })}
   />,
 ]

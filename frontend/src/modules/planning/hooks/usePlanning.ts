@@ -10,10 +10,19 @@ export const planningKeys = {
   pool: (filters: PoolFilters) => [...planningKeys.all, 'pool', filters] as const,
 }
 
-export function usePlanningPool(filters: PoolFilters) {
+export function usePlanningPool(filters: PoolFilters, allPages = false) {
   return useQuery({
-    queryKey: planningKeys.pool(filters),
-    queryFn: () => planningApi.pool(filters),
+    queryKey: [...planningKeys.pool(filters), allPages],
+    queryFn: async () => {
+      const first = await planningApi.pool(filters)
+      if (!allPages || first.meta.lastPage <= 1) return first
+
+      const data = [...first.data]
+      for (let page = 2; page <= first.meta.lastPage; page++) {
+        data.push(...(await planningApi.pool({ ...filters, page })).data)
+      }
+      return { ...first, data: [...new Map(data.map((order) => [order.id, order])).values()] }
+    },
     placeholderData: (previous) => previous,
   })
 }

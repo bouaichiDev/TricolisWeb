@@ -9,12 +9,13 @@ import {
   type PlanningDragPayload,
 } from '@/modules/planning/dnd'
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
+import { PlannedStopCard } from '@/modules/planning/components/map/PlannedStopCard'
 
 import { TourBoardLeg } from './TourBoardLeg'
-import { TourBoardStop } from './TourBoardStop'
 import { TourColumnHeader } from './TourColumnHeader'
 import { TourStatusMenu } from './TourStatusMenu'
 import { legsByStop } from '../utils/tourLegs'
+import { stopLoadPeaks } from '../utils/vehicleCapacity'
 import type { Tour } from '../types/tour'
 
 interface TourBoardColumnProps {
@@ -53,6 +54,7 @@ export function TourBoardColumn({
   // le serveur : le faire dans la bande obligerait chacune à connaître les
   // précédentes.
   const legs = useMemo(() => legsByStop(tour.legs ?? []), [tour.legs])
+  const peaks = stopLoadPeaks(tour.stops ?? [])
 
   // Ce qui a ete livre ne retourne pas dans le pool : seule une tournee non
   // terminee laisse retirer ce qu'elle porte. Le serveur applique la meme
@@ -155,8 +157,10 @@ export function TourBoardColumn({
                   <TourBoardLeg leg={arrival.leg} cumulative={arrival.cumulative} />
                 )}
 
-                <TourBoardStop
+                <PlannedStopCard
                   stop={stop}
+                  capacity={tour.vehicleCapacity}
+                  peak={peaks?.stopIds.has(stop.id)}
                   onUnplan={releasable ? (ids) => onUnplan(tour.id, ids) : undefined}
                 />
               </Fragment>

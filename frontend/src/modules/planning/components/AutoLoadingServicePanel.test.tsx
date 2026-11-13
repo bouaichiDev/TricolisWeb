@@ -28,9 +28,11 @@ function render(settings: Record<string, unknown> = {}) {
       }),
     ),
     http.patch(`${API}/organizations/${ORGANIZATION_ID}`, async ({ request }) => {
-      sent.push((await request.json()) as Record<string, unknown>)
+      const payload = (await request.json()) as { settings: Record<string, unknown> }
+      sent.push(payload)
+      settings = payload.settings
 
-      return HttpResponse.json({ data: { id: ORGANIZATION_ID }, meta: [] })
+      return HttpResponse.json({ data: { id: ORGANIZATION_ID, settings }, meta: [] })
     }),
   )
 
@@ -66,6 +68,12 @@ describe('création automatique du chargement', () => {
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({
       settings: { planning: { autoCreateLoadingService: true } },
+    })
+    await waitFor(async () => expect(await toggle()).toBeChecked())
+    await userEvent.click(await toggle())
+    await waitFor(async () => expect(await toggle()).not.toBeChecked())
+    expect(sent[1]).toMatchObject({
+      settings: { planning: { autoCreateLoadingService: false } },
     })
   })
 

@@ -1,3 +1,8 @@
+import type { TourLeg, TourStop } from './tourStop'
+
+// Les types d'arrêt vivent à part ; réexportés pour ne rien changer aux imports.
+export type { StopLoad, StopOrder, TourLeg, TourStop } from './tourStop'
+
 /** Tournée — `TourListResource` / `TourDetailResource`. */
 export interface Tour {
   id: string
@@ -55,41 +60,24 @@ export interface Tour {
   stops?: TourStop[]
   /** Rendus avec les arrêts : le trajet qui mène à chacun. */
   legs?: TourLeg[]
+  /** Charge (`TourLoad`, même calcul que `total*`) ; complétude `null` si la tournée est figée. */
+  load?: TourLoad
 }
 
-/**
- * Trajet entre deux arrêts — période de conduite de `TourListResource`.
- *
- * Il porte l'arrêt vers lequel il mène, jamais celui d'où il part : c'est ce
- * qui permet de l'afficher juste avant le bon arrêt même quand la composition
- * en cours en masque certains.
- */
-export interface TourLeg {
-  tourStopId: string | null
-  distanceMeters: number
-  /** Nul tant qu'aucun itinéraire n'a été calculé depuis l'ajout du champ. */
-  travelMinutes: number
+/** Charge d'une tournée : `…Complete` à `false`, un colis sans mesure, le total est un minimum. */
+export interface TourLoad {
+  weightKg: number | null
+  weightComplete: boolean | null
+  volumeM3: number | null
+  volumeComplete: boolean | null
+  packageCount: number
+  /** Encore à bord après livraisons et déchargements ; `null` si figée. */
+  remaining: { weightKg: number | null; volumeM3: number | null; packages: number } | null
+  frozen: boolean
 }
 
-/** Arrêt d'une tournée — `TourStopResource`. */
-export interface TourStop {
-  id: string
-  tourId: string
-  addressId: string
-  sequence: number
-  status: string
-  addressLabel?: string | null
-  serviceCount?: number
-  /** Nuls tant que l'adresse n'est pas géocodée : l'arrêt existe sans être traçable. */
-  latitude?: number | null
-  longitude?: number | null
-  /** Services **actifs** de l'arrêt : ce qu'on peut en retirer. */
-  orderServiceIds?: string[]
-  /** Commandes posées sur l'arrêt, sans doublon : de quoi remonter à chacune. */
-  orders?: StopOrder[]
-  /** Temps total sur place, somme des services actifs de l'arrêt. */
-  totalServiceMinutes?: number
-}
+/** « ≥ » devant un total incomplet. */
+export const atLeast = (complete: boolean | null | undefined): string => (complete === false ? '≥ ' : '')
 
 /**
  * Creation / modification d'une tournee — `StoreTourRequest`.
@@ -112,26 +100,14 @@ export interface TourPayload {
   status?: string
 }
 
-/** Une commande vue depuis l'arrêt qui la dessert. */
-export interface StopOrder {
-  id: string
-  orderNumber: string | null
-  customerReference: string | null
-  customerId: string
-  customerName: string | null
-  weight: number
-  volume: number
+export interface TourStatistics {
+  tourCount: number
+  weightKg: number
+  volumeM3: number
   packageCount: number
-  /** Temps que le camion passe ici pour cette commande. */
-  serviceMinutes: number
-  services: {
-    id: string
-    serviceNumber: string
-    name: string | null
-    code: string | null
-    minutes: number
-    status: string
-  }[]
+  distanceMeters: number
+  drivingMinutes: number
+  routedCount: number
 }
 
 export interface TourFilters {
@@ -149,6 +125,9 @@ export interface TourFilters {
   tourDateTo?: string
   /** Charge les arrêts sous chaque tournée, pour la vue en colonnes. */
   withStops?: boolean
+  stopLoadsFor?: string
+  withStopLoads?: boolean
+  withStats?: boolean
   /**
    * Montre aussi la composition en cours.
    *

@@ -179,11 +179,16 @@ class OrganizationController extends Controller
             'timezone' => 'timezone',
             'currency_code' => 'currencyCode',
             'status' => 'status',
-            'settings' => 'settings',
         ] as $db => $input) {
             if (array_key_exists($input, $validated)) {
                 $data[$db] = $validated[$input];
             }
+        }
+
+        // Les règles imbriquées filtrent les clés de validated(). Le tableau
+        // settings est ouvert et doit conserver aussi les réglages libres.
+        if ($request->has('settings')) {
+            $data['settings'] = $request->input('settings');
         }
 
         $organization->update($data);

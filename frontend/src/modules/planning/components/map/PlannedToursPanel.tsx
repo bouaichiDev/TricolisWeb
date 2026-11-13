@@ -1,5 +1,5 @@
 import { Crosshair, IdCard, Package, Truck } from 'lucide-react'
-import { Fragment, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TourBoardLeg } from '@/modules/tours/components/TourBoardLeg'
@@ -7,7 +7,10 @@ import { TourBoardStop } from '@/modules/tours/components/TourBoardStop'
 import type { Tour } from '@/modules/tours/types/tour'
 import { legsByStop } from '@/modules/tours/utils/tourLegs'
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
-import { Button } from '@/shared/components/ui/button'
+import type { EstimatedStop, RouteEstimate } from '@/modules/tours/api/routePlanning.api'
+import { OtherToursPicker } from './OtherToursPicker'
+import { PlannedTourTimeline } from './PlannedTourTimeline'
+import { StopSchedule } from './StopSchedule'
 
 interface PlannedToursPanelProps {
   tours: Tour[]
@@ -21,6 +24,10 @@ interface PlannedToursPanelProps {
   lockedTourId?: string | null
   /** Ce brouillon est-il tenu par un autre planificateur ? */
   isHeldByOther?: (tour: Tour) => boolean
+  estimates?: EstimatedStop[]
+  focusedStop?: string | null
+  timeline?: boolean
+  routeEstimate?: RouteEstimate
 }
 
 /**
@@ -42,8 +49,16 @@ export function PlannedToursPanel({
   onUnplan,
   lockedTourId,
   isHeldByOther,
+  estimates,
+  focusedStop,
+  timeline = false,
+  routeEstimate,
 }: PlannedToursPanelProps) {
   const { t } = useTranslation()
+  const focusedRow = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    focusedRow.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [focusedStop])
 
   const selected = tours.find((tour) => tour.id === selectedTourId) ?? null
 
@@ -56,48 +71,30 @@ export function PlannedToursPanel({
     return <p className="text-sm text-muted-foreground">{t('planning.noPlannedTour')}</p>
   }
 
+  if (timeline && selected) {
+    return (
+      <PlannedTourTimeline
+        selected={selected}
+        legs={legs}
+        estimates={estimates}
+        focusedStop={focusedStop}
+        focusedRow={focusedRow}
+        routeEstimate={routeEstimate}
+        onFocusStop={onFocusStop}
+        onUnplan={onUnplan}
+      />
+    )
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {others.length === 0 ? null : (
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            {t('planning.otherTours')}
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {others.map((tour) => {
-              const held = isHeldByOther?.(tour) ?? false
-              // « Ailleurs » veut dire une autre : la tournee qu'on retient
-              // reste ouverte, sans quoi on ne pourrait plus la conclure.
-              const engagedElsewhere =
-                lockedTourId !== null && lockedTourId !== undefined && lockedTourId !== tour.id
-
-              return (
-                <Button
-                  key={tour.id}
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  // Ouvrir une tournee tenue par un autre reste permis : le
-                  // §25 veut qu'on la voie en lecture seule, avec le nom de qui
-                  // la tient. Seul l'engagement ailleurs ferme le passage.
-                  disabled={engagedElsewhere}
-                  title={
-                    engagedElsewhere
-                      ? t('planning.concludeFirst')
-                      : held
-                        ? t('planning.heldByOther', { name: tour.plannedBy?.name ?? '' })
-                        : tour.status === 'draft'
-                          ? undefined
-                          : t('planning.onlyDraftReceives')
-                  }
-                  onClick={() => onSelectTour(tour.id)}
-                >
-                  {tour.tourNumber}
-                </Button>
-              )
-            })}
-          </div>
-        </div>
+        <OtherToursPicker
+          others={others}
+          onSelectTour={onSelectTour}
+          lockedTourId={lockedTourId}
+          isHeldByOther={isHeldByOther}
+        />
       )}
 
       {selected === null ? (
@@ -143,6 +140,7 @@ export function PlannedToursPanel({
                 // le montre comme la vue en colonnes : c'est la meme decision
                 // qu'on y prend, sur les memes chiffres.
                 const arrival = legs.get(stop.id)
+                const estimate = estimates?.find((entry) => entry.stopId === stop.id)
 
                 const placed =
                   stop.latitude !== null &&
@@ -152,12 +150,14 @@ export function PlannedToursPanel({
 
                 return (
                   <Fragment key={stop.id}>
-                    {arrival === undefined ? null : (
+                    {arrival === undefined || estimate ? null : (
                       <TourBoardLeg leg={arrival.leg} cumulative={arrival.cumulative} />
                     )}
 
-                    <div className="flex items-start gap-1">
+                    <div ref={focusedStop === stop.id ? focusedRow : undefined}
+                      className={`flex items-start gap-1 rounded-md ${focusedStop === stop.id ? 'ring-2 ring-primary' : ''}`}>
                       <div className="min-w-0 flex-1">
+                        {estimate && <StopSchedule estimate={estimate} />}
                         <TourBoardStop
                           stop={stop}
                           onUnplan={

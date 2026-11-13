@@ -1,11 +1,11 @@
 import { api } from '@/shared/api/client'
 import type { ApiCollection, ApiResource } from '@/shared/api/types'
 
-import type { Tour, TourFilters, TourPayload } from '../types/tour'
+import type { Tour, TourFilters, TourPayload, TourStatistics } from '../types/tour'
 
 export const toursApi = {
   list: (filters: TourFilters) =>
-    api.get<ApiCollection<Tour>>('/tours', { query: { ...filters } }),
+    api.get<ApiCollection<Tour> & { meta: { statistics?: TourStatistics } }>('/tours', { query: { ...filters } }),
 
   get: (id: string) => api.get<ApiResource<Tour>>(`/tours/${id}`).then((r) => r.data),
 

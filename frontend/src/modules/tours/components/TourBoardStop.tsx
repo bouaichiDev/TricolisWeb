@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Clock, MapPin, Timer, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from '@/shared/utils/cn'
 
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
 import { ConfirmDialog } from '@/shared/components/feedback/ConfirmDialog'
@@ -12,6 +13,10 @@ interface TourBoardStopProps {
   stop: TourStop
   /** Absent quand la tournée ne laisse rien retirer. */
   onUnplan?: (orderServiceIds: string[]) => void
+  headerAction?: ReactNode
+  summary?: ReactNode
+  className?: string
+  showSequence?: boolean
 }
 
 /**
@@ -21,7 +26,7 @@ interface TourBoardStopProps {
  * qu'on compare d'abord, c'est l'ordre et les lieux. Le détail — destinataire,
  * colis, poids, temps sur place — s'ouvre à la demande, arrêt par arrêt.
  */
-export function TourBoardStop({ stop, onUnplan }: TourBoardStopProps) {
+export function TourBoardStop({ stop, onUnplan, headerAction, summary, className, showSequence = true }: TourBoardStopProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
@@ -34,11 +39,11 @@ export function TourBoardStop({ stop, onUnplan }: TourBoardStopProps) {
   const orders = stop.orders ?? []
 
   return (
-    <div className="rounded-md border px-2 py-1.5">
+    <div className={cn('rounded-md border px-2 py-1.5', className)}>
       <div className="flex items-start gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded border text-xs font-medium">
+        {showSequence && <span className="flex size-6 shrink-0 items-center justify-center rounded border text-xs font-medium">
           {stop.sequence}
-        </span>
+        </span>}
 
         <button
           type="button"
@@ -46,7 +51,7 @@ export function TourBoardStop({ stop, onUnplan }: TourBoardStopProps) {
           aria-expanded={open}
           aria-label={t(open ? 'tours.collapseStop' : 'tours.expandStop')}
           className="min-w-0 flex-1 text-left">
-          <span className="flex items-center gap-1 truncate text-xs">
+          <span className={cn('flex items-start gap-1 text-xs', showSequence ? 'truncate' : 'font-semibold')}>
             {open ? (
               <ChevronDown className="size-3 shrink-0 text-muted-foreground" aria-hidden />
             ) : (
@@ -56,7 +61,7 @@ export function TourBoardStop({ stop, onUnplan }: TourBoardStopProps) {
             {stop.addressLabel ?? stop.addressId}
           </span>
 
-          <span className="flex flex-wrap items-center gap-2 pl-4 text-[11px] text-muted-foreground">
+          <span className={cn('flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground', showSequence && 'pl-4')}>
             <StatusBadge status={stop.status} source="tour_stop" />
             {stop.serviceCount === undefined ? null : (
               <span className="flex items-center gap-1">
@@ -73,6 +78,7 @@ export function TourBoardStop({ stop, onUnplan }: TourBoardStopProps) {
           </span>
         </button>
 
+        {headerAction}
         {onUnplan !== undefined && serviceIds.length > 0 ? (
           <button
             type="button"
@@ -86,8 +92,9 @@ export function TourBoardStop({ stop, onUnplan }: TourBoardStopProps) {
         ) : null}
       </div>
 
+      {summary}
       {open ? (
-        <TourStopOrders orders={orders} onUnplan={(ids) => setConfirming(ids)} />
+        <TourStopOrders orders={orders} onUnplan={onUnplan ? setConfirming : undefined} />
       ) : null}
 
       <ConfirmDialog

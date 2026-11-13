@@ -33,7 +33,11 @@ export function TourRoutePlanning({ tour }: { tour: Pick<Tour, 'id' | 'stops'> }
     const stop = tour.stops?.find((item) => item.id === id)
     return stop?.addressLabel || (stop ? t('tours.routePlanning.stop', { number: stop.sequence }) : id)
   }
-  const minutes = (seconds: number) => t('tours.minutes', { count: Math.round(seconds / 60) })
+  // Même lecture que l'en-tête de la carte (« 10 h 27 min ») : « 627 min » ne se lit pas d'un coup d'œil.
+  const minutes = (seconds: number) => {
+    const total = Math.round(seconds / 60)
+    return total >= 60 ? `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min` : t('tours.minutes', { count: total })
+  }
   const km = (meters: number) =>
     new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'kilometer', maximumFractionDigits: 1 }).format(meters / 1000)
   const data = estimate.data

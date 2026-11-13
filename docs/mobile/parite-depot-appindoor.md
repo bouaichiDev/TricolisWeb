@@ -65,22 +65,27 @@ Ce qui ressort :
 - Toute la **réception marchandise** par article (UR/UC/UV, palettes, quantités) manque, comme l'**inventaire**, l'**expédition inter-agences**, la **récupération client** et les **commandes de sortie**.
 - La **clôture forcée** a perdu sa signature et n'exige aucune justification.
 
-### État au 2026-11-13 (commit `8890525`)
+### État au 2026-11-13 (commits `8890525`, `c27e13b`, `8ceb217`)
 
-La matrice ci-dessous décrit l'état **avant** implémentation. Sept écarts sans décision métier ont depuis été comblés :
+La matrice ci-dessous décrit l'état **avant** implémentation. Onze écarts ont depuis été comblés ; pour 3, 4, 8 et 13, les options recommandées de la section 5 ont été retenues :
 
 | Écart | Fonctions | Nouveau statut | Ce qui a été fait |
 |---|---|---|---|
 | 1 | H3 | Implémenté | Clôture partielle avec motif obligatoire, signature (`ui/SignaturePad`) et droit distinct `receptions.close_partial` ; audit du nombre de colis non constatés |
 | 2 | C6 | Implémenté | Code inconnu → signalement `reception_exceptions` (opération `reception.exception.report`), visible hors ligne, traité au back-office (`receptions.resolve_exceptions`), audité. **Aucun colis ni réception créé.** |
+| 3 | D3 | Implémenté (anomalie) | Un constat « endommagé » ouvre automatiquement, dans la transaction du constat, une anomalie « endommagé » par `OpenPackageAnomaly` (`ReceptionDamageAnomaly`), source `reception` (la colonne `package_anomalies.source` est un `varchar(16)` : aucune migration), motif « Constat de réception N° : cause. commentaire », dépôt de la réception. Idempotente par colis et type : opération rejouée ou colis reconstaté → l'anomalie ouverte est reprise. Aussi pour le constat du back-office. Un « manquant » n'en ouvre pas (jamais reçu, la clôture partielle le trace). Aucun mouvement de stock comptable. Ligne servie avec `anomaly` (anomalie non résolue du colis) ; l'appareil annonce l'anomalie à l'envoi. Pas de réclamation depuis le dépôt (hors périmètre) |
+| 4 | C3, C4, C8, C10 | Implémenté (back-office) | Trois gestes distincts du scan, chacun son droit (`receptions.create_exceptional`, `packages.create_exceptional`, `packages.link_order_exceptional`), motif obligatoire, trace dans la table nouvelle `exceptional_creations` (transport entrant compris, sans `ALTER`) et audit dédié. Colis rattaché à une commande existante (pas de commande « à identifier ») ; un colis inconnu signalé se résout dans la même transaction. Rien au terminal. Voir `docs/receptions/creations-exceptionnelles.md` |
 | 5 | B3, B11, E6 | Implémenté | Vue par commande dans la réception (`ReceptionOrders`) |
 | 6 | D1, D2 | Implémenté | Photos multiples et consultation sur l'appareil (`PackagePhotos`, `GET packages/{id}/photos`) |
 | 7 | H1 | Implémenté | Bilan de clôture : colis reçus non rangés, pour information (la clôture n'exige pas le rangement) |
+| 8 | B8 | Implémenté (sans « refusé ») | Référentiel `receptions.damage_causes` (Écrasé, Déchiré ou ouvert, Mouillé, Percé, Contenu manquant, Autre), servi à l'appareil (`settings.receptions.damageCauses`). `causeCode` obligatoire sur `reception.package.check` endommagé, code inconnu refusé ; proposé aussi au constat du back-office (`GET receptions/damage-causes`). Commentaire obligatoire pour « Autre » ou sans cause. Stockage sans `ALTER` : audit `reception_package.checked` (`causeCode`, `anomalyId`) et motif de l'anomalie. Pas d'état « refusé » |
 | 11 | A5 | Implémenté | `entryMode` (scanner, caméra, saisie) sur constat, rangement et préparation, reporté à l'audit |
 | 12 | I1 | Implémenté | Recherche dans la liste des tournées du dépôt |
+| 13 | B15 | Implémenté (statut) | Statut `temporary` « Temporaire » du référentiel `stock_location`, semé par `StatusSeeder` (idempotent, rejoué par `ProductionSeeder`), ajouté à `mobile.depot.storable_location_statuses` ; `mobile.depot.temporary_location_statuses` le signale. L'emplacement servi porte son `status` ; l'écran Ranger montre le badge « Temporaire » (libellé du référentiel). Inactif ou bloqué : toujours refusé. Pas de bouton « Ranger » dans la fiche de constat |
 
-Restent soumis à décision métier : 3, 4 (créations exceptionnelles), 8, 9, 10, 13 à 19 (palettes et unités UV/UC/UR,
-inventaire, expédition inter-agences, récupération client, commandes de sortie, regroupement).
+Restent soumis à décision métier : 9 (fin de préparation, quai), 10 (imprimante), 14 à 19 (récupération client, inventaire,
+réception marchandise et unités UV/UC/UR, commandes de sortie, expédition inter-agences, regroupement). Hors périmètre
+retenu : réclamation depuis le dépôt (écart 3), état « refusé » (écart 8).
 
 ## 4. Matrice de parité
 

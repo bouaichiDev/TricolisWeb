@@ -29,6 +29,8 @@ function renderDetail(permissions: string[]) {
     http.get(`${API}/receptions/${ID}`, () => HttpResponse.json({ data: reception(), meta: [] })),
     http.get(`${API}/receptions/${ID}/packages`, () => HttpResponse.json({ data: [link('B-1', { presence: 'received', condition: 'intact', status: 'checked', version: 2 }), link('B-2')], meta: [] })),
     http.get(`${API}/statuses`, () => HttpResponse.json(paginated([]))),
+    http.get(`${API}/receptions/${ID}/exceptions`, () => HttpResponse.json({ data: [], meta: [] })),
+    http.get(`${API}/receptions/${ID}/exceptional-creations`, () => HttpResponse.json({ data: [], meta: [] })),
     http.post(`${API}/receptions/${ID}/packages/check`, async ({ request }) => {
       checks.push(await request.json())
       return HttpResponse.json({ data: link('B-2', { presence: 'received', status: 'checked', version: 2 }), meta: [] })

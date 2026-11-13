@@ -94,6 +94,7 @@ use App\Http\Controllers\Api\V1\Providers\ProviderPortalUserController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementLineController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\SettleableServiceController;
+use App\Http\Controllers\Api\V1\Receptions\ExceptionalCreationController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionExceptionController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionPackageController;
@@ -283,6 +284,11 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         // Colis inconnus signalés au dépôt : traités ici, jamais créés par le scan.
         Route::get('receptions/{reception}/exceptions', [ReceptionExceptionController::class, 'index'])->name('receptions.exceptions.index');
         Route::post('receptions/{reception}/exceptions/{exception}/resolve', [ReceptionExceptionController::class, 'resolve'])->name('receptions.exceptions.resolve');
+        // Créations exceptionnelles (écart 4) : hors import, chacune son droit, motivées et auditées.
+        Route::post('receptions/exceptional', [ExceptionalCreationController::class, 'storeReception'])->name('receptions.exceptional.store');
+        Route::get('receptions/{reception}/exceptional-creations', [ExceptionalCreationController::class, 'index'])->name('receptions.exceptional-creations.index');
+        Route::post('receptions/{reception}/exceptional-packages', [ExceptionalCreationController::class, 'storePackage'])->name('receptions.exceptional-packages.store');
+        Route::post('receptions/{reception}/exceptional-links', [ExceptionalCreationController::class, 'storeLink'])->name('receptions.exceptional-links.store');
         Route::patch('customers/{customer}/status', [CustomerController::class, 'updateStatus'])->name('customers.status');
         // Le portail du client : le transporteur y invite le premier compte.
         Route::get('customers/{customer}/portal-users', [CustomerPortalUserController::class, 'index'])->name('customers.portal-users.index');

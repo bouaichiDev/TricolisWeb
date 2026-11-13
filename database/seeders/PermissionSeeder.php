@@ -271,6 +271,10 @@ class PermissionSeeder extends Seeder
         // Clôture exceptionnelle (colis non constatés) : motivée et signée, droit distinct de la clôture normale.
         ['code' => 'receptions.close_partial', 'name' => 'Clôturer partiellement une réception', 'module' => 'receptions', 'action' => 'close_partial'],
         ['code' => 'receptions.resolve_exceptions', 'name' => 'Traiter les colis inconnus signalés en réception', 'module' => 'receptions', 'action' => 'resolve_exceptions'],
+        // Créations exceptionnelles (écart 4) : hors import, motivées et auditées, chacune son droit.
+        ['code' => 'receptions.create_exceptional', 'name' => 'Créer une réception exceptionnelle (transport non annoncé)', 'module' => 'receptions', 'action' => 'create_exceptional'],
+        ['code' => 'packages.create_exceptional', 'name' => 'Créer un colis exceptionnel (colis physique sans fiche)', 'module' => 'packages', 'action' => 'create_exceptional'],
+        ['code' => 'packages.link_order_exceptional', 'name' => 'Associer exceptionnellement un colis à une réception', 'module' => 'packages', 'action' => 'link_order_exceptional'],
         ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
         // Application mobile : chaque permission ouvre un espace.
         ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],

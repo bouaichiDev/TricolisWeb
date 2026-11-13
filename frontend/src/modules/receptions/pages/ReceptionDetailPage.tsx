@@ -13,6 +13,7 @@ import { usePermission } from '@/shared/hooks/usePermission'
 
 import { CheckPackageDialog } from '../components/CheckPackageDialog'
 import { CloseReceptionDialog } from '../components/CloseReceptionDialog'
+import { ExceptionalCreationsSection } from '../components/ExceptionalCreationsSection'
 import { ReopenReceptionDialog } from '../components/ReopenReceptionDialog'
 import { ReceptionPackagesTable } from '../components/ReceptionPackagesTable'
 import { ScanInput } from '../components/ScanInput'
@@ -24,7 +25,8 @@ const CLOSED = ['closed', 'partial']
 /**
  * Une réception : progression, scan, constat colis par colis, clôture.
  * Un scan constate « reçu intact » ; endommagé et manquant passent par le
- * dialogue de constat. Rien ne se crée ici.
+ * dialogue de constat. Le scan ne crée rien : les créations exceptionnelles
+ * (colis sans fiche, association) sont un geste distinct, gardé et motivé.
  */
 export function ReceptionDetailPage() {
   const { t } = useTranslation()
@@ -83,6 +85,8 @@ export function ReceptionDetailPage() {
           />
         </div>
       </SectionCard>
+
+      <ExceptionalCreationsSection receptionId={data.id} customerId={data.customer?.id} closed={closed} />
 
       <CheckPackageDialog
         key={checking?.id ?? 'none'}

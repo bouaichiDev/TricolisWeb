@@ -1350,6 +1350,48 @@
       "checked": "Colis constaté.",
       "conflict": "Un autre agent a déjà constaté ce colis : la liste est rechargée."
     },
+    "exceptional": {
+      "title": "Créations exceptionnelles",
+      "sectionDescription": "Colis inconnus signalés au dépôt, et ce qui a été créé hors import. Un scan ne crée jamais rien.",
+      "action": "Création exceptionnelle",
+      "linkAction": "Associer un colis",
+      "receptionAction": "Ajouter une réception exceptionnelle",
+      "warningTitle": "Geste exceptionnel",
+      "warning": "À n’utiliser que pour un colis physique sans fiche ; les imports créent normalement réceptions et colis. Le motif est enregistré dans l’historique.",
+      "reason": "Motif",
+      "reasonLabel": "Motif : {{reason}}",
+      "transportLabel": "Transport : {{transport}}",
+      "packageTitle": "Création exceptionnelle d’un colis",
+      "packageDescription": "Le colis naît dans une commande existante du client de la réception, et y est attendu.",
+      "linkTitle": "Associer un colis existant",
+      "linkDescription": "Un colis déjà connu, du même client, qui n’est attendu dans aucune réception ouverte.",
+      "receptionTitle": "Réception exceptionnelle",
+      "receptionDescription": "Pour un transport non annoncé : client et dépôt existants. Sans numéro, il est généré.",
+      "order": "Commande du client",
+      "orderSearch": "Rechercher une commande",
+      "orderHint": "Une commande existante du client de la réception, encore modifiable.",
+      "description": "Description",
+      "agency": "Agence",
+      "agencyFirst": "Choisissez d’abord l’agence.",
+      "number": "Numéro de réception (facultatif)",
+      "transport": "Transport entrant",
+      "truckPlate": "Matricule du camion",
+      "driverName": "Chauffeur",
+      "carrier": "Transporteur ou fournisseur",
+      "createPackage": "Créer le colis",
+      "createReception": "Créer la réception",
+      "link": "Associer",
+      "reports": "Colis inconnus signalés",
+      "createReported": "Créer le colis",
+      "linkReported": "Associer l’existant",
+      "history": "Historique des créations exceptionnelles",
+      "historyEmpty": "Aucune création exceptionnelle dans cette réception.",
+      "toast": {
+        "reception": "Réception exceptionnelle créée.",
+        "package": "Colis créé exceptionnellement.",
+        "link": "Colis associé à la réception."
+      }
+    },
     "depotUsers": {
       "title": "Agents du dépôt",
       "description": "Les membres rattachés à ce dépôt y voient et constatent les réceptions.",
@@ -2086,7 +2128,8 @@
     },
     "source": {
       "tour_return": "Retour de tournée",
-      "manual": "Signalement manuel"
+      "manual": "Signalement manuel",
+      "reception": "Constat de réception"
     },
     "actions": {
       "note": "Ajouter une note",
@@ -2184,7 +2227,7 @@
       "values": {
         "via": { "back_office": "Back-office", "depot_confirm": "Confirmation au dépôt" },
         "stockEffect": { "none": "Aucun mouvement", "movements": "Mouvement après approbation" },
-        "source": { "tour_return": "Retour de tournée", "manual": "Signalement manuel" },
+        "source": { "tour_return": "Retour de tournée", "manual": "Signalement manuel", "reception": "Constat de réception" },
         "origin": { "field": "Terrain" }
       },
       "fields": {

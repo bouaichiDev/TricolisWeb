@@ -60,6 +60,7 @@ use App\Modules\Providers\Models\Provider;
 use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
+use App\Modules\Receptions\Models\ExceptionalCreation;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionException;
 use App\Modules\Receptions\Models\ReceptionPackage;
@@ -239,6 +240,8 @@ final class MorphMap
 
     public const string RECEPTION_EXCEPTION = 'reception_exception';
 
+    public const string EXCEPTIONAL_CREATION = 'exceptional_creation';
+
     public const string DEPOT_USER = 'depot_user';
 
     public const string MOBILE_OPERATION = 'mobile_operation';
@@ -329,6 +332,7 @@ final class MorphMap
             self::RECEPTION => Reception::class,
             self::RECEPTION_PACKAGE => ReceptionPackage::class,
             self::RECEPTION_EXCEPTION => ReceptionException::class,
+            self::EXCEPTIONAL_CREATION => ExceptionalCreation::class,
             self::MOBILE_OPERATION => MobileOperation::class,
             self::MOBILE_DEVICE => MobileDevice::class,
             self::DEPOT_USER => DepotUser::class,

@@ -14,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Traite une exception « colis inconnu » au back-office : colis d'une autre
  * réception, rejeté et renvoyé au fournisseur, ou création exceptionnelle à faire
- * (la décision seule : la création n'existe pas encore). Une fois : une exception
+ * (la décision seule ; `CreateExceptionalPackage` et `LinkPackageExceptionally`
+ * posent cette issue eux-mêmes quand ils résolvent le signalement). Une fois : une exception
  * traitée ne se retraite pas. Audit `reception_exception.resolved` (de → vers).
  */
 final readonly class ResolveReceptionException

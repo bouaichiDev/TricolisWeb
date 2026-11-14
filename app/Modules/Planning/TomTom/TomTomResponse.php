@@ -10,8 +10,8 @@ use Illuminate\Http\Client\Response;
  * Réponse réussie de TomTom : le corps JSON et la durée de cache permise.
  *
  * `maxAgeSeconds` vient de `Cache-Control: max-age` (CGU art. 11.4.2) ; `null`
- * quand l'en-tête est absent — la durée retombe alors sur le TTL configuré,
- * sous réserve de la validation juridique (docs/planning/tomtom-integration.md).
+ * quand l'en-tête est absent. L'art. 11.4.1 ne permet un cache que si l'en-tête est
+ * présent : sans lui, rien n'est gardé (docs/planning/tomtom-conditions.md).
  */
 final readonly class TomTomResponse
 {
@@ -40,11 +40,11 @@ final readonly class TomTomResponse
         return preg_match('/max-age\s*=\s*(\d+)/i', $cacheControl, $match) === 1 ? (int) $match[1] : null;
     }
 
-    /** Durée de vie d'un résultat : le TTL configuré, borné par `max-age` quand il est connu. */
+    /** Durée de vie d'un résultat : le TTL configuré, borné par `max-age` ; zéro sans en-tête de cache. */
     public function ttlSeconds(): int
     {
         $ttl = max(0, (int) config('services.tomtom.result_ttl_hours', 24)) * 3600;
 
-        return $this->maxAgeSeconds === null ? $ttl : min($ttl, $this->maxAgeSeconds);
+        return $this->maxAgeSeconds === null ? 0 : min($ttl, $this->maxAgeSeconds);
     }
 }

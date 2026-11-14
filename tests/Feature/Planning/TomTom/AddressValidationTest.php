@@ -112,7 +112,17 @@ it('cache l’adresse d’une autre organisation (404) et refuse un membre sans 
     Http::assertNothingSent();
 });
 
-it('au géocodage, n’écrit des coordonnées que pour une correspondance sûre', function (float $score, bool $written): void {
+it('sans droit de conservation, n’écrit jamais un point TomTom sur l’adresse', function (): void {
+    $address = TomTomPlanning::address($this->organization, ['latitude' => null, 'longitude' => null]);
+    ($this->geocoder)(0.9);
+
+    expect(app(GeocodingService::class)->locate($address, $this->organization->id))->toBeFalse()
+        ->and($address->fresh()->latitude)->toBeNull();
+    Http::assertNothingSent();
+});
+
+it('au géocodage, avec le droit, n’écrit des coordonnées que pour une correspondance sûre', function (float $score, bool $written): void {
+    config(['services.tomtom.storage_rights' => ['geocodes']]);
     $address = TomTomPlanning::address($this->organization, ['latitude' => null, 'longitude' => null]);
     ($this->geocoder)($score);
 

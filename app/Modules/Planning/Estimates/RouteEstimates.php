@@ -12,6 +12,7 @@ use App\Modules\Planning\Schedule\TourSchedule;
 use App\Modules\Planning\Schedule\TourScheduleInputs;
 use App\Modules\Planning\TomTom\TomTomAccounts;
 use App\Modules\Planning\TomTom\TomTomFailure;
+use App\Modules\Planning\TomTom\TomTomStorageRights;
 use App\Modules\Tours\Models\Tour;
 use Illuminate\Support\Facades\DB;
 
@@ -85,7 +86,7 @@ final readonly class RouteEstimates
 
             // Seul le recalcul explicite enregistre le plan métier. Le cache
             // fournisseur (tracé, trafic et réponse détaillée) reste borné.
-            if ($persistPeriods && $computed->provider === TomTomAccounts::PROVIDER) {
+            if ($persistPeriods && $computed->provider === TomTomAccounts::PROVIDER && TomTomStorageRights::allows(TomTomStorageRights::ROUTE_PLAN)) {
                 $this->persistDrivingPeriods($locked, $computed);
             }
 

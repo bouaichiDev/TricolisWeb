@@ -124,3 +124,19 @@ it('purge les estimés et propositions expirés, garde les autres', function ():
         ->and(TourOptimizationProposal::find($expired->id))->toBeNull()
         ->and(TourOptimizationProposal::find($alive->id))->not->toBeNull();
 });
+
+it('efface, sans droit, les chiffres TomTom d’une proposition rangée avant le réglage', function (): void {
+    $proposal = TourOptimizationProposal::create([
+        'organization_id' => $this->organization->id, 'tour_id' => $this->tour->id, 'base_hash' => str_repeat('0', 64),
+        'provider' => 'tomtom', 'status' => 'pending', 'current_sequence' => ['a', 'b'], 'proposed_sequence' => ['b', 'a'],
+        'current_metrics' => ['distanceMeters' => 9000], 'proposed_metrics' => ['distanceMeters' => 7000, 'violations' => ['capacity' => 0]],
+        'gains' => ['distanceMeters' => 2000, 'improved' => true], 'locked_stop_ids' => [], 'expires_at' => now()->addMinutes(30),
+    ]);
+
+    $this->artisan('tricolis:purge-route-estimates')->assertSuccessful();
+
+    $proposal->refresh();
+    expect($proposal->current_metrics)->toBe([])->and($proposal->proposed_metrics)->toBe([])
+        ->and($proposal->gains)->toEqual(['improved' => true, 'blocking' => false])
+        ->and($proposal->proposed_sequence)->toBe(['b', 'a']);
+});

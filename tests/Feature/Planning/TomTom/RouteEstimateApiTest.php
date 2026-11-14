@@ -60,7 +60,18 @@ it('en direct, calcule, range et rend l’horaire sans jamais la clé', function
     Queue::assertNothingPushed();
 });
 
-it('recalcule à la demande et enregistre les périodes de conduite', function (): void {
+it('recalcule à la demande sans ranger les chiffres TomTom sur la tournée, faute de droit', function (): void {
+    TomTomTours::fakeRoute([[9000, 900], [6000, 600], [12000, 1200]]);
+
+    $response = ($this->recalculate)()->assertOk();
+
+    expect($response->json('data.summary.drivingSeconds'))->toBe(2700)
+        ->and($this->tour->periods()->where('period_type', 'driving')->count())->toBe(0)
+        ->and((int) $this->tour->refresh()->distance_meters)->toBe(0);
+});
+
+it('recalcule à la demande et enregistre les périodes de conduite, avec le droit', function (): void {
+    config(['services.tomtom.storage_rights' => ['route_plan']]);
     TomTomTours::fakeRoute([[9000, 900], [6000, 600], [12000, 1200]]);
 
     $response = ($this->recalculate)()->assertOk();

@@ -118,7 +118,9 @@ it('refuse une proposition qui garde une contrainte bloquante (capacité)', func
     $proposal = ($this->propose)($tour);
 
     // 160 kg au départ pour 100 kg de charge utile : aucun ordre ne le répare.
-    expect(TourOptimizationProposal::find($proposal)->proposed_metrics['violations']['capacity'])->toBeGreaterThan(0);
+    // Sans droit de conservation, seul l'indicateur est rangé, sans aucun chiffre TomTom.
+    expect(TourOptimizationProposal::find($proposal))->proposed_metrics->toBe([])
+        ->and(TourOptimizationProposal::find($proposal)->gains)->toHaveKeys(['improved', 'blocking'])->toHaveCount(2)->toMatchArray(['blocking' => true]);
     ($this->accept)($proposal)->assertConflict()->assertJsonPath('errors.code', 'blocking_constraints');
     expect(($this->stopIds)($tour))->toBe($before);
 });

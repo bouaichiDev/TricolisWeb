@@ -74,9 +74,9 @@ garde des dates complètes ; l'affichage donne une seule date si tout tient dans
 - Lecture (`RouteEstimates::current`) : expiré → supprimé, jamais servi ; empreinte différente → périmé + recalcul en file.
   Mode `live=1` (carte) : calcul immédiat, sans écriture des périodes.
 - Purge planifiée : `tricolis:purge-route-estimates` (`routes/console.php`).
-- **Point juridique ouvert** : les CGU TomTom interdisent de stocker les « Results » au-delà d'un cache client borné. Le stockage
-  24 h, limité à la tournée et purgé, est notre lecture prudente ; **il doit être validé par le juriste / le contrat TomTom** avant
-  production. Si la validation échoue, réduire `TOMTOM_RESULT_TTL_HOURS` ou passer en calcul à la demande seulement.
+- **Conditions TomTom** (vérifiées le 2026-11-14, `docs/planning/tomtom-conditions.md`) : aucun Résultat n'est conservé sans
+  droit écrit (`TOMTOM_STORAGE_RIGHTS`, vide par défaut). Sans en-tête de cache, rien n'est gardé ; les périodes de conduite,
+  les coordonnées et les chiffres des propositions ne sont rangés qu'avec le droit correspondant.
 
 ## 7. Invalidation
 

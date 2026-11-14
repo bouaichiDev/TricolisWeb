@@ -68,10 +68,15 @@ final readonly class TomTomProvider
         }
     }
 
-    /** Situe l'adresse : `null` si TomTom n'est pas choisi, sinon vrai quand un point fiable est écrit. */
+    /**
+     * Situe l'adresse : `null` si TomTom n'est pas choisi, sinon vrai quand un point fiable est écrit.
+     *
+     * Écrire le point, c'est conserver un Résultat : sans droit `geocodes`, TomTom ne situe pas
+     * l'adresse et le géocodeur historique répond ({@see TomTomStorageRights}).
+     */
     public function locate(Address $address, string $organizationId, string $code): ?bool
     {
-        $account = $this->accounts->for($organizationId, $code);
+        $account = TomTomStorageRights::allows(TomTomStorageRights::GEOCODES) ? $this->accounts->for($organizationId, $code) : null;
 
         if ($account === null) {
             return null;

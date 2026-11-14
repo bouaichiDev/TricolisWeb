@@ -45,8 +45,10 @@ return [
         'max_retry_after_seconds' => (int) env('TOMTOM_MAX_RETRY_AFTER_SECONDS', 30),
         // Sous les QPS par défaut du compte (Routing 5, Matrix 10, Geocoding 5).
         'qps' => ['routing' => 4, 'matrix' => 8, 'geocoding' => 4],
-        // Durée de vie d'un Résultat (CGU art. 11.4) ; bornée par Cache-Control max-age quand il est présent.
+        // Durée de vie d'un Résultat (CGU art. 11.4) : bornée par Cache-Control max-age ; sans en-tête, aucun cache.
         'result_ttl_hours' => (int) env('TOMTOM_RESULT_TTL_HOURS', 24),
+        // Droits de conservation accordés par écrit (geocodes, route_plan, proposal_metrics) : aucun par défaut.
+        'storage_rights' => array_filter(explode(',', (string) env('TOMTOM_STORAGE_RIGHTS', ''))),
         'travel_mode' => env('TOMTOM_TRAVEL_MODE', 'truck'),
         'default_country' => env('TOMTOM_DEFAULT_COUNTRY', 'MA'),
         // Score de correspondance minimal d'une adresse (aucun seuil officiel : à calibrer).

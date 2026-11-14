@@ -11,6 +11,7 @@ use App\Modules\Planning\Services\RoutingService;
 use App\Modules\Planning\TomTom\TomTomAccounts;
 use App\Modules\Planning\TomTom\TomTomFailure;
 use App\Modules\Planning\TomTom\TomTomMatrix;
+use App\Modules\Planning\TomTom\TomTomStorageRights;
 use App\Modules\Tours\Models\Tour;
 
 /**
@@ -64,14 +65,7 @@ final readonly class ProposeTourOptimization
         TourOptimizationProposal::where('tour_id', $tour->id)->where('status', TourOptimizationProposal::PENDING)
             ->update(['status' => TourOptimizationProposal::SUPERSEDED]);
 
-        return TourOptimizationProposal::create([
-            'organization_id' => $tour->organization_id,
-            'tour_id' => $tour->id,
-            'base_hash' => $input->hash(),
-            'provider' => TomTomAccounts::PROVIDER,
-            'status' => TourOptimizationProposal::PENDING,
-            'current_sequence' => $problem->stopIdsOf($problem->identity()),
-            'proposed_sequence' => $problem->stopIdsOf($order),
+        $metrics = [
             'current_metrics' => self::metrics($current),
             'proposed_metrics' => self::metrics($proposed),
             'gains' => [
@@ -82,10 +76,42 @@ final readonly class ProposeTourOptimization
                 'durationSeconds' => $current['durationSeconds'] - $proposed['durationSeconds'],
                 'improved' => $order !== $problem->identity(),
             ],
+        ];
+        $proposal = TourOptimizationProposal::create([
+            'organization_id' => $tour->organization_id,
+            'tour_id' => $tour->id,
+            'base_hash' => $input->hash(),
+            'provider' => TomTomAccounts::PROVIDER,
+            'status' => TourOptimizationProposal::PENDING,
+            'current_sequence' => $problem->stopIdsOf($problem->identity()),
+            'proposed_sequence' => $problem->stopIdsOf($order),
+            ...(TomTomStorageRights::allows(TomTomStorageRights::PROPOSAL_METRICS) ? $metrics : self::withoutResults($metrics)),
             'locked_stop_ids' => array_values(array_map(static fn (int $index): string => $problem->stopIds[$index - 1], $problem->locked)),
             'expires_at' => now()->addSeconds($lifetime),
             'created_by' => $userId,
         ]);
+
+        // La réponse montre les chiffres calculés ; seuls l'ordre et deux indicateurs sont rangés sans droit.
+        return $proposal->forceFill($metrics);
+    }
+
+    /**
+     * Sans droit de conservation : ni distance ni durée TomTom en base. Restent deux faits sur
+     * l'ordre proposé (meilleur ou non, contrainte bloquante ou non) que l'acceptation relit.
+     *
+     * @param  array{proposed_metrics: array<string, mixed>, gains: array<string, mixed>}  $metrics
+     * @return array<string, mixed>
+     */
+    private static function withoutResults(array $metrics): array
+    {
+        return [
+            'current_metrics' => [],
+            'proposed_metrics' => [],
+            'gains' => [
+                'improved' => $metrics['gains']['improved'],
+                'blocking' => array_sum($metrics['proposed_metrics']['violations'] ?? []) > 0,
+            ],
+        ];
     }
 
     /** @param array<string, mixed> $metrics @return array<string, mixed> */

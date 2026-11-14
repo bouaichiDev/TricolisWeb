@@ -7,6 +7,7 @@ namespace App\Modules\Planning\Optimization;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Planning\Models\TourOptimizationProposal;
 use App\Modules\Planning\Schedule\TourScheduleInputs;
+use App\Modules\Planning\TomTom\TomTomStorageRights;
 use App\Modules\Tours\Actions\ReorderTourStopsAction;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
@@ -49,7 +50,8 @@ final readonly class AcceptOptimizationProposal
                 'tour.optimization_accepted',
                 $tour,
                 ['stopIds' => $proposal->current_sequence],
-                ['stopIds' => $proposal->proposed_sequence, 'proposalId' => $proposal->id, 'gains' => $proposal->gains],
+                // Les gains chiffrés sont des Résultats TomTom : l'audit ne les garde qu'avec le droit.
+                ['stopIds' => $proposal->proposed_sequence, 'proposalId' => $proposal->id, ...(TomTomStorageRights::allows(TomTomStorageRights::PROPOSAL_METRICS) ? ['gains' => $proposal->gains] : [])],
                 null,
                 $context->ipAddress,
             );
@@ -84,7 +86,7 @@ final readonly class AcceptOptimizationProposal
             throw OptimizationRefused::of('stale_proposal', 'La tournée a changé depuis le calcul : relancez-le.', 409);
         }
 
-        if (array_sum($proposal->proposed_metrics['violations'] ?? []) > 0) {
+        if (($proposal->gains['blocking'] ?? false) === true || array_sum($proposal->proposed_metrics['violations'] ?? []) > 0) {
             throw OptimizationRefused::of('blocking_constraints', 'La proposition contient des contraintes bloquantes.', 409);
         }
     }

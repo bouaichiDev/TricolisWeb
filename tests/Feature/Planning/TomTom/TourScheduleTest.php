@@ -64,6 +64,7 @@ it('compte le retard dû au trafic dans l’heure d’arrivée', function (): vo
 });
 
 it('affiche le trajet en direct et enregistre les périodes uniquement au recalcul explicite', function (): void {
+    config(['services.tomtom.storage_rights' => ['route_plan']]);
     $tour = TomTomTours::tour($this->organization, [['minutes' => 10], ['minutes' => 10]]);
     TomTomTours::fakeRoute([[9000, 901], [6000, 601], [12000, 1201]], 'no-store');
     $estimates = app(RouteEstimates::class);

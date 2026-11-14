@@ -33,6 +33,23 @@ beforeEach(function (): void {
     $this->fakeLine = fn () => TomTomPlanning::fakeMatrix(TomTomPlanning::line([0, 3, 1, 2]));
 });
 
+it('ne range que l’ordre des arrêts sans droit de conservation, et tous les chiffres avec', function (): void {
+    $tour = TomTomTours::tour($this->organization, [['minutes' => 10], ['minutes' => 10], ['minutes' => 10]]);
+    ($this->fakeLine)();
+
+    $data = ($this->propose)($tour)->assertCreated()->json('data');
+    $stored = TourOptimizationProposal::findOrFail($data['id']);
+
+    expect($data['gains']['distanceMeters'])->toBe(2100)
+        ->and($stored->current_metrics)->toBe([])->and($stored->proposed_metrics)->toBe([])
+        ->and($stored->gains)->toEqual(['improved' => true, 'blocking' => false])
+        ->and($stored->proposed_sequence)->toBe($data['proposed']['sequence']);
+
+    config(['services.tomtom.storage_rights' => ['proposal_metrics']]);
+    $kept = TourOptimizationProposal::findOrFail(($this->propose)($tour)->assertCreated()->json('data.id'));
+    expect($kept->gains['distanceMeters'])->toBe(2100)->and($kept->proposed_metrics['distanceMeters'])->toBe(6100);
+});
+
 it('propose un ordre plus court avec ses gains, sans toucher la tournée', function (): void {
     $tour = TomTomTours::tour($this->organization, [['minutes' => 10], ['minutes' => 10], ['minutes' => 10]]);
     [$s1, $s2, $s3] = ($this->stopIds)($tour);
@@ -125,7 +142,7 @@ it('remplace la proposition encore ouverte par la nouvelle', function (): void {
     $tour = TomTomTours::tour($this->organization, [['minutes' => 10], ['minutes' => 10], ['minutes' => 10]]);
     ($this->fakeLine)();
 
-    $first =($this->propose)($tour)->assertCreated()->json('data.id');
+    $first = ($this->propose)($tour)->assertCreated()->json('data.id');
     $second = ($this->propose)($tour)->assertCreated()->json('data.id');
 
     expect(TourOptimizationProposal::find($first)->status)->toBe('superseded')

@@ -34,6 +34,16 @@ it('réessaie un 429 en respectant Retry-After, puis réussit', function (): voi
     Http::assertSentCount(2);
 });
 
+it('ne garde un résultat que le temps permis par Cache-Control, et jamais sans en-tête (CGU 11.4.1)', function (?string $header, int $ttl): void {
+    Http::fake(['api.tomtom.com/*' => Http::response(['routes' => []], 200, $header === null ? [] : ['Cache-Control' => $header])]);
+
+    expect(($this->call)()->ttlSeconds())->toBe($ttl);
+})->with([
+    'sans en-tête' => [null, 0],
+    'no-cache' => ['no-cache, no-transform', 0],
+    'max-age' => ['max-age=600', 600],
+]);
+
 it('rend « quota dépassé » quand le 429 persiste', function (): void {
     Http::fake(['api.tomtom.com/*' => Http::response(['error' => 'Too many requests'], 429)]);
 

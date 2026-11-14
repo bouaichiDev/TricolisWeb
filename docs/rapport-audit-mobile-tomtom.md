@@ -133,9 +133,30 @@ de développement n'a pas été modifiée. Fichiers : [`docs/captures/2026-11-13
 | `mobile-04-naviguer` | Choix de l'application de navigation |
 | `mobile-05-hors-ligne` | Mode avion : estimations conservées et datées |
 
+### Essai sur téléphone réel (2026-11-14)
+
+Huawei STK-L21, Android 10, build debug ARM64 à JavaScript embarqué, API de test jointe par le câble USB (`adb reverse`),
+base `tricolisweb_test_device` semée par `DemoMobileSeeder`. Gestes faits à la main par `adb` (pas Maestro).
+Captures : [`docs/captures/2026-11-14-telephone/`](captures/2026-11-14-telephone/).
+
+| Parcours | Résultat |
+|---|---|
+| Connexion agent de dépôt, synchronisation | OK |
+| Constat « endommagé » sans cause | Refusé à l'écran : « Choisissez la cause du dommage » |
+| Constat « endommagé », cause « Écrasé » | OK ; anomalie `damaged` source `reception` ouverte au serveur, annoncée sur la ligne |
+| Rangement sur un emplacement « Temporaire » | Badge et explication affichés ; rangement reçu par le serveur |
+| Connexion chauffeur, Mes tournées | OK (distance, durée prévue, poids, volume, progression) |
+| Itinéraire sans calcul disponible | Message explicite, aucune valeur inventée |
+| Itinéraire calculé (fournisseur historique TRC GPS + OSRM, configuration de dev recopiée dans la base de test) | Tracé, 579 km, durée estimée, restant retour compris, prochain arrêt et son ETA, fin prévue, date du calcul |
+| « Naviguer vers l'arrêt » → Google Maps | Google Maps s'ouvre en mode itinéraire vers l'arrêt |
+| Serveur injoignable | Indicateur « Serveur : Injoignable », arrêts toujours lisibles |
+
+Non vérifié sur le téléphone : estimations TomTom (désactivé en environnement de test sans simulation ; vérifié au
+back-office), caméra et douchette réelles, signature, photos, mode avion (non pilotable par `adb` sous Android 10).
+
 ## 12. Limites et vérifications terrain restantes
 
-- **Non testé** : téléphones réels, iOS, build de production signé, Maestro (à installer par l'utilisateur).
+- **Non testé** : iOS, build de production signé, Maestro (à installer par l'utilisateur), un seul téléphone Android (Huawei, Android 10).
 - **Juridique** : stockage des résultats TomTom (§6) ; tant qu'il n'est pas tranché, pas d'ETA TomTom hors ligne.
 - **Décisions métier** : écarts dépôt 9, 10, 14–19 ; priorités de livraison pour l'optimisation ; réclamation depuis le
   dépôt et état « refusé » laissés hors périmètre.

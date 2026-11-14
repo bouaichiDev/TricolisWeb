@@ -15,6 +15,7 @@ Chaque section renvoie au document détaillé ; ce rapport dit ce qui a été fa
 | Vu sur émulateur | « Distance restante » oubliait le retour au dépôt (8,3 km au lieu de 16,9 km avant le premier arrêt) | Le tronçon de retour est servi et compté | `296a113` |
 | Vu sur émulateur | Créneaux décalés du fuseau de l'organisation (09:00–19:00 au lieu de 08:00–18:00 à Casablanca) | Lecture en heure murale | `296a113` |
 | Vu en revue | Réordonner les arrêts (query builder) ne périmait pas l'estimé : le chauffeur gardait les ETA de l'ancien ordre | Invalidation explicite dans `ReorderTourStopsAction` | `1fc7edb` |
+| Vu en revue | La clôture partielle du back-office n'envoyait pas le motif devenu obligatoire (422) | Motif saisi et envoyé | `bbfdb8b` |
 
 ## 2. Matrice de parité dépôt (AppIndoor APPFLOW)
 
@@ -25,8 +26,15 @@ Document : [`docs/mobile/parite-depot-appindoor.md`](mobile/parite-depot-appindo
   11 (mode de saisie tracé), 12 (recherche des tournées).
 - Règle respectée : **un scan ne crée jamais ni réception ni colis**. Les imports (IKEA, Schmidt…) créent réceptions,
   commandes et colis avant la confirmation physique ; un code inconnu devient un signalement, pas une création.
-- En attente de décision métier : 3, 4 (créations exceptionnelles distinctes, autorisées, auditées), 8, 9, 10, 13 à 19
-  (palettes et unités UV/UC/UR, inventaire, expédition inter-agences, récupération client, commandes de sortie).
+- Comblés ensuite avec les options recommandées (`c27e13b`, `8ceb217`, `bbfdb8b`) :
+  - 3 : un constat « endommagé » ouvre une anomalie « endommagé » (idempotente, sans mouvement de stock) ;
+  - 4 : créations exceptionnelles de réception, de colis et d'association, au back-office seulement, chacune avec son
+    droit, un motif, une trace (`exceptional_creations`, aucun `ALTER`) et un audit
+    ([`docs/receptions/creations-exceptionnelles.md`](receptions/creations-exceptionnelles.md)) ;
+  - 8 : causes de dommage codées, exigées sur l'application, proposées au back-office ;
+  - 13 : emplacement « temporaire ».
+- En attente de décision métier : 9 (quai), 10 (imprimante), 14 à 19 (palettes et unités UV/UC/UR, inventaire, expédition
+  inter-agences, récupération client, commandes de sortie, regroupement).
 
 ## 3. Poids et volume
 
@@ -129,10 +137,11 @@ de développement n'a pas été modifiée. Fichiers : [`docs/captures/2026-11-13
 
 - **Non testé** : téléphones réels, iOS, build de production signé, Maestro (à installer par l'utilisateur).
 - **Juridique** : stockage des résultats TomTom (§6) ; tant qu'il n'est pas tranché, pas d'ETA TomTom hors ligne.
-- **Décisions métier** : écarts dépôt 3, 4, 8, 9, 10, 13–19 ; priorités de livraison pour l'optimisation.
+- **Décisions métier** : écarts dépôt 9, 10, 14–19 ; priorités de livraison pour l'optimisation ; réclamation depuis le
+  dépôt et état « refusé » laissés hors périmètre.
 - **Données de développement** : codes de statut hérités sans libellé (« IN_PROGRESS ») ; comptes chauffeur au statut
   « invité » refusés par l'application (comportement attendu).
 - **Terrain** : précision du géocodage (seuil `TOMTOM_MIN_MATCH_CONFIDENCE` à calibrer), temps de service réels,
   pause réglementaire, gabarit des camions (paramètres véhicule), coût mensuel réel des matrices.
-- **Code** : `RoutingService`, `GeocodingService`, `OrganizationController` dépassaient déjà 200 lignes avant le mandat ;
-  non découpés ici.
+- **Code** : `RoutingService`, `GeocodingService`, `OrganizationController`, qui dépassaient déjà 200 lignes, ont été
+  découpés (`d6ac862`).

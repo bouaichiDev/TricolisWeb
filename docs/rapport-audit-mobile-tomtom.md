@@ -103,7 +103,7 @@ pas de répartition entre tournées, heuristique sans garantie d'optimum.
 |---|---|---|
 | Pest ciblé (encaissements, planification, réceptions, mobile, tournées, portails, intégrations, anomalies) | 1 424 / 1 426 puis corrigés | Échecs : test TomTom dépendant de la date du jour, `Referentials` sans contexte mobile |
 | Pest TomTom | 84 / 84 | `Http::fake` uniquement, aucun appel réel |
-| Pest complet | **3 662 / 3 662** (17 451 assertions, ≈ 2 h) | lancé détaché après `2c2a9a3` ; les corrections suivantes (`e370489`, `296a113`, `745112e`) vérifiées par leurs suites ciblées (Pest 4 / 4, Jest, Vitest 943 / 943) |
+| Pest complet | **3 707 / 3 707** (17 736 assertions, ≈ 1 h 25) | relancé détaché le 2026-11-14 après `1463f6d` (écarts 3, 4, 8, 13, refactor, motif de clôture partielle) ; le passage précédent après `2c2a9a3` donnait 3 662 / 3 662 |
 | Vitest back-office | 943 / 943 | |
 | Vitest portail fournisseur | 76 / 76 | |
 | Jest mobile | 1 175 / 1 175 | délai porté à 180 s : à 5 s, des tests d'écran expirent quand la machine est chargée |

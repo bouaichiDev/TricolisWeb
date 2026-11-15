@@ -25,7 +25,7 @@ appId: com.tricolis.mobile
     timeout: 60000
 - back
 - tapOn:
-    id: "open-stock"
+    id: "quick-search"
 - tapOn:
     id: "open-store"
 - tapOn:

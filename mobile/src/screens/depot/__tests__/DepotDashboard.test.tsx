@@ -46,10 +46,10 @@ describe('tableau de bord du dépôt', () => {
     await dashboard(AGENT)
 
     await fireEvent.press(screen.getByTestId('open-receptions'))
-    await fireEvent.press(screen.getByTestId('open-stock'))
+    await fireEvent.press(screen.getByTestId('quick-search'))
     await fireEvent.press(screen.getByTestId('open-tours'))
     await fireEvent.press(screen.getByTestId('open-returns'))
-    await fireEvent.press(screen.getByTestId('quick-store'))
+    await fireEvent.press(screen.getByTestId('quick-place'))
     await fireEvent.press(screen.getByTestId('open-sync'))
 
     expect(mockPush.mock.calls.map(([href]) => href)).toEqual(['/depot/receptions', '/depot/packages', '/depot/tours', '/depot/returns', '/depot/store?depot=D1', '/sync'])
@@ -58,7 +58,7 @@ describe('tableau de bord du dépôt', () => {
   it('n’affiche ni compteur ni accès à ce que le compte n’ouvre pas', async () => {
     await dashboard(['mobile.depot.access'])
 
-    for (const id of ['open-receptions', 'open-stock', 'open-tours', 'open-returns', 'quick-store']) expect(screen.queryByTestId(id)).toBeNull()
+    for (const id of ['open-receptions', 'quick-search', 'open-tours', 'open-returns', 'quick-place']) expect(screen.queryByTestId(id)).toBeNull()
     expect(screen.getByTestId('logout')).toBeOnTheScreen()
   })
 
@@ -66,8 +66,8 @@ describe('tableau de bord du dépôt', () => {
     await dashboard(['tours.prepare', 'tours.receive_returns', 'packages.store'])
 
     expect(screen.queryByTestId('open-receptions')).toBeNull()
-    expect(screen.queryByTestId('open-stock')).toBeNull()
-    expect(screen.queryByTestId('quick-store')).toBeNull()
+    expect(screen.queryByTestId('quick-search')).toBeNull()
+    expect(screen.queryByTestId('quick-place')).toBeNull()
     expect(screen.getByTestId('open-tours')).toBeOnTheScreen()
     expect(screen.getByTestId('open-returns')).toBeOnTheScreen()
   })

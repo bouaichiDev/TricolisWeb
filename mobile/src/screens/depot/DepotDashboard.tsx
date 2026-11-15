@@ -1,21 +1,29 @@
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import type { Space } from '@/auth/types'
+import type { StatsPeriod } from '@/depot/dashboard/stats'
+import { useDepotStats } from '@/depot/dashboard/useDepotStats'
 import { useDepotSummary } from '@/depot/dashboard/useDepotSummary'
 import { formatTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { useSession, useSync } from '@/runtime/AppProvider'
-import { Banner, BrandLogo, Button, Card, type HeaderAction, HeaderStatus, IconButton, ListRow, NAV_OVERHANG, Plate, PlateStat, Section, spacing, SyncStatus, Text, usePalette } from '@/ui'
+import { Banner, BrandLogo, Button, Card, type HeaderAction, HeaderStatus, IconButton, ListRow, NAV_OVERHANG, Plate, Section, Segmented, spacing, SyncStatus, Text, usePalette } from '@/ui'
 import { type } from '@/ui/theme'
 
+import { DashboardKpis } from './dashboard/DashboardKpis'
+import { PriorityActions } from './dashboard/PriorityActions'
+import { QuickActions } from './dashboard/QuickActions'
+import { StatsSections } from './dashboard/StatsSections'
 import { DepotPicker, useDepotAccess, useDepotChoice } from './DepotPicker'
 
 const t = fr.depot.dashboard
 
 /**
- * L'accueil du dépôt : d'un coup d'œil, ce qui attend l'agent dans ce dépôt, à partir de ce qui est sur l'appareil.
- * Un écran que le compte n'ouvre pas n'a ni compteur ni accès ; un compteur pas encore lu n'a pas de nombre.
+ * L'accueil du dépôt : les quatre chiffres prioritaires, les actions prioritaires, les raccourcis autorisés, puis
+ * le détail par domaine, replié. Le tableau vient du serveur pour le seul dépôt choisi ; hors ligne, le dernier reçu,
+ * daté ; jamais reçu, les compteurs de l'appareil. Un écran que le compte n'ouvre pas n'a ni compteur ni accès.
  */
 export function DepotDashboard() {
   const { state, session } = useSession()
@@ -25,6 +33,8 @@ export function DepotDashboard() {
   const access = useDepotAccess()
   const { depots, depotId, setDepotId, depot } = useDepotChoice()
   const { data: summary } = useDepotSummary(depotId, access)
+  const [period, setPeriod] = useState<StatsPeriod>('today')
+  const reading = useDepotStats(depotId, period)
 
   if (state.status !== 'signedIn') return null
   const { profile } = state
@@ -54,17 +64,20 @@ export function DepotDashboard() {
           <HeaderStatus />
         </View>
         <Text style={[type.label, { color: palette.signal }]} numberOfLines={1}>{[depotName, profile.organization.name].filter(Boolean).join(', ')}</Text>
-        <View style={styles.stats}>
-          {access.receptions ? <PlateStat label={t.receptions} value={summary.receptions?.open ?? '–'} detail={summary.receptions ? t.receptionsDetail(summary.receptions.toCheck) : null} onPress={() => router.push('/depot/receptions')} testID="open-receptions" /> : null}
-          {access.prepare ? <PlateStat label={t.tours} value={summary.tours?.toPrepare ?? '–'} detail={summary.tours ? t.toursDetail(summary.tours.remaining) : null} onPress={() => router.push('/depot/tours')} testID="open-tours" /> : null}
-          {access.returns ? <PlateStat label={t.returns} value={summary.returns?.toHandle ?? '–'} detail={summary.returns ? t.returnsDetail(summary.returns.toConfirm) : null} alert={(summary.returns?.toHandle ?? 0) > 0} onPress={() => router.push('/depot/returns')} testID="open-returns" /> : null}
-        </View>
+        {depotId !== null ? <DashboardKpis stats={reading.stats} live={reading.live} summary={summary} access={access} depotId={depotId} /> : null}
         <Button label={fr.nav.tabs.scan} icon="scan" variant="plate" size="lg" onPress={() => router.push('/depot/scan')} testID="dashboard-scan" />
       </Plate>
       <View style={styles.body}>
         {error === 'upgrade' ? <Banner tone="danger" message={fr.sync.errors.upgrade} testID="upgrade-required" /> : null}
         {depots.length === 0 ? <Banner tone="warning" message={fr.home.noDepot} testID="no-depot" /> : null}
         <DepotPicker depots={depots} depotId={depotId} onChange={setDepotId} />
+        {reading.stats !== null && depotId !== null ? (
+          <>
+            <Segmented options={(['today', 'yesterday', '7d'] as const).map((value) => ({ value, label: fr.depotDashboard.periods[value], testID: `period-${value}` }))} value={period} onChange={setPeriod} />
+            <PriorityActions alerts={reading.stats.alerts} depotId={depotId} />
+          </>
+        ) : null}
+        {depotId !== null ? <QuickActions access={access} depotId={depotId} /> : null}
         <Card flush>
           <SyncStatus
             running={snapshot.running}
@@ -75,10 +88,9 @@ export function DepotDashboard() {
             testID="open-sync"
           />
           {toHandle > 0 ? <ListRow icon="alert" iconTone="danger" title={fr.issues.open(toHandle)} onPress={() => router.push('/issues')} testID="home-open-issues" /> : null}
-          {access.stock ? <ListRow icon="boxes" title={fr.stock.open} onPress={() => router.push('/depot/packages')} testID="open-stock" /> : null}
-          {access.store && depotId !== null ? <ListRow icon="mapPin" title={fr.stock.store.open} onPress={() => router.push(`/depot/store?depot=${depotId}`)} testID="quick-store" /> : null}
         </Card>
-        {summary.anomalies.length > 0 ? (
+        {reading.stats !== null ? <StatsSections stats={reading.stats} /> : null}
+        {reading.stats === null && summary.anomalies.length > 0 ? (
           <Section title={t.anomalies} count={anomalies} testID="dashboard-anomalies">
             <Card flush>
               {summary.anomalies.map(({ kind, count }) => (
@@ -96,6 +108,5 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   greeting: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   names: { flex: 1 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   body: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg + NAV_OVERHANG, gap: spacing.md },
 })

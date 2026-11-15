@@ -1,3 +1,5 @@
+import { PalletCommands } from '@/depot/pallets/commands'
+import { PalletRepository } from '@/depot/pallets/repository'
 import { DepotClaimCommands } from '@/depot/claims/commands'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
@@ -26,6 +28,7 @@ export async function depotFixture(permissions = ['mobile.depot.access', 'recept
   const fake = fakeServices({
     outcomes: [{ kind: 'ok', token: 't1', profile: profile({ permissions }) }],
     receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db), claims: new DepotClaimCommands(db) },
+    pallets: { repository: new PalletRepository(db), commands: new PalletCommands(db) },
     referentials: {
       statuses: [{ source: 'reception', code: 'in_progress', label: 'En cours', position: 20, requiresReason: false }], transitions: [],
       settings: { receptions: { damageCauses: [{ code: 'crushed', label: 'Écrasé', requiresComment: false }, { code: 'other', label: 'Autre', requiresComment: true }] } },

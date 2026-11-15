@@ -11,6 +11,8 @@ export interface DepotAccess {
   /** Ouvrir une réclamation sur un colis du dépôt. */
   claim: boolean
   stock: boolean
+  /** Créer, charger, placer et démonter les palettes (`pallets.manage`). */
+  pallets: boolean
   store: boolean
   prepare: boolean
   returns: boolean
@@ -28,6 +30,7 @@ export function depotAccess(permissions: readonly string[]): DepotAccess {
     refuse: receptions && has('receptions.check') && has('receptions.refuse'),
     claim: receptions && has('claims.create'),
     stock: receptions,
+    pallets: receptions && has('pallets.manage'),
     store: receptions && has('packages.store'),
     prepare: has('tours.prepare'),
     returns: has('tours.receive_returns'),

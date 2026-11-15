@@ -1,5 +1,8 @@
 import { authApi } from '@/auth/authApi'
 import { DepotClaimCommands } from '@/depot/claims/commands'
+import { DepotStatsStore } from '@/depot/dashboard/stats'
+import { PalletCommands } from '@/depot/pallets/commands'
+import { PalletRepository } from '@/depot/pallets/repository'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
 import { DepotReturnCommands } from '@/depot/returns/commands'
@@ -41,6 +44,7 @@ import { SyncRunner } from '@/sync/syncRunner'
 
 import { deviceInfo, secureSecrets } from './device'
 import { organizationTimeZone } from './displayZone'
+import { depotStatsFetcher } from './depotStats'
 import { type LabelPrinter, labelPrinter } from './labels'
 import { clearPhotos } from './photos'
 import { mediaDiskBytes, mediaFilePart, mediaKeys, openMedia, secureMedia, sweepMedia } from './secureMedia'
@@ -59,6 +63,7 @@ export interface AppServices {
   /** Une preuve refusée, le temps de la regarder : déchiffrée, `release` efface la copie. */
   openProof: (path: string) => Promise<{ uri: string; release: () => Promise<void> }>
   receptions: { repository: ReceptionRepository; commands: ReceptionCommands; claims: DepotClaimCommands }
+  pallets: { repository: PalletRepository; commands: PalletCommands }
   stock: { repository: StockRepository; commands: StockCommands }
   tours: { repository: TourRepository; commands: TourCommands }
   driver: { repository: DriverRepository; commands: DriverCommands }
@@ -71,6 +76,8 @@ export interface AppServices {
   /** Retours de tournée au dépôt : confirmation des colis, clôture. */
   depotReturns: { repository: DepotReturnRepository; commands: DepotReturnCommands }
   labels: LabelPrinter
+  /** Tableau de bord du dépôt : en ligne, dernier tableau gardé hors ligne. */
+  depotStats: DepotStatsStore
   /** Les formulaires en cours et ce qu'il y a à reprendre après une fermeture. */
   drafts: Drafts
   resume: Pick<ResumeRepository, 'plan'>
@@ -173,6 +180,7 @@ export async function createServices(): Promise<AppServices> {
     mediaKeys,
     openProof: openMedia,
     receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db), claims: new DepotClaimCommands(db) },
+    pallets: { repository: new PalletRepository(db), commands: new PalletCommands(db) },
     stock: { repository: new StockRepository(db), commands: new StockCommands(db) },
     tours: { repository: new TourRepository(db), commands: new TourCommands(db) },
     driver: { repository: new DriverRepository(db), commands: new DriverCommands(db) },
@@ -182,6 +190,7 @@ export async function createServices(): Promise<AppServices> {
     activities: { repository: new ActivityRepository(db), commands: new ActivityCommands(db) },
     depotReturns: { repository: new DepotReturnRepository(db), commands: new DepotReturnCommands(db) },
     labels: labelPrinter(API_URL, () => session.token()),
+    depotStats: new DepotStatsStore(settings, depotStatsFetcher(API_URL, () => session.token())),
     drafts,
     resume: new ResumeRepository(db, drafts),
     clock,

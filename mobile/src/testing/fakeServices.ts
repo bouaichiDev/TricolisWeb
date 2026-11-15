@@ -1,3 +1,4 @@
+import { DepotStatsStore } from '@/depot/dashboard/stats'
 import type { AuthApi } from '@/auth/authApi'
 import { Session } from '@/auth/session'
 import { memoryDrafts } from '@/driver/resume/drafts'
@@ -36,6 +37,8 @@ interface FakeOptions {
   reports?: SyncReport[]
   /** Module des réceptions (sur une vraie base Node) et référentiels, pour les écrans du dépôt. */
   receptions?: AppServices['receptions']
+  pallets?: AppServices['pallets']
+  depotStats?: AppServices['depotStats']
   stock?: AppServices['stock']
   tours?: AppServices['tours']
   driver?: AppServices['driver']
@@ -103,6 +106,7 @@ export function fakeServices(options: FakeOptions = {}) {
   const services: AppServices = {
     session, runner,
     receptions: options.receptions ?? { get repository() { return unset() }, get commands() { return unset() }, get claims() { return unset() } },
+    pallets: options.pallets ?? { get repository() { return unset() }, get commands() { return unset() } },
     stock: options.stock ?? { get repository() { return unset() }, get commands() { return unset() } },
     tours: options.tours ?? { get repository() { return unset() }, get commands() { return unset() } },
     driver: options.driver ?? { get repository() { return unset() }, get commands() { return unset() } },
@@ -112,6 +116,7 @@ export function fakeServices(options: FakeOptions = {}) {
     activities: options.activities ?? { get repository() { return unset() }, get commands() { return unset() } },
     depotReturns: options.depotReturns ?? { get repository() { return unset() }, get commands() { return unset() } },
     labels: options.labels ?? { print: async () => unset(), photos: async () => unset() },
+    depotStats: options.depotStats ?? new DepotStatsStore({ get: async () => null, set: async () => undefined }, async () => { throw new Error('hors ligne') }),
     drafts: options.drafts ?? memoryDrafts(),
     resume: options.resume ?? { plan: async () => ({ activities: [], stale: [], settled: [] }) },
     clock: options.clock ?? clockSkew(),

@@ -38,6 +38,9 @@ return [
         'missing_parts' => 'Contenu manquant',
         'other' => 'Autre',
     ],
+    // Motifs codés d'un refus (colis présenté, non accepté) : code => libellé. Vide tant que le métier ne
+    // les a pas fournis (docs/depot/decisions.md) ; le motif écrit est exigé dans tous les cas.
+    'refusal_causes' => [],
     // Les causes qui ne disent pas assez à elles seules : le commentaire devient obligatoire.
     // Sans cause (constat du back-office), il l'est toujours.
     'damage_causes_requiring_comment' => ['other'],

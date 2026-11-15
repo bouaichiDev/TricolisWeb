@@ -28,6 +28,12 @@ class ReceptionPolicy extends BaseOrganizationPolicy
         return $this->hasPermission($user, $reception->organization_id, 'receptions.close');
     }
 
+    /** Refuser un colis présenté (il n'entre pas au dépôt), en plus de `check`. */
+    public function refuse(User $user, Reception $reception): bool
+    {
+        return $this->hasPermission($user, $reception->organization_id, 'receptions.refuse');
+    }
+
     /** Clôture exceptionnelle (colis non constatés), en plus de `close`. */
     public function closePartially(User $user, Reception $reception): bool
     {

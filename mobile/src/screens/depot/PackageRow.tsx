@@ -6,8 +6,9 @@ import type { PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
 import { Button, PackageCard, spacing, Text, type Tone, type, usePalette } from '@/ui'
 
-/** « Reçu, Bon état » : ce qui a été constaté, en clair. */
+/** « Reçu, Bon état » : ce qui a été constaté, en clair. Un colis refusé n'est pas reçu : « Refusé » seul. */
 export const describeFinding = (value: { presence?: string; condition?: string }) => {
+  if (value.condition === 'refused') return fr.receptions.condition.refused
   const presence = fr.receptions.presence[(value.presence ?? 'expected') as keyof typeof fr.receptions.presence] ?? value.presence
   const condition = value.presence === 'received' && value.condition && value.condition !== 'unknown'
     ? `, ${fr.receptions.condition[value.condition as keyof typeof fr.receptions.condition] ?? value.condition}` : ''
@@ -17,7 +18,7 @@ export const describeFinding = (value: { presence?: string; condition?: string }
 /** Le vert reste à ce que le serveur a confirmé : ce qui attend l'envoi reste neutre, à côté de son étape. */
 function toneOf(pkg: PackageView): Tone {
   if (pkg.local?.kind === 'pending') return 'neutral'
-  if (pkg.presence === 'missing') return 'danger'
+  if (pkg.presence === 'missing' || pkg.condition === 'refused') return 'danger'
   if (pkg.condition === 'damaged') return 'warning'
   return pkg.presence === 'received' ? 'success' : 'neutral'
 }

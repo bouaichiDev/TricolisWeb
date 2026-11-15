@@ -15,6 +15,13 @@ sont réversibles et à valider.
 - Réclamation depuis le dépôt : opération `depot.claim.create`, mêmes types que le chauffeur
   (`mobile.claim_types`), client déduit de la commande du colis, permission `claims.create`, photos.
 
+**Vérifié sur le téléphone branché** (Huawei STK-L21, Android 10, 2026-11-15, gestes adb, pas Maestro ;
+captures `docs/captures/2026-11-15-telephone/`) : « Refusé » proposé avec le droit, motif exigé, refus
+accepté par le serveur (`received`/`refused`, motif, aucune anomalie), colis absent des colis du dépôt ;
+réclamation ouverte depuis la fiche colis (type, commande du colis, sans tournée). Corrigé après l'essai :
+compteur « constatés » qui oubliait le refus, libellé « Reçu, Refusé », « Endommagé » coupé en deux,
+réclamation sans message de confirmation. Photos de refus et de réclamation non essayées (caméra).
+
 ### Écart 9 : fin de préparation et quais
 - Tables nouvelles `depot_docks` (quais par dépôt) et `tour_preparations` (fin de préparation, quai).
 - **Aucun statut de tournée ajouté** : le cycle de la tournée reste inchangé ; l'état « préparation terminée »

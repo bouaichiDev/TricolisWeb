@@ -48,7 +48,10 @@ class ReceptionPackageController extends Controller
     {
         // Autoriser avant de verrouiller : qui ne peut que consulter ne prend
         // aucun verrou sur la réception.
-        $this->authorize('check', $this->find($request, $reception));
+        $this->authorize('check', $found = $this->find($request, $reception));
+        if ($request->input('condition') === 'refused') {
+            $this->authorize('refuse', $found);
+        }
 
         $link = DB::transaction(function () use ($request, $reception, $check): ReceptionPackage {
             $model = $this->find($request, $reception, lock: true);

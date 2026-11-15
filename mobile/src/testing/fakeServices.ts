@@ -102,7 +102,7 @@ export function fakeServices(options: FakeOptions = {}) {
   const unset = (): never => { throw new Error('Module non configuré dans ce test.') }
   const services: AppServices = {
     session, runner,
-    receptions: options.receptions ?? { get repository() { return unset() }, get commands() { return unset() } },
+    receptions: options.receptions ?? { get repository() { return unset() }, get commands() { return unset() }, get claims() { return unset() } },
     stock: options.stock ?? { get repository() { return unset() }, get commands() { return unset() } },
     tours: options.tours ?? { get repository() { return unset() }, get commands() { return unset() } },
     driver: options.driver ?? { get repository() { return unset() }, get commands() { return unset() } },

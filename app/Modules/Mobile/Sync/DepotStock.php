@@ -8,6 +8,7 @@ use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Receptions\Actions\CheckReceptionPackage;
+use App\Modules\Receptions\Enums\ReceptionCondition;
 use App\Modules\Receptions\Enums\ReceptionPresence;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Stock\Models\StockLocation;
@@ -157,7 +158,9 @@ final class DepotStock
      */
     private function received(string $organizationId, string $depotId, Closure $receptions): Builder
     {
+        // Un colis refusé a été présenté mais n'est pas entré au dépôt.
         return ReceptionPackage::select('package_id')->where('presence', ReceptionPresence::RECEIVED->value)
+            ->where('condition', '!=', ReceptionCondition::REFUSED->value)
             ->whereHas('reception', static fn (Builder $reception) => $receptions($reception->where('organization_id', $organizationId)->where('depot_id', $depotId)));
     }
 

@@ -16,7 +16,7 @@ const shown = (pkg: PackageView) => (pkg.local?.kind === 'pending' ? pkg.local.p
 /** Reste à constater : ni par le serveur, ni par un constat en attente d'envoi. */
 const remaining = (pkg: PackageView) => pkg.presence === 'expected' && pkg.local?.kind !== 'pending'
 
-const isIssue = (pkg: PackageView) => shown(pkg).presence === 'missing' || shown(pkg).condition === 'damaged' || pkg.local?.kind === 'conflict'
+const isIssue = (pkg: PackageView) => shown(pkg).presence === 'missing' || ['damaged', 'refused'].includes(shown(pkg).condition) || pkg.local?.kind === 'conflict'
 
 const sameCode = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase() && b.trim() !== ''
 

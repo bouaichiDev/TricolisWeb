@@ -6,6 +6,10 @@ export interface DepotAccess {
   closeReception: boolean
   /** Clôture exceptionnelle (colis non constatés), motivée et signée : un droit en plus de clôturer. */
   closePartial: boolean
+  /** Refuser un colis présenté (il n'entre pas au dépôt) : un droit en plus de constater. */
+  refuse: boolean
+  /** Ouvrir une réclamation sur un colis du dépôt. */
+  claim: boolean
   stock: boolean
   store: boolean
   prepare: boolean
@@ -21,6 +25,8 @@ export function depotAccess(permissions: readonly string[]): DepotAccess {
     check: receptions && has('receptions.check'),
     closeReception: receptions && has('receptions.close'),
     closePartial: receptions && has('receptions.close') && has('receptions.close_partial'),
+    refuse: receptions && has('receptions.check') && has('receptions.refuse'),
+    claim: receptions && has('claims.create'),
     stock: receptions,
     store: receptions && has('packages.store'),
     prepare: has('tours.prepare'),

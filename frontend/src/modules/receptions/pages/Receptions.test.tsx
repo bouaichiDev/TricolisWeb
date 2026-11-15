@@ -101,6 +101,28 @@ describe('réceptions', () => {
     expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeEnabled()
   })
 
+  it('ne propose le refus qu’avec `receptions.refuse`, et exige son motif', async () => {
+    renderDetail(['receptions.view', 'receptions.check'])
+    const row = (await screen.findByText('B-2')).closest('tr') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Constater' }))
+    expect(within(await screen.findByRole('dialog')).queryByLabelText('Refusé (le colis n’entre pas au dépôt)')).not.toBeInTheDocument()
+  })
+
+  it('refuse un colis avec son motif', async () => {
+    const checks = renderDetail(['receptions.view', 'receptions.check', 'receptions.refuse'])
+    const row = (await screen.findByText('B-2')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Constater' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByLabelText('Refusé (le colis n’entre pas au dépôt)'))
+    const save = within(dialog).getByRole('button', { name: 'Enregistrer' })
+    expect(save).toBeDisabled()
+    await userEvent.type(within(dialog).getByLabelText('Motif du refus (obligatoire)'), 'Destinataire inconnu')
+    await userEvent.click(save)
+
+    await waitFor(() => expect(checks).toEqual([{ receptionPackageId: 'link-B-2', presence: 'received', condition: 'refused', comment: 'Destinataire inconnu', expectedVersion: 1 }]))
+  })
+
   it('annonce un conflit quand un autre agent a déjà constaté le colis', async () => {
     renderDetail(['receptions.view', 'receptions.check'])
     server.use(http.post(`${API}/receptions/${ID}/packages/check`, () => HttpResponse.json({ message: 'Ce colis a déjà été constaté par un autre agent.', code: 'conflict' }, { status: 409 })))

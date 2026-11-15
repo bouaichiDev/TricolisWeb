@@ -5,6 +5,7 @@ import { Outbox } from '@/offline/outbox'
 import { distinctPhotos, type EntryMode, type Photo } from '../entryMode'
 
 import { damageProblem } from './damage'
+import { refusalProblem } from './refusalReasons'
 import { REPORT } from './exceptions'
 import { CHECK, targets, versionAfter } from './overlay'
 import type { Finding, PackageView, ReceptionView } from './types'
@@ -43,9 +44,9 @@ export class ReceptionCommands {
    * Endommagé : la cause codée part avec le constat ; le serveur ouvre l'anomalie « endommagé ».
    */
   async check(reception: ReceptionView, pkg: PackageView, found: Finding, photos?: Photo | readonly Photo[], entryMode?: EntryMode): Promise<string> {
-    const problem = damageProblem(found)
+    const problem = damageProblem(found) ?? refusalProblem(found)
     if (problem !== null) throw new Error(problem)
-    const cause = found.condition === 'damaged' && found.causeCode ? { causeCode: found.causeCode } : {}
+    const cause = (found.condition === 'damaged' || found.condition === 'refused') && found.causeCode ? { causeCode: found.causeCode } : {}
 
     const target = { type: 'reception', id: reception.id }
 

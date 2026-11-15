@@ -73,7 +73,7 @@ describe('tableau de bord du dépôt', () => {
   })
 
   it('une lecture en panne n’invente aucun nombre : le compteur reste sans valeur, le reste s’affiche', async () => {
-    await dashboard(AGENT, { receptions: { get repository(): never { throw new Error('base occupée') }, get commands(): never { throw new Error('base occupée') } } })
+    await dashboard(AGENT, { receptions: { get repository(): never { throw new Error('base occupée') }, get commands(): never { throw new Error('base occupée') }, get claims(): never { throw new Error('base occupée') } } })
 
     await waitFor(() => expect(screen.getByTestId('open-tours')).toHaveTextContent('2Tournées à préparer4 colis restants'))
     expect(screen.getByTestId('open-receptions')).toHaveTextContent('–Réceptions en cours')

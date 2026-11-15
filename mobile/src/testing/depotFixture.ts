@@ -1,3 +1,4 @@
+import { DepotClaimCommands } from '@/depot/claims/commands'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
 import { EntityCache } from '@/offline/cache'
@@ -24,7 +25,7 @@ export async function depotFixture(permissions = ['mobile.depot.access', 'recept
 
   const fake = fakeServices({
     outcomes: [{ kind: 'ok', token: 't1', profile: profile({ permissions }) }],
-    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
+    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db), claims: new DepotClaimCommands(db) },
     referentials: {
       statuses: [{ source: 'reception', code: 'in_progress', label: 'En cours', position: 20, requiresReason: false }], transitions: [],
       settings: { receptions: { damageCauses: [{ code: 'crushed', label: 'Écrasé', requiresComment: false }, { code: 'other', label: 'Autre', requiresComment: true }] } },

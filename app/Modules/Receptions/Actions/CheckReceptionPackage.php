@@ -13,6 +13,7 @@ use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Modules\Receptions\Services\ReceptionDamageAnomaly;
 use App\Modules\Receptions\Support\DamageCauses;
+use App\Modules\Receptions\Support\RefusalCauses;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +31,9 @@ use Illuminate\Validation\ValidationException;
  * manque, un commentaire ; une anomalie « endommagé » s'ouvre dans la même transaction
  * (`ReceptionDamageAnomaly`, sans doublon), sans effet sur le stock comptable.
  * Manquant : aucune anomalie, le colis n'a jamais été reçu.
+ * Refusé : présenté mais non accepté. Motif écrit obligatoire, code de `receptions.refusal_causes`
+ * quand la liste existe ; aucune anomalie (le colis repart), le colis n'entre pas au dépôt. Le droit
+ * `receptions.refuse` est vérifié par l'appelant.
  */
 final readonly class CheckReceptionPackage
 {
@@ -95,6 +99,12 @@ final readonly class CheckReceptionPackage
             $this->fail('condition', 'Indiquez si le colis reçu est intact ou endommagé.');
         }
 
+        if ($data->condition === ReceptionCondition::REFUSED) {
+            $this->guardRefusal($data);
+
+            return;
+        }
+
         if ($data->causeCode !== null && ! DamageCauses::known($data->causeCode)) {
             $this->fail('causeCode', 'Cause de dommage inconnue.');
         }
@@ -106,6 +116,21 @@ final readonly class CheckReceptionPackage
         // Une cause codée suffit, sauf celle qui ne dit rien (« Autre ») ; sans cause, le commentaire décrit le dommage.
         if ($data->condition === ReceptionCondition::DAMAGED && $data->comment === null && ($data->causeCode === null || DamageCauses::requiresComment($data->causeCode))) {
             $this->fail('comment', 'Décrivez le dommage constaté.');
+        }
+    }
+
+    private function guardRefusal(CheckReceptionPackageData $data): void
+    {
+        if ($data->comment === null || mb_strlen($data->comment) < 3) {
+            $this->fail('comment', 'Indiquez le motif du refus.');
+        }
+
+        if ($data->causeCode !== null && ! RefusalCauses::known($data->causeCode)) {
+            $this->fail('causeCode', 'Motif de refus inconnu.');
+        }
+
+        if ($data->causeCode === null && RefusalCauses::codes() !== []) {
+            $this->fail('causeCode', 'Choisissez le motif du refus.');
         }
     }
 

@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { claimTypes } from '@/depot/claims/commands'
+import { useReferentials } from '@/depot/receptions/useReceptions'
 import { usePackage } from '@/depot/stock/useStock'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, Card, type DetailLine, DetailLines, Icon, LoadingSkeleton, Screen, Section, spacing, StageBadge, Text, type, usePalette } from '@/ui'
 
+import { DepotClaimSheet } from './DepotClaimSheet'
 import { useDepotAccess } from './DepotPicker'
 import { PackagePhotos } from './PackagePhotos'
 
@@ -18,10 +21,14 @@ interface PackageDetailProps {
 /**
  * La fiche d'un colis du dépôt : commande, réception, emplacement (avec le
  * rangement en attente ou en conflit), contenu, photos (en ligne) ; réimpression
- * de l'étiquette pour qui range.
+ * de l'étiquette pour qui range ; réclamation sur le colis pour qui en a le droit (`claims.create`).
  */
 export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps) {
-  const { stock, labels } = useServices()
+  const { stock, labels, receptions } = useServices()
+  const referentials = useReferentials()
+  const types = useMemo(() => claimTypes(referentials), [referentials])
+  const [claiming, setClaiming] = useState(false)
+  const [claimed, setClaimed] = useState(false)
   const { runner } = useSync()
   const access = useDepotAccess()
   const palette = usePalette()
@@ -68,7 +75,12 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
       title={pkg.barcode ?? pkg.id}
       subtitle={pkg.reference}
       onBack={onBack}
-      footer={access.store ? <Button label={fr.stock.print} icon="file" busy={printing} onPress={() => { void print() }} testID="print-label" /> : null}
+      footer={access.store || access.claim ? (
+        <>
+          {access.store ? <Button label={fr.stock.print} icon="file" busy={printing} onPress={() => { void print() }} testID="print-label" /> : null}
+          {access.claim ? <Button label={fr.depotRefusal.claim.open} icon="alert" variant="secondary" onPress={() => setClaiming(true)} testID="claim-open" /> : null}
+        </>
+      ) : null}
     >
       <Card tone={local?.kind === 'conflict' ? 'warning' : 'neutral'}>
         <View style={styles.location}>
@@ -87,6 +99,7 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
         ) : null}
       </Card>
       {notice ? <Banner tone="danger" message={notice} testID="print-error" /> : null}
+      {claimed ? <Banner tone="info" message={fr.depotRefusal.claim.queued} testID="claim-queued" /> : null}
       <Card>
         <DetailLines lines={facts} />
         {pkg.description ? <Text style={[styles.line, { color: palette.muted }]}>{pkg.description}</Text> : null}
@@ -98,6 +111,16 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
         ))}
       </Section>
       {access.receptions ? <PackagePhotos packageId={pkg.id} depotId={depotId} /> : null}
+      <DepotClaimSheet
+        code={claiming ? (pkg.barcode ?? pkg.id) : null}
+        types={types}
+        onClose={() => setClaiming(false)}
+        onSave={async (input) => {
+          await receptions.claims.create(depotId, pkg.id, input)
+          setClaimed(true)
+          runner.syncSoon()
+        }}
+      />
     </Screen>
   )
 }

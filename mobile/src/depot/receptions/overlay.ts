@@ -17,7 +17,7 @@ function finding(operation: TargetOperation): Finding {
   const { presence, condition, comment, causeCode } = operation.payload
   return {
     presence: presence === 'missing' ? 'missing' : 'received',
-    condition: condition === 'intact' || condition === 'damaged' ? condition : 'unknown',
+    condition: condition === 'intact' || condition === 'damaged' || condition === 'refused' ? condition : 'unknown',
     comment: typeof comment === 'string' ? comment : null,
     causeCode: typeof causeCode === 'string' ? causeCode : null,
   }

@@ -3,6 +3,7 @@ import { migrate } from '@/offline/migrations'
 import { Outbox } from '@/offline/outbox'
 import { openNodeDb } from '@/offline/testing/nodeDb'
 
+import { DepotClaimCommands } from '@/depot/claims/commands'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
 
@@ -25,5 +26,5 @@ export async function receptionDb() {
   })
   const repository = new ReceptionRepository(db)
   const view = async () => (await repository.detail('R1'))!
-  return { db, repository, commands: new ReceptionCommands(db), outbox: new Outbox(db), view }
+  return { db, repository, commands: new ReceptionCommands(db), claims: new DepotClaimCommands(db), outbox: new Outbox(db), view }
 }

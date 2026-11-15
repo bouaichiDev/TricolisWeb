@@ -11,6 +11,7 @@ use App\Modules\Mobile\Sync\Handlers\CompleteTourHandler;
 use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\DeliverHandler;
 use App\Modules\Mobile\Sync\Handlers\DepartHandler;
+use App\Modules\Mobile\Sync\Handlers\DepotClaimHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityEndHandler;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityStartHandler;
@@ -98,7 +99,7 @@ return [
         CloseServiceHandler::class,
         ServiceStartHandler::class, ServiceEndHandler::class,
         ProofHandler::class,
-        ClaimHandler::class,
+        ClaimHandler::class, DepotClaimHandler::class,
         CollectionDeclareHandler::class,
         UnloadHandler::class, RestituteHandler::class,
         SubmitReturnHandler::class, ConfirmReturnHandler::class, CloseReturnHandler::class,

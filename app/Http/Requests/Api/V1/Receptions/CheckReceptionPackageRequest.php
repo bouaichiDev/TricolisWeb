@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\V1\Receptions;
 
 use App\Modules\Receptions\Support\DamageCauses;
+use App\Modules\Receptions\Support\RefusalCauses;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -28,10 +29,10 @@ class CheckReceptionPackageRequest extends FormRequest
             'packageBarcode' => ['required_without:receptionPackageId', 'nullable', 'string', 'max:128'],
             'receptionPackageId' => ['required_without:packageBarcode', 'nullable', 'string', 'ulid'],
             'presence' => ['required', 'string', 'in:received,missing'],
-            'condition' => ['nullable', 'string', 'in:unknown,intact,damaged'],
+            'condition' => ['nullable', 'string', 'in:unknown,intact,damaged,refused'],
             'comment' => ['nullable', 'string', 'max:500'],
             'expectedVersion' => ['nullable', 'integer', 'min:1'],
-            'causeCode' => DamageCauses::rules(requiredWhenDamaged: false),
+            'causeCode' => $this->input('condition') === 'refused' ? RefusalCauses::rules() : DamageCauses::rules(requiredWhenDamaged: false),
         ];
     }
 }

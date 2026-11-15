@@ -1312,7 +1312,8 @@
     "condition": {
       "unknown": "Non constaté",
       "intact": "Intact",
-      "damaged": "Endommagé"
+      "damaged": "Endommagé",
+      "refused": "Refusé"
     },
     "packages": {
       "barcode": "Code-barres",
@@ -1334,7 +1335,9 @@
       "causePlaceholder": "Choisir une cause",
       "anomalyHint": "Une anomalie « endommagé » sera ouverte pour ce colis.",
       "comment": "Commentaire",
-      "commentRequired": "Commentaire (obligatoire)"
+      "commentRequired": "Commentaire (obligatoire)",
+      "refused": "Refusé (le colis n’entre pas au dépôt)",
+      "refusalReason": "Motif du refus (obligatoire)"
     },
     "close": {
       "action": "Clôturer",

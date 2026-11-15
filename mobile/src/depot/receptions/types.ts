@@ -15,7 +15,7 @@ export interface ReceptionRow {
 }
 
 export type Presence = 'expected' | 'received' | 'missing'
-export type Condition = 'unknown' | 'intact' | 'damaged'
+export type Condition = 'unknown' | 'intact' | 'damaged' | 'refused'
 
 /** Un colis d'une réception, tel que le serveur le sert. */
 export interface ReceptionPackageRow {

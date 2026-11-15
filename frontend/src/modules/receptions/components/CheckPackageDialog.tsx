@@ -9,10 +9,12 @@ import { Textarea } from '@/shared/components/ui/textarea'
 import { useDamageCauses } from '../hooks/useReceptions'
 import type { CheckPayload, ReceptionPackage } from '../types/reception'
 
-type Choice = 'intact' | 'damaged' | 'missing'
+type Choice = 'intact' | 'damaged' | 'refused' | 'missing'
 
 interface CheckPackageDialogProps {
   link: ReceptionPackage | null
+  /** Droit `receptions.refuse` : propose le refus, motif écrit obligatoire. */
+  canRefuse?: boolean
   isPending: boolean
   onClose: () => void
   onSubmit: (payload: CheckPayload) => void
@@ -21,10 +23,11 @@ interface CheckPackageDialogProps {
 /**
  * Constat détaillé d'un colis : reçu intact, reçu endommagé (cause codée, comme sur l'application ;
  * commentaire exigé pour « Autre » ou sans référentiel) ou manquant. Un constat endommagé ouvre une
- * anomalie côté serveur. La version vue est envoyée : si un autre agent a constaté entre-temps, le
+ * anomalie côté serveur. Refusé (droit `receptions.refuse`) : motif obligatoire, le colis n'entre pas
+ * au dépôt. La version vue est envoyée : si un autre agent a constaté entre-temps, le
  * serveur refuse au lieu d'écraser.
  */
-export function CheckPackageDialog({ link, isPending, onClose, onSubmit }: CheckPackageDialogProps) {
+export function CheckPackageDialog({ link, canRefuse = false, isPending, onClose, onSubmit }: CheckPackageDialogProps) {
   const { t } = useTranslation()
   const causes = useDamageCauses().data ?? []
   const [choice, setChoice] = useState<Choice>('intact')
@@ -36,7 +39,8 @@ export function CheckPackageDialog({ link, isPending, onClose, onSubmit }: Check
   const damaged = choice === 'damaged'
   const chosen = causes.find((item) => item.code === cause)
   const needsComment = damaged && (causes.length === 0 || chosen?.requiresComment === true)
-  const ready = !damaged || ((causes.length === 0 || chosen !== undefined) && (!needsComment || comment.trim() !== ''))
+  const refused = choice === 'refused'
+  const ready = refused ? comment.trim().length >= 3 : !damaged || ((causes.length === 0 || chosen !== undefined) && (!needsComment || comment.trim() !== ''))
 
   const payload = (): CheckPayload => ({
     receptionPackageId: link.id,
@@ -55,7 +59,7 @@ export function CheckPackageDialog({ link, isPending, onClose, onSubmit }: Check
           <DialogDescription>{t('receptions.check.description')}</DialogDescription>
         </DialogHeader>
         <fieldset className="grid gap-2">
-          {(['intact', 'damaged', 'missing'] as const).map((value) => (
+          {(['intact', 'damaged', ...(canRefuse ? ['refused' as const] : []), 'missing'] as const).map((value) => (
             <label key={value} className="flex items-center gap-2 text-sm">
               <input type="radio" name="check-choice" value={value} checked={choice === value} onChange={() => setChoice(value)} />
               {t(`receptions.check.${value}`)}
@@ -73,7 +77,7 @@ export function CheckPackageDialog({ link, isPending, onClose, onSubmit }: Check
           </div>
         ) : null}
         <div className="grid gap-1.5">
-          <Label htmlFor="check-comment">{needsComment ? t('receptions.check.commentRequired') : t('receptions.check.comment')}</Label>
+          <Label htmlFor="check-comment">{refused ? t('receptions.check.refusalReason') : needsComment ? t('receptions.check.commentRequired') : t('receptions.check.comment')}</Label>
           <Textarea id="check-comment" value={comment} maxLength={500} onChange={(event) => setComment(event.target.value)} />
         </div>
         <DialogFooter>

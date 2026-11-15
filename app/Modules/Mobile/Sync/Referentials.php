@@ -9,6 +9,7 @@ use App\Modules\Drivers\Support\ActivityTypes;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\Handlers\CollectionDeclareHandler;
 use App\Modules\Receptions\Support\DamageCauses;
+use App\Modules\Receptions\Support\RefusalCauses;
 use App\Modules\Statuses\Models\Status;
 use App\Modules\Statuses\Models\StatusTransition;
 use App\Modules\Tours\Actions\AdvanceTourStop;
@@ -55,7 +56,8 @@ final class Referentials
             'settings' => [
                 'receptionWindowDays' => DepotFeed::RECENT_DAYS,
                 // Constat « endommagé » : causes codées proposées (une cause est obligatoire, « Autre » exige un commentaire).
-                'receptions' => ['damageCauses' => DamageCauses::settings()],
+                // Refus : motifs codés (vides tant que le métier ne les a pas fournis), motif écrit toujours exigé.
+                'receptions' => ['damageCauses' => DamageCauses::settings(), 'refusalCauses' => RefusalCauses::settings()],
                 // Rangement : statuts d'emplacement servis (où l'on range), et ceux signalés « temporaire » à l'agent.
                 'storage' => [
                     'locationStatuses' => array_values((array) config('mobile.depot.storable_location_statuses')),

@@ -50,9 +50,10 @@ final class ReceptionListQuery
         return $query->withCount([
             'packages as packages_total',
             'packages as packages_expected' => static fn (Builder $q) => $q->where('presence', 'expected'),
-            'packages as packages_received' => static fn (Builder $q) => $q->where('presence', 'received'),
+            'packages as packages_received' => static fn (Builder $q) => $q->where('presence', 'received')->where('condition', '!=', 'refused'),
             'packages as packages_missing' => static fn (Builder $q) => $q->where('presence', 'missing'),
             'packages as packages_damaged' => static fn (Builder $q) => $q->where('condition', 'damaged'),
+            'packages as packages_refused' => static fn (Builder $q) => $q->where('condition', 'refused'),
         ]);
     }
 }

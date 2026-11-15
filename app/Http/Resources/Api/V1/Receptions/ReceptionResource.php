@@ -39,6 +39,7 @@ class ReceptionResource extends JsonResource
                 'received' => (int) $this->packages_received,
                 'missing' => (int) $this->packages_missing,
                 'damaged' => (int) $this->packages_damaged,
+                'refused' => (int) $this->packages_refused,
             ]),
             'version' => $this->version,
         ];

@@ -33,6 +33,7 @@ export function ReceptionDetailPage() {
   const { id = '' } = useParams<{ id: string }>()
   const canCheck = usePermission('receptions.check')
   const canClose = usePermission('receptions.close')
+  const canRefuse = usePermission('receptions.refuse')
   const reception = useReception(id)
   const packages = useReceptionPackages(id)
   const check = useCheckPackage(id)
@@ -67,6 +68,7 @@ export function ReceptionDetailPage() {
           <DetailField label={t('receptions.fields.progress')}>{`${counts.total - counts.expected} / ${counts.total}`}</DetailField>
           <DetailField label={t('receptions.presence.received')}>{counts.received}</DetailField>
           <DetailField label={t('receptions.presence.missing')}>{counts.missing}</DetailField>
+          {counts.refused ? <DetailField label={t('receptions.condition.refused')}>{counts.refused}</DetailField> : null}
           <DetailField label={t('receptions.condition.damaged')}>{counts.damaged}</DetailField>
         </dl>
       </SectionCard>
@@ -91,6 +93,7 @@ export function ReceptionDetailPage() {
       <CheckPackageDialog
         key={checking?.id ?? 'none'}
         link={checking}
+        canRefuse={canRefuse}
         isPending={check.isPending}
         onClose={() => setChecking(null)}
         onSubmit={(payload) => check.mutate(payload, { onSettled: () => setChecking(null) })}

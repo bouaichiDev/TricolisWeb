@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { DepotClaimCommands } from '@/depot/claims/commands'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
 import { StockCommands } from '@/depot/stock/commands'
@@ -129,7 +130,7 @@ export async function fieldDevice(server: SyncTransport, options: DeviceOptions 
     delivery: { repository: new DeliveryRepository(db), commands: new DeliveryCommands(db) },
     stock: { repository: new StockRepository(db), commands: new StockCommands(db) },
     tours: { repository: new TourRepository(db), commands: new TourCommands(db) },
-    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
+    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db), claims: new DepotClaimCommands(db) },
     close: () => raw.close(),
     restart: () => {
       raw.close()

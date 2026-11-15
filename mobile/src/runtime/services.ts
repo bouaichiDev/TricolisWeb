@@ -1,4 +1,5 @@
 import { authApi } from '@/auth/authApi'
+import { DepotClaimCommands } from '@/depot/claims/commands'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
 import { DepotReturnCommands } from '@/depot/returns/commands'
@@ -57,7 +58,7 @@ export interface AppServices {
   mediaKeys: { lost(): Promise<boolean>; renew(): Promise<void> }
   /** Une preuve refusée, le temps de la regarder : déchiffrée, `release` efface la copie. */
   openProof: (path: string) => Promise<{ uri: string; release: () => Promise<void> }>
-  receptions: { repository: ReceptionRepository; commands: ReceptionCommands }
+  receptions: { repository: ReceptionRepository; commands: ReceptionCommands; claims: DepotClaimCommands }
   stock: { repository: StockRepository; commands: StockCommands }
   tours: { repository: TourRepository; commands: TourCommands }
   driver: { repository: DriverRepository; commands: DriverCommands }
@@ -171,7 +172,7 @@ export async function createServices(): Promise<AppServices> {
     diagnostics,
     mediaKeys,
     openProof: openMedia,
-    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db) },
+    receptions: { repository: new ReceptionRepository(db), commands: new ReceptionCommands(db), claims: new DepotClaimCommands(db) },
     stock: { repository: new StockRepository(db), commands: new StockCommands(db) },
     tours: { repository: new TourRepository(db), commands: new TourCommands(db) },
     driver: { repository: new DriverRepository(db), commands: new DriverCommands(db) },

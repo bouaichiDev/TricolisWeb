@@ -1,5 +1,5 @@
 export type Presence = 'expected' | 'received' | 'missing'
-export type Condition = 'unknown' | 'intact' | 'damaged'
+export type Condition = 'unknown' | 'intact' | 'damaged' | 'refused'
 
 export interface ReceptionCounts {
   total: number
@@ -7,6 +7,8 @@ export interface ReceptionCounts {
   received: number
   missing: number
   damaged: number
+  /** Présentés mais refusés : ils n'entrent pas au dépôt. */
+  refused?: number
 }
 
 /** Une réception créée par l'import : le back-office la constate, jamais ne la crée. */

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { damageCauses } from '@/depot/receptions/damage'
+import { refusalCauses } from '@/depot/receptions/refusalReasons'
 import { receptionRows, type ReceptionFilter, remainingCount } from '@/depot/receptions/selectors'
 import type { ReceptionView } from '@/depot/receptions/types'
 import { statusLabel, useReception, useReferentials, useUnstoredCount } from '@/depot/receptions/useReceptions'
@@ -52,6 +53,7 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
   const { runner } = useSync()
   const referentials = useReferentials()
   const causes = useMemo(() => damageCauses(referentials), [referentials])
+  const refusals = useMemo(() => refusalCauses(referentials), [referentials])
   const access = useDepotAccess()
   const [camera, setCamera] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -110,7 +112,7 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
         />
       )}
     >
-      <CheckPackageSheet key={scan.checking?.id ?? 'none'} pkg={scan.checking} seed={scan.seed} causes={causes} onSave={scan.save} onClose={scan.closeSheet} />
+      <CheckPackageSheet key={scan.checking?.id ?? 'none'} pkg={scan.checking} seed={scan.seed} causes={causes} canRefuse={access.refuse} refusalCauses={refusals} onSave={scan.save} onClose={scan.closeSheet} />
       <ReportUnknownSheet code={scan.reporting} onSave={scan.saveReport} onClose={scan.closeSheet} />
       <CameraScanner
         continuous

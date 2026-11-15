@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { MAX_PHOTOS, type Photo, withPhoto } from '@/depot/entryMode'
 import { type DamageCause, damageProblem } from '@/depot/receptions/damage'
+import { type RefusalCause, refusalProblem } from '@/depot/receptions/refusalReasons'
 import type { Condition, Finding, PackageView } from '@/depot/receptions/types'
 import { fr } from '@/i18n/fr'
 import { failureMessage } from '@/runtime/storageMessage'
@@ -9,6 +10,7 @@ import { ActionRow, Banner, Button, FormSheet, PhotoPicker, Segmented, TextField
 
 import { DamageCausePicker } from './DamageCausePicker'
 import { PhotoCapture } from './PhotoCapture'
+import { RefusalFields } from './RefusalFields'
 
 interface CheckPackageSheetProps {
   pkg: PackageView | null
@@ -16,6 +18,9 @@ interface CheckPackageSheetProps {
   seed?: Condition
   /** Causes de dommage servies par l'API : une est obligatoire pour un colis endommagé. */
   causes?: DamageCause[]
+  /** Droit `receptions.refuse` : propose « Refusé » (motif écrit obligatoire, motif codé s'il y en a). */
+  canRefuse?: boolean
+  refusalCauses?: RefusalCause[]
   onSave: (found: Finding, photos: Photo[]) => Promise<void>
   onClose: () => void
 }
@@ -24,7 +29,7 @@ interface CheckPackageSheetProps {
  * La fiche de constat d'un colis : présence, état, cause d'un dommage (une anomalie s'ouvrira),
  * commentaire (obligatoire si la cause l'exige), jusqu'à cinq photos (sans doublon).
  */
-export function CheckPackageSheet({ pkg, seed = 'intact', causes = [], onSave, onClose }: CheckPackageSheetProps) {
+export function CheckPackageSheet({ pkg, seed = 'intact', causes = [], canRefuse = false, refusalCauses = [], onSave, onClose }: CheckPackageSheetProps) {
   const [presence, setPresence] = useState<Finding['presence']>('received')
   const [condition, setCondition] = useState<Condition>(seed)
   const [comment, setComment] = useState('')
@@ -34,7 +39,8 @@ export function CheckPackageSheet({ pkg, seed = 'intact', causes = [], onSave, o
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const damaged = presence === 'received' && condition === 'damaged'
-  const commentRequired = damaged && causes.some((entry) => entry.code === cause && entry.requiresComment)
+  const refused = presence === 'received' && condition === 'refused'
+  const commentRequired = refused || (damaged && causes.some((entry) => entry.code === cause && entry.requiresComment))
 
   function reset() {
     setPresence('received')
@@ -51,8 +57,8 @@ export function CheckPackageSheet({ pkg, seed = 'intact', causes = [], onSave, o
   }
 
   async function save() {
-    const found: Finding = { presence, condition: presence === 'missing' ? 'unknown' : condition, comment: comment.trim() === '' ? null : comment.trim(), causeCode: damaged ? cause : null }
-    const problem = damageProblem(found, causes)
+    const found: Finding = { presence, condition: presence === 'missing' ? 'unknown' : condition, comment: comment.trim() === '' ? null : comment.trim(), causeCode: damaged || refused ? cause : null }
+    const problem = damageProblem(found, causes) ?? refusalProblem(found, refusalCauses)
     if (problem !== null) return setError(problem)
     setBusy(true)
     try {
@@ -86,16 +92,18 @@ export function CheckPackageSheet({ pkg, seed = 'intact', causes = [], onSave, o
       {presence === 'received' ? (
         <Segmented
           options={[
-            { value: 'intact', label: fr.receptions.condition.intact, icon: 'check', testID: 'condition-intact' },
-            { value: 'damaged', label: fr.receptions.condition.damaged, icon: 'alert', testID: 'condition-damaged' },
+            { value: 'intact', label: fr.receptions.condition.intact, ...(canRefuse ? {} : { icon: 'check' as const }), testID: 'condition-intact' },
+            { value: 'damaged', label: fr.receptions.condition.damaged, ...(canRefuse ? {} : { icon: 'alert' as const }), testID: 'condition-damaged' },
+            ...(canRefuse ? [{ value: 'refused' as const, label: fr.depotRefusal.refused, testID: 'condition-refused' }] : []),
           ]}
           value={condition}
-          onChange={setCondition}
+          onChange={(next) => { setCondition(next); setCause(null) }}
         />
       ) : null}
       {damaged ? <DamageCausePicker causes={causes} value={cause} onChange={(code) => { setCause(code); setError(null) }} /> : null}
+      {refused ? <RefusalFields causes={refusalCauses} value={cause} onChange={(code) => { setCause(code); setError(null) }} /> : null}
       <TextField
-        label={commentRequired ? fr.receptions.check.requiredCommentLabel : fr.receptions.check.comment}
+        label={refused ? fr.depotRefusal.reason : commentRequired ? fr.receptions.check.requiredCommentLabel : fr.receptions.check.comment}
         value={comment}
         onChangeText={changeComment}
         multiline

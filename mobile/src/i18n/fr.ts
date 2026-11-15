@@ -4,6 +4,7 @@ import { connectivity } from './fr.connectivity'
 import { delivery } from './fr.delivery'
 import { depot } from './fr.depot'
 import { depotReception } from './fr.depotReception'
+import { depotRefusal } from './fr.depotRefusal'
 import { depotReturns } from './fr.depotReturns'
 import { driver } from './fr.driver'
 import { diagnostics, issues } from './fr.issues'
@@ -78,7 +79,7 @@ export const fr = {
     scanCamera: 'Scanner avec la caméra',
     notInReception: (code: string) => `Le colis ${code} ne fait pas partie de cette réception.`,
     presence: { expected: 'Attendu', received: 'Reçu', missing: 'Manquant' },
-    condition: { unknown: 'État inconnu', intact: 'Bon état', damaged: 'Endommagé' },
+    condition: { unknown: 'État inconnu', intact: 'Bon état', damaged: 'Endommagé', refused: 'Refusé' },
     pendingBadge: 'En attente d’envoi',
     check: {
       title: (code: string) => `Constat du colis ${code}`,
@@ -187,6 +188,7 @@ export const fr = {
   returns,
   restitution,
   depotReturns,
+  depotRefusal,
   depot,
   depotReception,
   activities,

@@ -50,6 +50,7 @@ export const sync = {
     'tour.package.restitute': 'Restitution d’un colis',
     'depot.return.confirm': 'Confirmation d’un retour',
     'depot.return.close': 'Clôture d’un retour',
+    'depot.claim.create': 'Réclamation du dépôt',
   } as Record<string, string>,
   conflictsHint: 'Une opération en conflit n’a rien écrasé : la valeur du serveur est conservée.',
   keepServer: 'Garder la valeur du serveur',

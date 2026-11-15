@@ -267,6 +267,8 @@ class PermissionSeeder extends Seeder
         // qui fige la réception ; le rattachement des agents se gère à part.
         ['code' => 'receptions.view', 'name' => 'Voir les réceptions', 'module' => 'receptions', 'action' => 'view'],
         ['code' => 'receptions.check', 'name' => 'Constater les colis d’une réception', 'module' => 'receptions', 'action' => 'check'],
+        // Refuser un colis présenté (non accepté, il repart) : motif obligatoire, droit distinct du constat.
+        ['code' => 'receptions.refuse', 'name' => 'Refuser un colis présenté en réception', 'module' => 'receptions', 'action' => 'refuse'],
         ['code' => 'receptions.close', 'name' => 'Clôturer ou rouvrir une réception', 'module' => 'receptions', 'action' => 'close'],
         // Clôture exceptionnelle (colis non constatés) : motivée et signée, droit distinct de la clôture normale.
         ['code' => 'receptions.close_partial', 'name' => 'Clôturer partiellement une réception', 'module' => 'receptions', 'action' => 'close_partial'],

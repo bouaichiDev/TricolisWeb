@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\Agencies\Models\DepotDock;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,16 +29,19 @@ final class DepotTours
     public const int DAYS_AFTER = 2;
 
     /**
-     * @return array{tours: list<array<string, mixed>>, tourPackages: list<array<string, mixed>>}
+     * @return array{tours: list<array<string, mixed>>, tourPackages: list<array<string, mixed>>, depotDocks: list<array<string, string>>}
      */
     public function snapshot(string $organizationId, string $depotId): array
     {
-        $tours = $this->preparable(Tour::with(['driver:id,name', 'vehicle:id,registration_number']), $organizationId, $depotId)
+        $tours = $this->preparable(Tour::with(['driver:id,name', 'vehicle:id,registration_number', 'preparation.dock']), $organizationId, $depotId)
             ->orderBy('tour_date')->orderBy('tour_number')->get();
 
         return [
             'tours' => $tours->map(static fn (Tour $tour): array => TourRows::tour($tour))->values()->all(),
             'tourPackages' => $this->lines($organizationId, $depotId, $tours->pluck('id')->all()),
+            // Les quais actifs du dépôt, proposés à la fin de préparation (écart 9) : liste entière.
+            'depotDocks' => DepotDock::active()->where('depot_id', $depotId)->orderBy('code')->get(['id', 'depot_id', 'code', 'name'])
+                ->map(static fn (DepotDock $dock): array => ['id' => $dock->id, 'depotId' => $dock->depot_id, 'code' => $dock->code, 'name' => $dock->name])->values()->all(),
         ];
     }
 

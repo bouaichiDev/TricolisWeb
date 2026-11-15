@@ -15,6 +15,7 @@ use App\Modules\Mobile\Sync\Handlers\DepotClaimHandler;
 use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityEndHandler;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityStartHandler;
+use App\Modules\Mobile\Sync\Handlers\FinishPreparationHandler;
 use App\Modules\Mobile\Sync\Handlers\LoadHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
@@ -89,7 +90,7 @@ return [
         ReceptionPhotoHandler::class,
         ReportReceptionExceptionHandler::class,
         StorePackageHandler::class,
-        PrepareHandler::class,
+        PrepareHandler::class, FinishPreparationHandler::class,
         PreparePhotoHandler::class,
         LoadHandler::class,
         DepartHandler::class,

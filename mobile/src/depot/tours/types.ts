@@ -1,5 +1,7 @@
 import type { TourCardFacts } from '@/driver/tours/tourCard'
 
+import type { PreparationEnd } from './preparationEnd'
+
 /** Une tournée du dépôt à préparer (`TourRows::tour`). */
 export interface TourRow {
   [key: string]: unknown
@@ -18,6 +20,8 @@ export interface TourRow {
   status: string
   driver: { name: string } | null
   vehicle: { registration: string } | null
+  /** Fin de préparation et quai (écart 9) ; absente tant qu'elle n'est pas faite. */
+  preparation?: unknown
 }
 
 /** Un colis d'un service actif de la tournée (`TourRows::line`). */
@@ -69,6 +73,10 @@ export interface TourProgress {
 export interface TourView extends TourRow {
   lines: LineView[]
   progress: TourProgress
+  /** La fin de préparation servie, ou `null`. */
+  ended: PreparationEnd | null
+  /** Une fin de préparation encore sur l'appareil, avec son quai. */
+  finishing: { dockId: string | null } | null
 }
 
 /** Les codes posés sans choix, servis par l'API (`settings.preparation`). */

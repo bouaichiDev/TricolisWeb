@@ -4,6 +4,7 @@ import { MediaStore } from '@/offline/media'
 import { Outbox } from '@/offline/outbox'
 
 import { PREPARE, PREPARE_PHOTO } from './overlay'
+import { FINISH } from './preparationEnd'
 import type { LineView, TourView } from './types'
 
 /**
@@ -64,6 +65,11 @@ export class TourCommands {
 
       return id
     })
+  }
+
+  /** Terminer la préparation au quai choisi (ou sans quai) : le statut de la tournée ne change pas, le reste à préparer est gardé. */
+  finish(tour: TourView, dockId: string | null): Promise<string> {
+    return this.outbox.enqueue(undefined, { type: FINISH, target: { type: 'tour', id: tour.id }, payload: { tourId: tour.id, dockId } })
   }
 
   /** Garder l'état du serveur : le conflit est tranché, rien n'est renvoyé. */

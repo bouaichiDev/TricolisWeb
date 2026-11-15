@@ -28,6 +28,10 @@ réclamation sans message de confirmation. Photos de refus et de réclamation no
   vit dans `tour_preparations`, pour ne pas toucher une tournée confirmée.
 - **(choix)** Comme AppIndoor, la fin de préparation est permise avec un reste à préparer ; ce reste est
   enregistré et affiché.
+- Fait : quais gérés au back-office (fiche dépôt, droit `depot_docks.manage`, désactivation sans suppression),
+  opération `tour.preparation.finish`, bouton « Préparation terminée » puis « Changer de quai » sur le mobile,
+  état affiché sur la fiche tournée du back-office. Vérifié sur le téléphone branché (captures 06 à 08) : reste
+  annoncé, quai choisi puis changé (Q1 → Q2, deux audits), statut de la tournée inchangé (`planned`).
 
 ### Écart 19 (partie définie) : regrouper et dégrouper
 - Colis d'une même commande seulement (garde existante). Audit `package.grouped` / `package.ungrouped`,

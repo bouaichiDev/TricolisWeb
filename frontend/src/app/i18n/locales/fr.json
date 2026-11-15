@@ -446,6 +446,17 @@
     "colorHint": "Couleur d’identification sur les plannings, au format hexadécimal."
   },
   "depots": {
+    "docks": {
+      "title": "Quais du dépôt",
+      "description": "L’agent choisit un quai actif à la fin de préparation d’une tournée.",
+      "code": "Code",
+      "name": "Nom du quai",
+      "add": "Ajouter",
+      "empty": "Aucun quai pour ce dépôt.",
+      "inactive": "inactif",
+      "deactivate": "Désactiver",
+      "activate": "Réactiver"
+    },
     "title": "Dépôts",
     "subtitle": "Points de stockage rattachés aux agences",
     "create": "Nouveau dépôt",
@@ -2579,6 +2590,10 @@
     "subtitle": "Les tournées de votre organisation, de la préparation à leur achèvement",
     "empty": "Aucune tournée.",
     "notComputed": "Non calculé",
+    "preparationDone_one": "Terminée, quai {{dock}}, {{count}} colis restant",
+    "preparationDone_other": "Terminée, quai {{dock}}, {{count}} colis restants",
+    "preparationDone_zero": "Terminée, quai {{dock}}",
+    "noDock": "non précisé",
     "routePlanning": {
       "title": "Itinéraire et horaires estimés",
       "loading": "Chargement de l’estimation…",
@@ -2627,6 +2642,7 @@
       "weight": "Poids et volume",
       "distance": "Distance",
       "drivingTime": "Temps de conduite",
+      "preparation": "Préparation au dépôt",
       "instructions": "Consignes",
       "packages": "Colis",
       "customers": "Clients",

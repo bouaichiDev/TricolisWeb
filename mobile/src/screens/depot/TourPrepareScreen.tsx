@@ -4,12 +4,14 @@ import { StyleSheet, View } from 'react-native'
 import { statusLabel, useReferentials } from '@/depot/receptions/useReceptions'
 import { prepareRules } from '@/depot/tours/prepareRules'
 import type { TourView } from '@/depot/tours/types'
-import { useTour } from '@/depot/tours/useTours'
+import { useDocks, useTour } from '@/depot/tours/useTours'
+import { formatTime } from '@/i18n/dates'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, ListScreen, LoadingSkeleton, ProgressIndicator, ScanResult, Screen, spacing, StageBadge, StatusBadge, Text, type, usePalette } from '@/ui'
 
 import { CameraScanner } from './CameraScanner'
+import { FinishPreparationSheet } from './FinishPreparationSheet'
 import { PrepareLineSheet } from './PrepareLineSheet'
 import { ScanDock } from './ScanDock'
 import { TourLineItem } from './TourLineItem'
@@ -46,6 +48,8 @@ function TourWork({ tour, reload, referentials, initialCode, onBack }: { tour: T
   const { runner } = useSync()
   const palette = usePalette()
   const [camera, setCamera] = useState(false)
+  const [finishing, setFinishing] = useState(false)
+  const docks = useDocks(tour.depotId).data
   const rules = prepareRules(referentials)
   const label = useCallback((code: string) => statusLabel(referentials, SOURCE, code), [referentials])
 
@@ -59,7 +63,8 @@ function TourWork({ tour, reload, referentials, initialCode, onBack }: { tour: T
   const { open } = scan
   const keepServer = useCallback((operationId: string) => { void tours.commands.keepServerValue(operationId).then(afterWrite) }, [tours, afterWrite])
   const shown = scan.filter === null ? tour.lines : tour.lines.filter((line) => same(line.locationCode, scan.filter!))
-  const { progress } = tour
+  const { progress, ended } = tour
+  const finish = useCallback(async (dockId: string | null) => { await tours.commands.finish(tour, dockId); await afterWrite() }, [tours, tour, afterWrite])
 
   return (
     <ListScreen
@@ -84,6 +89,11 @@ function TourWork({ tour, reload, referentials, initialCode, onBack }: { tour: T
           <ProgressIndicator value={progress.ready} total={progress.total} label={fr.depot.tour.progress} testID="tour-progress" />
           {progress.anomalies > 0 ? <StatusBadge tone="warning" icon="alert" label={fr.tours.anomalies(progress.anomalies)} /> : null}
           {progress.waiting > 0 ? <StageBadge stage="device" label={fr.tours.waiting(progress.waiting)} /> : null}
+          {tour.finishing !== null ? <StageBadge stage="device" label={fr.depotPreparation.pending} /> : null}
+          {tour.finishing === null && ended !== null ? (
+            <Text style={[styles.filterText, { color: palette.muted }]} testID="preparation-done">{fr.depotPreparation.done(ended.finishedAt ? formatTime(ended.finishedAt) : '—', ended.dock?.code ?? null, ended.remaining)}</Text>
+          ) : null}
+          <Button label={ended !== null || tour.finishing !== null ? fr.depotPreparation.changeDock : fr.depotPreparation.finish} icon="check" size="sm" variant="secondary" inline onPress={() => setFinishing(true)} testID="preparation-finish" />
           {scan.filter !== null ? (
             <View style={styles.filter}>
               <Text style={[styles.filterText, { color: palette.text }]}>{fr.tours.filter(scan.filter)}</Text>
@@ -93,6 +103,7 @@ function TourWork({ tour, reload, referentials, initialCode, onBack }: { tour: T
         </>
       )}
     >
+      <FinishPreparationSheet key={finishing ? 'open' : 'closed'} initialDockId={tour.finishing?.dockId ?? ended?.dock?.id ?? null} visible={finishing} number={tour.number} docks={docks} remaining={Math.max(0, progress.total - progress.ready - progress.anomalies)} onConfirm={finish} onClose={() => setFinishing(false)} />
       <PrepareLineSheet line={scan.editing} statuses={rules.statuses} onSave={scan.save} onClose={scan.closeSheet} />
       <CameraScanner continuous visible={camera && scan.editing === null} onCode={scan.onScan} onClose={() => setCamera(false)} overlay={scan.notice ? <ScanResult {...scan.notice} /> : null} />
     </ListScreen>

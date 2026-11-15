@@ -17,3 +17,10 @@ export function useTour(id: string, depotId?: string) {
   const read = useCallback((): Promise<TourView | null> => tours.repository.detail(id, depotId), [tours, id, depotId])
   return useDeviceQuery(read, null)
 }
+
+/** Les quais actifs du dépôt, proposés à la fin de préparation (écart 9). */
+export function useDocks(depotId: string) {
+  const { tours } = useServices()
+  const read = useCallback(() => tours.repository.docks(depotId), [tours, depotId])
+  return useDeviceQuery(read, [])
+}

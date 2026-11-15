@@ -8,6 +8,7 @@ use App\Modules\Addresses\Models\Address;
 use App\Modules\Addresses\Models\EntityAddress;
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
+use App\Modules\Agencies\Models\DepotDock;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Models\InvoiceLineAddressSnapshot;
@@ -76,6 +77,7 @@ use App\Modules\Tours\Models\ServiceExecution;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourPeriod;
 use App\Modules\Tours\Models\TourPeriodAssignment;
+use App\Modules\Tours\Models\TourPreparation;
 use App\Modules\Tours\Models\TourReturn;
 use App\Modules\Tours\Models\TourReturnLine;
 use App\Modules\Tours\Models\TourStop;
@@ -242,6 +244,10 @@ final class MorphMap
 
     public const string EXCEPTIONAL_CREATION = 'exceptional_creation';
 
+    public const string DEPOT_DOCK = 'depot_dock';
+
+    public const string TOUR_PREPARATION = 'tour_preparation';
+
     public const string DEPOT_USER = 'depot_user';
 
     public const string MOBILE_OPERATION = 'mobile_operation';
@@ -333,6 +339,8 @@ final class MorphMap
             self::RECEPTION_PACKAGE => ReceptionPackage::class,
             self::RECEPTION_EXCEPTION => ReceptionException::class,
             self::EXCEPTIONAL_CREATION => ExceptionalCreation::class,
+            self::DEPOT_DOCK => DepotDock::class,
+            self::TOUR_PREPARATION => TourPreparation::class,
             self::MOBILE_OPERATION => MobileOperation::class,
             self::MOBILE_DEVICE => MobileDevice::class,
             self::DEPOT_USER => DepotUser::class,

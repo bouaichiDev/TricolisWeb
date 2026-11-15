@@ -3,6 +3,7 @@ import type { Db } from '@/offline/db'
 import { Outbox } from '@/offline/outbox'
 
 import { overlayLines, progressOf, stopRank } from './overlay'
+import { type DepotDock, pendingFinish, preparationEnd } from './preparationEnd'
 import type { LineView, PreparationCodes, TourLineRow, TourRow, TourView } from './types'
 
 const scope = (depotId: string) => `depot:${depotId}`
@@ -73,6 +74,11 @@ export class TourRepository {
       .sort((a, b) => stopRank(a) - stopRank(b) || (a.service.number ?? '').localeCompare(b.service.number ?? '') || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations)
-    return { ...tour, lines, progress: progressOf(lines, await this.codes()) }
+    return { ...tour, lines, progress: progressOf(lines, await this.codes()), ended: preparationEnd(tour.preparation), finishing: pendingFinish(operations) }
+  }
+
+  /** Les quais actifs du dépôt, par code. */
+  async docks(depotId: string): Promise<DepotDock[]> {
+    return (await this.cache.inScope<DepotDock & Record<string, unknown>>('depot_dock', scope(depotId))).sort((a, b) => a.code.localeCompare(b.code))
   }
 }

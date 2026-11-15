@@ -51,6 +51,7 @@ export const sync = {
     'depot.return.confirm': 'Confirmation d’un retour',
     'depot.return.close': 'Clôture d’un retour',
     'depot.claim.create': 'Réclamation du dépôt',
+    'tour.preparation.finish': 'Fin de préparation',
   } as Record<string, string>,
   conflictsHint: 'Une opération en conflit n’a rien écrasé : la valeur du serveur est conservée.',
   keepServer: 'Garder la valeur du serveur',

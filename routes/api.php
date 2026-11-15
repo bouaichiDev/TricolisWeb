@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Addresses\AddressContactController;
 use App\Http\Controllers\Api\V1\Addresses\AddressController;
-use App\Http\Controllers\Api\V1\Addresses\AddressValidationController;
 use App\Http\Controllers\Api\V1\Addresses\AddressLinkController;
+use App\Http\Controllers\Api\V1\Addresses\AddressValidationController;
 use App\Http\Controllers\Api\V1\Agencies\AgencyController;
 use App\Http\Controllers\Api\V1\Agencies\DepotController;
 use App\Http\Controllers\Api\V1\Audit\AuditLogController;
@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\Customers\CustomerPortalUserController;
 use App\Http\Controllers\Api\V1\Customers\CustomerSiteController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardWidgetController;
+use App\Http\Controllers\Api\V1\Depots\DepotDockController;
 use App\Http\Controllers\Api\V1\Depots\DepotUserController;
 use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentLinkController;
@@ -110,12 +111,12 @@ use App\Http\Controllers\Api\V1\Stock\StockMovementController;
 use App\Http\Controllers\Api\V1\Stock\StockReservationController;
 use App\Http\Controllers\Api\V1\Templates\TemplateController;
 use App\Http\Controllers\Api\V1\Tours\TourController;
+use App\Http\Controllers\Api\V1\Tours\TourOptimizationController;
 use App\Http\Controllers\Api\V1\Tours\TourPeriodAssignmentController;
 use App\Http\Controllers\Api\V1\Tours\TourPeriodController;
-use App\Http\Controllers\Api\V1\Tours\TourOptimizationController;
 use App\Http\Controllers\Api\V1\Tours\TourPlanningController;
-use App\Http\Controllers\Api\V1\Tours\TourRouteEstimateController;
 use App\Http\Controllers\Api\V1\Tours\TourRouteController;
+use App\Http\Controllers\Api\V1\Tours\TourRouteEstimateController;
 use App\Http\Controllers\Api\V1\Tours\TourStatusController;
 use App\Http\Controllers\Api\V1\Tours\TourStopController;
 use App\Http\Controllers\Api\V1\Tours\TourStopServiceController;
@@ -272,6 +273,9 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::get('depots/{depot}/users', [DepotUserController::class, 'index'])->name('depots.users.index');
         Route::post('depots/{depot}/users', [DepotUserController::class, 'store'])->name('depots.users.store');
         Route::delete('depots/{depot}/users/{depotUser}', [DepotUserController::class, 'destroy'])->name('depots.users.destroy');
+        Route::get('depots/{depot}/docks', [DepotDockController::class, 'index'])->name('depots.docks.index');
+        Route::post('depots/{depot}/docks', [DepotDockController::class, 'store'])->name('depots.docks.store');
+        Route::patch('depots/{depot}/docks/{dock}', [DepotDockController::class, 'update'])->name('depots.docks.update');
 
         // Réceptions (conception mobile) : créées par l'import, constatées ici.
         Route::get('receptions', [ReceptionController::class, 'index'])->name('receptions.index');

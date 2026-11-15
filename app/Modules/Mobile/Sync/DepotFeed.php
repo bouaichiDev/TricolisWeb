@@ -41,7 +41,7 @@ final class DepotFeed
     private const int LINKS_PER_PAGE_FACTOR = 4;
 
     /** Sans droit de préparer : des listes vides, qui vident l'appareil (instantanés). */
-    private const array NO_TOURS = ['tours' => [], 'tourPackages' => []];
+    private const array NO_TOURS = ['tours' => [], 'tourPackages' => [], 'depotDocks' => []];
 
     /** Sans droit de réceptionner les retours (`tours.receive_returns`) : une liste vide, de même. */
     private const array NO_RETURNS = ['tourReturns' => []];

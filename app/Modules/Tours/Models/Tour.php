@@ -167,6 +167,16 @@ class Tour extends Model
     }
 
     /**
+     * La fin de préparation de la tournée et son quai (écart 9), si elle est terminée.
+     *
+     * @return HasOne<TourPreparation, $this>
+     */
+    public function preparation(): HasOne
+    {
+        return $this->hasOne(TourPreparation::class, 'tour_id');
+    }
+
+    /**
      * @param  Builder<$this>  $query
      */
     public function scopeInOrganization(Builder $query, string $organizationId): void

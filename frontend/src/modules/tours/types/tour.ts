@@ -29,6 +29,8 @@ export interface Tour {
   workingTimeMinutes: number
   distanceMeters: number
   status: string
+  /** Fin de préparation au dépôt et quai (écart 9), sur la fiche seulement. */
+  preparation?: { finishedAt: string | null; remaining: number; dock: { code: string; name: string } | null } | null
   stopCount?: number
   /** Rendus par la liste : la colonne montre qui conduit, avec quoi. */
   driverName?: string | null

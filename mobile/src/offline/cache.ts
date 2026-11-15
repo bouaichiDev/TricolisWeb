@@ -17,6 +17,8 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   receptionExceptions: { type: 'reception_exception', snapshot: true },
   tours: { type: 'tour', snapshot: true, children: 'tourPackages' },
   tourPackages: { type: 'tour_package', parent: 'tourId' },
+  // Quais actifs du dépôt, proposés à la fin de préparation (écart 9) : liste entière.
+  depotDocks: { type: 'depot_dock', snapshot: true },
   tourStops: { type: 'tour_stop', parent: 'tourId', snapshot: true },
   // Retours de tournée du dépôt : lignes imbriquées, liste servie entière (un retour clôturé en sort, sauf colis manquants).
   tourReturns: { type: 'tour_return', snapshot: true },

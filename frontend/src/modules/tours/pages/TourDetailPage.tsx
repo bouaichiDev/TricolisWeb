@@ -124,6 +124,17 @@ export function TourDetailPage() {
             </dd>
           </div>
 
+          {tour.preparation ? (
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t('tours.fields.preparation')}
+              </dt>
+              <dd className="mt-1 text-sm" data-testid="tour-preparation">
+                {t('tours.preparationDone', { dock: tour.preparation.dock ? `${tour.preparation.dock.code} · ${tour.preparation.dock.name}` : t('tours.noDock'), count: tour.preparation.remaining })}
+              </dd>
+            </div>
+          ) : null}
+
           {tour.instructions === null ? null : (
             <div className="sm:col-span-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

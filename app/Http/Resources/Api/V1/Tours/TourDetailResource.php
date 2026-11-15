@@ -58,6 +58,11 @@ class TourDetailResource extends JsonResource
             'vehicle' => new VehicleCompactResource($this->whenLoaded('vehicle')),
             'stops' => TourStopResource::collection($this->whenLoaded('stops')),
             'periods' => TourPeriodResource::collection($this->whenLoaded('periods')),
+            // Fin de préparation au dépôt et quai (écart 9) : `null` tant qu'elle n'est pas faite.
+            'preparation' => $this->whenLoaded('preparation', fn (): ?array => $this->preparation === null ? null : [
+                'finishedAt' => $this->preparation->finished_at?->toIso8601String(), 'remaining' => $this->preparation->remaining_count,
+                'dock' => $this->preparation->dock === null ? null : ['code' => $this->preparation->dock->code, 'name' => $this->preparation->dock->name],
+            ]),
             'stopCount' => $this->whenCounted('stops'),
             'periodCount' => $this->whenCounted('periods'),
         ];

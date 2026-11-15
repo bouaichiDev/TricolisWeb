@@ -39,4 +39,10 @@ class DepotPolicy extends BaseOrganizationPolicy
     {
         return $this->hasPermission($user, $depot->agency->organization_id, 'depot_users.manage');
     }
+
+    /** Créer, renommer ou désactiver les quais d'un dépôt (écart 9). */
+    public function manageDocks(User $user, Depot $depot): bool
+    {
+        return $this->hasPermission($user, $depot->agency->organization_id, 'depot_docks.manage');
+    }
 }

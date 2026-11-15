@@ -43,6 +43,22 @@ final class TourRows
             'status' => $tour->status->value, 'driver' => $tour->driver === null ? null : ['name' => $tour->driver->name],
             'vehicle' => $tour->vehicle === null ? null : ['registration' => $tour->vehicle->registration_number],
             'return' => self::tourReturn($tour),
+            'preparation' => self::preparation($tour),
+        ];
+    }
+
+    /**
+     * La fin de préparation (écart 9), si elle est chargée et faite : quand, à quel quai, avec quel reste.
+     *
+     * @return array{finishedAt: string|null, remaining: int, dock: array{id: string, code: string, name: string}|null}|null
+     */
+    private static function preparation(Tour $tour): ?array
+    {
+        $preparation = $tour->relationLoaded('preparation') ? $tour->preparation : null;
+
+        return $preparation === null ? null : [
+            'finishedAt' => $preparation->finished_at?->toIso8601String(), 'remaining' => $preparation->remaining_count,
+            'dock' => $preparation->dock === null ? null : ['id' => $preparation->dock->id, 'code' => $preparation->dock->code, 'name' => $preparation->dock->name],
         ];
     }
 

@@ -4,7 +4,6 @@ import type { Referentials } from '@/offline/transport'
 
 import type { CloseBlock, CloseReport, DepotReturnCodes, Discrepancy, ReturnLineRow, ReturnLineView, ReturnProgress, ReturnScan, ReturnView } from './types'
 
-const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Les codes du retour lus dans les référentiels en cache ; absents (référentiel ancien), rien ne se confirme. */
 export function depotReturnCodes(referentials: Referentials | null): DepotReturnCodes {

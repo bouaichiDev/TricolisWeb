@@ -23,6 +23,12 @@ export interface DepotAccess {
   store: boolean
   prepare: boolean
   returns: boolean
+  /** Remettre un retrait client au dépôt (`depot_pickups.handover`). */
+  pickups: boolean
+  /** Préparer et expédier un transfert (`depot_transfers.manage`) ; l'arrivée se constate par la réception. */
+  transfers: boolean
+  /** Inventorier les colis (`inventory.count`). */
+  inventory: boolean
 }
 
 export function depotAccess(permissions: readonly string[]): DepotAccess {
@@ -45,5 +51,8 @@ export function depotAccess(permissions: readonly string[]): DepotAccess {
     store: receptions && has('packages.store'),
     prepare: has('tours.prepare'),
     returns: has('tours.receive_returns'),
+    pickups: has('depot_pickups.handover'),
+    transfers: has('depot_transfers.manage'),
+    inventory: has('inventory.count'),
   }
 }

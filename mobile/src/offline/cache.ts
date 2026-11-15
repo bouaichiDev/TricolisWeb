@@ -28,6 +28,12 @@ const TYPES: Record<string, { type: string; parent?: string; children?: string; 
   driverActivities: { type: 'driver_activity', snapshot: true },
   // Colis du dernier chargement du chauffeur, resté dans son camion alors que la tournée lui a échappé : liste entière.
   truckRestitutions: { type: 'truckRestitution', snapshot: true },
+  // Flux du dépôt (finalisation) : retraits attendus, transferts au départ et à l'arrivée, inventaires en cours,
+  // dépôts de destination. Chaque liste est servie entière (un flux terminé en sort).
+  depotPickups: { type: 'depot_pickup', snapshot: true },
+  depotTransfers: { type: 'depot_transfer', snapshot: true },
+  packageInventories: { type: 'package_inventory', snapshot: true },
+  transferDepots: { type: 'transfer_depot', snapshot: true },
 }
 
 type Row = { id: string } & Record<string, unknown>

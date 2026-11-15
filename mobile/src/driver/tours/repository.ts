@@ -15,7 +15,6 @@ import { DEPART, LOAD } from './operations'
 export { DEPART, LOAD } from './operations'
 
 const SCOPE = 'driver'
-const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Les codes servis par l'API (`settings.loading`) : prêt à charger, chargé. */
 export interface LoadingCodes {

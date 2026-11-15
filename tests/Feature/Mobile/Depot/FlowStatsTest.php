@@ -24,7 +24,7 @@ it('compte retraits attendus, transferts à expédier et à recevoir, inventaire
     $reception = Receptions::reception($customer, $depot, '45879', ['B-1']);
     $stats = app(FlowStats::class);
 
-    expect($stats->counts($org->id, $depot->id))->toBe(['pickups' => 0, 'transfersToShip' => 0, 'transfersToReceive' => 0, 'inventories' => 0, 'inventoryGaps' => 0]);
+    expect($stats->counts($org->id, $depot->id))->toBe(['unknown' => 0, 'pickups' => 0, 'transfersToShip' => 0, 'transfersToReceive' => 0, 'inventories' => 0, 'inventoryGaps' => 0]);
 
     config(['depot.pickup.service_codes' => ['RETRAIT']]);
     $service = OrderService::factory()->create(['order_id' => Package::where('barcode', 'B-1')->value('order_id'), 'status' => 'planned',
@@ -40,5 +40,5 @@ it('compte retraits attendus, transferts à expédier et à recevoir, inventaire
             'scope' => 'depot', 'status' => $status, 'started_at' => now()]);
     }
 
-    expect($stats->counts($org->id, $depot->id))->toBe(['pickups' => 1, 'transfersToShip' => 1, 'transfersToReceive' => 1, 'inventories' => 1, 'inventoryGaps' => 1]);
+    expect($stats->counts($org->id, $depot->id))->toBe(['unknown' => 0, 'pickups' => 1, 'transfersToShip' => 1, 'transfersToReceive' => 1, 'inventories' => 1, 'inventoryGaps' => 1]);
 });

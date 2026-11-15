@@ -28,7 +28,6 @@ export interface ScanSources {
   referentials: Referentials | null
 }
 
-const same = (barcode: string | null, code: string) => (barcode ?? '').trim().toLowerCase() === code
 
 function targetOf(tour: DriverTourView, line: LineView, referentials: Referentials | null): LineTarget {
   const codes = returnCodes(referentials)

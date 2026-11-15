@@ -8,7 +8,6 @@ import type { GroupKey, ReturnCodes, ReturnCondition, ScanResult, TruckInventory
 const list = (value: unknown): string[] => (Array.isArray(value) ? value : [])
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
-const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Les codes du retour lus dans les référentiels en cache ; absents (référentiel ancien), rien ne se décharge. */
 export function returnCodes(referentials: Referentials | null): ReturnCodes {

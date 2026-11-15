@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\Agencies\Models\Depot;
 use App\Modules\DepotFlows\Queries\DepotPickupsDue;
 use App\Modules\DepotFlows\Queries\DepotTransferRows;
 use App\Modules\DepotFlows\Queries\InventoryRows;
@@ -21,6 +22,8 @@ final readonly class DepotWorkflows
         // L'arrivée d'un transfert intéresse aussi qui réceptionne, sans pouvoir expédier.
         'depotTransfers' => ['depot_transfers.manage', 'receptions.view'],
         'packageInventories' => ['inventory.count'],
+        // Les dépôts de destination proposés à la création d'un transfert, hors ligne compris.
+        'transferDepots' => ['depot_transfers.manage'],
     ];
 
     public function __construct(private DepotPickupsDue $pickups) {}
@@ -43,6 +46,8 @@ final readonly class DepotWorkflows
             'depotPickups' => $open('depotPickups') ? $this->pickups->rows($organizationId, $depotId) : [],
             'depotTransfers' => $open('depotTransfers') ? DepotTransferRows::forDepot($organizationId, $depotId) : [],
             'packageInventories' => $open('packageInventories') ? InventoryRows::forDepot($organizationId, $depotId) : [],
+            'transferDepots' => $open('transferDepots') ? Depot::whereHas('agency', static fn ($agency) => $agency->where('organization_id', $organizationId))
+                ->whereKeyNot($depotId)->where('status', 'active')->orderBy('name')->get(['id', 'name'])->map(static fn (Depot $depot): array => ['id' => $depot->id, 'name' => $depot->name])->all() : [],
         ];
     }
 }

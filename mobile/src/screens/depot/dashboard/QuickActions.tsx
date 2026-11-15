@@ -29,6 +29,11 @@ export function QuickActions({ access, depotId }: { access: DepotAccess; depotId
     { key: 'locations', testID: 'quick-locations', label: t.locations, icon: 'warehouse', route: '/depot/locations', allowed: access.stock },
     { key: 'provisional', testID: 'quick-provisional', label: t.provisional, icon: 'plus', route: '/depot/provisional', allowed: access.provisional },
     { key: 'label', testID: 'quick-label', label: t.label, icon: 'file', route: '/depot/packages', allowed: access.store },
+    // Associer un code : depuis la fiche du colis (section « Codes »), trouvé par la recherche.
+    { key: 'associate', testID: 'quick-associate', label: t.associate, icon: 'barcode', route: '/depot/packages', allowed: access.aliases },
+    { key: 'pickup', testID: 'quick-pickup', label: t.pickup, icon: 'user', route: '/depot/pickups', allowed: access.pickups },
+    { key: 'transfer', testID: 'quick-transfer', label: t.transfer, icon: 'truck', route: '/depot/transfers', allowed: access.transfers || access.receptions },
+    { key: 'inventory', testID: 'quick-inventory', label: t.inventory, icon: 'clipboard', route: '/depot/inventory', allowed: access.inventory },
     { key: 'search', testID: 'quick-search', label: t.search, icon: 'search', route: '/depot/packages', allowed: access.stock },
     { key: 'prepare', testID: 'quick-prepare', label: t.prepare, icon: 'clipboard', route: '/depot/tours', allowed: access.prepare },
   ]

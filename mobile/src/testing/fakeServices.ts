@@ -45,6 +45,9 @@ interface FakeOptions {
   labelContent?: AppServices['labelContent']
   printers?: AppServices['printers']
   labelHistory?: AppServices['labelHistory']
+  pickups?: AppServices['pickups']
+  transfers?: AppServices['transfers']
+  inventory?: AppServices['inventory']
   stock?: AppServices['stock']
   tours?: AppServices['tours']
   driver?: AppServices['driver']
@@ -117,6 +120,9 @@ export function fakeServices(options: FakeOptions = {}) {
     labelContent: options.labelContent ?? (async () => null),
     printers: options.printers ?? [],
     labelHistory: options.labelHistory ?? ({ record: async () => 'x' } as unknown as AppServices['labelHistory']),
+    pickups: options.pickups ?? ({ list: async () => [], detail: async () => null, find: async () => null } as unknown as AppServices['pickups']),
+    transfers: options.transfers ?? ({ list: async () => [], detail: async () => null, destinations: async () => [] } as unknown as AppServices['transfers']),
+    inventory: options.inventory ?? ({ list: async () => [], detail: async () => null } as unknown as AppServices['inventory']),
     locations: options.locations ?? ({ list: async () => [], find: async () => null } as unknown as AppServices['locations']),
     aliases: options.aliases ?? ({ associate: async () => unset(), deactivate: async () => unset() } as unknown as AppServices['aliases']),
     stock: options.stock ?? { get repository() { return unset() }, get commands() { return unset() } },

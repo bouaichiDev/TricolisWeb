@@ -6,6 +6,7 @@ import { depot } from './fr.depot'
 import { depotReception } from './fr.depotReception'
 import { depotAliases } from './fr.depotAliases'
 import { depotLabels } from './fr.depotLabels'
+import { depotInventory, depotPickups, depotTransfers } from './fr.depotFlows'
 import { depotLocations } from './fr.depotLocations'
 import { depotProvisional } from './fr.depotProvisional'
 import { depotDashboard } from './fr.depotDashboard'
@@ -201,6 +202,9 @@ export const fr = {
   depotDashboard,
   depotAliases,
   depotLocations,
+  depotPickups,
+  depotTransfers,
+  depotInventory,
   depotLabels,
   depotProvisional,
   depot,

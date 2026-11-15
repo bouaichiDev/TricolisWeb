@@ -11,7 +11,6 @@ import type { DepotReturnCodes, ReturnScan, ReturnView, TourReturnRow } from './
 export const RETURN_TYPE = 'tour_return'
 const PREFIX = 'depot:'
 const scope = (depotId: string) => `${PREFIX}${depotId}`
-const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
  * Les retours de tournée d'un dépôt lus sur l'appareil (`tourReturns`, servis

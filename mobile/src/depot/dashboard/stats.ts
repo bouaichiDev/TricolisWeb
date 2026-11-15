@@ -11,7 +11,7 @@ export interface DepotStats {
   storage: Record<'packagesInStock' | 'packagesUnplaced' | 'packagesPlaced' | 'pallets' | 'palletsUnplaced', number>
   preparation: Record<'packagesToPrepare' | 'packagesPrepared' | 'packagesMissing' | 'toursInPreparation' | 'finishedComplete' | 'finishedWithRemaining', number>
   shipping: Record<'loadingWaiting' | 'loadingInProgress' | 'loadingDone' | 'departures' | 'exitsToday', number>
-  issues: Record<'anomalies' | 'claims', number> & { provisional?: number; pickups?: number; transfersToShip?: number; transfersToReceive?: number; inventories?: number; inventoryGaps?: number }
+  issues: Record<'anomalies' | 'claims', number> & { provisional?: number; unknown?: number; pickups?: number; transfersToShip?: number; transfersToReceive?: number; inventories?: number; inventoryGaps?: number }
   alerts: { code: string; count: number; target: string | null }[]
 }
 
@@ -54,4 +54,5 @@ export class DepotStatsStore {
 /** Une alerte du tableau, avec l'écran qu'elle ouvre (aucun écran : elle reste lisible, sans lien). */
 export const ALERT_ROUTES: Record<string, string | null> = {
   tours: '/depot/tours', receptions: '/depot/receptions', store: '/depot/store', pallets: '/depot/pallets', provisional: '/depot/provisional',
+  pickups: '/depot/pickups', transfers: '/depot/transfers', inventories: '/depot/inventory',
 }

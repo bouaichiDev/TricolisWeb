@@ -10,7 +10,6 @@ import type { RestitutionLine, RestitutionRow, RestitutionScan, RestitutionState
 
 /** Le périmètre chauffeur seul : ce colis n'a de sens que dans son camion. */
 const SCOPE = 'driver'
-const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 
 function stateOf(row: RestitutionRow, operations: TargetOperation[]): RestitutionState | null {
   const last = operations.filter((operation) => operation.payload.servicePackageId === row.servicePackageId && ofThisLoad(operation, row)).at(-1)

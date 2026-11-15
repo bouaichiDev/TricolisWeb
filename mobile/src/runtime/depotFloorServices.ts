@@ -1,13 +1,16 @@
 import { AliasCommands } from '@/depot/aliases/commands'
 import { DepotClaimCommands } from '@/depot/claims/commands'
 import { DepotStatsStore } from '@/depot/dashboard/stats'
+import { InventoryRepository } from '@/depot/inventory/repository'
 import { LocationRepository } from '@/depot/locations/repository'
 import { PalletCommands } from '@/depot/pallets/commands'
 import { PalletRepository } from '@/depot/pallets/repository'
+import { PickupRepository } from '@/depot/pickups/repository'
 import { ProvisionalCommands } from '@/depot/provisional/commands'
 import { ReceptionCommands } from '@/depot/receptions/commands'
 import { ReceptionRepository } from '@/depot/receptions/repository'
 import { StockRepository } from '@/depot/stock/repository'
+import { TransferRepository } from '@/depot/transfers/repository'
 import type { PrinterAdapter } from '@/labels/adapters'
 import type { LabelContent, LabelKind } from '@/labels/document'
 import { LabelHistory } from '@/labels/history'
@@ -33,6 +36,10 @@ export interface DepotFloorServices {
   labelContent: (kind: LabelKind, id: string, depotId: string) => Promise<LabelContent | null>
   printers: PrinterAdapter[]
   labelHistory: LabelHistory
+  /** Retraits client, transferts entre dépôts, inventaires : lus et préparés hors ligne. */
+  pickups: PickupRepository
+  transfers: TransferRepository
+  inventory: InventoryRepository
 }
 
 export function depotFloorServices(db: Db, settings: Settings, token: () => Promise<string | null>): DepotFloorServices {
@@ -46,5 +53,8 @@ export function depotFloorServices(db: Db, settings: Settings, token: () => Prom
     labelContent: (kind, id, depotId) => labelContent(kind, id, depotId, { stock: new StockRepository(db), pallets: new PalletRepository(db), locations: new LocationRepository(db), outbox: new Outbox(db) }),
     printers: printers(),
     labelHistory: new LabelHistory(db),
+    pickups: new PickupRepository(db),
+    transfers: new TransferRepository(db),
+    inventory: new InventoryRepository(db),
   }
 }

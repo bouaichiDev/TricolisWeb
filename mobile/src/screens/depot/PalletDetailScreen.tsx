@@ -84,7 +84,6 @@ export function PalletDetailScreen({ depotId, id, onBack }: { depotId: string; i
             <View style={styles.actions}>
               <Button label={placing ? t.cancel : pallet.locationId === null ? t.place : t.move} icon="mapPin" size="sm" variant={placing ? 'secondary' : 'primary'} inline onPress={() => setPlacing((value) => !value)} testID="pallet-place" />
               <Button label={fr.depotLabels.open} icon="file" size="sm" variant="secondary" inline onPress={() => router.push(`/depot/label?kind=pallet&id=${pallet.id}&depot=${depotId}`)} testID="pallet-label" />
-              <Button label={fr.depotLabels.open} icon="file" size="sm" variant="secondary" inline onPress={() => router.push(`/depot/label?kind=pallet&id=${pallet.id}&depot=${depotId}`)} testID="pallet-label" />
               <Button label={t.dismantle} icon="close" size="sm" variant="secondary" inline onPress={() => setConfirming(true)} testID="pallet-dismantle" />
             </View>
           ) : null}

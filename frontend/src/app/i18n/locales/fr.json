@@ -897,6 +897,20 @@
       "code": "Code",
       "name": "Nom",
       "status": "Statut"
+    },
+    "labelPrints": {
+      "title": "Impressions d’étiquette",
+      "empty": "Aucune impression déclarée.",
+      "reasons": {
+        "new": "Première impression",
+        "reprint": "Réimpression",
+        "damaged_barcode": "Code abîmé",
+        "external_non_compliant": "Étiquette externe non conforme"
+      },
+      "outcomes": {
+        "dispatched": "Envoyée à l’impression (sans confirmation matérielle)",
+        "failed": "Échec"
+      }
     }
   },
   "catalogs": {
@@ -4400,7 +4414,10 @@
     "title": "Opérations dépôt",
     "description": "Ce que les dépôts enregistrent sur le terrain et qu’un responsable suit, rapproche ou valide.",
     "tabs": {
-      "provisional": "Colis sans fiche"
+      "provisional": "Colis sans fiche",
+      "pickups": "Retraits client",
+      "transfers": "Transferts",
+      "inventories": "Inventaires"
     },
     "provisional": {
       "status": {
@@ -4433,6 +4450,109 @@
       "confirm": "Rapprocher",
       "createNeedsReception": "La création demande un client et une réception connus.",
       "createForbidden": "La création exceptionnelle demande le droit packages.create_exceptional."
+    },
+    "pickups": {
+      "due": "Retraits attendus",
+      "done": "Retraits remis",
+      "emptyDue": "Aucun retrait attendu.",
+      "emptyDone": "Aucun retrait remis.",
+      "remaining": "{{left}} sur {{total}} à remettre",
+      "fields": {
+        "order": "Commande",
+        "customer": "Client",
+        "contact": "Destinataire prévu",
+        "packages": "Colis",
+        "absent": "Absents du stock",
+        "pickedUpAt": "Remis le",
+        "depot": "Dépôt",
+        "recipient": "Bénéficiaire",
+        "identity": "Pièce présentée",
+        "status": "Remise"
+      },
+      "roles": {
+        "customer": "client",
+        "proxy": "mandataire"
+      },
+      "identity": {
+        "id_card": "Carte d’identité",
+        "passport": "Passeport",
+        "driving_license": "Permis",
+        "residence_permit": "Titre de séjour",
+        "other": "Autre"
+      },
+      "status": {
+        "complete": "Complète",
+        "partial": "Partielle"
+      }
+    },
+    "transfers": {
+      "empty": "Aucun transfert.",
+      "received": "Reçu",
+      "inTransit": "En route",
+      "status": {
+        "preparing": "En préparation",
+        "shipped": "Expédié",
+        "cancelled": "Annulé"
+      },
+      "arrival": {
+        "expected": "attendus",
+        "received": "reçus",
+        "missing": "manquants"
+      },
+      "fields": {
+        "reference": "Référence",
+        "route": "Départ → arrivée",
+        "status": "État",
+        "packages": "Colis",
+        "arrival": "À l’arrivée",
+        "transport": "Transport",
+        "shippedAt": "Expédié le"
+      }
+    },
+    "inventories": {
+      "empty": "Aucun inventaire.",
+      "open": "Voir",
+      "review": "Examiner les écarts",
+      "decided": "Décision enregistrée.",
+      "noStockEffect": "Les écarts sont calculés à la lecture. Valider ou rejeter ne corrige jamais le stock : traitez chaque écart avec les outils existants (anomalie, rangement).",
+      "summary": "{{expected}} attendus · {{scanned}} scans · {{found}} trouvés · {{misplaced}} mal rangés · {{missing}} manquants · {{unexpected}} inattendus · {{duplicates}} doublons",
+      "sections": {
+        "missing": "Manquants",
+        "misplaced": "Mal rangés",
+        "unexpected": "Inattendus",
+        "duplicates": "Doublons"
+      },
+      "reasons": {
+        "unknown_code": "code inconnu ou ambigu",
+        "already_out": "déjà sorti (livré ou dans un camion)",
+        "in_transfer": "expédié vers un autre dépôt",
+        "outside_scope": "au dépôt, hors périmètre",
+        "elsewhere": "ailleurs (autre dépôt ou jamais reçu)"
+      },
+      "expectedAt": "attendu en {{code}}",
+      "seenAt": "vu en {{code}}",
+      "note": "Note de décision (obligatoire pour rejeter)",
+      "validate": "Valider les écarts",
+      "reject": "Rejeter",
+      "scope": {
+        "depot": "Tout le dépôt",
+        "zone": "Zone",
+        "location": "Emplacement"
+      },
+      "status": {
+        "open": "En cours",
+        "submitted": "Soumis, à valider",
+        "validated": "Validé",
+        "rejected": "Rejeté"
+      },
+      "fields": {
+        "reference": "Référence",
+        "depot": "Dépôt",
+        "scope": "Périmètre",
+        "status": "État",
+        "scans": "Scans",
+        "startedAt": "Ouvert le"
+      }
     }
   }
 }

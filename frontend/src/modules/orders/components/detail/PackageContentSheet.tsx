@@ -11,6 +11,7 @@ import {
 import type { LineUsage } from '../../schemas/orderAllocations'
 import type { OrderLine, OrderPackage, OrderService } from '../../types/orderDetail'
 import { OrderPackageFields } from './OrderPackageFields'
+import { LabelPrintsPanel } from '@/modules/packages/components/LabelPrintsPanel'
 import { PackageBarcodesPanel } from '@/modules/packages/components/PackageBarcodesPanel'
 
 import { PackageLinesEditor } from './PackageLinesEditor'
@@ -77,6 +78,7 @@ export function PackageContentSheet({
 
             <div className="border-t pt-4">
               <PackageBarcodesPanel packageId={pkg.id} barcode={pkg.barcode ?? null} />
+              <LabelPrintsPanel packageId={pkg.id} />
             </div>
 
             <div className="border-t pt-4">

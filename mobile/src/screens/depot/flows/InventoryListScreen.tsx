@@ -6,6 +6,7 @@ import { useInventories } from '@/depot/flows/useFlows'
 import type { InventoryScope } from '@/depot/inventory/repository'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
+import { useReloadOnFocus } from '@/runtime/useReloadOnFocus'
 import { ActionRow, Banner, Button, Card, EmptyState, FormSheet, ListRow, ListScreen, spacing, StageBadge, TextField } from '@/ui'
 
 import { ChoiceChip } from '../../driver/ChoiceChip'
@@ -22,7 +23,8 @@ export function InventoryListScreen({ onBack }: { onBack?: () => void }) {
   const { runner } = useSync()
   const access = useDepotAccess()
   const { depotId } = useDepotChoice()
-  const { data: list } = useInventories(depotId)
+  const { data: list, reload } = useInventories(depotId)
+  useReloadOnFocus(reload)
   const zones = useLocationZones(depotId)
   const [creating, setCreating] = useState(false)
   const [scope, setScope] = useState<InventoryScope>('depot')

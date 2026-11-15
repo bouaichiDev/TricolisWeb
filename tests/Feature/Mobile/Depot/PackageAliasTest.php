@@ -5,6 +5,7 @@ use App\Modules\Mobile\Sync\DepotTours;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageBarcode;
 use App\Modules\Receptions\Models\ReceptionPackage;
+use App\Modules\Stock\Models\StockLocation;
 use Illuminate\Support\Str;
 use Tests\Support\DriverLoading;
 use Tests\Support\MobileUsers;
@@ -74,4 +75,16 @@ it('au back-office : historique et désactivation motivée ; un colis d’ailleu
 
     $api()->getJson("/api/v1/packages/{$this->b1->id}/barcodes")->assertOk()->assertJsonPath('data.0.code', 'EXT-BO');
     $api()->getJson('/api/v1/packages/'.Package::factory()->create()->id.'/barcodes')->assertNotFound();
+});
+
+it('renvoie le colis dans le flux différentiel du dépôt avec son nouveau code (vu sur le téléphone)', function (): void {
+    $location = StockLocation::create(['depot_id' => $this->depotId, 'location_code' => 'A-01', 'barcode' => 'A-01', 'status' => 'active']);
+    $this->b1->forceFill(['current_stock_location_id' => $location->id])->save();
+    // Au-delà du recouvrement du curseur (`mobile.sync.cursor_overlap_seconds`) : seul un colis touché depuis revient.
+    $this->travel(10)->minutes();
+    $cursor = $this->withHeaders($this->agent)->getJson("/api/v1/mobile/sync/bootstrap?scope=depot:{$this->depotId}")->assertOk()->json('cursor');
+    ($this->alias)('EXT-DRV-1');
+    $changes = $this->withHeaders($this->agent)->getJson("/api/v1/mobile/sync/changes?scope=depot:{$this->depotId}&since={$cursor}")->assertOk()->json('upserts.packages');
+
+    expect(collect($changes)->firstWhere('id', $this->b1->id)['aliases'] ?? null)->toBe(['EXT-DRV-1']);
 });

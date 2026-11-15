@@ -24,7 +24,12 @@ namespace App\Modules\Mobile\Sync;
 final class SnapshotEtag
 {
     /** @var list<string> */
-    private const array SNAPSHOTS = ['tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'stockLocations', 'truckRestitutions', 'receptionExceptions'];
+    // Toute liste que l'appareil tient pour un instantané (`mobile/src/offline/cache.ts`, `snapshot: true`) doit y être :
+    // sur une empreinte inchangée, l'appareil les écarte toutes, et une liste absente d'ici ne lui arriverait jamais.
+    private const array SNAPSHOTS = [
+        'tours', 'tourPackages', 'tourStops', 'tourReturns', 'driverActivities', 'stockLocations', 'truckRestitutions', 'receptionExceptions',
+        'pallets', 'depotDocks', 'depotPickups', 'depotTransfers', 'packageInventories', 'transferDepots',
+    ];
 
     /**
      * @param  array<string, list<array<string, mixed>>>  $upserts

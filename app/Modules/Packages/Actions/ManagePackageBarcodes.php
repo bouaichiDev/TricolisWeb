@@ -42,6 +42,8 @@ final readonly class ManagePackageBarcodes
             $alias = $existing ?? new PackageBarcode(['organization_id' => $organizationId, 'package_id' => $package->id, 'code' => $code]);
             $alias->forceFill(['status' => PackageBarcode::ACTIVE, 'reason' => $reason, 'created_by' => $context->user?->id, 'deactivated_by' => null, 'deactivated_at' => null])->save();
             $this->audit->execute($context->organizationId, $context->user, 'package.barcode_added', $package, null, ['code' => $code, 'reason' => $reason], null, $context->ipAddress);
+            // Le colis change de codes : le flux différentiel des appareils doit le renvoyer (dépôt, chauffeur).
+            $package->touch();
 
             return $alias;
         });
@@ -56,6 +58,7 @@ final readonly class ManagePackageBarcodes
             }
             $locked->forceFill(['status' => PackageBarcode::INACTIVE, 'deactivated_by' => $context->user?->id, 'deactivated_at' => now(), 'reason' => $reason])->save();
             $this->audit->execute($context->organizationId, $context->user, 'package.barcode_deactivated', $locked->package, ['code' => $locked->code], ['reason' => $reason], null, $context->ipAddress);
+            $locked->package?->touch();
 
             return $locked;
         });

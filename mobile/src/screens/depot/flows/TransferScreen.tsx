@@ -76,7 +76,7 @@ export function TransferScreen({ depotId, id, onBack }: { depotId: string; id: s
       empty={<EmptyState icon="package" title={t.hintAdd} testID="transfer-empty" />}
       header={(
         <View style={styles.header}>
-          <Text style={[type.label, { color: palette.text }]} testID="transfer-status">{[t.statuses[transfer.status], t.counts(loaded, transfer.lines.length), transfer.transport].filter(Boolean).join(' · ')}</Text>
+          <Text style={[type.label, { color: palette.text }]} testID="transfer-status">{[t.statuses[transfer.status], t.counts(transfer.lines.filter((line) => line.status !== 'planned').length, transfer.lines.length), transfer.transport].filter(Boolean).join(' · ')}</Text>
           {transfer.local ? <StageBadge stage="device" label={t.local} /> : null}
           {transfer.waiting > 0 ? <StageBadge stage="device" label={t.waiting(transfer.waiting)} /> : null}
           {transfer.problem ? (

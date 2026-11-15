@@ -65,7 +65,7 @@ export function HandoverSheet({ visible, missing, onSave, onClose }: HandoverShe
         <ChoiceChip label={t.noIdentity} selected={identity === null} onPress={() => setIdentity(null)} testID="handover-identity-none" />
         {IDENTITY_TYPES.map((value) => <ChoiceChip key={value} label={t.identityTypes[value]} selected={identity === value} onPress={() => setIdentity(value)} testID={`handover-identity-${value}`} />)}
       </View>
-      {identity !== null ? <TextField label={t.last4} value={last4} onChangeText={(value) => setLast4(value.replace(/[^A-Za-z0-9]/g, '').slice(-4))} maxLength={4} autoCapitalize="characters" testID="handover-last4" /> : null}
+      {identity !== null ? <TextField label={t.last4} value={last4} onChangeText={(value) => setLast4(value.replace(/[^A-Za-z0-9]/g, '').slice(-4))} autoCapitalize="characters" testID="handover-last4" /> : null}
       <Text style={[type.caption, { color: palette.muted }]}>{t.privacy}</Text>
       {missing > 0 ? <Banner tone="warning" message={t.missing(missing)} testID="handover-partial" /> : null}
       {missing > 0 ? <TextField label={t.missingReason} value={reason} onChangeText={setReason} multiline maxLength={500} testID="handover-missing-reason" /> : null}

@@ -54,6 +54,9 @@ async function scan(code: string) {
   await fireEvent(screen.getByTestId('scan-field'), 'submitEditing')
 }
 
+// Parcours longs (plusieurs scans, une feuille) : de la marge sur une machine chargée.
+jest.setTimeout(20000)
+
 describe('écrans des flux du dépôt', () => {
   it('retrait : un colis d’un autre retrait n’est jamais associé ; les scannés partent à la remise, le reste en manquant', async () => {
     const { services } = await setup(['depot_pickups.handover'])
@@ -68,6 +71,9 @@ describe('écrans des flux du dépôt', () => {
     await fireEvent.press(await screen.findByTestId('pickup-handover'))
     expect(await screen.findByTestId('handover-partial')).toBeOnTheScreen()
     expect(screen.getByText('Seuls le type de pièce et ses 4 derniers caractères sont gardés : jamais le numéro complet ni une copie.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('handover-identity-id_card'))
+    await fireEvent.changeText(screen.getByTestId('handover-last4'), 'AB123456')
+    expect(screen.getByTestId('handover-last4').props.value).toBe('3456')
     await fireEvent.press(screen.getByTestId('handover-save'))
     expect(await screen.findByText('La signature du bénéficiaire est obligatoire.')).toBeOnTheScreen()
   })

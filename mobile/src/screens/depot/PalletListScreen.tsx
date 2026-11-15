@@ -6,6 +6,7 @@ import type { PalletView } from '@/depot/pallets/types'
 import { usePalletList } from '@/depot/pallets/usePallets'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
+import { useReloadOnFocus } from '@/runtime/useReloadOnFocus'
 import { Button, Card, EmptyState, ListRow, ListScreen, StageBadge } from '@/ui'
 
 import { useDepotAccess, useDepotChoice } from './DepotPicker'
@@ -20,7 +21,8 @@ export function PalletListScreen({ onBack }: { onBack?: () => void }) {
   const { runner } = useSync()
   const access = useDepotAccess()
   const { depotId } = useDepotChoice()
-  const { data: list } = usePalletList(depotId)
+  const { data: list, reload } = usePalletList(depotId)
+  useReloadOnFocus(reload)
   const [notice, setNotice] = useState<ScanNotice | null>(null)
   const open = (pallet: Pick<PalletView, 'id'>) => router.push(`/depot/pallets/${pallet.id}?depot=${depotId}`)
 

@@ -5,7 +5,8 @@ import { StyleSheet, View } from 'react-native'
 import { useTransfers } from '@/depot/flows/useFlows'
 import { fr } from '@/i18n/fr'
 import { useServices, useSync } from '@/runtime/AppProvider'
-import { ActionRow, Banner, Button, Card, EmptyState, FormSheet, ListRow, ListScreen, Segmented, spacing, StageBadge, TextField } from '@/ui'
+import { useReloadOnFocus } from '@/runtime/useReloadOnFocus'
+import { ActionRow, Banner, Button, Card, EmptyState, FormSheet, ListRow, ListScreen, Segmented, spacing, Text, TextField, type, usePalette } from '@/ui'
 
 import { ChoiceChip } from '../../driver/ChoiceChip'
 import { useDepotAccess, useDepotChoice } from '../DepotPicker'
@@ -18,8 +19,10 @@ export function TransferListScreen({ onBack }: { onBack?: () => void }) {
   const { transfers } = useServices()
   const { runner } = useSync()
   const access = useDepotAccess()
+  const palette = usePalette()
   const { depotId } = useDepotChoice()
-  const { data } = useTransfers(depotId)
+  const { data, reload } = useTransfers(depotId)
+  useReloadOnFocus(reload)
   const [tab, setTab] = useState<'out' | 'in'>('out')
   const [creating, setCreating] = useState(false)
   const [destination, setDestination] = useState<string | null>(null)
@@ -57,8 +60,9 @@ export function TransferListScreen({ onBack }: { onBack?: () => void }) {
             title={transfer.reference}
             subtitle={t.route(transfer.fromDepotName, transfer.toDepotName)}
             meta={[t.statuses[transfer.status], transfer.status === 'shipped' ? (transfer.received ? t.received : t.inTransit) : null,
-              t.counts(transfer.lines.filter((line) => line.status !== 'planned').length, transfer.lines.length)].filter(Boolean).join(' · ')}
-            trailing={transfer.waiting > 0 ? <StageBadge stage="device" label={t.waiting(transfer.waiting)} /> : null}
+              t.counts(transfer.lines.filter((line) => line.status !== 'planned').length, transfer.lines.length),
+              // Dans la ligne, pas en badge : un badge large écrasait la référence et le trajet sur un écran étroit.
+              transfer.waiting > 0 ? t.waiting(transfer.waiting) : null].filter(Boolean).join(' · ')}
             onPress={() => open(transfer.id)}
             testID={`transfer-${transfer.reference}`}
           />
@@ -66,6 +70,7 @@ export function TransferListScreen({ onBack }: { onBack?: () => void }) {
       )}
     >
       <FormSheet visible={creating} title={t.createTitle} onClose={() => setCreating(false)}>
+        <Text style={[type.label, { color: palette.muted }]}>{t.destination}</Text>
         {data.depots.length === 0 ? <Banner tone="warning" message={t.noDestination} /> : null}
         <View style={styles.chips}>
           {data.depots.map((depot) => <ChoiceChip key={depot.id} label={depot.name} selected={destination === depot.id} onPress={() => setDestination(depot.id)} testID={`transfer-to-${depot.name}`} />)}

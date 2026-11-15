@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { usePickups } from '@/depot/flows/useFlows'
 import { fr } from '@/i18n/fr'
 import { useServices } from '@/runtime/AppProvider'
+import { useReloadOnFocus } from '@/runtime/useReloadOnFocus'
 import { Card, EmptyState, ListRow, ListScreen, StageBadge } from '@/ui'
 
 import { useDepotChoice } from '../DepotPicker'
@@ -16,7 +17,8 @@ export function PickupListScreen({ onBack }: { onBack?: () => void }) {
   const router = useRouter()
   const { pickups } = useServices()
   const { depotId } = useDepotChoice()
-  const { data: list } = usePickups(depotId)
+  const { data: list, reload } = usePickups(depotId)
+  useReloadOnFocus(reload)
   const [notice, setNotice] = useState<ScanNotice | null>(null)
   const open = (id: string, code?: string) => router.push(`/depot/pickups/${id}?depot=${depotId}${code ? `&code=${encodeURIComponent(code)}` : ''}`)
 

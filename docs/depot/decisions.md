@@ -91,3 +91,12 @@ réclamation sans message de confirmation. Photos de refus et de réclamation no
 15. Reconditionnement (retirer des articles d'un colis) : que deviennent les unités retirées (nouveau colis,
     retour au stock, perte) ?
 16. Shipment multi-commandes : faut-il regrouper des colis de commandes différentes (table nouvelle) ?
+
+### Finalisation du mobile dépôt (2026-11-15)
+17. Retrait client : quel(s) code(s) de service désignent un retrait au dépôt (`DEPOT_PICKUP_SERVICE_CODES`) ? Faut-il
+    une transition `→ completed` déclarée pour ce service au référentiel (sinon le service garde son statut) ?
+18. Transfert : la commande transférée doit-elle changer de dépôt (`orders.depot_id`) pour être planifiée depuis le
+    dépôt d'arrivée ? Un colis manquant à l'arrivée doit-il ouvrir une anomalie d'office ?
+19. Inventaire : qui reçoit `inventory.validate` ? Un écart validé doit-il ouvrir automatiquement une anomalie ou une
+    demande de régularisation (aujourd'hui : aucun effet, le responsable agit à part) ?
+20. Impression : modèles d'imprimante et langage (voir `docs/depot/impression.md`).

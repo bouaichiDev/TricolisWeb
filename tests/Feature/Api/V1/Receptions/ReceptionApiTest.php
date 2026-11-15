@@ -38,7 +38,7 @@ it('détaille la réception avec ses compteurs et ses colis', function (): void 
         ->assertOk()->assertJsonPath('data.presence', 'received')->assertJsonPath('data.version', 2);
 
     ($this->agent)()->getJson($this->url)->assertOk()
-        ->assertJsonPath('data.counts', ['total' => 2, 'expected' => 1, 'received' => 1, 'missing' => 0, 'damaged' => 1])
+        ->assertJsonPath('data.counts', ['total' => 2, 'expected' => 1, 'received' => 1, 'missing' => 0, 'damaged' => 1, 'refused' => 0])
         ->assertJsonPath('data.status', 'in_progress');
     ($this->agent)()->getJson("{$this->url}/packages?presence=expected")->assertOk()->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.barcode', 'B-2');

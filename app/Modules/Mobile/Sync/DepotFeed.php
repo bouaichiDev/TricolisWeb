@@ -49,7 +49,7 @@ final class DepotFeed
     /** Sans droit de voir les réceptions (`receptions.view`) : ni réception, ni colis du stock. Les emplacements restent : ils ne disent rien d'un colis. */
     private const array NO_RECEPTIONS = ['receptions' => [], 'receptionPackages' => [], 'packages' => [], 'receptionExceptions' => []];
 
-    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns) {}
+    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns, private readonly DepotPallets $pallets) {}
 
     /**
      * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
@@ -59,7 +59,7 @@ final class DepotFeed
         if (! $withReceptions) {
             return [
                 'entities' => $after === null
-                    ? [...self::NO_RECEPTIONS, 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+                    ? [...self::NO_RECEPTIONS, 'stockLocations' => $this->stock->locations($depotId), 'pallets' => $this->pallets->snapshot($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
                         ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
                     : ['packages' => []],
                 'complete' => true,
@@ -83,7 +83,7 @@ final class DepotFeed
 
         return [
             'entities' => $after === null
-                ? [...$entities, 'receptionExceptions' => ReceptionExceptionRows::openAt($organizationId, $depotId), 'stockLocations' => $this->stock->locations($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
+                ? [...$entities, 'receptionExceptions' => ReceptionExceptionRows::openAt($organizationId, $depotId), 'stockLocations' => $this->stock->locations($depotId), 'pallets' => $this->pallets->snapshot($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
                     ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
                 : $entities,
             'complete' => false,
@@ -97,7 +97,7 @@ final class DepotFeed
     public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true): array
     {
         $snapshots = [
-            'stockLocations' => $this->stock->locations($depotId),
+            'stockLocations' => $this->stock->locations($depotId), 'pallets' => $this->pallets->snapshot($depotId),
             ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
             ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS),
         ];

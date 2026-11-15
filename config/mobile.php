@@ -17,6 +17,10 @@ use App\Modules\Mobile\Sync\Handlers\DriverActivityEndHandler;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityStartHandler;
 use App\Modules\Mobile\Sync\Handlers\FinishPreparationHandler;
 use App\Modules\Mobile\Sync\Handlers\LoadHandler;
+use App\Modules\Mobile\Sync\Handlers\PalletCreateHandler;
+use App\Modules\Mobile\Sync\Handlers\PalletPackageHandler;
+use App\Modules\Mobile\Sync\Handlers\PalletPackageRemoveHandler;
+use App\Modules\Mobile\Sync\Handlers\PalletStoreHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\ProofHandler;
@@ -90,6 +94,7 @@ return [
         ReceptionPhotoHandler::class,
         ReportReceptionExceptionHandler::class,
         StorePackageHandler::class,
+        PalletCreateHandler::class, PalletPackageHandler::class, PalletPackageRemoveHandler::class, PalletStoreHandler::class,
         PrepareHandler::class, FinishPreparationHandler::class,
         PreparePhotoHandler::class,
         LoadHandler::class,

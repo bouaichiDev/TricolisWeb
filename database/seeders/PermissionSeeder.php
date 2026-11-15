@@ -279,6 +279,8 @@ class PermissionSeeder extends Seeder
         ['code' => 'packages.link_order_exceptional', 'name' => 'Associer exceptionnellement un colis à une réception', 'module' => 'packages', 'action' => 'link_order_exceptional'],
         ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
         // Quais de dépôt (écart 9) : où une tournée préparée attend son chargement.
+        // Palettes physiques du dépôt : créer, charger, placer, démonter.
+        ['code' => 'pallets.manage', 'name' => 'Gérer les palettes du dépôt', 'module' => 'pallets', 'action' => 'manage'],
         ['code' => 'depot_docks.manage', 'name' => 'Gérer les quais des dépôts', 'module' => 'depot_docks', 'action' => 'manage'],
         // Application mobile : chaque permission ouvre un espace.
         ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],

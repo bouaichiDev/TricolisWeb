@@ -54,6 +54,7 @@ use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Models\PackageAnomalyReintegration;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Models\PackageOrderLine;
+use App\Modules\Pallets\Models\Pallet;
 use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
 use App\Modules\ProviderPortal\Models\ProviderUser;
 use App\Modules\ProviderPortal\Models\ProviderUserInvitation;
@@ -248,6 +249,8 @@ final class MorphMap
 
     public const string TOUR_PREPARATION = 'tour_preparation';
 
+    public const string PALLET = 'pallet';
+
     public const string DEPOT_USER = 'depot_user';
 
     public const string MOBILE_OPERATION = 'mobile_operation';
@@ -341,6 +344,7 @@ final class MorphMap
             self::EXCEPTIONAL_CREATION => ExceptionalCreation::class,
             self::DEPOT_DOCK => DepotDock::class,
             self::TOUR_PREPARATION => TourPreparation::class,
+            self::PALLET => Pallet::class,
             self::MOBILE_OPERATION => MobileOperation::class,
             self::MOBILE_DEVICE => MobileDevice::class,
             self::DEPOT_USER => DepotUser::class,

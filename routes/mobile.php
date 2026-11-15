@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Mobile\DepotDashboardController;
 use App\Http\Controllers\Api\V1\Mobile\MobileAuthController;
 use App\Http\Controllers\Api\V1\Mobile\PackageLabelController;
 use App\Http\Controllers\Api\V1\Mobile\PackagePhotoController;
@@ -25,6 +26,7 @@ Route::middleware(['auth:sanctum', 'mobile.context', 'throttle:mobile'])->group(
     Route::get('auth/me', [MobileAuthController::class, 'me'])->name('auth.me');
     Route::post('auth/logout', [MobileAuthController::class, 'logout'])->name('auth.logout');
     Route::get('packages/{package}/label', [PackageLabelController::class, 'show'])->name('packages.label');
+    Route::get('depots/{depot}/dashboard', [DepotDashboardController::class, 'show'])->name('depots.dashboard');
     Route::get('packages/{package}/photos', [PackagePhotoController::class, 'index'])->name('packages.photos.index');
     Route::get('packages/{package}/photos/{document}', [PackagePhotoController::class, 'show'])->name('packages.photos.show');
 });

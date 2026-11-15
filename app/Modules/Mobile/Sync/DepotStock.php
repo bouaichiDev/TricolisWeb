@@ -127,7 +127,10 @@ final class DepotStock
             ->whereNotIn('id', AnomalyStockHold::packages())
             ->where(fn (Builder $here) => $here->whereIn('current_stock_location_id', StockLocation::select('id')->where('depot_id', $depotId))
                 ->orWhere(fn (Builder $received) => $received->whereNull('current_stock_location_id')
-                    ->whereIn('id', $this->received($organizationId, $depotId, ReceptionWindow::within(...)))));
+                    ->whereIn('id', $this->received($organizationId, $depotId, ReceptionWindow::within(...))))
+                // Sur une palette active du dépôt, pas encore placée : le colis est là.
+                ->orWhereIn('id', DB::table('pallet_packages')->join('pallets', 'pallets.id', '=', 'pallet_packages.pallet_id')
+                    ->where('pallets.depot_id', $depotId)->where('pallets.status', 'active')->select('pallet_packages.package_id')));
     }
 
     /**

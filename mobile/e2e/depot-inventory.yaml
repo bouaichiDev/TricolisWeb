@@ -1,0 +1,51 @@
+# Un agent de dépôt ouvre un inventaire de tout le dépôt, scanne l'emplacement A-01 (LOC-A01) puis le colis B-1,
+# soumet sans rien corriger au stock (un responsable décide au back-office), puis synchronise.
+# Écrit, jamais exécuté : Maestro n'est pas installé sur le poste ; le même parcours a été joué à la main sur le
+# téléphone branché (docs/captures/2026-11-15-telephone/32 à 36).
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- scrollUntilVisible:
+    element:
+      id: "quick-inventory"
+- tapOn:
+    id: "quick-inventory"
+- tapOn:
+    id: "inventory-create"
+- tapOn:
+    id: "inventory-scope-depot"
+- tapOn:
+    id: "inventory-open"
+- tapOn:
+    id: "scan-field"
+- inputText: "LOC-A01"
+- pressKey: Enter
+- assertVisible: "Emplacement A-01 : scannez ses colis."
+- inputText: "B-1"
+- pressKey: Enter
+- hideKeyboard
+- tapOn:
+    id: "inventory-submit"
+# La feuille de confirmation répète le libellé : son bouton est le second « Soumettre l’inventaire ».
+- tapOn:
+    text: "Soumettre l’inventaire"
+    index: 1
+- assertVisible:
+    id: "inventory-submitted"

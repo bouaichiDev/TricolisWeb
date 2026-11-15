@@ -48,12 +48,13 @@ php artisan serve --env=testing --host=0.0.0.0
 | 12 | `depot-return.yaml` | agent | confirmation de R-2, clôture, M-3 manquant | 10, 11 |
 | 13 | `restitution.yaml` | chauffeur puis agent | X-1 restitué sans rouvrir T-REPRISE, confirmé au dépôt | — |
 | 14 | `resume-service.yaml` | chauffeur | montage commencé hors ligne, application fermée deux fois : prestation, chronomètre et saisie retrouvés | 7, sur une base fraîche |
+| 15 | `depot-inventory.yaml` | agent | inventaire du dépôt : A-01 puis B-1, soumission sans effet sur le stock | 3 |
 
 Lancer un fichier à la fois, dans cet ordre (`mobile/`) : on ne s'appuie pas sur l'ordre que Maestro donnerait à un dossier entier.
 
 ```bash
 for flow in login-and-sync depot-reception depot-store depot-prepare offline driver-breaks driver-loading driver-delivery \
-  driver-service driver-return driver-complete depot-return restitution resume-service; do
+  driver-service driver-return driver-complete depot-return restitution resume-service depot-inventory; do
   maestro test "e2e/$flow.yaml" || break
 done
 ```

@@ -68,7 +68,7 @@ final readonly class LinkPackageExceptionally
     private function package(Reception $reception, string $barcode): Package
     {
         $package = $barcode === '' ? null : Package::with('order:id,organization_id,customer_id,order_number')
-            ->where('barcode', $barcode)->whereHas('order', static fn ($order) => $order->where('organization_id', $reception->organization_id))
+            ->withCode($barcode)->whereHas('order', static fn ($order) => $order->where('organization_id', $reception->organization_id))
             ->lockForUpdate()->first();
 
         if ($package === null) {

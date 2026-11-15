@@ -56,7 +56,7 @@ final class OperationReferences
         }
         if (is_string($payload['packageBarcode'] ?? null) && trim($payload['packageBarcode']) !== '') {
             // Un code-barres peut désigner plusieurs colis de l'organisation : on les garde tous, mieux vaut trop protéger.
-            Package::where('barcode', trim($payload['packageBarcode']))->whereHas('order', $inOrder)->limit(20)->pluck('id')->each(static fn (string $packageId) => $add(MorphMap::PACKAGE, $packageId));
+            Package::withCode($payload['packageBarcode'])->whereHas('order', $inOrder)->limit(20)->pluck('id')->each(static fn (string $packageId) => $add(MorphMap::PACKAGE, $packageId));
         }
         if (($reception = $id('receptionId')) !== null) {
             $add(MorphMap::RECEPTION, Reception::where('organization_id', $organizationId)->whereKey($reception)->value('id'));

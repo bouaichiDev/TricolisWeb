@@ -46,7 +46,7 @@ final readonly class CreateExceptionalPackage
             $exception = $this->guard->reportedUnknown($locked, $data->receptionExceptionId, $data->barcode);
             $order = $this->order($locked, $data->orderId);
 
-            if ($data->barcode === '' || Package::where('barcode', $data->barcode)->exists()) {
+            if ($data->barcode === '' || Package::withCode($data->barcode)->exists()) {
                 throw ValidationException::withMessages(['barcode' => ['Un colis porte déjà ce code-barres : associez-le plutôt que d’en créer un.']]);
             }
 

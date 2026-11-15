@@ -49,18 +49,20 @@ final class DepotFeed
     /** Sans droit de voir les réceptions (`receptions.view`) : ni réception, ni colis du stock. Les emplacements restent : ils ne disent rien d'un colis. */
     private const array NO_RECEPTIONS = ['receptions' => [], 'receptionPackages' => [], 'packages' => [], 'receptionExceptions' => []];
 
-    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns, private readonly DepotPallets $pallets) {}
+    public function __construct(private readonly DepotStock $stock, private readonly DepotTours $tours, private readonly DepotReturns $returns, private readonly DepotPallets $pallets, private readonly DepotWorkflows $workflows) {}
 
     /**
+     * @param  list<string>  $workflows  instantanés de flux ouverts au compte (`DepotWorkflows::allowed`)
      * @return array{entities: array<string, list<array<string, mixed>>>, complete: bool, next: string|null}
      */
-    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true): array
+    public function page(string $organizationId, string $depotId, ?string $after, int $size, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true, array $workflows = []): array
     {
+        $flows = $after === null ? $this->workflows->snapshot($organizationId, $depotId, $workflows) : [];
         if (! $withReceptions) {
             return [
                 'entities' => $after === null
                     ? [...self::NO_RECEPTIONS, 'stockLocations' => $this->stock->locations($depotId), 'pallets' => $this->pallets->snapshot($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
-                        ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
+                        ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS), ...$flows]
                     : ['packages' => []],
                 'complete' => true,
                 'next' => null,
@@ -84,7 +86,7 @@ final class DepotFeed
         return [
             'entities' => $after === null
                 ? [...$entities, 'receptionExceptions' => ReceptionExceptionRows::openAt($organizationId, $depotId), 'stockLocations' => $this->stock->locations($depotId), 'pallets' => $this->pallets->snapshot($depotId), ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
-                    ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS)]
+                    ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS), ...$flows]
                 : $entities,
             'complete' => false,
             'next' => $more ? $receptions->last()?->id : self::PACKAGES,
@@ -92,12 +94,14 @@ final class DepotFeed
     }
 
     /**
+     * @param  list<string>  $workflows
      * @return array{upserts: array<string, list<array<string, mixed>>>, tombstones: list<array{type: string, id: string}>}
      */
-    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true): array
+    public function changes(string $organizationId, string $depotId, CarbonImmutable $since, bool $withTours = true, bool $withReturns = true, bool $withReceptions = true, array $workflows = []): array
     {
         $snapshots = [
             'stockLocations' => $this->stock->locations($depotId), 'pallets' => $this->pallets->snapshot($depotId),
+            ...$this->workflows->snapshot($organizationId, $depotId, $workflows),
             ...($withTours ? $this->tours->snapshot($organizationId, $depotId) : self::NO_TOURS),
             ...($withReturns ? $this->returns->snapshot($organizationId, $depotId) : self::NO_RETURNS),
         ];

@@ -24,7 +24,7 @@ final class PackageRows
         $order = $package->order;
 
         return [
-            'id' => $package->id, 'barcode' => $package->barcode, 'reference' => $package->reference,
+            'id' => $package->id, 'barcode' => $package->barcode, 'aliases' => $package->aliasCodes(), 'reference' => $package->reference,
             'description' => $package->description, 'quantity' => self::number($package->quantity),
             'weight' => self::number($package->weight), 'status' => $package->status,
             'packageType' => $package->packageType?->name, 'groupingType' => $package->groupingType?->name,

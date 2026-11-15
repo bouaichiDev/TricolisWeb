@@ -48,7 +48,7 @@ final class ReturnRows
         $codes = ReturnCodes::all();
 
         return [
-            'servicePackageId' => $line->id, 'packageId' => $line->package_id, 'barcode' => $line->package?->barcode,
+            'servicePackageId' => $line->id, 'packageId' => $line->package_id, 'barcode' => $line->package?->barcode, 'aliases' => $line->package?->aliasCodes() ?? [],
             'customer' => ['code' => $order?->customer?->code, 'name' => $order?->customer?->name], 'orderNumber' => $order?->order_number,
             'status' => $line->status,
             'missing' => $reconciled && $scan !== null && $scan->confirmed_at === null && in_array($line->status, [...$codes['returnable'], $codes['unloaded']], true),

@@ -28,6 +28,9 @@ use App\Modules\CustomerPortal\Models\CustomerUserInvitation;
 use App\Modules\CustomerPortal\Models\PublicTrackingLink;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\CustomerSite;
+use App\Modules\DepotFlows\Models\DepotPickup;
+use App\Modules\DepotFlows\Models\DepotTransfer;
+use App\Modules\DepotFlows\Models\PackageInventory;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentLink;
 use App\Modules\Drivers\Models\Driver;
@@ -53,6 +56,7 @@ use App\Modules\Organizations\Models\Subscription;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Models\PackageAnomalyReintegration;
 use App\Modules\Packages\Models\Package;
+use App\Modules\Packages\Models\PackageBarcode;
 use App\Modules\Packages\Models\PackageOrderLine;
 use App\Modules\Pallets\Models\Pallet;
 use App\Modules\ProofOfDelivery\Models\ProofOfDelivery;
@@ -63,6 +67,7 @@ use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
 use App\Modules\Receptions\Models\ExceptionalCreation;
+use App\Modules\Receptions\Models\ProvisionalPackage;
 use App\Modules\Receptions\Models\Reception;
 use App\Modules\Receptions\Models\ReceptionException;
 use App\Modules\Receptions\Models\ReceptionPackage;
@@ -251,6 +256,16 @@ final class MorphMap
 
     public const string PALLET = 'pallet';
 
+    public const string PROVISIONAL_PACKAGE = 'provisional_package';
+
+    public const string PACKAGE_BARCODE = 'package_barcode';
+
+    public const string DEPOT_PICKUP = 'depot_pickup';
+
+    public const string DEPOT_TRANSFER = 'depot_transfer';
+
+    public const string PACKAGE_INVENTORY = 'package_inventory';
+
     public const string DEPOT_USER = 'depot_user';
 
     public const string MOBILE_OPERATION = 'mobile_operation';
@@ -345,6 +360,11 @@ final class MorphMap
             self::DEPOT_DOCK => DepotDock::class,
             self::TOUR_PREPARATION => TourPreparation::class,
             self::PALLET => Pallet::class,
+            self::PROVISIONAL_PACKAGE => ProvisionalPackage::class,
+            self::PACKAGE_BARCODE => PackageBarcode::class,
+            self::DEPOT_PICKUP => DepotPickup::class,
+            self::DEPOT_TRANSFER => DepotTransfer::class,
+            self::PACKAGE_INVENTORY => PackageInventory::class,
             self::MOBILE_OPERATION => MobileOperation::class,
             self::MOBILE_DEVICE => MobileDevice::class,
             self::DEPOT_USER => DepotUser::class,

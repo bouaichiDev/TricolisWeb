@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -10,6 +11,7 @@ import { Banner, Button, Card, type DetailLine, DetailLines, Icon, LoadingSkelet
 
 import { DepotClaimSheet } from './DepotClaimSheet'
 import { useDepotAccess } from './DepotPicker'
+import { PackageCodesSection } from './PackageCodesSection'
 import { PackagePhotos } from './PackagePhotos'
 
 interface PackageDetailProps {
@@ -24,7 +26,8 @@ interface PackageDetailProps {
  * de l'étiquette pour qui range ; réclamation sur le colis pour qui en a le droit (`claims.create`).
  */
 export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps) {
-  const { stock, labels, receptions } = useServices()
+  const router = useRouter()
+  const { stock, receptions } = useServices()
   const referentials = useReferentials()
   const types = useMemo(() => claimTypes(referentials), [referentials])
   const [claiming, setClaiming] = useState(false)
@@ -33,8 +36,6 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
   const access = useDepotAccess()
   const palette = usePalette()
   const { data: pkg, loading, reload } = usePackage(id, depotId)
-  const [printing, setPrinting] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
 
   if (pkg === null) {
     return (
@@ -52,18 +53,6 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
     ...(nature !== '' ? [{ text: nature, icon: 'package' as const }] : []),
   ]
 
-  async function print() {
-    setPrinting(true)
-    setNotice(null)
-    try {
-      await labels.print(id, depotId)
-    } catch {
-      setNotice(fr.stock.printFailed)
-    } finally {
-      setPrinting(false)
-    }
-  }
-
   async function keepServer(operationId: string) {
     await stock.commands.keepServerValue(operationId)
     await reload()
@@ -77,7 +66,7 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
       onBack={onBack}
       footer={access.store || access.claim ? (
         <>
-          {access.store ? <Button label={fr.stock.print} icon="file" busy={printing} onPress={() => { void print() }} testID="print-label" /> : null}
+          {access.store ? <Button label={fr.stock.print} icon="file" onPress={() => router.push(`/depot/label?kind=package&id=${pkg.id}&depot=${depotId}`)} testID="print-label" /> : null}
           {access.claim ? <Button label={fr.depotRefusal.claim.open} icon="alert" variant="secondary" onPress={() => setClaiming(true)} testID="claim-open" /> : null}
         </>
       ) : null}
@@ -98,7 +87,6 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
           </View>
         ) : null}
       </Card>
-      {notice ? <Banner tone="danger" message={notice} testID="print-error" /> : null}
       {claimed ? <Banner tone="info" message={fr.depotRefusal.claim.queued} testID="claim-queued" /> : null}
       <Card>
         <DetailLines lines={facts} />
@@ -110,6 +98,7 @@ export function PackageDetailScreen({ id, depotId, onBack }: PackageDetailProps)
           <Text key={`${line.articleCode ?? ''}-${index}`} style={[styles.line, { color: palette.text }]}>{fr.stock.contentLine(line.name, line.quantity)}</Text>
         ))}
       </Section>
+      <PackageCodesSection depotId={depotId} packageId={pkg.id} barcode={pkg.barcode} aliases={Array.isArray(pkg.aliases) ? (pkg.aliases as string[]) : []} canManage={access.aliases} onChanged={reload} />
       {access.receptions ? <PackagePhotos packageId={pkg.id} depotId={depotId} /> : null}
       <DepotClaimSheet
         code={claiming ? (pkg.barcode ?? pkg.id) : null}

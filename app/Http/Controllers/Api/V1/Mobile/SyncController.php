@@ -11,6 +11,7 @@ use App\Modules\Mobile\Actions\StoreMobileMedia;
 use App\Modules\Mobile\Services\CurrentMobileContext;
 use App\Modules\Mobile\Sync\ApplyOperations;
 use App\Modules\Mobile\Sync\DepotFeed;
+use App\Modules\Mobile\Sync\DepotWorkflows;
 use App\Modules\Mobile\Sync\DriverTours;
 use App\Modules\Mobile\Sync\Handlers\ConfirmReturnHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
@@ -77,11 +78,12 @@ class SyncController extends Controller
     /**
      * Ce que ce compte peut lire du flux d'un dépôt : ouvrir l'espace ne donne pas tout.
      *
-     * @return array{withTours: bool, withReturns: bool, withReceptions: bool}
+     * @return array{withTours: bool, withReturns: bool, withReceptions: bool, workflows: list<string>}
      */
     private function feedRights(CurrentMobileContext $context): array
     {
-        return ['withTours' => $context->can(PrepareHandler::PERMISSION), 'withReturns' => $context->can(ConfirmReturnHandler::PERMISSION), 'withReceptions' => $context->can(DepotFeed::VIEW_RECEPTIONS)];
+        return ['withTours' => $context->can(PrepareHandler::PERMISSION), 'withReturns' => $context->can(ConfirmReturnHandler::PERMISSION), 'withReceptions' => $context->can(DepotFeed::VIEW_RECEPTIONS),
+            'workflows' => DepotWorkflows::allowed($context)];
     }
 
     /** Un média hors ligne, dédoublonné par empreinte : 201 à la création, 200 au renvoi. */

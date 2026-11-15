@@ -1,3 +1,4 @@
+import { matchesCode } from '@/offline/codes'
 import { hasDeparted, returnCodes } from '@/driver/returns/inventory'
 import type { Referentials } from '@/offline/transport'
 
@@ -84,7 +85,7 @@ export function closeReport(view: ReturnView): CloseReport {
 
 /** Ce qu'un code scanné désigne dans ce retour ; rien n'est écrit. */
 export function findLine(view: ReturnView, code: string): ReturnScan {
-  const found = code.trim() === '' ? [] : view.lineViews.filter((line) => same(line.barcode, code))
+  const found = code.trim() === '' ? [] : view.lineViews.filter((line) => matchesCode(line, code))
   if (found.length === 0) return { kind: 'unknown' }
   if (found.length > 1) return { kind: 'ambiguous' }
 

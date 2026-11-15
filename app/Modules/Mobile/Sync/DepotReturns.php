@@ -33,7 +33,7 @@ final class DepotReturns
 {
     private const array WITH = ['driver:id,name,user_id', 'vehicle:id,registration_number', 'tourReturn.lines.stockLocation:id,location_code'];
 
-    private const array LINE_WITH = ['package:id,barcode', 'orderService:id,order_id', 'orderService.order:id,order_number,customer_id', 'orderService.order.customer:id,code,name'];
+    private const array LINE_WITH = ['package:id,barcode', 'package.activeBarcodes:id,package_id,code', 'orderService:id,order_id', 'orderService.order:id,order_number,customer_id', 'orderService.order.customer:id,code,name'];
 
     /**
      * @return array{tourReturns: list<array<string, mixed>>}

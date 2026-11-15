@@ -1,3 +1,4 @@
+import { matchesCode } from '@/offline/codes'
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
 import { Outbox, type TargetOperation } from '@/offline/outbox'
@@ -43,7 +44,7 @@ export class RestitutionRepository {
 
   /** Le colis scanné (inconnu, en double, déjà restitué : signalé, rien écrit). */
   find(view: RestitutionView, code: string): RestitutionScan {
-    const found = code.trim() === '' ? [] : view.lines.filter((line) => same(line.barcode, code))
+    const found = code.trim() === '' ? [] : view.lines.filter((line) => matchesCode(line, code))
     if (found.length === 0) return { kind: 'unknown' }
     if (found.length > 1) return { kind: 'ambiguous' }
     const [line] = found

@@ -1,3 +1,4 @@
+import { matchesCode } from '@/offline/codes'
 import type { Referentials } from '@/offline/transport'
 
 import { isStranded } from '../tours/custody'
@@ -82,7 +83,7 @@ export const unloadable = (line: TruckLine, codes: ReturnCodes) => codes.known &
 
 /** Ce qu'un code scanné désigne dans ce camion ; rien n'est écrit. */
 export function findLine(inventory: TruckInventory, code: string): ScanResult {
-  const found = code.trim() === '' ? [] : inventory.lines.filter((line) => same(line.package.barcode, code))
+  const found = code.trim() === '' ? [] : inventory.lines.filter((line) => matchesCode(line.package, code))
   if (found.length === 0) return { kind: 'unknown' }
   if (found.length > 1) return { kind: 'ambiguous' }
 

@@ -21,12 +21,13 @@ export const depotDashboard = {
     unplaced_packages: (c: number) => `${n(c, 'colis reçu', 'colis reçus')} sans emplacement`,
     unplaced_pallets: (c: number) => `${n(c, 'palette', 'palettes')} sans emplacement`,
     incomplete_preparations: (c: number) => `${n(c, 'préparation terminée', 'préparations terminées')} avec des manquants`,
+    provisional_to_reconcile: (c: number) => `${n(c, 'colis sans fiche', 'colis sans fiche')} à rapprocher au back-office`,
     open_anomalies: (c: number) => `${n(c, 'anomalie ouverte', 'anomalies ouvertes')}, à suivre au back-office`,
     open_claims: (c: number) => `${n(c, 'réclamation ouverte', 'réclamations ouvertes')}, à suivre au back-office`,
   } as Record<string, (count: number) => string>,
   quick: {
     title: 'Actions rapides', receive: 'Réception', scan: 'Scanner', pallet: 'Palettes', place: 'Ranger',
-    search: 'Chercher', prepare: 'Préparer', loading: 'Chargements',
+    search: 'Chercher', prepare: 'Préparer', loading: 'Chargements', locations: 'Emplacements', provisional: 'Créer un colis', label: 'Étiquette',
   },
   sections: {
     receptions: 'Réceptions', storage: 'Stockage', preparation: 'Préparation', shipping: 'Expédition',
@@ -39,6 +40,6 @@ export const depotDashboard = {
     toPrepare: 'Colis à préparer', prepared: 'Colis préparés', prepMissing: 'Colis manquants en préparation', toursInPreparation: 'Tournées en préparation',
     finishedComplete: 'Préparations complètes', finishedWithRemaining: 'Préparations terminées avec manquants',
     loadingWaiting: 'Chargements en attente', loadingInProgress: 'Chargements en cours', loadingDone: 'Chargements terminés',
-    departures: 'Départs confirmés', exitsToday: 'Sorties prévues aujourd’hui', anomalies: 'Anomalies ouvertes', claims: 'Réclamations ouvertes',
+    departures: 'Départs confirmés', exitsToday: 'Sorties prévues aujourd’hui', anomalies: 'Anomalies ouvertes', claims: 'Réclamations ouvertes', provisional: 'Colis sans fiche à rapprocher',
   },
 } as const

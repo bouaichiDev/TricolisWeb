@@ -79,7 +79,7 @@ it('refuse en conflit un colis déjà livré, retourné ou déchargé, avec les 
     [$result] = $this->c->push('driver', [$this->r->restitute('C-1')]);
 
     expect($result['result'])->toBe('conflict')->and($result['current']['status'])->toBe($status)
-        ->and(array_keys($result['current']))->toBe(['id', 'servicePackageId', 'packageId', 'barcode', 'tourId', 'tourNumber', 'loadedAt', 'status'])
+        ->and(array_keys($result['current']))->toBe(['id', 'servicePackageId', 'packageId', 'barcode', 'aliases', 'tourId', 'tourNumber', 'loadedAt', 'status'])
         ->and(TourReturnLine::count())->toBe(0)->and(TourReturn::count())->toBe(0)
         ->and(collect($this->r->list())->pluck('barcode')->all())->toBe(['C-2']);
     ($this->nothingWritten)($status);

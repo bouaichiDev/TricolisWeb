@@ -54,7 +54,7 @@ final class TruckRestitutions
             ->where(static fn (Builder $tour) => $tour->whereNull('driver_id')->orWhere('driver_id', '!=', $driverId))->get(['id', 'tour_number'])->keyBy('id');
         $mine = array_filter($mine, static fn (AuditLog $load): bool => $tours->has(self::tourOf($load)));
 
-        return OrderServicePackage::with('package:id,barcode')->whereKey(array_keys($mine))->orderBy('id')->get()
+        return OrderServicePackage::with(['package:id,barcode', 'package.activeBarcodes:id,package_id,code'])->whereKey(array_keys($mine))->orderBy('id')->get()
             ->map(static fn (OrderServicePackage $line): array => self::row($line, $tours->get(self::tourOf($mine[$line->id])), $mine[$line->id]))->all();
     }
 
@@ -72,7 +72,7 @@ final class TruckRestitutions
 
         $lines = OrderServicePackage::whereHas('orderService.order', static fn (Builder $order) => $order->where('organization_id', $organizationId))
             ->when($lineId !== null, static fn ($query) => $query->whereKey($lineId),
-                static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->where('barcode', trim((string) $barcode))))
+                static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->withCode((string) $barcode)))
             ->get();
         $loads = LastLoads::of($lines->modelKeys());
         $found = $lines->filter(static function (OrderServicePackage $line) use ($loads, $organizationId, $context, $tour): bool {
@@ -97,7 +97,7 @@ final class TruckRestitutions
     public static function row(OrderServicePackage $line, ?Tour $tour, AuditLog $load): array
     {
         return [
-            'id' => $line->id, 'servicePackageId' => $line->id, 'packageId' => $line->package_id, 'barcode' => $line->package?->barcode,
+            'id' => $line->id, 'servicePackageId' => $line->id, 'packageId' => $line->package_id, 'barcode' => $line->package?->barcode, 'aliases' => $line->package?->aliasCodes() ?? [],
             'tourId' => $tour?->id, 'tourNumber' => $tour?->tour_number, 'loadedAt' => $load->created_at?->toIso8601String(), 'status' => $line->status,
         ];
     }

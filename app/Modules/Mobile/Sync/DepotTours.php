@@ -112,7 +112,16 @@ final class DepotTours
 
         $tours = $depotId === null ? [] : $this->toursByPackage($organizationId, $depotId, $rows->pluck('package_id')->unique()->values()->all());
 
-        return $rows->map(static fn (object $row): array => TourRows::line($row, self::alsoOn($tours[$row->package_id] ?? [], $row->tour_id)))->all();
+        // Codes alternatifs actifs : le chauffeur et le préparateur scannent aussi le code externe, hors ligne compris.
+        $aliases = DB::table('package_barcodes')->whereIn('package_id', $rows->pluck('package_id')->filter()->unique()->values())->where('status', 'active')
+            ->get(['package_id', 'code'])->groupBy('package_id')->map(static fn ($codes) => $codes->pluck('code')->values()->all());
+
+        return $rows->map(static function (object $row) use ($tours, $aliases): array {
+            $line = TourRows::line($row, self::alsoOn($tours[$row->package_id] ?? [], $row->tour_id));
+            $line['package']['aliases'] = $aliases->get($row->package_id, []);
+
+            return $line;
+        })->all();
     }
 
     /**

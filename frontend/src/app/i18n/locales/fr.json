@@ -189,7 +189,8 @@
     "communicationHistory": "Historique",
     "invoiceTemplates": "Modèles de facture",
     "mailConfiguration": "Messagerie d’envoi",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "depotOperations": "Opérations dépôt"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -878,6 +879,20 @@
     }
   },
   "packages": {
+    "barcodes": {
+      "title": "Codes-barres",
+      "primary": "Référence Tricolis : {{code}}",
+      "empty": "Aucun code externe associé.",
+      "code": "Code externe",
+      "add": "Associer",
+      "remove": "Retirer",
+      "reason": "Motif du retrait",
+      "confirmRemove": "Retirer",
+      "status": {
+        "active": "actif",
+        "inactive": "retiré"
+      }
+    },
     "fields": {
       "code": "Code",
       "name": "Nom",
@@ -2244,10 +2259,22 @@
         }
       },
       "values": {
-        "via": { "back_office": "Back-office", "depot_confirm": "Confirmation au dépôt" },
-        "stockEffect": { "none": "Aucun mouvement", "movements": "Mouvement après approbation" },
-        "source": { "tour_return": "Retour de tournée", "manual": "Signalement manuel", "reception": "Constat de réception" },
-        "origin": { "field": "Terrain" }
+        "via": {
+          "back_office": "Back-office",
+          "depot_confirm": "Confirmation au dépôt"
+        },
+        "stockEffect": {
+          "none": "Aucun mouvement",
+          "movements": "Mouvement après approbation"
+        },
+        "source": {
+          "tour_return": "Retour de tournée",
+          "manual": "Signalement manuel",
+          "reception": "Constat de réception"
+        },
+        "origin": {
+          "field": "Terrain"
+        }
       },
       "fields": {
         "status": "Statut",
@@ -4368,5 +4395,44 @@
     "communication": "Communication",
     "invoice": "Facturation",
     "delivery_note": "Bon de livraison"
+  },
+  "depotOps": {
+    "title": "Opérations dépôt",
+    "description": "Ce que les dépôts enregistrent sur le terrain et qu’un responsable suit, rapproche ou valide.",
+    "tabs": {
+      "provisional": "Colis sans fiche"
+    },
+    "provisional": {
+      "status": {
+        "pending": "À rapprocher",
+        "reconciled": "Rapprochés"
+      },
+      "fields": {
+        "barcode": "Identification",
+        "externalCode": "Code externe",
+        "depot": "Dépôt",
+        "customer": "Client",
+        "reception": "Réception",
+        "description": "Description · motif",
+        "location": "Emplacement",
+        "createdAt": "Enregistré le"
+      },
+      "unknownCustomer": "Client inconnu",
+      "empty": "Aucun colis sans fiche.",
+      "reconcile": "Rapprocher",
+      "reconciled": "Colis rapproché.",
+      "reconcileTitle": "Rapprocher {{code}}",
+      "reconcileHelp": "Désignez le colis déclaré correspondant, ou créez-le dans une commande existante du client. Les codes du colis sans fiche lui seront associés.",
+      "mode": "Mode de rapprochement",
+      "modes": {
+        "existing": "Colis déclaré",
+        "create": "Créer dans une commande"
+      },
+      "packageCode": "Référence ou code du colis",
+      "order": "Commande du client",
+      "confirm": "Rapprocher",
+      "createNeedsReception": "La création demande un client et une réception connus.",
+      "createForbidden": "La création exceptionnelle demande le droit packages.create_exceptional."
+    }
   }
 }

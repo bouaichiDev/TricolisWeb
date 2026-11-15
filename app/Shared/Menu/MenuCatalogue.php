@@ -226,6 +226,17 @@ final class MenuCatalogue
                 permission: 'receptions.view',
                 parent: 'operations',
             ),
+            // Opérations dépôt : colis sans fiche, retraits, transferts, inventaires suivis au back-office.
+            new MenuEntry(
+                code: 'depot_operations',
+                labelKey: 'nav.depotOperations',
+                icon: 'Warehouse',
+                section: MenuSection::OPERATIONS,
+                position: 38,
+                route: '/depot-operations',
+                permission: 'receptions.view',
+                parent: 'operations',
+            ),
             // Une seule entree pour tous les referentiels de type : celui
             // qu'un organisme ajoute y apparait sans qu'on touche au catalogue.
             new MenuEntry(

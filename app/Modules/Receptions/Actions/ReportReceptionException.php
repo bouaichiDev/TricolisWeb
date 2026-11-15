@@ -38,7 +38,7 @@ final readonly class ReportReceptionException
             if (in_array($reception->status, CheckReceptionPackage::CLOSED, true)) {
                 throw ValidationException::withMessages(['receptionId' => ['Cette réception est clôturée : signalez le colis au responsable.']]);
             }
-            if (ReceptionPackage::where('reception_id', $reception->id)->whereHas('package', static fn ($package) => $package->where('barcode', $code))->exists()) {
+            if (ReceptionPackage::where('reception_id', $reception->id)->whereHas('package', static fn ($package) => $package->withCode($code))->exists()) {
                 throw ValidationException::withMessages(['code' => ['Ce colis fait partie de la réception : constatez-le.']]);
             }
 

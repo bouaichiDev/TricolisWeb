@@ -26,6 +26,9 @@ export function QuickActions({ access, depotId }: { access: DepotAccess; depotId
     { key: 'scan', testID: 'quick-scan', label: t.scan, icon: 'scan', route: '/depot/scan', allowed: true },
     { key: 'pallet', testID: 'quick-pallet', label: t.pallet, icon: 'boxes', route: '/depot/pallets', allowed: access.pallets },
     { key: 'place', testID: 'quick-place', label: t.place, icon: 'mapPin', route: `/depot/store?depot=${depotId}`, allowed: access.store },
+    { key: 'locations', testID: 'quick-locations', label: t.locations, icon: 'warehouse', route: '/depot/locations', allowed: access.stock },
+    { key: 'provisional', testID: 'quick-provisional', label: t.provisional, icon: 'plus', route: '/depot/provisional', allowed: access.provisional },
+    { key: 'label', testID: 'quick-label', label: t.label, icon: 'file', route: '/depot/packages', allowed: access.store },
     { key: 'search', testID: 'quick-search', label: t.search, icon: 'search', route: '/depot/packages', allowed: access.stock },
     { key: 'prepare', testID: 'quick-prepare', label: t.prepare, icon: 'clipboard', route: '/depot/tours', allowed: access.prepare },
   ]

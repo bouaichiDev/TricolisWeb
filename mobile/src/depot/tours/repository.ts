@@ -1,5 +1,6 @@
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
+import { aliasesOf, matchesCode, pendingAliases } from '@/offline/codes'
 import { Outbox } from '@/offline/outbox'
 
 import { overlayLines, progressOf, stopRank } from './overlay'
@@ -7,7 +8,6 @@ import { type DepotDock, pendingFinish, preparationEnd } from './preparationEnd'
 import type { LineView, PreparationCodes, TourLineRow, TourRow, TourView } from './types'
 
 const scope = (depotId: string) => `depot:${depotId}`
-const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 /** `T-JOUR`, `t jour`, `VD 123 456` : on compare sans casse, espaces ni tirets. */
 const normalize = (value: string | null | undefined) => (value ?? '').toLowerCase().replace(/[\s\-_/]/g, '')
 
@@ -20,7 +20,7 @@ export class TourRepository {
   private readonly cache: EntityCache
   private readonly outbox: Outbox
 
-  constructor(db: Db) {
+  constructor(private readonly db: Db) {
     this.cache = new EntityCache(db)
     this.outbox = new Outbox(db)
   }
@@ -42,23 +42,24 @@ export class TourRepository {
 
   /** Les lignes de la tournée qui portent ce code (plusieurs : code en double, l'écran ne choisit pas). */
   async findLines(tour: TourView, code: string): Promise<LineView[]> {
-    return code.trim() === '' ? [] : tour.lines.filter((line) => same(line.package.barcode, code))
+    return code.trim() === '' ? [] : tour.lines.filter((line) => matchesCode(line.package, code))
   }
 
   /** Les autres tournées du dépôt où ce code figure (« colis d'une autre tournée »). */
   async elsewhere(depotId: string, code: string, tourId: string): Promise<string[]> {
     const tours = new Map((await this.cache.inScope<TourRow>('tour', scope(depotId))).map((tour) => [tour.id, tour.number]))
     const lines = await this.cache.inScope<TourLineRow>('tour_package', scope(depotId))
-    return [...new Set(lines.filter((line) => line.tourId !== tourId && same(line.package.barcode, code)).map((line) => tours.get(line.tourId) ?? line.tourId))]
+    return [...new Set(lines.filter((line) => line.tourId !== tourId && matchesCode(line.package, code)).map((line) => tours.get(line.tourId) ?? line.tourId))]
   }
 
   /** Les lignes de ce code sur toutes les tournées du dépôt (scanner), avec leur tournée. */
   async linesForCode(depotId: string, code: string): Promise<{ tour: TourView; line: LineView }[]> {
     if (code.trim() === '') return []
-    const rows = (await this.cache.inScope<TourLineRow>('tour_package', scope(depotId))).filter((line) => same(line.package.barcode, code))
+    const changes = await pendingAliases(this.db)
+    const rows = (await this.cache.inScope<TourLineRow>('tour_package', scope(depotId))).filter((line) => matchesCode({ ...line.package, aliases: aliasesOf(line.package.aliases, changes.get(line.package.id)) }, code))
     const tours = await Promise.all([...new Set(rows.map((row) => row.tourId))].map((id) => this.detail(id, depotId)))
 
-    return tours.flatMap((tour) => (tour === null ? [] : tour.lines.filter((line) => same(line.package.barcode, code)).map((line) => ({ tour, line }))))
+    return tours.flatMap((tour) => (tour === null ? [] : tour.lines.filter((line) => matchesCode(line.package, code)).map((line) => ({ tour, line }))))
   }
 
   /** Les codes posés sans choix ; à défaut de référentiel, aucune ligne n'est comptée prête ni signalée. */
@@ -70,7 +71,9 @@ export class TourRepository {
   }
 
   private async view(tour: TourRow): Promise<TourView> {
+    const changes = await pendingAliases(this.db)
     const rows = (await this.cache.list<TourLineRow>('tour_package', scope(tour.depotId), tour.id))
+      .map((line) => ({ ...line, package: { ...line.package, aliases: aliasesOf(line.package.aliases, changes.get(line.package.id)) } }))
       .sort((a, b) => stopRank(a) - stopRank(b) || (a.service.number ?? '').localeCompare(b.service.number ?? '') || (a.package.barcode ?? '').localeCompare(b.package.barcode ?? ''))
     const operations = await this.outbox.forTarget(undefined, { type: 'tour', id: tour.id }, ['pending', 'conflict', 'rejected', 'accepted'])
     const lines = overlayLines(rows, operations)

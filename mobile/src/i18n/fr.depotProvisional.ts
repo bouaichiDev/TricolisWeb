@@ -1,0 +1,21 @@
+/** Textes du colis sans fiche (création exceptionnelle depuis le dépôt). */
+export const depotProvisional = {
+  title: 'Nouveau colis sans fiche',
+  hint: 'Pour un colis physique arrivé sans fiche. Il n’entre dans aucune livraison avant son rapprochement au back-office.',
+  reception: 'Réception (si connue)',
+  noReception: 'Aucune',
+  externalCode: 'Code présent sur le colis (si lisible)',
+  description: 'Description',
+  weight: 'Poids (kg)',
+  length: 'Longueur (cm)', width: 'Largeur (cm)', height: 'Hauteur (cm)',
+  condition: 'État', intact: 'Bon état', damaged: 'Endommagé',
+  location: 'Emplacement (scanner ou saisir)',
+  unknownLocation: (code: string) => `Emplacement ${code} inconnu dans ce dépôt.`,
+  reason: 'Motif de la création (obligatoire)',
+  photos: 'Photos',
+  save: 'Enregistrer le colis',
+  saved: (barcode: string) => `Colis enregistré : ${barcode}. Collez son étiquette.`,
+  recent: 'Enregistrés sur cet appareil',
+  status: { pending: 'En attente d’envoi', accepted: 'Reçu par le serveur', rejected: 'Refusé', conflict: 'Conflit' } as Record<string, string>,
+  print: 'Imprimer l’étiquette',
+} as const

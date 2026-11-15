@@ -21,7 +21,7 @@ final class ReceptionRows
     /** Ce qu'un colis de réception lit : son colis, le numéro de sa commande, son anomalie non résolue. */
     public const array PACKAGE_RELATIONS = [
         'package:id,barcode,reference,description,order_id', 'package.order:id,order_number',
-        'package.currentAnomaly:id,package_id,anomaly_type,status,opened_at',
+        'package.currentAnomaly:id,package_id,anomaly_type,status,opened_at', 'package.activeBarcodes:id,package_id,code',
     ];
 
     /**
@@ -49,6 +49,7 @@ final class ReceptionRows
 
         return [
             'id' => $link->id, 'receptionId' => $link->reception_id, 'packageId' => $link->package_id, 'barcode' => $link->package?->barcode,
+            'aliases' => $link->package?->aliasCodes() ?? [],
             'reference' => $link->package?->reference, 'description' => $link->package?->description,
             'order' => $order === null ? null : ['id' => $order->id, 'number' => $order->order_number], 'presence' => $link->presence->value,
             'condition' => $link->condition->value, 'status' => $link->status, 'comment' => $link->comment,

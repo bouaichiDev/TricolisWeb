@@ -27,7 +27,7 @@ export function StatsSections({ stats }: { stats: DepotStats }) {
     ] },
     { key: 'shipping', title: t.sections.shipping, icon: 'truck', rows: [
       [r.loadingWaiting, sh.loadingWaiting], [r.loadingInProgress, sh.loadingInProgress], [r.loadingDone, sh.loadingDone],
-      [r.departures, sh.departures, true], [r.exitsToday, sh.exitsToday], [r.anomalies, issues.anomalies], [r.claims, issues.claims],
+      [r.departures, sh.departures, true], [r.exitsToday, sh.exitsToday], [r.anomalies, issues.anomalies], [r.claims, issues.claims], [r.provisional, issues.provisional ?? 0],
     ] },
   ]
 

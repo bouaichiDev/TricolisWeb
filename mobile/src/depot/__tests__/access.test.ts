@@ -2,7 +2,7 @@ import { depotAccess } from '../access'
 
 describe('ce que les permissions reçues du serveur ouvrent', () => {
   it('rien sans permission', () => {
-    expect(depotAccess([])).toEqual({ receptions: false, check: false, closeReception: false, closePartial: false, refuse: false, claim: false, stock: false, pallets: false, store: false, prepare: false, returns: false })
+    expect(depotAccess([])).toEqual({ receptions: false, check: false, closeReception: false, closePartial: false, refuse: false, claim: false, stock: false, pallets: false, aliases: false, locationsCreate: false, locationsUpdate: false, provisional: false, store: false, prepare: false, returns: false })
   })
 
   it('sans `receptions.view`, le flux ne sert ni réception ni colis : ni réceptions, ni stock, ni rangement, même avec leurs autres droits', () => {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\DepotFlows\Models\DepotTransferPackage;
 use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\Packages\Models\Package;
@@ -68,6 +69,7 @@ final class DepotStockAway
             ->where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id')
             ->merge(TourReturnLine::where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id'))
             ->merge(PackageAnomaly::where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id'))
+            ->merge(DepotTransferPackage::where('status', DepotTransferPackage::SHIPPED)->where('updated_at', '>=', $since)->whereIn('package_id', $mine)->pluck('package_id'))
             ->merge(OrderServicePackage::whereIn('status', self::codes('in_truck_statuses'))->whereIn('package_id', $mine)
                 ->whereHas('orderService.tourStopServices', static fn (Builder $planned) => $planned->where('is_active_assignment', true)
                     ->whereHas('tourStop', static fn (Builder $stop) => $stop->whereIn('tour_id', TourReturn::select('tour_id')->where('updated_at', '>=', $since))))

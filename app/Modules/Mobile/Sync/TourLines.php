@@ -154,7 +154,7 @@ final readonly class TourLines
         $found = OrderServicePackage::whereHas('orderService.tourStopServices', static fn (Builder $planned) => $planned->where('is_active_assignment', true)
             ->whereHas('tourStop', static fn (Builder $stop) => $stop->where('tour_id', $tour->id)))
             ->when($lineId !== null, static fn ($query) => $query->whereKey($lineId),
-                static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->where('barcode', trim((string) $barcode))))
+                static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->withCode((string) $barcode)))
             ->limit(2)->get();
 
         if ($found->count() > 1) {
@@ -172,7 +172,7 @@ final readonly class TourLines
     public function truckLine(Tour $tour, ?string $lineId, ?string $barcode): OrderServicePackage
     {
         $found = TruckLines::of($tour)->when($lineId !== null, static fn ($query) => $query->whereKey($lineId),
-            static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->where('barcode', trim((string) $barcode))))
+            static fn ($query) => $query->whereHas('package', static fn (Builder $package) => $package->withCode((string) $barcode)))
             ->limit(2)->get();
 
         if ($found->count() > 1) {

@@ -16,14 +16,22 @@ use App\Modules\Mobile\Sync\Handlers\DeviceHeartbeat;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityEndHandler;
 use App\Modules\Mobile\Sync\Handlers\DriverActivityStartHandler;
 use App\Modules\Mobile\Sync\Handlers\FinishPreparationHandler;
+use App\Modules\Mobile\Sync\Handlers\InventoryOpenHandler;
+use App\Modules\Mobile\Sync\Handlers\InventoryScanHandler;
+use App\Modules\Mobile\Sync\Handlers\InventorySubmitHandler;
+use App\Modules\Mobile\Sync\Handlers\LabelPrintHandler;
 use App\Modules\Mobile\Sync\Handlers\LoadHandler;
+use App\Modules\Mobile\Sync\Handlers\LocationSaveHandler;
+use App\Modules\Mobile\Sync\Handlers\PackageAliasHandler;
 use App\Modules\Mobile\Sync\Handlers\PalletCreateHandler;
 use App\Modules\Mobile\Sync\Handlers\PalletPackageHandler;
 use App\Modules\Mobile\Sync\Handlers\PalletPackageRemoveHandler;
 use App\Modules\Mobile\Sync\Handlers\PalletStoreHandler;
+use App\Modules\Mobile\Sync\Handlers\PickupHandler;
 use App\Modules\Mobile\Sync\Handlers\PrepareHandler;
 use App\Modules\Mobile\Sync\Handlers\PreparePhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\ProofHandler;
+use App\Modules\Mobile\Sync\Handlers\ProvisionalPackageHandler;
 use App\Modules\Mobile\Sync\Handlers\ReceptionPhotoHandler;
 use App\Modules\Mobile\Sync\Handlers\ReportReceptionExceptionHandler;
 use App\Modules\Mobile\Sync\Handlers\RestituteHandler;
@@ -34,6 +42,11 @@ use App\Modules\Mobile\Sync\Handlers\StopCompleteHandler;
 use App\Modules\Mobile\Sync\Handlers\StopSkipHandler;
 use App\Modules\Mobile\Sync\Handlers\StorePackageHandler;
 use App\Modules\Mobile\Sync\Handlers\SubmitReturnHandler;
+use App\Modules\Mobile\Sync\Handlers\TransferCancelHandler;
+use App\Modules\Mobile\Sync\Handlers\TransferCreateHandler;
+use App\Modules\Mobile\Sync\Handlers\TransferLoadHandler;
+use App\Modules\Mobile\Sync\Handlers\TransferPackageHandler;
+use App\Modules\Mobile\Sync\Handlers\TransferShipHandler;
 use App\Modules\Mobile\Sync\Handlers\UnloadHandler;
 
 /*
@@ -94,7 +107,12 @@ return [
         ReceptionPhotoHandler::class,
         ReportReceptionExceptionHandler::class,
         StorePackageHandler::class,
+        PackageAliasHandler::class, LocationSaveHandler::class, ProvisionalPackageHandler::class, LabelPrintHandler::class,
         PalletCreateHandler::class, PalletPackageHandler::class, PalletPackageRemoveHandler::class, PalletStoreHandler::class,
+        // Retrait client, transferts entre dépôts, inventaire des colis (finalisation du mobile dépôt).
+        PickupHandler::class,
+        TransferCreateHandler::class, TransferPackageHandler::class, TransferLoadHandler::class, TransferShipHandler::class, TransferCancelHandler::class,
+        InventoryOpenHandler::class, InventoryScanHandler::class, InventorySubmitHandler::class,
         PrepareHandler::class, FinishPreparationHandler::class,
         PreparePhotoHandler::class,
         LoadHandler::class,
@@ -115,6 +133,8 @@ return [
     'depot' => [
         // `temporary` : emplacement d'attente (quai, zone tampon) où l'on range aussi, signalé « Temporaire » à l'agent (écart 13).
         'storable_location_statuses' => ['active', 'temporary'],
+        // Statuts qu'un emplacement peut prendre depuis l'appareil (création, modification) ; supprimer reste au back-office.
+        'manageable_location_statuses' => ['active', 'temporary', 'inactive', 'blocked'],
         'temporary_location_statuses' => ['temporary'],
         // Comment le code a été saisi (`entryMode` du constat, du rangement, de la préparation), reporté à l'audit.
         'entry_modes' => ['scanner', 'camera', 'manual'],

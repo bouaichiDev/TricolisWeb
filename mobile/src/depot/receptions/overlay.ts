@@ -1,3 +1,4 @@
+import { matchesCode } from '@/offline/codes'
 import type { TargetOperation } from '@/offline/outbox'
 
 import { refusalText } from '../refusal'
@@ -10,7 +11,7 @@ export const CHECK = 'reception.package.check'
 export function targets(operation: TargetOperation, pkg: ReceptionPackageRow): boolean {
   const { receptionPackageId, packageBarcode } = operation.payload
   if (typeof receptionPackageId === 'string') return receptionPackageId === pkg.id
-  return typeof packageBarcode === 'string' && pkg.barcode !== null && packageBarcode.trim().toLowerCase() === pkg.barcode.toLowerCase()
+  return typeof packageBarcode === 'string' && matchesCode(pkg, packageBarcode)
 }
 
 function finding(operation: TargetOperation): Finding {

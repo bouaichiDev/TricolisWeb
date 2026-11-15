@@ -27,6 +27,12 @@ class DepotMovement extends Model
 
     public const string PALLET_DISMANTLED = 'pallet_dismantled';
 
+    /** Colis remis au client au dépôt (retrait, objectif 4). */
+    public const string PACKAGE_PICKED_UP = 'package_picked_up';
+
+    /** Colis expédié vers un autre dépôt (transfert, objectif 5). */
+    public const string PACKAGE_TRANSFERRED_OUT = 'package_transferred_out';
+
     public const ?string UPDATED_AT = null;
 
     protected $keyType = 'string';

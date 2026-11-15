@@ -276,11 +276,25 @@ class PermissionSeeder extends Seeder
         // Créations exceptionnelles (écart 4) : hors import, motivées et auditées, chacune son droit.
         ['code' => 'receptions.create_exceptional', 'name' => 'Créer une réception exceptionnelle (transport non annoncé)', 'module' => 'receptions', 'action' => 'create_exceptional'],
         ['code' => 'packages.create_exceptional', 'name' => 'Créer un colis exceptionnel (colis physique sans fiche)', 'module' => 'packages', 'action' => 'create_exceptional'],
+        // Rapprocher un colis sans fiche d'un colis déclaré, ou le créer (objectif 3).
+        ['code' => 'packages.reconcile_provisional', 'name' => 'Rapprocher un colis sans fiche', 'module' => 'packages', 'action' => 'reconcile_provisional'],
         ['code' => 'packages.link_order_exceptional', 'name' => 'Associer exceptionnellement un colis à une réception', 'module' => 'packages', 'action' => 'link_order_exceptional'],
         ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
         // Quais de dépôt (écart 9) : où une tournée préparée attend son chargement.
         // Palettes physiques du dépôt : créer, charger, placer, démonter.
+        // Codes-barres alternatifs (code externe d'un colis) : associer, désactiver.
+        ['code' => 'package_barcodes.manage', 'name' => 'Associer ou désactiver un code-barres alternatif de colis', 'module' => 'package_barcodes', 'action' => 'manage'],
         ['code' => 'pallets.manage', 'name' => 'Gérer les palettes du dépôt', 'module' => 'pallets', 'action' => 'manage'],
+        // Retrait client au dépôt (objectif 4) : remettre au bénéficiaire, consulter l'historique.
+        ['code' => 'depot_pickups.handover', 'name' => 'Remettre un retrait client au dépôt', 'module' => 'depot_pickups', 'action' => 'handover'],
+        ['code' => 'depot_pickups.view', 'name' => 'Voir les retraits client', 'module' => 'depot_pickups', 'action' => 'view'],
+        // Transferts entre dépôts (objectif 5) : préparer et expédier au départ, consulter.
+        ['code' => 'depot_transfers.manage', 'name' => 'Préparer et expédier un transfert entre dépôts', 'module' => 'depot_transfers', 'action' => 'manage'],
+        ['code' => 'depot_transfers.view', 'name' => 'Voir les transferts entre dépôts', 'module' => 'depot_transfers', 'action' => 'view'],
+        // Inventaire des colis (objectif 6) : compter, consulter, valider ou rejeter les écarts (sans effet sur le stock).
+        ['code' => 'inventory.count', 'name' => 'Inventorier les colis d’un dépôt', 'module' => 'inventory', 'action' => 'count'],
+        ['code' => 'inventory.view', 'name' => 'Voir les inventaires de colis', 'module' => 'inventory', 'action' => 'view'],
+        ['code' => 'inventory.validate', 'name' => 'Valider ou rejeter les écarts d’inventaire', 'module' => 'inventory', 'action' => 'validate'],
         ['code' => 'depot_docks.manage', 'name' => 'Gérer les quais des dépôts', 'module' => 'depot_docks', 'action' => 'manage'],
         // Application mobile : chaque permission ouvre un espace.
         ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],

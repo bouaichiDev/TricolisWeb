@@ -3,6 +3,7 @@ import { Route } from 'react-router-dom'
 import { guarded } from './guarded'
 import { TypeListPage } from '@/modules/types/pages/TypeListPage'
 import { ClaimListPage } from '@/modules/claims/pages/ClaimListPage'
+import { DepotOperationsPage } from '@/modules/depotOps/pages/DepotOperationsPage'
 import { PackageAnomalyDetailPage } from '@/modules/packageAnomalies/pages/PackageAnomalyDetailPage'
 import { PackageAnomalyListPage } from '@/modules/packageAnomalies/pages/PackageAnomalyListPage'
 import { ReceptionDetailPage } from '@/modules/receptions/pages/ReceptionDetailPage'
@@ -84,6 +85,11 @@ export const operationsRoutes = [
     key="package-anomaly-detail"
     path="/package-anomalies/:id"
     element={guarded('packages.view_anomalies', <PackageAnomalyDetailPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="depot-operations"
+    path="/depot-operations"
+    element={guarded('receptions.view', <DepotOperationsPage />, { organizationOnly: true })}
   />,
   <Route
     key="receptions"

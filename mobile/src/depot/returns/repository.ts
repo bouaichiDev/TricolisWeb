@@ -1,3 +1,4 @@
+import { matchesCode } from '@/offline/codes'
 import type { TourLineRow } from '@/depot/tours/types'
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
@@ -50,7 +51,7 @@ export class DepotReturnRepository {
   /** Les autres retours du dépôt où ce code figure (« colis d'une autre tournée »). */
   async elsewhere(depotId: string, code: string, tourId: string): Promise<string[]> {
     const rows = await this.cache.inScope<TourReturnRow>(RETURN_TYPE, scope(depotId))
-    return rows.filter((row) => row.id !== tourId && (row.lines ?? []).some((line) => same(line.barcode, code))).map((row) => row.tourNumber)
+    return rows.filter((row) => row.id !== tourId && (row.lines ?? []).some((line) => matchesCode(line, code))).map((row) => row.tourNumber)
   }
 
   /**
@@ -59,7 +60,7 @@ export class DepotReturnRepository {
    */
   async loadedOn(view: ReturnView, code: string): Promise<boolean> {
     const lines = await this.cache.list<TourLineRow>('tour_package', scope(view.depotId), view.id)
-    return view.codes.loaded !== '' && lines.some((line) => same(line.package?.barcode, code) && line.preparation === view.codes.loaded)
+    return view.codes.loaded !== '' && lines.some((line) => matchesCode(line.package, code) && line.preparation === view.codes.loaded)
   }
 
   async codes(): Promise<DepotReturnCodes> {

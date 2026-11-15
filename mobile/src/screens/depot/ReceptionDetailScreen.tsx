@@ -10,6 +10,7 @@ import { useServices, useSync } from '@/runtime/AppProvider'
 import { Banner, Button, EmptyState, ListScreen, LoadingSkeleton, ScanResult, Screen } from '@/ui'
 
 import { CameraScanner } from './CameraScanner'
+import { AssociateCodeSheet } from './AssociateCodeSheet'
 import { CheckPackageSheet } from './CheckPackageSheet'
 import { CloseReceptionSheet } from './CloseReceptionSheet'
 import { useDepotAccess } from './DepotPicker'
@@ -57,6 +58,8 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
   const access = useDepotAccess()
   const [camera, setCamera] = useState(false)
   const [closing, setClosing] = useState(false)
+  const [associating, setAssociating] = useState<string | null>(null)
+  const { aliases } = useServices()
   const [filter, setFilter] = useState<ReceptionFilter>('all')
   const [orderId, setOrderId] = useState<string | null>(null)
   const unstored = useUnstoredCount(closing ? reception : null)
@@ -81,7 +84,12 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
   const actions = known
     ? <Button label={scan.notice?.tone === 'warning' ? t.correct : t.report} icon="alert" size="sm" variant="secondary" inline onPress={scan.report} testID="scan-report" />
     : checking && scan.unknown !== null && scan.notice?.code === scan.unknown
-      ? <Button label={fr.depotReception.exceptions.report} icon="alert" size="sm" variant="secondary" inline onPress={scan.reportUnknown} testID="scan-report-unknown" />
+      ? (
+        <>
+          <Button label={fr.depotReception.exceptions.report} icon="alert" size="sm" variant="secondary" inline onPress={scan.reportUnknown} testID="scan-report-unknown" />
+          {access.aliases ? <Button label={fr.depotAliases.associate} icon="barcode" size="sm" variant="secondary" inline onPress={() => setAssociating(scan.unknown)} testID="scan-associate" /> : null}
+        </>
+      )
       : null
 
   return (
@@ -113,6 +121,16 @@ function ReceptionWork({ reception, reload, initialCode, onBack }: { reception: 
       )}
     >
       <CheckPackageSheet key={scan.checking?.id ?? 'none'} pkg={scan.checking} seed={scan.seed} causes={causes} canRefuse={access.refuse} refusalCauses={refusals} onSave={scan.save} onClose={scan.closeSheet} />
+      <AssociateCodeSheet
+        code={associating}
+        candidates={reception.packages.filter((pkg) => pkg.presence === 'expected' && pkg.local === null)}
+        onClose={() => setAssociating(null)}
+        onPick={async (pkg) => {
+          await aliases.associate(reception.depotId, String(pkg.packageId ?? pkg.id), associating ?? '')
+          scan.setNotice({ tone: 'success', code: associating, message: fr.depotAliases.associated(associating ?? '', pkg.barcode ?? pkg.id), stage: 'device' })
+          await afterWrite()
+        }}
+      />
       <ReportUnknownSheet code={scan.reporting} onSave={scan.saveReport} onClose={scan.closeSheet} />
       <CameraScanner
         continuous

@@ -29,7 +29,7 @@ final readonly class ProvisionMobileRoles
         self::DRIVER_CODE => ['name' => 'Chauffeur', 'permissions' => ['mobile.driver.access', 'collections.declare']],
         self::DEPOT_AGENT_CODE => [
             'name' => 'Agent de dépôt',
-            'permissions' => ['receptions.view', 'receptions.check', 'packages.store', 'pallets.manage', 'tours.prepare', 'tours.receive_returns', 'mobile.depot.access'],
+            'permissions' => ['receptions.view', 'receptions.check', 'packages.store', 'pallets.manage', 'package_barcodes.manage', 'stock_locations.view', 'stock_locations.create', 'stock_locations.update', 'tours.prepare', 'tours.receive_returns', 'depot_pickups.handover', 'depot_transfers.manage', 'inventory.count', 'mobile.depot.access'],
         ],
     ];
 

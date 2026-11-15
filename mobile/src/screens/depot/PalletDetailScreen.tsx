@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -18,6 +19,7 @@ const t = fr.depotPallets
  * palette) ; en mode placement, le scan lit un emplacement. Tout s'écrit sur l'appareil et part à la synchronisation.
  */
 export function PalletDetailScreen({ depotId, id, onBack }: { depotId: string; id: string; onBack?: () => void }) {
+  const router = useRouter()
   const { pallets, stock } = useServices()
   const { runner } = useSync()
   const palette = usePalette()
@@ -81,6 +83,8 @@ export function PalletDetailScreen({ depotId, id, onBack }: { depotId: string; i
           {access.pallets ? (
             <View style={styles.actions}>
               <Button label={placing ? t.cancel : pallet.locationId === null ? t.place : t.move} icon="mapPin" size="sm" variant={placing ? 'secondary' : 'primary'} inline onPress={() => setPlacing((value) => !value)} testID="pallet-place" />
+              <Button label={fr.depotLabels.open} icon="file" size="sm" variant="secondary" inline onPress={() => router.push(`/depot/label?kind=pallet&id=${pallet.id}&depot=${depotId}`)} testID="pallet-label" />
+              <Button label={fr.depotLabels.open} icon="file" size="sm" variant="secondary" inline onPress={() => router.push(`/depot/label?kind=pallet&id=${pallet.id}&depot=${depotId}`)} testID="pallet-label" />
               <Button label={t.dismantle} icon="close" size="sm" variant="secondary" inline onPress={() => setConfirming(true)} testID="pallet-dismantle" />
             </View>
           ) : null}

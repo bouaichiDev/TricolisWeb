@@ -2,6 +2,7 @@ import { overlayLines, stopRank } from '@/depot/tours/overlay'
 import type { LineView, TourLineRow, TourRow } from '@/depot/tours/types'
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
+import { matchesCode } from '@/offline/codes'
 import { Outbox } from '@/offline/outbox'
 
 import { completionState, withClosure } from '../completion/overlay'
@@ -78,14 +79,14 @@ export class DriverRepository {
 
   /** Les lignes de la tournée qui portent ce code (plusieurs : code en double, l'écran ne choisit pas). */
   findLines(tour: DriverTourView, code: string): LineView[] {
-    return code.trim() === '' ? [] : tour.lines.filter((line) => same(line.package.barcode, code))
+    return code.trim() === '' ? [] : tour.lines.filter((line) => matchesCode(line.package, code))
   }
 
   /** Les autres tournées du chauffeur où ce code figure. */
   async elsewhere(code: string, tourId: string): Promise<string[]> {
     const tours = new Map((await this.cache.inScope<TourRow>('tour', SCOPE)).map((tour) => [tour.id, tour.number]))
     const lines = await this.cache.inScope<TourLineRow>('tour_package', SCOPE)
-    return [...new Set(lines.filter((line) => line.tourId !== tourId && same(line.package.barcode, code)).map((line) => tours.get(line.tourId) ?? line.tourId))]
+    return [...new Set(lines.filter((line) => line.tourId !== tourId && matchesCode(line.package, code)).map((line) => tours.get(line.tourId) ?? line.tourId))]
   }
 
   async codes(): Promise<LoadingCodes> {

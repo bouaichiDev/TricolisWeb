@@ -4,6 +4,10 @@ import { connectivity } from './fr.connectivity'
 import { delivery } from './fr.delivery'
 import { depot } from './fr.depot'
 import { depotReception } from './fr.depotReception'
+import { depotAliases } from './fr.depotAliases'
+import { depotLabels } from './fr.depotLabels'
+import { depotLocations } from './fr.depotLocations'
+import { depotProvisional } from './fr.depotProvisional'
 import { depotDashboard } from './fr.depotDashboard'
 import { depotPallets } from './fr.depotPallets'
 import { depotPreparation } from './fr.depotPreparation'
@@ -195,6 +199,10 @@ export const fr = {
   depotPreparation,
   depotPallets,
   depotDashboard,
+  depotAliases,
+  depotLocations,
+  depotLabels,
+  depotProvisional,
   depot,
   depotReception,
   activities,

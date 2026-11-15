@@ -1,4 +1,5 @@
 import type { LineView } from '@/depot/tours/types'
+import { matchesCode } from '@/offline/codes'
 import type { Referentials } from '@/offline/transport'
 
 import type { RestitutionLine, RestitutionScan } from '../restitution/types'
@@ -56,7 +57,7 @@ function targetOf(tour: DriverTourView, line: LineView, referentials: Referentia
 export function orientScan(code: string, { tours, restitution, referentials }: ScanSources): ScanTarget {
   const wanted = code.trim().toLowerCase()
   if (wanted === '') return { kind: 'unknown' }
-  const matches = tours.flatMap((tour) => tour.lines.filter((line) => same(line.package.barcode, wanted)).map((line) => ({ tour, line })))
+  const matches = tours.flatMap((tour) => tour.lines.filter((line) => matchesCode(line.package, wanted)).map((line) => ({ tour, line })))
   if (matches.length > 0) {
     const targets = matches.map(({ tour, line }) => targetOf(tour, line, referentials))
     const open = targets.filter((target) => target.kind !== 'settled')

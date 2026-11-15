@@ -22,6 +22,8 @@ final readonly class CreateStockLocationData
         public ?string $rack = null,
         public ?string $level = null,
         public ?string $barcode = null,
+        /** Identifiant tiré sur l'appareil (création hors ligne) ; absent, le modèle en tire un. */
+        public ?string $id = null,
     ) {}
 
     /**
@@ -48,6 +50,7 @@ final readonly class CreateStockLocationData
     public function toAttributes(): array
     {
         return [
+            ...($this->id === null ? [] : ['id' => $this->id]),
             'depot_id' => $this->depotId,
             'parent_location_id' => $this->parentLocationId,
             'zone_code' => $this->zoneCode,

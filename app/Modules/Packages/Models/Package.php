@@ -10,6 +10,7 @@ use App\Modules\Orders\Models\OrderService;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\PackageAnomalies\Support\AnomalyCodes;
+use App\Modules\Packages\Models\Concerns\HasAlternativeBarcodes;
 use App\Modules\Tracking\Models\Concerns\TracksStatusChanges;
 use App\Modules\Types\Models\TypeItem;
 use App\Shared\Database\Concerns\HasUlid;
@@ -44,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Package extends Model
 {
-    use HasFactory;
+    use HasAlternativeBarcodes, HasFactory;
     use HasUlid;
     use TracksStatusChanges;
 

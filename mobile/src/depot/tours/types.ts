@@ -33,7 +33,7 @@ export interface TourLineRow {
   stop: { id: string | null; sequence: number | null; name: string | null; city: string | null }
   service: { id: string; number: string | null; name: string | null }
   order: { number: string | null; customer: { code: string | null; name: string | null } }
-  package: { id: string; barcode: string | null; reference: string | null; weight: number | null; length: number | null; width: number | null; height: number | null }
+  package: { id: string; barcode: string | null; reference: string | null; weight: number | null; length: number | null; width: number | null; height: number | null; aliases?: string[] }
   locationId: string | null
   locationCode: string | null
   /** Code du référentiel `order_service_package`. */

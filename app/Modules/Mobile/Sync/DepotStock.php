@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mobile\Sync;
 
+use App\Modules\DepotFlows\Queries\DepotTransferRows;
 use App\Modules\PackageAnomalies\Models\PackageAnomaly;
 use App\Modules\PackageAnomalies\Services\AnomalyStockHold;
 use App\Modules\Packages\Models\Package;
@@ -125,6 +126,8 @@ final class DepotStock
         return Package::query()->whereHas('order', static fn (Builder $order) => $order->where('organization_id', $organizationId))
             ->whereNotIn('id', DepotStockAway::packages())
             ->whereNotIn('id', AnomalyStockHold::packages())
+            // Expédié vers un autre dépôt (transfert) et pas revenu : plus ici, même lié à une réception récente.
+            ->whereNotIn('id', DepotTransferRows::departed($depotId))
             ->where(fn (Builder $here) => $here->whereIn('current_stock_location_id', StockLocation::select('id')->where('depot_id', $depotId))
                 ->orWhere(fn (Builder $received) => $received->whereNull('current_stock_location_id')
                     ->whereIn('id', $this->received($organizationId, $depotId, ReceptionWindow::within(...))))
@@ -185,7 +188,7 @@ final class DepotStock
     {
         $packages->load([
             'order:id,order_number,customer_id', 'order.customer:id,code,name', 'packageOrderLines.orderLine:id,name,article_code',
-            'packageType:id,name', 'groupingType:id,name',
+            'packageType:id,name', 'groupingType:id,name', 'activeBarcodes:id,package_id,code',
         ]);
         $receptions = ReceptionPackage::with('reception.customer:id,code,name')->whereIn('package_id', $packages->pluck('id'))
             ->where('presence', ReceptionPresence::RECEIVED->value)->whereHas('reception', static fn (Builder $reception) => $reception->where('depot_id', $depotId))

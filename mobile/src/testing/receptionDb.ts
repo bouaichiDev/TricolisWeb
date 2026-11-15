@@ -19,7 +19,7 @@ export async function receptionDb() {
         { id: 'R2', externalNumber: '11111', displayNumber: 'QOQA-11111', status: 'expected', customer: { code: 'qoqa', name: 'QoQa' }, depotId: 'D1', expectedAt: '2026-10-30', closedAt: null, version: 1 },
       ],
       receptionPackages: ['B-1', 'B-2', 'B-3'].map((barcode) => ({
-        id: `P${barcode}`, receptionId: 'R1', barcode, reference: null, description: null, presence: 'expected', condition: 'unknown',
+        id: `P${barcode}`, receptionId: 'R1', packageId: `K${barcode}`, barcode, reference: null, description: null, presence: 'expected', condition: 'unknown',
         status: 'pending', comment: null, checkedAt: null, version: 1,
       })),
     }, 'depot:D1')

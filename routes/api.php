@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\Customers\CustomerPortalUserController;
 use App\Http\Controllers\Api\V1\Customers\CustomerSiteController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardWidgetController;
+use App\Http\Controllers\Api\V1\DepotFlows\DepotFlowController;
 use App\Http\Controllers\Api\V1\Depots\DepotDockController;
 use App\Http\Controllers\Api\V1\Depots\DepotUserController;
 use App\Http\Controllers\Api\V1\Documents\DocumentController;
@@ -76,8 +77,10 @@ use App\Http\Controllers\Api\V1\Organizations\MenuController;
 use App\Http\Controllers\Api\V1\Organizations\OrganizationController;
 use App\Http\Controllers\Api\V1\Organizations\OrganizationLogoController;
 use App\Http\Controllers\Api\V1\Organizations\SubscriptionController;
+use App\Http\Controllers\Api\V1\Packages\LabelPrintController;
 use App\Http\Controllers\Api\V1\Packages\PackageAnomalyActionController;
 use App\Http\Controllers\Api\V1\Packages\PackageAnomalyController;
+use App\Http\Controllers\Api\V1\Packages\PackageBarcodeController;
 use App\Http\Controllers\Api\V1\Packages\PackageController;
 use App\Http\Controllers\Api\V1\Packages\PackageLineController;
 use App\Http\Controllers\Api\V1\Planning\PlanningPoolController;
@@ -96,6 +99,7 @@ use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementController
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementLineController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\SettleableServiceController;
 use App\Http\Controllers\Api\V1\Receptions\ExceptionalCreationController;
+use App\Http\Controllers\Api\V1\Receptions\ProvisionalPackageController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionExceptionController;
 use App\Http\Controllers\Api\V1\Receptions\ReceptionPackageController;
@@ -274,6 +278,18 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('depots/{depot}/users', [DepotUserController::class, 'store'])->name('depots.users.store');
         Route::delete('depots/{depot}/users/{depotUser}', [DepotUserController::class, 'destroy'])->name('depots.users.destroy');
         Route::get('depots/{depot}/docks', [DepotDockController::class, 'index'])->name('depots.docks.index');
+        Route::get('packages/{package}/barcodes', [PackageBarcodeController::class, 'index'])->name('packages.barcodes.index');
+        Route::get('provisional-packages', [ProvisionalPackageController::class, 'index'])->name('provisional-packages.index');
+        Route::get('label-prints', LabelPrintController::class)->name('label-prints.index');
+        Route::post('provisional-packages/{provisional}/reconcile', [ProvisionalPackageController::class, 'reconcile'])->name('provisional-packages.reconcile');
+        // Flux du dépôt (finalisation mobile) : retraits, transferts, inventaires et leur décision.
+        Route::get('depot-pickups', [DepotFlowController::class, 'pickups'])->name('depot-pickups.index');
+        Route::get('depot-transfers', [DepotFlowController::class, 'transfers'])->name('depot-transfers.index');
+        Route::get('package-inventories', [DepotFlowController::class, 'inventories'])->name('package-inventories.index');
+        Route::get('package-inventories/{inventory}', [DepotFlowController::class, 'inventory'])->name('package-inventories.show');
+        Route::post('package-inventories/{inventory}/decide', [DepotFlowController::class, 'decide'])->name('package-inventories.decide');
+        Route::post('packages/{package}/barcodes', [PackageBarcodeController::class, 'store'])->name('packages.barcodes.store');
+        Route::post('packages/{package}/barcodes/{barcode}/deactivate', [PackageBarcodeController::class, 'deactivate'])->name('packages.barcodes.deactivate');
         Route::post('depots/{depot}/docks', [DepotDockController::class, 'store'])->name('depots.docks.store');
         Route::patch('depots/{depot}/docks/{dock}', [DepotDockController::class, 'update'])->name('depots.docks.update');
 

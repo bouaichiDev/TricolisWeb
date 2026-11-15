@@ -1,0 +1,21 @@
+/** Textes des codes-barres alternatifs (code externe d'un colis déjà déclaré). */
+export const depotAliases = {
+  associate: 'Associer',
+  title: (code: string) => `Associer le code ${code}`,
+  hint: 'Choisissez le colis déclaré qui porte ce code : il n’est ni créé ni dupliqué.',
+  filter: 'Chercher (référence, commande, description)',
+  noCandidate: 'Aucun colis attendu ne correspond : signalez le code à la place.',
+  order: (number: string) => `Commande ${number}`,
+  associated: (code: string, barcode: string) => `Code ${code} associé à ${barcode} : scannez-le de nouveau pour le constater.`,
+  section: 'Codes-barres',
+  primary: (code: string) => `Référence Tricolis : ${code}`,
+  none: 'Aucun code externe associé.',
+  add: 'Associer un code',
+  addLabel: 'Code externe (scanner ou saisir)',
+  save: 'Associer',
+  remove: 'Retirer',
+  removeReason: 'Pourquoi retirer ce code ?',
+  removeConfirm: 'Retirer le code',
+  pending: 'En attente d’envoi',
+  cancel: 'Annuler',
+} as const

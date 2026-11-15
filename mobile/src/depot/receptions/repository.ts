@@ -1,5 +1,6 @@
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
+import { aliasesOf, matchesCode, pendingAliases } from '@/offline/codes'
 import { Outbox } from '@/offline/outbox'
 
 import { CLOSE } from './commands'
@@ -21,7 +22,7 @@ export class ReceptionRepository {
   private readonly cache: EntityCache
   private readonly outbox: Outbox
 
-  constructor(db: Db) {
+  constructor(private readonly db: Db) {
     this.cache = new EntityCache(db)
     this.outbox = new Outbox(db)
   }
@@ -64,14 +65,15 @@ export class ReceptionRepository {
   /** Le colis scanné dans cette réception, ou `null` : il n'en fait pas partie. */
   findByBarcode(reception: ReceptionView, code: string): PackageView | null {
     const wanted = code.trim().toLowerCase()
-    return wanted === '' ? null : reception.packages.find((pkg) => pkg.barcode?.toLowerCase() === wanted) ?? null
+    return wanted === '' ? null : reception.packages.find((pkg) => matchesCode(pkg, wanted)) ?? null
   }
 
   /** Les colis de ce code dans les réceptions du dépôt (scanner), recouverts comme ailleurs, avec leur réception. */
   async linesForCode(depotId: string, code: string): Promise<{ reception: ReceptionView; pkg: PackageView }[]> {
     const wanted = code.trim().toLowerCase()
     if (wanted === '') return []
-    const rows = (await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS)).filter((pkg) => pkg.barcode?.toLowerCase() === wanted)
+    const changes = await pendingAliases(this.db)
+    const rows = (await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS)).filter((pkg) => matchesCode({ ...pkg, aliases: aliasesOf(pkg.aliases, (typeof pkg.packageId === 'string' ? changes.get(pkg.packageId) : undefined)) }, wanted))
     const details = await Promise.all([...new Set(rows.map((row) => row.receptionId))].map((id) => this.detail(id)))
 
     return details.filter((reception): reception is ReceptionView => reception !== null && reception.depotId === depotId).flatMap((reception) => {
@@ -86,7 +88,9 @@ export class ReceptionRepository {
   }
 
   private async packages(receptionId: string): Promise<PackageView[]> {
-    const rows = await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS, receptionId)
+    const changes = await pendingAliases(this.db)
+    const rows = (await this.cache.list<ReceptionPackageRow>('reception_package', DEPOTS, receptionId))
+      .map((row) => ({ ...row, aliases: aliasesOf(row.aliases, (typeof row.packageId === 'string' ? changes.get(row.packageId) : undefined)) }))
     const operations = await this.outbox.forTarget(undefined, { type: 'reception', id: receptionId }, ['pending', 'conflict', 'rejected', 'accepted'])
     return overlay(rows, operations)
   }

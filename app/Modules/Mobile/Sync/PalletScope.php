@@ -44,7 +44,7 @@ final readonly class PalletScope
     public function package(CurrentMobileContext $context, string $depotId, ?string $packageId, ?string $barcode): Package
     {
         $found = $this->stock->atDepot($context->organizationId(), $depotId)
-            ->when($packageId !== null, static fn ($query) => $query->whereKey($packageId), static fn ($query) => $query->where('barcode', trim((string) $barcode)))
+            ->when($packageId !== null, static fn ($query) => $query->whereKey($packageId), static fn ($query) => $query->withCode((string) $barcode))
             ->limit(2)->get();
 
         if ($found->count() > 1) {

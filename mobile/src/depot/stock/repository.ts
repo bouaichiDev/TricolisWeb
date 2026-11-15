@@ -1,7 +1,9 @@
 import { EntityCache } from '@/offline/cache'
 import type { Db } from '@/offline/db'
+import { aliasesOf, matchesCode, pendingAliases } from '@/offline/codes'
 import { Outbox, type TargetOperation } from '@/offline/outbox'
 
+import { LocationRepository } from '../locations/repository'
 import { refusalText } from '../refusal'
 
 import type { PackageRow, PackageView, StockLocationRow, StoreState } from './types'
@@ -21,7 +23,7 @@ export class StockRepository {
   private readonly cache: EntityCache
   private readonly outbox: Outbox
 
-  constructor(db: Db) {
+  constructor(private readonly db: Db) {
     this.cache = new EntityCache(db)
     this.outbox = new Outbox(db)
   }
@@ -43,7 +45,9 @@ export class StockRepository {
    */
   async findPackages(depotId: string, code: string): Promise<PackageView[]> {
     const wanted = code.trim().toLowerCase()
-    const found = (await this.cache.inScope<PackageRow>('package', scope(depotId))).filter((pkg) => wanted !== '' && pkg.barcode?.toLowerCase() === wanted)
+    const changes = await pendingAliases(this.db)
+    const found = (await this.cache.inScope<PackageRow>('package', scope(depotId))).map((pkg) => ({ ...pkg, aliases: aliasesOf(pkg.aliases, changes.get(pkg.id)) }))
+      .filter((pkg) => matchesCode(pkg, wanted))
     return Promise.all(found.map((pkg) => this.view(pkg)))
   }
 
@@ -51,8 +55,7 @@ export class StockRepository {
   async findLocation(depotId: string, code: string): Promise<StockLocationRow | null> {
     const wanted = code.trim().toLowerCase()
     if (wanted === '') return null
-    const locations = await this.cache.inScope<StockLocationRow>('stock_location', scope(depotId))
-    return locations.find((location) => location.barcode?.toLowerCase() === wanted) ?? locations.find((location) => location.code.toLowerCase() === wanted) ?? null
+    return new LocationRepository(this.db).find(depotId, code)
   }
 
   /** Parmi ces colis, ceux qui ont un emplacement : servi par le serveur, ou rangement en attente sur l'appareil. */
@@ -69,7 +72,8 @@ export class StockRepository {
     return row === null ? null : this.view(row)
   }
 
-  private async view(row: PackageRow): Promise<PackageView> {
+  private async view(served: PackageRow): Promise<PackageView> {
+    const row = { ...served, aliases: aliasesOf(served.aliases, (await pendingAliases(this.db)).get(served.id)) }
     const stores = (await this.outbox.forTarget(undefined, { type: 'package', id: row.id }, ['pending', 'conflict', 'rejected', 'accepted'])).filter((operation) => operation.type === STORE)
     const pkg = stores.filter((operation) => operation.status === 'accepted').reduce(newer, row)
     const pending = stores.filter((operation) => operation.status === 'pending').at(-1)

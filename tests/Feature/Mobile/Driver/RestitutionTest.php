@@ -40,7 +40,7 @@ it('liste ses colis restés au camion, avec les seuls champs du contrat, et rien
 
     expect($rows->pluck('barcode')->all())->toBe(['C-1', 'C-2'])
         ->and($rows[0])->toEqual([
-            'id' => $line->id, 'servicePackageId' => $line->id, 'packageId' => $line->package_id, 'barcode' => 'C-1',
+            'id' => $line->id, 'servicePackageId' => $line->id, 'packageId' => $line->package_id, 'barcode' => 'C-1', 'aliases' => [],
             'tourId' => $c->tour->id, 'tourNumber' => 'T-CHAINE', 'loadedAt' => $audit->created_at->toIso8601String(), 'status' => 'loaded',
         ])
         ->and(collect($changes->json('upserts.truckRestitutions'))->pluck('id')->sort()->values()->all())->toBe($rows->pluck('id')->sort()->values()->all())
@@ -92,7 +92,7 @@ it('restitue : la ligne passe déchargée, le dépôt confirme, la ligne resert 
     $restituted = AuditLog::where('action', 'order_service_package.restituted')->sole();
 
     expect($result['result'])->toBe('accepted')
-        ->and(array_keys($result['data']))->toBe(['id', 'servicePackageId', 'packageId', 'barcode', 'tourId', 'tourNumber', 'loadedAt', 'status'])
+        ->and(array_keys($result['data']))->toBe(['id', 'servicePackageId', 'packageId', 'barcode', 'aliases', 'tourId', 'tourNumber', 'loadedAt', 'status'])
         ->and($result['data']['status'])->toBe('unloaded')->and($line->status)->toBe('unloaded')
         ->and(TourReturnLine::sole()->only(['order_service_package_id', 'unload_condition', 'unloaded_by', 'confirmed_at']))
         ->toBe(['order_service_package_id' => $line->id, 'unload_condition' => 'ok', 'unloaded_by' => $old->user_id, 'confirmed_at' => null])

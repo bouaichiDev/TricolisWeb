@@ -139,7 +139,7 @@ final readonly class CheckReceptionPackage
         $query = ReceptionPackage::where('reception_id', $reception->id);
         $query = $data->receptionPackageId !== null
             ? $query->whereKey($data->receptionPackageId)
-            : $query->whereHas('package', static fn ($package) => $package->where('barcode', (string) $data->packageBarcode));
+            : $query->whereHas('package', static fn ($package) => $package->withCode((string) $data->packageBarcode));
 
         return $query->lockForUpdate()->first()
             ?? $this->fail('packageBarcode', 'Ce colis n’appartient pas à cette réception.');

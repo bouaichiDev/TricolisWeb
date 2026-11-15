@@ -78,7 +78,7 @@ final readonly class StorePackageHandler implements OperationHandler
     private function package(string $organizationId, string $depotId, array $data): Package
     {
         $found = $this->stock->atDepot($organizationId, $depotId)
-            ->when(isset($data['packageId']), static fn ($query) => $query->whereKey($data['packageId']), static fn ($query) => $query->where('barcode', trim((string) $data['packageBarcode'])))
+            ->when(isset($data['packageId']), static fn ($query) => $query->whereKey($data['packageId']), static fn ($query) => $query->withCode((string) $data['packageBarcode']))
             ->limit(2)->get();
 
         if ($found->count() > 1) {

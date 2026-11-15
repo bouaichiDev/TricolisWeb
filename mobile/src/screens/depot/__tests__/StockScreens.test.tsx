@@ -50,7 +50,7 @@ describe('colis du dépôt', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  it('montre la fiche : commande, emplacement, contenu, et réimprime l’étiquette', async () => {
+  it('montre la fiche : commande, emplacement, contenu, et ouvre la réimpression de l’étiquette', async () => {
     const fixture = await stockFixture(AGENT)
     await render(<AppProvider services={fixture.services}><PackageDetailScreen id="KB-2" depotId="D1" /></AppProvider>)
 
@@ -59,12 +59,9 @@ describe('colis du dépôt', () => {
     expect(screen.getByText('1 × Armoire PAX')).toBeOnTheScreen()
     expect(screen.getByText('Carton · 12.5 kg')).toBeOnTheScreen()
 
+    // La réimpression ouvre l'écran d'étiquette (aperçu, motif, destination, historique), sans rien créer.
     await fireEvent.press(screen.getByTestId('print-label'))
-    expect(fixture.printed).toEqual([['KB-2', 'D1']])
-
-    fixture.printer.fail = true
-    await fireEvent.press(screen.getByTestId('print-label'))
-    expect(await screen.findByText('Impression impossible : l’étiquette se télécharge en ligne. Vérifiez le réseau.')).toBeOnTheScreen()
+    expect(mockPush).toHaveBeenCalledWith('/depot/label?kind=package&id=KB-2&depot=D1')
   })
 
   it('montre un conflit d’emplacement et garde la valeur du serveur', async () => {

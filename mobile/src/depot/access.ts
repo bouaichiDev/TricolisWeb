@@ -13,6 +13,13 @@ export interface DepotAccess {
   stock: boolean
   /** Créer, charger, placer et démonter les palettes (`pallets.manage`). */
   pallets: boolean
+  /** Associer ou retirer un code-barres externe (`package_barcodes.manage`). */
+  aliases: boolean
+  /** Créer ou modifier un emplacement (`stock_locations.create` / `.update`). */
+  locationsCreate: boolean
+  locationsUpdate: boolean
+  /** Enregistrer un colis sans fiche (`packages.create_exceptional`). */
+  provisional: boolean
   store: boolean
   prepare: boolean
   returns: boolean
@@ -31,6 +38,10 @@ export function depotAccess(permissions: readonly string[]): DepotAccess {
     claim: receptions && has('claims.create'),
     stock: receptions,
     pallets: receptions && has('pallets.manage'),
+    aliases: receptions && has('package_barcodes.manage'),
+    locationsCreate: has('stock_locations.create'),
+    locationsUpdate: has('stock_locations.update'),
+    provisional: has('packages.create_exceptional'),
     store: receptions && has('packages.store'),
     prepare: has('tours.prepare'),
     returns: has('tours.receive_returns'),

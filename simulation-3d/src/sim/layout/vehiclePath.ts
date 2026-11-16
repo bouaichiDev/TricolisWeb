@@ -73,15 +73,31 @@ export function poseAlong(from: string, to: string, kind: VehicleKind, t: number
   if (t >= 1) return restPose(to, kind)
   const { segments, total } = buildRoute(from, to, kind)
   let remaining = t * total
-  for (const s of segments) {
-    if (remaining <= s.length || s === segments[segments.length - 1]) {
+  for (let i = 0; i < segments.length; i++) {
+    const s = segments[i]
+    if (remaining <= s.length || i === segments.length - 1) {
       const k = s.length === 0 ? 1 : Math.min(remaining / s.length, 1)
-      const dx = s.bx - s.ax
-      const dz = s.bz - s.az
-      const heading = headingOf(dx, dz) + (s.reverse ? Math.PI : 0)
-      return { x: s.ax + dx * k, z: s.az + dz * k, heading }
+      const along = k * s.length
+      let heading = segHeading(s)
+      // Virage adouci : le cap glisse vers celui du tronçon voisin près des jonctions.
+      if (i < segments.length - 1 && s.length - along < BLEND) {
+        heading = lerpAngle(heading, segHeading(segments[i + 1]), (1 - (s.length - along) / BLEND) * 0.5)
+      } else if (i > 0 && along < BLEND) {
+        heading = lerpAngle(segHeading(segments[i - 1]), heading, 0.5 + (0.5 * along) / BLEND)
+      }
+      return { x: s.ax + (s.bx - s.ax) * k, z: s.az + (s.bz - s.az) * k, heading }
     }
     remaining -= s.length
   }
   return restPose(to, kind)
+}
+
+const BLEND = 1.6
+const segHeading = (s: Segment) => headingOf(s.bx - s.ax, s.bz - s.az) + (s.reverse ? Math.PI : 0)
+
+function lerpAngle(a: number, b: number, k: number) {
+  let d = (b - a) % (Math.PI * 2)
+  if (d > Math.PI) d -= Math.PI * 2
+  if (d < -Math.PI) d += Math.PI * 2
+  return a + d * k
 }

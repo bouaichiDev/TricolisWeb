@@ -16,6 +16,11 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   server: { port: 5190 },
+  // Pré-optimisation explicite : sans elle, Vite découvre three/R3F au premier
+  // chargement, ré-optimise et sert deux copies de React (« Invalid hook call »).
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'three', '@react-three/fiber', '@react-three/drei', 'lucide-react', 'clsx'],
+  },
   build: {
     chunkSizeWarningLimit: 1600,
     rollupOptions: {

@@ -20,7 +20,10 @@ export const unknownBarcode: Scenario = {
   short: 'Code-barres inconnu',
   description: 'Un colis attendu porte un code externe non reconnu : recherche, association du code, étiquette Tricolis ZPL, puis scan normal.',
   focus: ODD,
-  initial: () => inboundWorld(undefined, (w) => { w.packages[ODD].label = 'external' }),
+  initial: () => inboundWorld(undefined, (w) => {
+    w.packages[ODD].label = 'external'
+    w.packages[ODD].externalLabel = EXT
+  }),
   steps: [
     arrivalStep('VH-01 arrive au quai R1 avec les 3 colis de la commande MLU-2026-000150. Lucas ouvre la réception attendue ML-ASN-0150.'),
 

@@ -54,10 +54,12 @@ export interface RackLocationDef {
   position: Vec3
   /** Zone métier de l'emplacement (stock, retours, litiges). */
   zone: 'stock' | 'returns'
+  /** Côté d'accès du rayonnage : +1 = allée au sud (+Z), -1 = allée au nord. */
+  facing: 1 | -1
 }
 
 const rack = (code: string, site: string, x: number, z: number, level: number, zone: RackLocationDef['zone'] = 'stock'): RackLocationDef => ({
-  code, site, zone, position: [x, 0.12 + level * 1.75, z],
+  code, site, zone, position: [x, 0.12 + level * 1.75, z], facing: site === SITE.depotB ? -1 : 1,
 })
 
 export const RACK_LOCATIONS: Record<string, RackLocationDef> = Object.fromEntries(

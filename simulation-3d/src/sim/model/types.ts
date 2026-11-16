@@ -2,7 +2,7 @@
  * Modèle de l'état simulé.
  *
  * Rien ici n'est lu ni écrit dans la base Tricolis : c'est un double fictif,
- * calqué sur les modèles du backend (voir docs/simulation-3d.md, « Cohérence
+ * calqué sur les modèles du backend (voir README.md, « Cohérence
  * métier ») pour que la démonstration ne contredise pas le produit.
  */
 import type { Phase } from './phases'
@@ -42,6 +42,8 @@ export interface PackageState {
   aliases: string[]
   /** Étiquette visible sur le carton : code Tricolis ou code externe illisible. */
   label: 'tricolis' | 'external' | 'none'
+  /** Code imprimé sur l'étiquette externe (transporteur amont), s'il y en a une. */
+  externalLabel?: string
   damaged: boolean
   /**
    * Place que le système attribue au colis alors qu'il n'y est pas

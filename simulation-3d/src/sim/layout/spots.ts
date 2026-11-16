@@ -9,7 +9,7 @@ export const SPOTS: Record<string, Vec3> = {
   'shipper-office': [-38.5, 0, -12.5],
   'shipper-dock': [-32.2, 0, -10.6],
   'shipper-dock-out': [-32, 0, -7.6],
-  'planning-office': [-9.6, 0, -23],
+  'planning-office': [-8.4, 0, -21.3],
   'depotA-reception': [-1.8, 0, -10.6],
   'depotA-control': [-3.4, 0, -14.6],
   'depotA-waiting': [-5.6, 0, -19.4],

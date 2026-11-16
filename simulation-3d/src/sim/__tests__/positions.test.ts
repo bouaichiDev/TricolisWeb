@@ -68,3 +68,17 @@ describe('absence de doublons visuels', () => {
     })
   })
 })
+
+describe('performance du calcul d’image', () => {
+  it('calcule les placements d’une image en moins d’une milliseconde en moyenne', () => {
+    const t = buildTimeline(happyFlow)
+    const runs = 2000
+    const start = performance.now()
+    for (let i = 0; i < runs; i++) {
+      const step = i % t.frames.length
+      computePlacements(frameBefore(t, step), t.frames[step], (i % 100) / 100)
+    }
+    const avg = (performance.now() - start) / runs
+    expect(avg).toBeLessThan(1)
+  })
+})

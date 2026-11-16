@@ -79,13 +79,14 @@ export const services: Scenario = {
     step('collect', 'Encaissement déclaré', ROLES.driver, '19/11 · 11:36', 'customer',
       'Julien Roche règle 1 250,00 € par carte. Sophie déclare l’encaissement : il est « déclaré », pas encore validé — l’argent n’est réputé encaissé qu’après contrôle du back-office.', [
         record(genericRecord('DCL-0057', 'collection', 'Déclaration d’encaissement', 'declared', { Montant: '1 250,00 €', Moyen: 'Terminal de paiement (card_terminal)', Déclarant: 'Sophie Laurent' })),
-        status(ENC, 'completed'),
+        status(ENC, 'in_progress'),
         track(ORDER, 'tour.collection.declare', 'Encaissement déclaré : 1 250,00 €', 'warning'),
       ], { panel: { kind: 'collection', recordId: 'DCL-0057' } }),
 
     step('pod', 'Preuve et clôture de l’arrêt', ROLES.recipient, '19/11 · 11:40', 'customer',
       'Julien Roche signe la preuve de livraison couvrant la livraison et le montage. L’arrêt est terminé.', [
         record(genericRecord('POD-0057', 'pod', 'Preuve de livraison — arrêt 1', 'recorded', { Destinataire: 'Julien Roche', Signature: 'Oui', Photos: '2 (armoire montée)' })),
+        status(ENC, 'completed'),
         status('T1060-S1', 'completed'),
         track(PKGS, 'tour.stop.proof', 'Preuve de livraison signée', 'success'),
       ], { panel: { kind: 'pod', recipient: 'Julien Roche', mode: 'signature' } }),

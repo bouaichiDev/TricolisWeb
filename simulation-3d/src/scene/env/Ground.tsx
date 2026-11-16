@@ -42,14 +42,14 @@ function Dashes() {
 function ParkingBays() {
   return (
     <group>
-      {[-2.5, 1.5, 5.5].map((x) => (
+      {[-2.5, 1.5, 5.5, 8.6, 12.2, 15.8].map((x) => (
         <mesh key={x} position={[x, 0.022, 7.6]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.12, 7]} />
           <meshBasicMaterial color="#e2e8f0" />
         </mesh>
       ))}
-      <mesh position={[1.5, 0.014, 7.6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[9, 7.4]} />
+      <mesh position={[6.6, 0.014, 7.6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[19.2, 7.4]} />
         <meshStandardMaterial color="#4b5563" roughness={1} />
       </mesh>
     </group>

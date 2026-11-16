@@ -39,7 +39,7 @@ export const unknownBarcode: Scenario = {
         track(ODD, 'reception.unknown_code', `Code inconnu scanné : ${EXT}`, 'warning'),
         highlight(ODD),
         callout(ODD, `Code inconnu : ${EXT}`, 'warning'),
-      ]),
+      ], { crew: { carrier: 'drv-karim', scanner: 'clk-lucas' } }),
 
     step('search', 'Recherche du colis Tricolis', ROLES.clerk, '17/11 · 10:06', 'depotA-docks',
       'Lucas met le colis de côté en zone de contrôle et recherche sur le terminal : même donneur d’ordre, même réception, un seul colis attendu encore non reçu — TRC-PKG-031 (« Applique murale × 2 »), dont le contenu correspond.', [

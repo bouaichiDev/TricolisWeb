@@ -1,76 +1,73 @@
 /**
- * Personnages pilotés par la simulation : marche articulée entre deux repères,
- * apparition/disparition à la montée ou descente d'un véhicule, et geste de
- * scan (bras levé, faisceau laser vers le colis lu).
+ * Personnages pilotés par la chorégraphie de l'étape (positions et postures
+ * calculées par le moteur) : marche, prise, port, dépose, poussée du
+ * transpalette, scan avec faisceau laser, signature.
  */
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Float32BufferAttribute, Group, LineBasicMaterial, LineSegments } from 'three'
 import { ACTORS } from '@/sim/data/parties'
 import { useSim } from '../simContextValue'
-import { actorPlacement } from './actorPlacement'
-import { OUTFITS } from './person/outfits'
-import { PersonModel, type Limbs } from './person/PersonModel'
-import { scanTarget } from './person/scanTarget'
+import { Character } from './person/Character'
 
 function Actor({ id }: { id: string }) {
-  const { frame } = useSim()
+  const { frame, select } = useSim()
   const group = useRef<Group>(null)
-  const limbs = useRef<Limbs>({ legL: null, legR: null, armL: null, armR: null })
+  const last = useRef<{ x: number; z: number; speed: number } | null>(null)
 
-  useFrame(({ clock }) => {
+  useFrame((_, dt) => {
     const g = group.current
     if (!g) return
-    const f = frame.current
-    const a = actorPlacement(f, id)
+    const a = frame.current.placements.actors[id]
     g.visible = Boolean(a?.visible)
     if (!a) return
-    const time = clock.elapsedTime
-    const swing = a.walking ? Math.sin(time * 9) * 0.55 : 0
-    const scan = scanTarget(f)
-    const scanning = scan?.actor === id
-    g.position.set(a.x, a.walking ? Math.abs(Math.sin(time * 9)) * 0.04 : 0, a.z)
-    if (scanning) g.rotation.y = Math.atan2(scan.target[0] - a.x, scan.target[2] - a.z)
-    else if (a.facing !== null) g.rotation.y = a.facing
-    const l = limbs.current
-    if (l.legL) l.legL.rotation.x = swing
-    if (l.legR) l.legR.rotation.x = -swing
-    if (l.armL) l.armL.rotation.x = -swing * 0.8
-    if (l.armR) l.armR.rotation.x = scanning ? -1.25 : swing * 0.8
+    const prev = last.current ?? { x: a.x, z: a.z, speed: 0 }
+    const d = Math.hypot(a.x - prev.x, a.z - prev.z)
+    const speed = dt > 0 && d < 3 ? d / dt : 0
+    last.current = { x: a.x, z: a.z, speed: prev.speed + (speed - prev.speed) * Math.min(1, dt * 10) }
+    g.position.set(a.x, 0, a.z)
+    let delta = (a.facing - g.rotation.y) % (Math.PI * 2)
+    if (delta > Math.PI) delta -= Math.PI * 2
+    if (delta < -Math.PI) delta += Math.PI * 2
+    g.rotation.y += Math.abs(delta) > 2.6 && d > 0.5 ? delta : delta * Math.min(1, dt * 10)
+    g.userData.posture = a.posture
+    g.userData.speed = last.current.speed
+    g.userData.target = a.target ?? undefined
   })
 
   return (
-    <group ref={group} name={`actor:${id}`}>
-      <PersonModel outfit={OUTFITS[id] ?? 'civilian'} onLimb={(k, g) => { limbs.current[k] = g }} />
+    <group ref={group} name={`actor:${id}`} onClick={(e) => { e.stopPropagation(); select(id) }}>
+      <Character id={id} state={group} />
     </group>
   )
 }
 
-/** Faisceau du scanner : de la main du personnage au colis en cours de lecture. */
-function ScanLaser() {
+/** Faisceau du scanner : de la main du personnage à l'objet visé. */
+function ScanLasers() {
   const { frame } = useSim()
   const line = useRef<LineSegments>(null)
 
   useFrame(() => {
     const l = line.current
     if (!l) return
-    const f = frame.current
-    const scan = scanTarget(f)
-    const actor = scan ? actorPlacement(f, scan.actor) : null
-    l.visible = Boolean(scan && actor && scan.strength > 0.15)
-    if (!scan || !actor) return
-    const yaw = Math.atan2(scan.target[0] - actor.x, scan.target[2] - actor.z)
     const pos = l.geometry.getAttribute('position') as Float32BufferAttribute
-    pos.setXYZ(0, actor.x + Math.cos(yaw) * 0.28 + Math.sin(yaw) * 0.55, 1.3, actor.z - Math.sin(yaw) * 0.28 + Math.cos(yaw) * 0.55)
-    pos.setXYZ(1, ...scan.target)
+    let n = 0
+    for (const a of Object.values(frame.current.placements.actors)) {
+      if (n >= 4 || !a.visible || a.posture !== 'scan' || !a.target) continue
+      pos.setXYZ(n * 2, a.x + Math.sin(a.facing) * 0.5 + Math.cos(a.facing) * 0.24, 1.32, a.z + Math.cos(a.facing) * 0.5 - Math.sin(a.facing) * 0.24)
+      pos.setXYZ(n * 2 + 1, ...a.target)
+      n++
+    }
+    l.geometry.setDrawRange(0, n * 2)
     pos.needsUpdate = true
-    ;(l.material as LineBasicMaterial).opacity = scan.strength
+    l.visible = n > 0
+    ;(l.material as LineBasicMaterial).opacity = 0.75 + Math.sin(performance.now() / 60) * 0.25
   })
 
   return (
     <lineSegments ref={line} visible={false} frustumCulled={false}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[new Float32Array(6), 3]} />
+        <bufferAttribute attach="attributes-position" args={[new Float32Array(24), 3]} />
       </bufferGeometry>
       <lineBasicMaterial color="#ff2d2d" transparent toneMapped={false} />
     </lineSegments>
@@ -81,7 +78,7 @@ export function Actors() {
   return (
     <group>
       {Object.keys(ACTORS).map((id) => <Actor key={id} id={id} />)}
-      <ScanLaser />
+      <ScanLasers />
     </group>
   )
 }

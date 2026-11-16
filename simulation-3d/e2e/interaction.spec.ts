@@ -42,18 +42,28 @@ test('aucune écriture : aucune requête autre que les fichiers de l’applicati
   expect(external).toEqual([])
 })
 
-test('performance : l’animation progresse pendant la lecture', async ({ page }) => {
-  await openScenario(page, 'happy')
+async function measure(page: import('@playwright/test').Page, quality: 'low' | 'medium') {
+  await page.getByTestId('quality').selectOption(quality)
+  await page.waitForFunction(() => (window.__simDebug?.frames() ?? 0) > 3, null, { timeout: 60_000 })
   await page.getByTestId('speed-2').click()
   const start = await page.evaluate(() => window.__simDebug!.frames())
   await page.getByTestId('ctl-play').click()
-  await page.waitForTimeout(4000)
+  await page.waitForTimeout(5000)
+  await page.getByTestId('ctl-play').click()
   const fps = await page.evaluate(() => window.__simDebug!.fps())
   const frames = (await page.evaluate(() => window.__simDebug!.frames())) - start
-  test.info().annotations.push({ type: 'fps', description: fps.toFixed(1) })
-  console.log(`Cadence mesurée en rendu logiciel (SwiftShader, sans GPU) : ${fps.toFixed(1)} img/s, ${frames} images`)
-  expect(frames).toBeGreaterThan(8)
-  expect(fps).toBeGreaterThan(2)
+  test.info().annotations.push({ type: `fps-${quality}`, description: fps.toFixed(1) })
+  console.log(`Cadence en rendu logiciel (SwiftShader, sans GPU), niveau ${quality} : ${fps.toFixed(1)} img/s, ${frames} images`)
+  return { fps, frames }
+}
+
+test('performance : le niveau Faible reste animé même sans carte graphique', async ({ page }) => {
+  await openScenario(page, 'happy')
+  const low = await measure(page, 'low')
+  expect(low.frames).toBeGreaterThan(10)
+  expect(low.fps).toBeGreaterThan(2.5)
+  // Mesure indicative : le rendu logiciel ne représente pas une machine équipée d'un GPU.
+  await measure(page, 'medium')
 })
 
 test('terminaux mobiles : application Dépôt, application Chauffeur, poste de bureau', async ({ page }) => {

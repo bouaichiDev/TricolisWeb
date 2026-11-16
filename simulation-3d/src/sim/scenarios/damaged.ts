@@ -32,7 +32,7 @@ export const damaged: Scenario = {
         scan(INBOUND_PKGS),
         track(INBOUND_PKGS, 'package.received', 'Reçu au dépôt Lyon-Est', 'success'),
         highlight(HURT),
-      ]),
+      ], { crew: { carrier: 'drv-karim', scanner: 'clk-lucas' } }),
 
     step('photo', 'Constat et photo du dommage', ROLES.clerk, '17/11 · 10:05', 'depotA-docks',
       'En zone de contrôle, Lucas déclare l’état « endommagé » : cause « écrasé », commentaire et photo obligatoires. Les deux autres colis sont intacts.', [

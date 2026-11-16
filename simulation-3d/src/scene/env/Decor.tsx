@@ -12,42 +12,42 @@ const BROADLEAF: P[] = [
 ]
 const CONIFER: P[] = [[-44, 8, 1.2], [-26, 14, 1.1], [26, -25, 1.3], [42, 10, 1.1], [8, 20, 1.2], [-14, 24, 1], [-48, -24, 1.3], [48, -24, 1.2]]
 const HEDGES: Array<[x: number, z: number, length: number, rotY: number]> = [
-  [28.6, -12, 6, Math.PI / 2], [39.4, -12, 6, Math.PI / 2], [-44, -15, 10, Math.PI / 2], [-6, 4.4, 6, 0], [9, 4.4, 6, 0],
+  [28.6, -12, 6, Math.PI / 2], [39.4, -12, 6, Math.PI / 2], [-44, -15, 10, Math.PI / 2], [-6, 4.4, 6, 0],
 ]
 const LAMPS = [-40, -26, -12, 16, 30, 42]
 
-function Broadleaf() {
+function Broadleaf({ trees }: { trees: P[] }) {
   return (
     <group>
-      <Instances limit={BROADLEAF.length} castShadow>
+      <Instances limit={trees.length} castShadow>
         <cylinderGeometry args={[0.16, 0.24, 1.8, 7]} />
         <meshStandardMaterial color="#6b4423" roughness={0.9} />
-        {BROADLEAF.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x, 0.9 * s, z]} scale={s} />)}
+        {trees.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x, 0.9 * s, z]} scale={s} />)}
       </Instances>
       {[[0, 2.5, 0, 1.25, '#3f7d20'], [0.55, 2.2, 0.3, 0.85, '#4d8f2a'], [-0.5, 2.25, -0.25, 0.9, '#356b1b'], [0.1, 3.05, -0.1, 0.8, '#5a9e33']].map(([dx, dy, dz, r, color], i) => (
-        <Instances key={i} limit={BROADLEAF.length} castShadow>
+        <Instances key={i} limit={trees.length} castShadow>
           <icosahedronGeometry args={[r as number, 1]} />
           <meshStandardMaterial color={color as string} flatShading roughness={0.85} />
-          {BROADLEAF.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x + (dx as number) * s, (dy as number) * s, z + (dz as number) * s]} scale={s} />)}
+          {trees.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x + (dx as number) * s, (dy as number) * s, z + (dz as number) * s]} scale={s} />)}
         </Instances>
       ))}
     </group>
   )
 }
 
-function Conifers() {
+function Conifers({ trees }: { trees: P[] }) {
   return (
     <group>
-      <Instances limit={CONIFER.length} castShadow>
+      <Instances limit={trees.length} castShadow>
         <cylinderGeometry args={[0.14, 0.2, 1, 6]} />
         <meshStandardMaterial color="#5b3a1e" />
-        {CONIFER.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x, 0.5 * s, z]} scale={s} />)}
+        {trees.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x, 0.5 * s, z]} scale={s} />)}
       </Instances>
       {[[1.3, 1.6, 1.5], [1.0, 1.4, 2.4], [0.65, 1.1, 3.2]].map(([r, h, y], i) => (
-        <Instances key={i} limit={CONIFER.length} castShadow>
+        <Instances key={i} limit={trees.length} castShadow>
           <coneGeometry args={[r, h, 8]} />
           <meshStandardMaterial color={['#1f5130', '#24603a', '#2b6e42'][i]} flatShading />
-          {CONIFER.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x, y * s, z]} scale={s} />)}
+          {trees.map(([x, z, s]) => <Instance key={`${x}${z}`} position={[x, y * s, z]} scale={s} />)}
         </Instances>
       ))}
     </group>
@@ -76,11 +76,13 @@ function Lamps() {
   )
 }
 
-export function Decor() {
+/** `density` (0 → 1) : part des arbres affichés selon le niveau graphique. */
+export function Decor({ density = 1 }: { density?: number }) {
+  const keep = <T,>(list: T[]) => list.filter((_, i) => (i * 0.618) % 1 < density + 0.001)
   return (
     <group>
-      <Broadleaf />
-      <Conifers />
+      <Broadleaf trees={keep(BROADLEAF)} />
+      <Conifers trees={keep(CONIFER)} />
       <Instances limit={HEDGES.length} castShadow receiveShadow>
         <boxGeometry args={[1, 0.8, 0.7]} />
         <meshStandardMaterial color="#3a7a2a" roughness={1} />

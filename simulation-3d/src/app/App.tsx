@@ -1,7 +1,7 @@
 /**
- * Mise en page : en-tête, scénarios (gauche), scène 3D (centre),
- * inspecteur (droite), timeline (bas). Sur tablette, les panneaux
- * latéraux deviennent des tiroirs ouverts depuis l'en-tête.
+ * Mise en page : en-tête, scénarios (gauche, rétractable), scène 3D (centre,
+ * la plus grande possible), inspecteur (droite, rétractable), timeline (bas).
+ * Sur tablette, les panneaux latéraux deviennent des tiroirs.
  */
 import { lazy, Suspense, useState } from 'react'
 import { EventFeed } from '@/ui/EventFeed'
@@ -16,36 +16,48 @@ import { cn } from '@/ui/cn'
 import { LabelOverlay } from '@/scene/labels/LabelOverlay'
 import { LabelRegistry } from '@/scene/labels/registry'
 import { useLabelSpecs } from './useLabelSpecs'
+import { useMedia } from './useMedia'
 import { useSimulation } from './useSimulation'
 
 const SceneCanvas = lazy(() => import('@/scene/SceneCanvas').then((m) => ({ default: m.SceneCanvas })))
 
 export function App() {
   const sim = useSimulation()
+  const lg = useMedia('(min-width: 1024px)')
+  const xl = useMedia('(min-width: 1280px)')
   const [drawer, setDrawer] = useState<'none' | 'scenarios' | 'inspector'>('none')
+  const [scenariosOpen, setScenariosOpen] = useState(true)
+  const [inspectorOpen, setInspectorOpen] = useState(true)
   const [recapClosedFor, setRecapClosedFor] = useState<string | null>(null)
   const recapOpen = sim.finished && recapClosedFor !== sim.scenario.id
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [labels] = useState(() => new LabelRegistry())
   const labelSpecs = useLabelSpecs(sim, hoveredId)
+  const showScenarios = lg ? scenariosOpen : drawer === 'scenarios'
+  const inspectorDocked = xl && inspectorOpen
+  const columns = [lg && scenariosOpen ? '272px' : null, 'minmax(0,1fr)', inspectorDocked ? '340px' : null].filter(Boolean).join(' ')
 
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[56px_minmax(0,1fr)_auto] overflow-hidden">
-      <Header sim={sim} drawer={drawer} setDrawer={setDrawer} />
-      <div className="relative grid min-h-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[272px_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)_352px]">
+      <Header
+        sim={sim}
+        scenariosOpen={lg ? scenariosOpen : drawer === 'scenarios'} toggleScenarios={() => (lg ? setScenariosOpen((v) => !v) : setDrawer(drawer === 'scenarios' ? 'none' : 'scenarios'))}
+        inspectorOpen={xl ? inspectorOpen : drawer === 'inspector'} toggleInspector={() => (xl ? setInspectorOpen((v) => !v) : setDrawer(drawer === 'inspector' ? 'none' : 'inspector'))}
+      />
+      <div className="relative grid min-h-0" style={{ gridTemplateColumns: columns }}>
         <aside className={cn(
           'scroll-thin min-h-0 overflow-y-auto border-r border-line bg-surface',
-          'max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:w-[300px] max-lg:shadow-2xl',
-          drawer !== 'scenarios' && 'max-lg:hidden',
+          !lg && 'absolute inset-y-0 left-0 z-30 w-[300px] shadow-2xl',
+          !showScenarios && 'hidden',
         )}>
           <ScenarioList current={sim.scenario.id} onChoose={(id) => { sim.chooseScenario(id); setDrawer('none'); setRecapClosedFor(null) }} />
         </aside>
 
-        <main className="relative min-h-0 min-w-0 bg-[#dbe7f3]" aria-label="Scène 3D">
+        <main className="relative min-h-0 min-w-0 bg-[#cfdbe6]" aria-label="Scène 3D">
           <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted">Chargement de la scène 3D…</div>}>
             <SceneCanvas
               timeline={sim.timeline} store={sim.store} before={sim.before} after={sim.after}
-              preset={sim.step.camera} autoCamera={sim.autoCamera} resetKey={sim.resetKey}
+              preset={sim.step.camera} cameraMode={sim.cameraMode} quality={sim.quality} resetKey={sim.resetKey}
               selectedId={sim.selectedId} select={sim.select} hoveredId={hoveredId} hover={setHoveredId} labels={labels} follow={sim.movingVehicle}
             />
           </Suspense>
@@ -57,8 +69,8 @@ export function App() {
 
         <aside className={cn(
           'scroll-thin min-h-0 overflow-y-auto border-l border-line bg-surface',
-          'max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-30 max-xl:w-[360px] max-xl:max-w-[92vw] max-xl:shadow-2xl',
-          drawer !== 'inspector' && 'max-xl:hidden',
+          !inspectorDocked && 'absolute inset-y-0 right-0 z-30 w-[360px] max-w-[92vw] shadow-2xl',
+          !inspectorDocked && drawer !== 'inspector' && 'hidden',
         )}>
           <Inspector sim={sim} />
         </aside>

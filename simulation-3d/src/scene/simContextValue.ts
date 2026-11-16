@@ -1,4 +1,5 @@
 import { createContext, useContext, type RefObject } from 'react'
+import type { StepPlan } from '@/sim/engine/choreo/plan'
 import type { ScenePlacements } from '@/sim/engine/positions'
 import type { World } from '@/sim/model/types'
 
@@ -8,6 +9,7 @@ export interface FrameData {
   before: World
   after: World
   placements: ScenePlacements
+  plan: StepPlan
 }
 
 export interface SimContextValue {

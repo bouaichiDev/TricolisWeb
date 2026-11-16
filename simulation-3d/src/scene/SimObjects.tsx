@@ -10,6 +10,7 @@ import { Ghost } from './objects/Ghost'
 import { PackageBox } from './objects/PackageBox'
 import { Pallet } from './objects/Pallet'
 import { Forklifts } from './objects/Forklift'
+import { PalletJacks } from './objects/PalletJack'
 import { Vehicle } from './objects/vehicle/Vehicle'
 
 export function SimObjects({ before, after }: { before: World; after: World }) {
@@ -35,6 +36,7 @@ export function SimObjects({ before, after }: { before: World; after: World }) {
       ))}
       {packages.filter((p) => p.ghost && p.loc.kind === 'none').map((p) => <Ghost key={`ghost:${p.id}`} pkg={p} />)}
       <Forklifts ids={pallets.map((p) => p.id)} />
+      <PalletJacks ids={pallets.map((p) => p.id)} />
       <Actors />
     </group>
   )

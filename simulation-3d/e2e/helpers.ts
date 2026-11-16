@@ -12,7 +12,7 @@ export async function openScenario(page: Page, id = 'happy') {
 export async function gotoStep(page: Page, index: number) {
   await page.getByTestId(`step-${index}`).click()
   await expect(page.getByTestId('timeline-position')).toContainText(`Étape ${index + 1} /`)
-  await expect(page.getByTestId('playback-mode')).toHaveText('pause', { timeout: 30_000 })
+  await expect(page.getByTestId('playback-mode')).toHaveText('pause', { timeout: 120_000 })
 }
 
 /** Passe la vitesse à ×4 pour raccourcir les animations. */

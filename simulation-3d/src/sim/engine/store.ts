@@ -46,7 +46,8 @@ export class PlaybackStore {
     if (this.raf || this.state.mode === 'paused' || typeof requestAnimationFrame === 'undefined') return
     this.last = performance.now()
     const loop = (now: number) => {
-      const dt = Math.min(now - this.last, 100)
+      // Plafond : évite un saut après un onglet en arrière-plan, sans ralentir les machines lentes.
+      const dt = Math.min(now - this.last, 250)
       this.last = now
       this.state = playbackReducer(this.state, { type: 'tick', dt, durations: this.durations })
       this.emit()

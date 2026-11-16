@@ -3,15 +3,21 @@ import { useState } from 'react'
 import type { Change } from '@/sim/engine/diff'
 import { TONE_COLORS } from '@/sim/model/phases'
 
-const LIMIT = 4
+const LIMIT = 6
 
+/** Repliée par défaut pour laisser la scène visible ; la liste s'ouvre au clic. */
 export function ChangesList({ changes, onSelect }: { changes: Change[]; onSelect: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
   const [all, setAll] = useState(false)
   if (!changes.length) return null
   const shown = all ? changes : changes.slice(0, LIMIT)
   return (
     <div className="mt-3" data-testid="changes">
-      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">Ce qui change ({changes.length})</div>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mb-1.5 flex w-full items-center justify-between text-[12px] font-bold uppercase tracking-wider text-muted hover:text-ink">
+        <span>Ce qui change ({changes.length})</span>
+        <span className="text-[11px] font-semibold normal-case tracking-normal text-brand">{open ? 'Masquer' : 'Afficher'}</span>
+      </button>
+      {open && <>
       <ul className="space-y-1">
         {shown.map((c, i) => (
           <li key={`${c.entity}:${c.field}:${i}`}>
@@ -35,6 +41,7 @@ export function ChangesList({ changes, onSelect }: { changes: Change[]; onSelect
           {all ? 'Réduire' : `Voir les ${changes.length - LIMIT} autres`}
         </button>
       )}
+      </>}
     </div>
   )
 }

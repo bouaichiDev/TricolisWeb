@@ -18,7 +18,7 @@ export function StepCard({ sim }: { sim: Simulation }) {
   return (
     <section
       aria-label="Étape en cours" data-testid="step-card"
-      className="scroll-thin absolute left-3 top-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[min(390px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/92 shadow-xl backdrop-blur"
+      className="scroll-thin absolute left-3 top-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/92 shadow-xl backdrop-blur"
     >
       <header className="flex items-start gap-3 border-b border-line/70 px-4 py-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-navy-900 text-[13px] font-bold text-white">{index + 1}</div>

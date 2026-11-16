@@ -34,7 +34,7 @@ export const missing: Scenario = {
         scan(ARRIVED),
         track(ARRIVED, 'package.received', 'Reçu au dépôt Lyon-Est', 'success'),
         callout('depotA-reception', '2 / 3 scannés', 'warning'),
-      ]),
+      ], { crew: { carrier: 'drv-karim', scanner: 'clk-lucas' } }),
 
     step('control', 'Contrôle de réception et écart', ROLES.clerk, '17/11 · 10:08', 'depotA-docks',
       'À la clôture, Lucas déclare la ligne manquante. La réception passe « partielle ». TRC-PKG-031 n’apparaît qu’en pointillés : il est attendu par le système mais absent du dépôt.', [

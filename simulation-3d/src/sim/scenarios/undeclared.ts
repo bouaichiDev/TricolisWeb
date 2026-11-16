@@ -38,7 +38,7 @@ export const undeclared: Scenario = {
         track(BOX, 'reception.exception', 'Carton sans fiche détecté', 'warning'),
         highlight(BOX),
         callout(BOX, 'Aucune fiche correspondante', 'warning'),
-      ]),
+      ], { crew: { carrier: 'drv-karim', scanner: 'clk-lucas' } }),
 
     step('provisional', 'Création d’un colis provisoire', ROLES.clerk, '17/11 · 10:06', 'depotA-docks',
       `Lucas crée un colis provisoire depuis le terminal : référence ${PROV}, état intact, photo du carton. L’exception est résolue par une création exceptionnelle.`, [

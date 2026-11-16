@@ -7,20 +7,23 @@ import { useRef } from 'react'
 import type { Mesh, MeshBasicMaterial } from 'three'
 import { useSim } from '../simContextValue'
 
-export function ScanRing({ size, height }: { size: number; height: number }) {
+export function ScanRing({ id, size, height }: { id: string; size: number; height: number }) {
   const { frame } = useSim()
   const beam = useRef<Mesh>(null)
   const ring = useRef<Mesh>(null)
 
   useFrame(() => {
-    const t = frame.current.t
-    const sweep = Math.min(Math.max((t - 0.15) / 0.5, 0), 1)
+    const f = frame.current
+    // Calé sur le geste du scanneur : fenêtre de ±0,06 autour du repère du plan.
+    const cue = f.plan.scans.find((c) => c.id === id)
+    const t = cue ? (f.t - (cue.at - 0.06)) / 0.12 : f.t
+    const sweep = Math.min(Math.max(cue ? t / 0.6 : (t - 0.15) / 0.5, 0), 1)
     if (beam.current) {
       beam.current.visible = sweep > 0 && sweep < 1
       beam.current.position.y = height / 2 - sweep * height
     }
     if (ring.current) {
-      const k = Math.min(Math.max((t - 0.6) / 0.4, 0), 1)
+      const k = Math.min(Math.max(cue ? (t - 0.6) / 0.5 : (t - 0.6) / 0.4, 0), 1)
       ring.current.visible = k > 0 && k < 1
       ring.current.scale.setScalar(1 + k * 1.4)
       ;(ring.current.material as MeshBasicMaterial).opacity = 1 - k

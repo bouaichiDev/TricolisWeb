@@ -8,6 +8,7 @@ import { ROAD_NODES } from '../layout/roads'
 import { routeLength } from '../layout/vehiclePath'
 import { VEHICLES } from '../data/parties'
 import type { Scenario, World } from '../model/types'
+import { planStep, type StepPlan } from './choreo/plan'
 
 export const DEFAULT_STEP_MS = 3200
 
@@ -16,6 +17,8 @@ export interface Timeline {
   initial: World
   frames: World[]
   durations: number[]
+  /** Chorégraphie de chaque étape (qui porte, qui scanne, quand). */
+  plans: StepPlan[]
 }
 
 function deepFreeze<T>(o: T): T {
@@ -40,6 +43,7 @@ export function buildTimeline(scenario: Scenario): Timeline {
   const initial = deepFreeze(scenario.initial())
   const frames: World[] = []
   const durations: number[] = []
+  const plans: StepPlan[] = []
   let current = initial
   scenario.steps.forEach((step, i) => {
     const next = structuredClone(current) as World
@@ -51,11 +55,13 @@ export function buildTimeline(scenario: Scenario): Timeline {
     for (const v of Object.values(next.vehicles)) {
       if (!ROAD_NODES[v.node]) throw new Error(`${scenario.id} étape ${i} : nœud inconnu ${v.node}`)
     }
-    durations.push(step.duration ?? Math.max(DEFAULT_STEP_MS, travelDuration(current, next)))
+    const plan = planStep(step, current, next)
+    plans.push(plan)
+    durations.push(step.duration ?? Math.max(DEFAULT_STEP_MS, travelDuration(current, next), plan.minDuration))
     frames.push(deepFreeze(next))
     current = next
   })
-  return { scenario, initial, frames, durations }
+  return { scenario, initial, frames, durations, plans }
 }
 
 const cache = new Map<string, Timeline>()

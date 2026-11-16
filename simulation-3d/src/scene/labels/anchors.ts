@@ -3,7 +3,6 @@
  */
 import { locPosition } from '@/sim/engine/positions'
 import { PLACES, RACK_LOCATIONS, type Vec3 } from '@/sim/layout/places'
-import { actorPlacement } from '../objects/actorPlacement'
 import { BOX_SIZE } from '../objects/sizes'
 import type { FrameData } from '../simContextValue'
 import type { LabelSpec } from './registry'
@@ -58,8 +57,8 @@ export function anchorOf(f: FrameData, spec: LabelSpec): Anchor | null {
       return v ? { pos: [v.x, 4.1, v.z], opacity: 1 } : null
     }
     case 'actor': {
-      const a = actorPlacement(f, spec.target)
-      return a?.visible ? { pos: [a.x, 1.75, a.z], opacity: 1 } : null
+      const a = p.actors[spec.target]
+      return a?.visible ? { pos: [a.x, 2.05, a.z], opacity: 1 } : null
     }
     case 'callout': {
       const pos = calloutAnchor(f, spec.target)

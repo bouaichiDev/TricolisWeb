@@ -10,7 +10,7 @@ import type { Vec3 } from '../layout/places'
 export type Path = Vec3[]
 
 /** Hauteur de portée : à la main pour un colis, sur les fourches pour une palette. */
-export const CARRY_HEIGHT = { package: 0.55, pallet: 0.2 } as const
+export const CARRY_HEIGHT = { package: 0.95, pallet: 0.2 } as const
 
 export function rotate([x, y, z]: Vec3, heading: number): Vec3 {
   const c = Math.cos(heading)
@@ -47,6 +47,17 @@ export function along(path: Path, k: number): { pos: Vec3; travel: number | null
  * contenant d'arrivée. `accessFrom`/`accessTo` vont de l'objet vers l'extérieur.
  */
 export function carryPath(from: Vec3, accessFrom: Vec3[], to: Vec3, accessTo: Vec3[]): Path {
-  const path: Path = [from, ...accessFrom, ...[...accessTo].reverse(), to]
-  return path.filter((p, i) => i === 0 || Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1], p[2] - path[i - 1][2]) > 1e-4)
+  return [from, ...accessFrom, ...[...accessTo].reverse(), to]
+}
+
+/**
+ * Portion « portée » du chemin (fractions de longueur) : entre le dernier
+ * point d'accès de départ et le premier point d'accès d'arrivée. Avant, le
+ * porteur sort l'objet du contenant ; après, il l'y pose.
+ */
+export function carryRange(path: Path, accessFromLength: number): [number, number] {
+  const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1], p[2] - path[i][2]))
+  const total = lengths.reduce((a, b) => a + b, 0) || 1
+  const upTo = (n: number) => lengths.slice(0, n).reduce((a, b) => a + b, 0) / total
+  return [upTo(accessFromLength), upTo(accessFromLength + 1)]
 }

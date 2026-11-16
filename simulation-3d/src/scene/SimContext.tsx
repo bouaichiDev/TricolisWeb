@@ -14,7 +14,9 @@ import { SimCtx, type FrameData } from './simContextValue'
 function compute(timeline: Timeline, index: number, t: number): FrameData {
   const before = frameBefore(timeline, index)
   const after = frameAfter(timeline, index)
-  return { index, t, before, after, placements: computePlacements(before, after, t) }
+  const i = Math.min(index, timeline.plans.length - 1)
+  const plan = timeline.plans[i]
+  return { index, t, before, after, plan, placements: computePlacements(before, after, t, { plan, step: timeline.scenario.steps[i] }) }
 }
 
 export function SimProvider({ timeline, store, selectedId, select, hoveredId, hover, children }: {

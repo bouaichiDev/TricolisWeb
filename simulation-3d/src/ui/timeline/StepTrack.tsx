@@ -8,6 +8,7 @@ import { cn } from '../cn'
 export function StepTrack({ sim }: { sim: Simulation }) {
   const { store, timeline, scenario, index } = sim
   const progress = usePlayback(store, (s) => Math.round(s.progress * 100) / 100)
+  const total = timeline.durations.reduce((a, b) => a + b, 0)
 
   return (
     <ol className="mt-2 flex gap-[3px]" aria-label="Étapes du scénario">
@@ -15,7 +16,7 @@ export function StepTrack({ sim }: { sim: Simulation }) {
         const fill = i < index ? 1 : i === index ? progress : 0
         const current = i === index
         return (
-          <li key={step.id} className="min-w-0" style={{ flexGrow: timeline.durations[i], flexBasis: 0 }}>
+          <li key={step.id} className="min-w-[22px]" style={{ flexGrow: current ? timeline.durations[i] + total * 0.12 : timeline.durations[i], flexBasis: 0 }}>
             <button
               type="button"
               data-testid={`step-${i}`}
@@ -28,8 +29,8 @@ export function StepTrack({ sim }: { sim: Simulation }) {
               <span className={cn('relative block h-2 overflow-hidden rounded-full transition', current ? 'bg-blue-100 ring-2 ring-brand/40' : 'bg-slate-200 group-hover:bg-slate-300')}>
                 <span className={cn('absolute inset-y-0 left-0 rounded-full', i < index ? 'bg-navy-700' : 'bg-brand')} style={{ width: `${fill * 100}%` }} />
               </span>
-              <span className={cn('mt-1 block truncate text-[10.5px] leading-tight max-md:hidden', current ? 'font-bold text-navy-700' : 'text-slate-400 group-hover:text-slate-600')}>
-                {i + 1}. {step.title}
+              <span className={cn('mt-1 block truncate text-[11.5px] leading-tight max-md:hidden', current ? 'font-bold text-navy-700' : 'text-slate-400 group-hover:text-slate-700')}>
+                {current || scenario.steps.length <= 10 ? `${i + 1}. ${step.title}` : i + 1}
               </span>
             </button>
           </li>

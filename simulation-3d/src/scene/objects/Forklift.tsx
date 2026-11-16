@@ -28,8 +28,9 @@ function Forklift({ palletId }: { palletId: string }) {
     if (!g) return
     const f = frame.current
     const p = f.placements.pallets[palletId]
-    g.visible = Boolean(p?.moving)
-    if (!p?.moving) return
+    const task = f.plan.tasks.find((x) => x.kind === 'pallet' && x.id === palletId)
+    g.visible = Boolean(p?.moving) && (!task || task.equipment === 'forklift')
+    if (!g.visible || !p) return
     const racks = [rackOf(f.before.pallets[palletId]?.loc), rackOf(f.after.pallets[palletId]?.loc)]
     const near = racks.find((r) => r && Math.abs(p.pos[2] - r.position[2]) < 1.75 && Math.abs(p.pos[0] - r.position[0]) < 0.3)
     if (near) yaw.current = Math.atan2(near.facing, 0)

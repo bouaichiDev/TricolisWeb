@@ -146,6 +146,11 @@ export interface Step {
   panel?: StepPanel
   /** Durée à ×1 (ms) ; sinon déduite du trajet ou valeur par défaut. */
   duration?: number
+  /**
+   * Qui manipule et qui scanne, quand ce n'est pas l'acteur du rôle de
+   * l'étape (ex. : le chauffeur décharge, le magasinier scanne).
+   */
+  crew?: { carrier?: string; scanner?: string }
 }
 
 export type CameraPreset =

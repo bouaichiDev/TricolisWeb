@@ -8,7 +8,7 @@ import type { CameraPreset, Op, RecordState, Step, StepPanel, World } from '../m
 
 export function step(
   id: string, title: string, actor: string, clock: string, camera: CameraPreset,
-  summary: string, ops: Op[], extra: { panel?: StepPanel; duration?: number } = {},
+  summary: string, ops: Op[], extra: { panel?: StepPanel; duration?: number; crew?: Step['crew'] } = {},
 ): Step {
   return { id, title, actor, clock, camera, summary, ops, ...extra }
 }

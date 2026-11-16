@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PlaybackStore, usePlayback } from '@/sim/engine/store'
 import { frameAfter, frameBefore, timelineOf } from '@/sim/engine/timeline'
 import { SCENARIOS, scenarioById } from '@/sim/scenarios'
+import { useViewSettings } from './viewSettings'
 
 const fromHash = () => {
   const id = typeof location === 'undefined' ? '' : location.hash.replace(/^#\/?/, '')
@@ -22,7 +23,7 @@ export function useSimulation() {
     return s
   })
   const [selectedId, setSelectedId] = useState<string | null>(scenario.focus)
-  const [autoCamera, setAutoCamera] = useState(true)
+  const view = useViewSettings()
   const [resetKey, setResetKey] = useState(0)
 
   const index = usePlayback(store, (s) => Math.min(s.index, timeline.frames.length - 1))
@@ -40,7 +41,8 @@ export function useSimulation() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input, textarea, select')) return
+      if ((e.target as HTMLElement)?.closest('input, textarea, select, button')) return
+      if (view.cameraMode === 'explore' && e.key.startsWith('Arrow')) return
       if (e.code === 'Space') { e.preventDefault(); store.dispatch({ type: 'toggle' }) }
       else if (e.key === 'ArrowRight') store.dispatch({ type: 'next' })
       else if (e.key === 'ArrowLeft') store.dispatch({ type: 'prev' })
@@ -48,7 +50,7 @@ export function useSimulation() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [store])
+  }, [store, view.cameraMode])
 
   const before = frameBefore(timeline, index)
   const after = frameAfter(timeline, index)
@@ -58,7 +60,7 @@ export function useSimulation() {
     scenario, timeline, store, index, finished, before, after, movingVehicle,
     step: scenario.steps[index],
     selectedId, select: setSelectedId,
-    autoCamera, setAutoCamera,
+    ...view,
     resetKey, resetView: () => setResetKey((k) => k + 1),
     chooseScenario,
   }

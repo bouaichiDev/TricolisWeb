@@ -5,25 +5,6 @@ import { signBoard } from '../textures'
 import { Building } from './Building'
 import { DockDoor } from './DockDoor'
 
-function Shelf({ x, z }: { x: number; z: number }) {
-  return (
-    <group position={[x, 0, z]}>
-      {[0.6, 1.5, 2.4].map((y) => (
-        <mesh key={y} position={[0, y, 0]} castShadow>
-          <boxGeometry args={[3, 0.06, 0.9]} />
-          <meshStandardMaterial color="#65a30d" />
-        </mesh>
-      ))}
-      {[-0.9, 0, 0.9].flatMap((dx) => [0.6, 1.5].map((y) => (
-        <mesh key={`${dx}${y}`} position={[dx, y + 0.3, 0]} castShadow>
-          <boxGeometry args={[0.7, 0.5, 0.6]} />
-          <meshStandardMaterial color="#d4b483" />
-        </mesh>
-      )))}
-    </group>
-  )
-}
-
 export function ShipperSite() {
   return (
     <group>
@@ -34,9 +15,6 @@ export function ShipperSite() {
         <planeGeometry args={[8, 2]} />
         <meshBasicMaterial map={signBoard('MAISON LUMIÈRE', 'Donneur d’ordre · Décines', '#1a2e05', '#facc15')} toneMapped={false} />
       </mesh>
-      <Shelf x={-39.5} z={-19.8} />
-      <Shelf x={-30.5} z={-19.8} />
-      <Shelf x={-30.5} z={-15.8} />
     </group>
   )
 }

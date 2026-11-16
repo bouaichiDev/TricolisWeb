@@ -49,7 +49,7 @@ export const part1 = [
       moveAll(PKGS, (s) => at.place('shipper-dock', s)),
       scan(PKGS),
       track(PKGS, 'package.scanned', 'Colis scanné à l’enlèvement'),
-    ]),
+    ], { crew: { carrier: 'shp-paul', scanner: 'drv-karim' } }),
 
   step('pickup-load', 'Chargement dans le camion', ROLES.driver, '17/11 · 08:40', 'shipper',
     'Les colis sont chargés dans VH-01. Le service d’enlèvement est terminé : les colis sont désormais sous la responsabilité de Tricolis.', [
@@ -60,7 +60,7 @@ export const part1 = [
       status('T1042-S1', 'completed'),
       status(ORDER, 'in_progress'),
       track(PKGS, 'package.picked_up', 'Enlevé chez Maison Lumière', 'success'),
-    ]),
+    ], { crew: { carrier: 'drv-karim' } }),
 
   step('linehaul', 'Transport vers le dépôt Lyon-Est', ROLES.driver, '17/11 · 09:25', 'road-west',
     'VH-01 quitte le quai et rejoint le dépôt Tricolis Lyon-Est. Les colis voyagent dans la caisse : leur localisation suit le véhicule.', [
@@ -89,5 +89,5 @@ export const part1 = [
       reception(PKGS, { presence: 'received' }),
       scan(PKGS),
       track(PKGS, 'package.received', 'Reçu au dépôt Lyon-Est', 'success'),
-    ]),
+    ], { crew: { carrier: 'drv-karim', scanner: 'clk-lucas' } }),
 ]

@@ -92,7 +92,7 @@ export function PackageBox({ pkg, scanned, flagged }: { pkg: PackageState; scann
           <meshBasicMaterial color="#dc2626" />
         </mesh>
       )}
-      {scanned && <ScanRing size={Math.max(w, d)} height={h} />}
+      {scanned && <ScanRing id={pkg.id} size={Math.max(w, d)} height={h} />}
     </group>
   )
 }

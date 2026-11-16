@@ -3,9 +3,10 @@
  * Les colis posés dessus la suivent ; ils gardent chacun leur identité.
  */
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import type { Group } from 'three'
 import type { PalletState } from '@/sim/model/types'
+import { Model } from '../assets/Model'
 import { palletLabel } from '../textures'
 import { useSim } from '../simContextValue'
 
@@ -39,6 +40,7 @@ export function Pallet({ pallet }: { pallet: PalletState }) {
       <group onClick={onClick}
         onPointerOver={(e) => { e.stopPropagation(); setHovered(pallet.id); document.body.style.cursor = 'pointer' }}
         onPointerOut={() => { setHovered(null); document.body.style.cursor = '' }}>
+        <Suspense fallback={<group>
         {SLATS.map((x) => (
           <mesh key={x} position={[x, 0.13, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.16, 0.03, 0.8]} />
@@ -51,6 +53,9 @@ export function Pallet({ pallet }: { pallet: PalletState }) {
             <meshStandardMaterial color={wood} />
           </mesh>
         ))}
+        </group>}>
+          <Model name="pallet" />
+        </Suspense>
       </group>
       <mesh position={[0, 0.07, 0.405]}>
         <planeGeometry args={[0.5, 0.12]} />

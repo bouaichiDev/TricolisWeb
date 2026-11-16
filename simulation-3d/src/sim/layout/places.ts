@@ -42,7 +42,7 @@ export const PLACES: Record<string, PlaceDef> = Object.fromEntries(
     place('depotA-prep', 'Zone de préparation', SITE.depotA, [8.6, 0, -13.6], 'success'),
     place('depotA-dispatch', 'Quai d’expédition', SITE.depotA, [9.5, 0, -9.6], 'info'),
     place('depotA-counter', 'Comptoir retrait client', SITE.depotA, [12.2, 0, -18.4], 'neutral', 2),
-    place('customer-door', 'Porte du destinataire', SITE.customer, [34, 0, -9.4], 'success', 2),
+    place('customer-door', 'Porte du destinataire', SITE.customer, [34.6, 0, -8.6], 'success', 2),
     place('depotB-reception', 'Quai de réception', SITE.depotB, [24, 0, 12.4], 'info'),
   ].map((p) => [p.id, p]),
 )

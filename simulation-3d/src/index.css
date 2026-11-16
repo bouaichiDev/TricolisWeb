@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+/*
+ * Jetons du simulateur — mêmes rôles que le back-office (primaire bleu,
+ * barre de navigation bleu nuit), adaptés à une interface de démonstration.
+ */
+@theme {
+  --color-navy-950: #0a1428;
+  --color-navy-900: #0f1d3a;
+  --color-navy-800: #172a52;
+  --color-navy-700: #1e3a8a;
+  --color-brand: #2563eb;
+  --color-accent: #f59e0b;
+  --color-surface: #ffffff;
+  --color-canvas: #f3f6fa;
+  --color-line: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+/* Étiquettes HTML posées dans la scène 3D. */
+.sim-tag {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 8px; border-radius: 999px; border: 1.5px solid #94a3b8;
+  background: rgb(255 255 255 / 0.94); color: #0f172a;
+  font: 600 11px/1.2 var(--font-mono);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.18);
+}
+.sim-tag__dot { width: 8px; height: 8px; border-radius: 999px; }
+.sim-tag--selected { background: #1e3a8a; color: #fff; border-color: #93c5fd !important; }
+.sim-tag--pallet { border-color: #a16207; }
+.sim-tag--vehicle { border-color: #0f1d3a; }
+.sim-tag--ghost { border: 1.5px dashed #dc2626; color: #b91c1c; background: rgb(254 242 242 / 0.95); }
+
+.sim-actor-tag {
+  padding: 1px 6px; border-radius: 6px; border-left: 3px solid;
+  background: rgb(15 29 58 / 0.82); color: #fff; font: 600 10px/1.4 var(--font-sans); white-space: nowrap;
+}
+
+.sim-callout {
+  max-width: 220px; padding: 6px 10px; border-radius: 10px; white-space: nowrap;
+  font: 600 12px/1.3 var(--font-sans); color: #fff; box-shadow: 0 6px 16px rgb(15 23 42 / 0.25);
+  transition: opacity 120ms linear;
+}
+.sim-callout--info { background: #1d4ed8; }
+.sim-callout--success { background: #15803d; }
+.sim-callout--warning { background: #b45309; }
+.sim-callout--danger { background: #b91c1c; }
+
+/* Signature dessinée au trait. */
+@keyframes draw-signature { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
+.signature-path { stroke-dasharray: 600; animation: draw-signature 2.2s ease-out forwards; }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in 240ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-path, .toast-in { animation: none; stroke-dashoffset: 0; }
+}

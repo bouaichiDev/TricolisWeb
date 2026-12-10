@@ -166,6 +166,8 @@ final class MorphMap
 
     public const string TRAILER = 'trailer';
 
+    public const string HANDLING_EQUIPMENT = 'handling_equipment';
+
     public const string TEAM = 'team';
 
     public const string ENTITY_ADDRESS = 'entity_address';

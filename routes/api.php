@@ -111,6 +111,7 @@ use App\Http\Controllers\Api\V1\Resources\HandlingEquipmentController;
 use App\Http\Controllers\Api\V1\Resources\MeasurementUnitController;
 use App\Http\Controllers\Api\V1\Resources\QualificationController;
 use App\Http\Controllers\Api\V1\Resources\ResourceCapacityController;
+use App\Http\Controllers\Api\V1\Resources\ResourceCostController;
 use App\Http\Controllers\Api\V1\Resources\UnavailabilityController;
 use App\Http\Controllers\Api\V1\Resources\WorkScheduleController;
 use App\Http\Controllers\Api\V1\Resources\ResourceQualificationController;
@@ -417,6 +418,10 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'store'])->name('resources.capacities.store');
         Route::patch('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'update'])->name('resource-capacities.update');
         Route::delete('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'destroy'])->name('resource-capacities.destroy');
+        Route::get('resources/{resourceType}/{resourceId}/costs', [ResourceCostController::class, 'index'])->name('resources.costs.index');
+        Route::post('resources/{resourceType}/{resourceId}/costs', [ResourceCostController::class, 'store'])->name('resources.costs.store');
+        Route::patch('resource-costs/{resourceCost}', [ResourceCostController::class, 'update'])->name('resource-costs.update');
+        Route::delete('resource-costs/{resourceCost}', [ResourceCostController::class, 'destroy'])->name('resource-costs.destroy');
         Route::get('resources/{resourceType}/{resourceId}/work-schedule', [WorkScheduleController::class, 'show'])->name('resources.work-schedule.show');
         Route::put('resources/{resourceType}/{resourceId}/work-schedule', [WorkScheduleController::class, 'update'])->name('resources.work-schedule.update');
         Route::get('resources/{resourceType}/{resourceId}/unavailabilities', [UnavailabilityController::class, 'index'])->name('resources.unavailabilities.index');

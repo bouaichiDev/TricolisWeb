@@ -163,6 +163,8 @@ class PermissionSeeder extends Seeder
         ['code' => 'resources.capacities.manage', 'name' => 'Gérer les capacités des ressources', 'module' => 'resources', 'action' => 'capacities.manage'],
         ['code' => 'resources.availability.view', 'name' => 'Voir les disponibilités des ressources', 'module' => 'resources', 'action' => 'availability.view'],
         ['code' => 'resources.availability.manage', 'name' => 'Gérer les disponibilités des ressources', 'module' => 'resources', 'action' => 'availability.manage'],
+        ['code' => 'resources.costs.view', 'name' => 'Voir les coûts des ressources', 'module' => 'resources', 'action' => 'costs.view'],
+        ['code' => 'resources.costs.manage', 'name' => 'Gérer les coûts des ressources', 'module' => 'resources', 'action' => 'costs.manage'],
         ['code' => 'qualifications.manage', 'name' => 'Gérer les aptitudes', 'module' => 'qualifications', 'action' => 'manage'],
         ['code' => 'resources.qualifications.grant', 'name' => 'Attribuer les aptitudes aux ressources', 'module' => 'resources', 'action' => 'qualifications.grant'],
         ['code' => 'teams.view', 'name' => 'Voir les équipes', 'module' => 'teams', 'action' => 'view'],

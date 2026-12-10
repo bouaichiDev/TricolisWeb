@@ -53,7 +53,9 @@ final readonly class UpdateTourAction
 
         $this->references->assert($attributes, $context->organizationId, $tour);
 
-        return DB::transaction(function () use ($tour, $attributes, $context): Tour {
+        // La fermeture peut être rejouée (interblocage) : elle ne modifie pas `$tour`
+        // reçu, seulement la copie verrouillée ; l'appelant le retrouve à jour après.
+        $updated = DB::transaction(function () use ($tour, $attributes, $context): Tour {
             // Ordre des verrous : ressources d'abord (nouveau chauffeur et nouveau
             // véhicule, plus toutes les ressources actuelles si la fenêtre bouge ou
             // si la tournée rouvre ; le portail a déjà pris chauffeur et véhicule),
@@ -64,19 +66,20 @@ final readonly class UpdateTourAction
             $this->assertEligible($locked, $attributes);
             $this->availability->assertChanges($locked, $attributes);
 
-            $before = $tour->only(array_keys($attributes));
-            $tour->update($attributes);
-            $after = $tour->fresh()->only(array_keys($attributes));
+            $before = $locked->only(array_keys($attributes));
+            $locked->update($attributes);
+            $fresh = $locked->fresh();
+            $after = $fresh->only(array_keys($attributes));
 
             if ($before === $after) {
-                return $tour->fresh();
+                return $fresh;
             }
 
             $this->audit->execute(
                 $context->organizationId,
                 $context->user,
                 'tour.updated',
-                $tour,
+                $locked,
                 $before,
                 $after,
                 null,
@@ -88,7 +91,7 @@ final readonly class UpdateTourAction
                     $context->organizationId,
                     $context->user,
                     'tour.status_changed',
-                    $tour,
+                    $locked,
                     ['status' => $before['status'] ?? null],
                     ['status' => $after['status']],
                     null,
@@ -96,8 +99,12 @@ final readonly class UpdateTourAction
                 );
             }
 
-            return $tour->fresh();
-        });
+            return $fresh;
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
+
+        $tour->setRawAttributes($updated->getAttributes(), true);
+
+        return $updated;
     }
 
     /** @param  array<string, mixed>  $attributes */

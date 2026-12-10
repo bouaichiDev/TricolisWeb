@@ -12,6 +12,7 @@ use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourCrewMember;
 use App\Modules\Tours\Services\TourCrewRules;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -48,6 +49,6 @@ final readonly class RemoveTourCrewMember
                 null,
                 $context->ipAddress,
             );
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 }

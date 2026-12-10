@@ -10,6 +10,7 @@ use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourCrewMember;
 use App\Modules\Tours\Services\TourCrewRules;
 use App\Modules\Tours\Services\TourResourceAvailability;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Modules\Tours\Services\TourScopeGuard;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,6 @@ final readonly class AddTourCrewMember
             );
 
             return $member->setRelation('driver', $person);
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 }

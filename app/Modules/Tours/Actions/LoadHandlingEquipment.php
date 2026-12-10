@@ -12,6 +12,7 @@ use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourHandlingEquipment;
 use App\Modules\Tours\Services\TourResourceAvailability;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -71,7 +72,7 @@ final readonly class LoadHandlingEquipment
             );
 
             return $link;
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 
     private function fail(string $message): never

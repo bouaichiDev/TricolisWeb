@@ -84,7 +84,7 @@ final readonly class AttachTrailerToTour
             );
 
             return $link;
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 
     private function checkCoupling(Tour $tour, Trailer $trailer): void

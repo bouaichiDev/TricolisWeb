@@ -13,6 +13,7 @@ use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourHandlingEquipment;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -57,6 +58,6 @@ final readonly class UnloadHandlingEquipment
                 null,
                 $context->ipAddress,
             );
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 }

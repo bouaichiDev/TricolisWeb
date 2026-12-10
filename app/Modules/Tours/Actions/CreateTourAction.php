@@ -73,6 +73,6 @@ final readonly class CreateTourAction
             );
 
             return $tour;
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 }

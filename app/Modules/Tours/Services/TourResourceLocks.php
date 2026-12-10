@@ -31,6 +31,14 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class TourResourceLocks
 {
+    /**
+     * Tentatives des transactions qui posent ces verrous (`DB::transaction(..., DEADLOCK_ATTEMPTS)`) : la victime
+     * d'un interblocage détecté par MySQL (1213) est rejouée par Laravel. Sûr : leurs fermetures n'écrivent qu'en
+     * base (audit, liaisons) et ne mettent en file qu'après commit (`afterCommit`, verrou d'unicité relâché au
+     * rollback). Sans effet dans une transaction englobante : Laravel ne rejoue que la plus externe.
+     */
+    public const int DEADLOCK_ATTEMPTS = 3;
+
     /** Colonnes qui font la fenêtre de la tournée. */
     private const array WINDOW = ['tour_date', 'planned_start_at', 'planned_end_at'];
 

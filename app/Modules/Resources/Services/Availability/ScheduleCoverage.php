@@ -70,6 +70,20 @@ final class ScheduleCoverage
         return $this->merge($pieces);
     }
 
+    /**
+     * Plages concrètes qui recoupent `[from, to)`, y compris celle de la veille au soir qui passe minuit.
+     *
+     * @param  list<ResourceWorkSchedule>  $schedules
+     * @return list<array{from: CarbonImmutable, to: CarbonImmutable}> triées par début, dans le fuseau de `$from`
+     */
+    public function workSlots(array $schedules, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $timezone = $from->getTimezone()->getName();
+        $days = $this->days($this->shift($from->toDateString(), -1), $to->setTimezone($timezone)->subMicrosecond()->toDateString());
+
+        return array_values(array_filter($this->slots($schedules, $days, $timezone), fn (array $slot): bool => $slot['from'] < $to && $slot['to'] > $from));
+    }
+
     /** @param  list<ResourceWorkSchedule>  $schedules */
     private function validOn(array $schedules, string $day): bool
     {

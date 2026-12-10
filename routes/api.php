@@ -87,6 +87,7 @@ use App\Http\Controllers\Api\V1\Packages\PackageBarcodeController;
 use App\Http\Controllers\Api\V1\Packages\PackageController;
 use App\Http\Controllers\Api\V1\Packages\PackageLineController;
 use App\Http\Controllers\Api\V1\Planning\PlanningPoolController;
+use App\Http\Controllers\Api\V1\Planning\ResourceAvailabilityController;
 use App\Http\Controllers\Api\V1\Platform\AccessRequestController;
 use App\Http\Controllers\Api\V1\Platform\ConfigurationController;
 use App\Http\Controllers\Api\V1\Pricing\FormulaController;
@@ -512,6 +513,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         // Ce qui attend d'etre planifie : une lecture des commandes, pas une
         // table de plus a tenir a jour.
         Route::get('planning/pool', [PlanningPoolController::class, 'index'])->name('planning.pool');
+        Route::get('planning/resource-availability', [ResourceAvailabilityController::class, 'index'])->name('planning.resource-availability');
         Route::post('tours/{tour}/trailers', [TourTrailerController::class, 'store'])->name('tours.trailers.store');
         Route::delete('tours/{tour}/trailers/{trailer}', [TourTrailerController::class, 'destroy'])->name('tours.trailers.destroy');
         Route::post('tours/{tour}/handling-equipment', [TourHandlingEquipmentController::class, 'store'])->name('tours.handling-equipment.store');

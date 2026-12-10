@@ -14,7 +14,7 @@ final class UnavailabilityLookup
 {
     /**
      * @param  list<string>  $ids
-     * @return array<string, list<array{label: string, from: CarbonImmutable, to: CarbonImmutable}>> par ressource, bornes recoupées
+     * @return array<string, list<array{label: string, from: CarbonImmutable, to: CarbonImmutable, start: CarbonImmutable, end: CarbonImmutable}>> par ressource, bornes recoupées (`from`/`to`) et brutes (`start`/`end`)
      */
     public function load(ResourceType $type, array $ids, CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -34,6 +34,7 @@ final class UnavailabilityLookup
                 'label' => (string) $row->getAttribute('reason_name'),
                 'from' => $start > $from ? $start : $from,
                 'to' => $end < $to ? $end : $to,
+                'start' => $start, 'end' => $end,
             ];
         }
 

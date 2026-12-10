@@ -21,7 +21,7 @@ final class BusyTours
 {
     /**
      * @param  list<string>  $ids
-     * @return array<string, list<array{label: string, from: CarbonImmutable, to: CarbonImmutable}>> par ressource, bornes recoupées
+     * @return array<string, list<array{label: string, from: CarbonImmutable, to: CarbonImmutable, id: string, start: CarbonImmutable, end: CarbonImmutable}>> par ressource, bornes recoupées (`from`/`to`) et brutes (`start`/`end`)
      */
     public function load(ResourceType $type, array $ids, string $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?string $ignoreTourId = null): array
     {
@@ -47,7 +47,10 @@ final class BusyTours
                 continue;
             }
 
-            $conflict = ['label' => $tour->tour_number, 'from' => $start > $from ? $start : $from, 'to' => $end < $to ? $end : $to];
+            $conflict = [
+                'label' => $tour->tour_number, 'from' => $start > $from ? $start : $from, 'to' => $end < $to ? $end : $to,
+                'id' => $tour->id, 'start' => $start, 'end' => $end,
+            ];
             foreach ($this->resourcesOf($tour, $type, $ids) as $resourceId) {
                 $found[$resourceId][] = $conflict;
             }

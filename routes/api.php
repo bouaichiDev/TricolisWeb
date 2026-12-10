@@ -47,6 +47,8 @@ use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
 use App\Http\Controllers\Api\V1\Drivers\TeamController;
 use App\Http\Controllers\Api\V1\Fleet\TrailerController;
+use App\Http\Controllers\Api\V1\Resources\HandlingEquipmentController;
+use App\Http\Controllers\Api\V1\Tours\TourHandlingEquipmentController;
 use App\Http\Controllers\Api\V1\Resources\MeasurementUnitController;
 use App\Http\Controllers\Api\V1\Resources\QualificationController;
 use App\Http\Controllers\Api\V1\Resources\ResourceCapacityController;
@@ -405,6 +407,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::apiResource('teams', TeamController::class)->except(['create', 'edit']);
         Route::apiResource('vehicles', VehicleController::class)->except(['create', 'edit']);
         Route::apiResource('trailers', TrailerController::class)->except(['create', 'edit']);
+        Route::apiResource('handling-equipment', HandlingEquipmentController::class)->parameters(['handling-equipment' => 'handling_equipment'])->except(['create', 'edit']);
         Route::apiResource('measurement-units', MeasurementUnitController::class)->except(['create', 'edit']);
         Route::get('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'index'])->name('resources.capacities.index');
         Route::post('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'store'])->name('resources.capacities.store');
@@ -501,6 +504,8 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::get('planning/pool', [PlanningPoolController::class, 'index'])->name('planning.pool');
         Route::post('tours/{tour}/trailers', [TourTrailerController::class, 'store'])->name('tours.trailers.store');
         Route::delete('tours/{tour}/trailers/{trailer}', [TourTrailerController::class, 'destroy'])->name('tours.trailers.destroy');
+        Route::post('tours/{tour}/handling-equipment', [TourHandlingEquipmentController::class, 'store'])->name('tours.handling-equipment.store');
+        Route::delete('tours/{tour}/handling-equipment/{handlingEquipment}', [TourHandlingEquipmentController::class, 'destroy'])->name('tours.handling-equipment.destroy');
         Route::post('tours/{tour}/crew', [TourCrewController::class, 'store'])->name('tours.crew.store');
         Route::delete('tours/{tour}/crew/{driver}', [TourCrewController::class, 'destroy'])->name('tours.crew.destroy');
         Route::post('tours/{tour}/assign-team', [TourCrewController::class, 'assignTeam'])->name('tours.assign-team');

@@ -74,6 +74,7 @@ class StatusSeeder extends Seeder
         MorphMap::VEHICLE => ['active' => 'Actif', 'inactive' => 'Inactif', 'maintenance' => 'En maintenance'],
         MorphMap::TEAM => ['active' => 'Actif', 'inactive' => 'Inactif'],
         MorphMap::TRAILER => ['active' => 'Actif', 'inactive' => 'Inactif', 'maintenance' => 'En maintenance'],
+        MorphMap::HANDLING_EQUIPMENT => ['active' => 'Actif', 'inactive' => 'Inactif', 'maintenance' => 'En maintenance'],
         MorphMap::TYPE => ['active' => 'Actif', 'inactive' => 'Inactif'],
         MorphMap::TYPE_ITEM => ['active' => 'Actif', 'inactive' => 'Inactif'],
         // Planification : `tour` et `tour_stop` tiennent leurs valeurs de leurs

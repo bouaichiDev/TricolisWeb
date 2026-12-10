@@ -68,6 +68,7 @@ use App\Modules\Providers\Models\Provider;
 use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
+use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Resources\Models\MeasurementUnit;
 use App\Modules\Resources\Models\Qualification;
 use App\Modules\Resources\Models\ResourceCapacity;
@@ -337,6 +338,7 @@ final class MorphMap
             self::DRIVER_ACTIVITY => DriverActivity::class,
             self::VEHICLE => Vehicle::class,
             self::TRAILER => Trailer::class,
+            self::HANDLING_EQUIPMENT => HandlingEquipment::class,
             self::TEAM => Team::class,
             self::ENTITY_ADDRESS => EntityAddress::class,
             self::ENTITY_CONTACT => EntityContact::class,

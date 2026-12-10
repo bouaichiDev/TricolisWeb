@@ -34,7 +34,7 @@ class Type extends Model
     use HasUlid;
 
     /** Sources auxquelles une colonne du schéma se réfère. */
-    public const array SYSTEM_CODES = ['package', 'grouping', 'vehicle', 'trailer'];
+    public const array SYSTEM_CODES = ['package', 'grouping', 'vehicle', 'trailer', 'handling_equipment'];
 
     protected $table = 'types';
 

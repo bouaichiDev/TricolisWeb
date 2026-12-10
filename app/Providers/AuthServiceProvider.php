@@ -28,6 +28,7 @@ use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
 use App\Modules\Drivers\Models\Team;
 use App\Modules\Fleet\Models\Trailer;
+use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleDashboardConfiguration;
@@ -91,6 +92,7 @@ use App\Policies\DriverPolicy;
 use App\Policies\EntityAddressPolicy;
 use App\Policies\EntityContactPolicy;
 use App\Policies\ExportJobPolicy;
+use App\Policies\HandlingEquipmentPolicy;
 use App\Policies\InvoiceLinePolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\MobileDevicePolicy;
@@ -178,6 +180,7 @@ class AuthServiceProvider extends ServiceProvider
         TypeItem::class => TypeItemPolicy::class,
         Vehicle::class => VehiclePolicy::class,
         Trailer::class => TrailerPolicy::class,
+        HandlingEquipment::class => HandlingEquipmentPolicy::class,
         Team::class => TeamPolicy::class,
         Tour::class => TourPolicy::class,
         TourStop::class => TourStopPolicy::class,

@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\Drivers\DriverCompactResource;
 use App\Http\Resources\Api\V1\Fleet\VehicleCompactResource;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourCapacity;
 use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -57,6 +58,12 @@ class TourDetailResource extends JsonResource
             'driver' => new DriverCompactResource($this->whenLoaded('driver')),
             'vehicle' => new VehicleCompactResource($this->whenLoaded('vehicle')),
             'combination' => $this->whenLoaded('trailers', fn (): ?array => CombinationPayload::detail($this->resource)),
+            // Capacité réelle : véhicule et remorques, moins la place des engins embarqués.
+            'capacities' => $this->whenLoaded('handlingEquipment', fn (): object => (object) app(TourCapacity::class)->of($this->resource)),
+            'handlingEquipment' => $this->whenLoaded('handlingEquipment', fn () => $this->handlingEquipment->map(fn ($e): array => [
+                'id' => $e->id, 'code' => $e->code, 'name' => $e->name, 'weightKg' => $e->weight_kg,
+                'occupiedVolumeM3' => $e->occupied_volume_m3, 'occupiedFloorM' => $e->occupied_floor_m,
+            ])->all()),
             'crew' => TourCrewMemberResource::collection($this->whenLoaded('crewMembers')),
             'stops' => TourStopResource::collection($this->whenLoaded('stops')),
             'periods' => TourPeriodResource::collection($this->whenLoaded('periods')),

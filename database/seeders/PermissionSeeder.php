@@ -185,6 +185,10 @@ class PermissionSeeder extends Seeder
         ['code' => 'trailers.create', 'name' => 'Créer une remorque', 'module' => 'trailers', 'action' => 'create'],
         ['code' => 'trailers.update', 'name' => 'Modifier une remorque', 'module' => 'trailers', 'action' => 'update'],
         ['code' => 'trailers.delete', 'name' => 'Supprimer une remorque', 'module' => 'trailers', 'action' => 'delete'],
+        ['code' => 'handling_equipment.view', 'name' => 'Voir les engins de manutention', 'module' => 'handling_equipment', 'action' => 'view'],
+        ['code' => 'handling_equipment.create', 'name' => 'Créer un engin de manutention', 'module' => 'handling_equipment', 'action' => 'create'],
+        ['code' => 'handling_equipment.update', 'name' => 'Modifier un engin de manutention', 'module' => 'handling_equipment', 'action' => 'update'],
+        ['code' => 'handling_equipment.delete', 'name' => 'Supprimer un engin de manutention', 'module' => 'handling_equipment', 'action' => 'delete'],
 
         ['code' => 'tours.view', 'name' => 'Voir les tournées', 'module' => 'tours', 'action' => 'view'],
         ['code' => 'tours.create', 'name' => 'Créer une tournée', 'module' => 'tours', 'action' => 'create'],

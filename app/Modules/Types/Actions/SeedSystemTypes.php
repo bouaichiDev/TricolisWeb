@@ -25,6 +25,7 @@ final readonly class SeedSystemTypes
         'package' => 'Type de colis',
         'grouping' => 'Type de groupage',
         'trailer' => 'Type de remorque',
+        'handling_equipment' => 'Type d’engin de manutention',
     ];
 
     public function execute(string $organizationId): void

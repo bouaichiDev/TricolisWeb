@@ -41,6 +41,7 @@ final class PermissionMenuMap
         'depots' => MenuSection::RESOURCES,
         'vehicles' => MenuSection::RESOURCES,
         'trailers' => MenuSection::RESOURCES,
+        'handling_equipment' => MenuSection::RESOURCES,
         'types' => MenuSection::RESOURCES,
         'drivers' => MenuSection::RESOURCES,
         'measurement_units' => MenuSection::RESOURCES,

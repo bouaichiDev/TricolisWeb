@@ -34,7 +34,12 @@ final class CombinationPayload
         $spec = self::spec($tour);
 
         return $spec === null ? null : [
-            'trailerIds' => $tour->trailers->pluck('id')->all(),
+            'trailers' => $tour->trailers->map(fn ($trailer): array => [
+                'id' => $trailer->id,
+                'code' => $trailer->code,
+                'registrationNumber' => $trailer->registration_number,
+                'position' => (int) $trailer->pivot->position,
+            ])->values()->all(),
             'payloadKg' => $spec->payloadKg,
             'volumeM3' => $spec->volumeM3,
             'pallets' => $spec->pallets,

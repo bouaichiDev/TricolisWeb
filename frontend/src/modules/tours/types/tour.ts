@@ -70,7 +70,8 @@ export interface Tour {
 
 /** Capacités et dimensions de l'ensemble roulant d'une tournée (`CombinationPayload`). */
 export interface TourCombination {
-  trailerIds: string[]
+  /** Remorques attelées, dans l'ordre de l'ensemble. */
+  trailers: { id: string; code: string; registrationNumber: string; position: number }[]
   payloadKg: number | string
   volumeM3: number | string
   pallets: number

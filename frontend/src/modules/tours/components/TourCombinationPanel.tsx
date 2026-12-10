@@ -44,12 +44,10 @@ export function TourCombinationPanel({ tour }: { tour: Tour }) {
     )
   }
 
-  const known = trailers.data?.data ?? []
-  const attached = combination.trailerIds.map(
-    (id) => known.find((trailer) => trailer.id === id) ?? { id, code: id, registrationNumber: '' },
-  )
-  const available = known
-    .filter((trailer) => !combination.trailerIds.includes(trailer.id))
+  const attached = combination.trailers
+  const attachedIds = attached.map((trailer) => trailer.id)
+  const available = (trailers.data?.data ?? [])
+    .filter((trailer) => !attachedIds.includes(trailer.id))
     .map((trailer) => ({ value: trailer.id, label: `${trailer.code} · ${trailer.registrationNumber}` }))
 
   const run = (mutate: () => Promise<unknown>) => {
@@ -69,7 +67,7 @@ export function TourCombinationPanel({ tour }: { tour: Tour }) {
           {attached.map((trailer) => (
             <li key={trailer.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm">
               <span>
-                {trailer.code} {trailer.registrationNumber ? `· ${trailer.registrationNumber}` : ''}
+                {trailer.code} · {trailer.registrationNumber}
               </span>
               {canEdit ? (
                 <Button

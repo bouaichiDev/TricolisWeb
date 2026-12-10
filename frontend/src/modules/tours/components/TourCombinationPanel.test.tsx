@@ -28,7 +28,7 @@ const tour = (trailerIds: string[]) =>
     id: '01JQZ0000000000000TOUR01',
     vehicleId: '01JQZ0000000000000VEHI01',
     combination: {
-      trailerIds,
+      trailers: trailerIds.map((id, position) => ({ id, code: 'REM-01', registrationNumber: 'RE-123-AB', position: position + 1 })),
       payloadKg: '15500.000',
       volumeM3: '62.5000',
       pallets: 32,
@@ -58,6 +58,12 @@ describe('ensemble roulant d’une tournée', () => {
     expect(await screen.findByText(/32 palettes/)).toBeInTheDocument()
     expect(await screen.findByText(/REM-01/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Dételer/ })).not.toBeInTheDocument()
+  })
+
+  it('nomme les remorques attelées sans la liste des remorques', async () => {
+    render(['tours.view'])
+
+    expect(await screen.findByText(/REM-01 · RE-123-AB/)).toBeInTheDocument()
   })
 
   it('affiche tel quel le message du serveur quand l’attelage est refusé', async () => {

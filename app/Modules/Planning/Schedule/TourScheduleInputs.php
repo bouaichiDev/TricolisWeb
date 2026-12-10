@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Planning\Schedule;
 
 use App\Modules\Addresses\Models\Address;
+use App\Modules\Agencies\Models\Depot;
 use App\Modules\Fleet\Services\RollingCombination;
 use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Planning\Services\DepotLocation;
@@ -18,8 +19,8 @@ use DateTimeInterface;
 /**
  * Lit en base les entrées de l'horaire d'une tournée.
  *
- * - départ et arrivée : l'adresse du dépôt ({@see DepotLocation}) ; le modèle n'a
- *   pas de lieu d'arrivée distinct, la tournée revient donc au dépôt ;
+ * - départ et arrivée : l'adresse du dépôt ({@see DepotLocation}) ; l'arrivée est le dépôt de
+ *   retour du véhicule s'il en a un autre et qu'on sait le situer, sinon le dépôt de la tournée ;
  * - heure de départ : `planned_start_at`, **heure murale** de l'organisation
  *   (saisie comme une heure du lieu, rendue avec `+00:00`) : on relit ses chiffres
  *   dans le fuseau de l'organisation. Même règle pour `requested_from/to` ;
@@ -45,8 +46,9 @@ final readonly class TourScheduleInputs
             ->reject(static fn (TourStop $stop): bool => in_array($stop->status->value, self::EXCLUDED_STATUSES, true))
             ->values();
 
-        $depot = $this->depotPoint($tour, $resolve);
+        $depot = $this->depotPoint($tour->depot_id === null ? null : $tour->depot, $tour->organization_id, $resolve);
         $vehicle = $tour->vehicle_id === null ? null : $tour->vehicle;
+        $end = $this->endPoint($tour, $vehicle?->end_depot_id, $depot, $resolve);
         // Relue à chaque appel (une requête, jamais de chargement paresseux) : une
         // relation en mémoire périmerait l'empreinte après un attelage.
         $combination = $vehicle === null ? null : RollingCombination::of($vehicle, $tour->trailers()->get());
@@ -58,7 +60,7 @@ final readonly class TourScheduleInputs
             departure: self::wall($tour->planned_start_at, $timezone),
             plannedEnd: self::wall($tour->planned_end_at, $timezone),
             start: $depot,
-            end: $depot,
+            end: $end,
             stops: $stops->map(fn (TourStop $stop): ScheduleStop => $this->stop($stop, $tour, $timezone, $resolve))->all(),
             vehicleId: $vehicle?->id,
             capacity: [
@@ -81,13 +83,27 @@ final readonly class TourScheduleInputs
         return $value === null ? null : CarbonImmutable::parse($value->format('Y-m-d H:i:s'), $timezone);
     }
 
-    private function depotPoint(Tour $tour, bool $resolve): SchedulePoint
+    /**
+     * Dépôt de retour du véhicule s'il diffère de celui de la tournée et qu'on sait le situer ;
+     * sinon le point de départ (retour au dépôt de la tournée).
+     */
+    private function endPoint(Tour $tour, ?string $endDepotId, SchedulePoint $start, bool $resolve): SchedulePoint
     {
-        $depot = $tour->depot_id === null ? null : $tour->depot;
+        if ($endDepotId === null || $endDepotId === $tour->depot_id) {
+            return $start;
+        }
+
+        $point = $this->depotPoint(Depot::find($endDepotId), $tour->organization_id, $resolve);
+
+        return $point->known() ? $point : $start;
+    }
+
+    private function depotPoint(?Depot $depot, string $organizationId, bool $resolve): SchedulePoint
+    {
         $address = $depot === null ? null : $this->depots->addressOf($depot);
 
         if ($address !== null && $resolve) {
-            $this->locate($address, $tour->organization_id);
+            $this->locate($address, $organizationId);
         }
 
         return new SchedulePoint($depot?->name, ...$this->coordinates($address));

@@ -31,11 +31,12 @@ final readonly class ResourceDayQuery
 
     /**
      * @param  CarbonImmutable  $day  minuit local du jour demandé
+     * @param  ?string  $depotId  ne garde que les ressources rattachées à ce dépôt (`depot_id` pour les engins de manutention)
      * @return list<array<string, mixed>>
      */
-    public function forDay(ResourceType $type, string $organizationId, CarbonImmutable $day, string $timezone): array
+    public function forDay(ResourceType $type, string $organizationId, CarbonImmutable $day, string $timezone, ?string $depotId = null): array
     {
-        $resources = $this->resources($type, $organizationId);
+        $resources = $this->resources($type, $organizationId, $depotId);
         if ($resources === []) {
             return [];
         }
@@ -70,12 +71,14 @@ final readonly class ResourceDayQuery
     }
 
     /** @return list<array{id: string, code: string, name: string}> tous les enregistrements du type, tels que son index les liste */
-    private function resources(ResourceType $type, string $organizationId): array
+    private function resources(ResourceType $type, string $organizationId, ?string $depotId): array
     {
         $label = in_array($type, [ResourceType::Vehicle, ResourceType::Trailer], true) ? 'registration_number' : 'name';
         $class = $type->modelClass();
 
-        return $class::query()->where('organization_id', $organizationId)->orderBy('code')->orderBy('id')
+        return $class::query()->where('organization_id', $organizationId)
+            ->when($depotId !== null, fn ($query) => $query->where($type === ResourceType::HandlingEquipment ? 'depot_id' : 'start_depot_id', $depotId))
+            ->orderBy('code')->orderBy('id')
             ->get(['id', 'code', $label])->map(fn (Model $model): array => [
                 'id' => (string) $model->getKey(), 'code' => (string) $model->getAttribute('code'), 'name' => (string) $model->getAttribute($label),
             ])->all();

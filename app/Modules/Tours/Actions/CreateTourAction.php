@@ -9,6 +9,7 @@ use App\Modules\Resources\Exceptions\NotEligible;
 use App\Modules\Resources\Services\Eligibility;
 use App\Modules\Tours\DTOs\CreateTourData;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\HomeDepotResolver;
 use App\Modules\Tours\Services\TourReferenceResolver;
 use App\Modules\Tours\Services\TourResourceAvailability;
 use App\Modules\Tours\Services\TourResourceLocks;
@@ -25,6 +26,9 @@ use Illuminate\Support\Facades\DB;
  * Le chauffeur doit avoir le permis qu'exige la catégorie du véhicule (422 sur
  * `driverId`). Une tournée neuve n'a pas encore de prestation à juger.
  *
+ * Sans dépôt saisi, la tournée prend celui du véhicule puis du chauffeur
+ * ({@see HomeDepotResolver}).
+ *
  * Chauffeur et véhicule doivent être disponibles sur la fenêtre de la tournée
  * (422 sur `driverId` ou `vehicleId`) : ils sont verrouillés d'abord, comme
  * partout ailleurs, puis contrôlés avant toute écriture.
@@ -38,6 +42,7 @@ final readonly class CreateTourAction
         private Eligibility $eligibility,
         private TourResourceLocks $locks,
         private TourResourceAvailability $availability,
+        private HomeDepotResolver $homeDepots,
     ) {}
 
     public function execute(CreateTourData $data, AuditContext $context): Tour
@@ -45,6 +50,7 @@ final readonly class CreateTourAction
         $attributes = $data->toAttributes($context->organizationId);
 
         $this->references->assert($attributes, $context->organizationId);
+        $attributes['depot_id'] = $this->homeDepots->for($attributes, $context->organizationId);
 
         return DB::transaction(function () use ($attributes, $context): Tour {
             $this->locks->holders($attributes);

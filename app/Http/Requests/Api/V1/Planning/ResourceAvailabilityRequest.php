@@ -20,6 +20,7 @@ class ResourceAvailabilityRequest extends FormRequest
         return [
             'type' => ['required', 'string', Rule::enum(ResourceType::class)],
             'date' => ['required', 'date_format:Y-m-d'],
+            'depotId' => ['sometimes', 'nullable', 'string', 'size:26'],
         ];
     }
 
@@ -30,6 +31,7 @@ class ResourceAvailabilityRequest extends FormRequest
             'type.enum' => 'Ce type de ressource n’existe pas.',
             'date.required' => 'La date est obligatoire.',
             'date.date_format' => 'La date doit être au format AAAA-MM-JJ.',
+            'depotId.size' => 'Ce dépôt n’existe pas.',
         ];
     }
 }

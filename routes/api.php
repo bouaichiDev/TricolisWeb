@@ -110,6 +110,7 @@ use App\Http\Controllers\Api\V1\Resources\HandlingEquipmentController;
 use App\Http\Controllers\Api\V1\Resources\MeasurementUnitController;
 use App\Http\Controllers\Api\V1\Resources\QualificationController;
 use App\Http\Controllers\Api\V1\Resources\ResourceCapacityController;
+use App\Http\Controllers\Api\V1\Resources\WorkScheduleController;
 use App\Http\Controllers\Api\V1\Resources\ResourceQualificationController;
 use App\Http\Controllers\Api\V1\Statuses\StatusController;
 use App\Http\Controllers\Api\V1\Statuses\StatusDefaultController;
@@ -414,6 +415,8 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'store'])->name('resources.capacities.store');
         Route::patch('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'update'])->name('resource-capacities.update');
         Route::delete('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'destroy'])->name('resource-capacities.destroy');
+        Route::get('resources/{resourceType}/{resourceId}/work-schedule', [WorkScheduleController::class, 'show'])->name('resources.work-schedule.show');
+        Route::put('resources/{resourceType}/{resourceId}/work-schedule', [WorkScheduleController::class, 'update'])->name('resources.work-schedule.update');
         Route::apiResource('qualifications', QualificationController::class)->except(['create', 'edit']);
         Route::get('resources/{resourceType}/{resourceId}/qualifications', [ResourceQualificationController::class, 'index'])->name('resources.qualifications.index');
         Route::post('resources/{resourceType}/{resourceId}/qualifications', [ResourceQualificationController::class, 'store'])->name('resources.qualifications.store');

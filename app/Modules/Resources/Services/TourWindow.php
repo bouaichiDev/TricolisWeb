@@ -16,10 +16,14 @@ use Carbon\CarbonImmutable;
  */
 final class TourWindow
 {
-    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
-    public static function of(Tour $tour): array
+    /**
+     * `$timezone` évite de relire l'organisation quand l'appelant la connaît déjà (traitement par lot).
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public static function of(Tour $tour, ?string $timezone = null): array
     {
-        $timezone = OrganizationClock::timezone($tour->organization_id);
+        $timezone ??= OrganizationClock::timezone($tour->organization_id);
         $start = TourScheduleInputs::wall($tour->planned_start_at, $timezone);
         $end = TourScheduleInputs::wall($tour->planned_end_at, $timezone);
 

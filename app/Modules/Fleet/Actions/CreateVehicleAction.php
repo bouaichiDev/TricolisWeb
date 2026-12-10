@@ -9,6 +9,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\DTOs\CreateVehicleData;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +31,7 @@ final readonly class CreateVehicleAction
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
         private DepotScopeGuard $depots,
+        private CharacteristicVersions $versions,
     ) {}
 
     public function execute(CreateVehicleData $data, AuditContext $context): Vehicle
@@ -49,6 +51,7 @@ final readonly class CreateVehicleAction
         return DB::transaction(function () use ($data, $context): Vehicle {
             $vehicle = Vehicle::create($data->toAttributes($context->organizationId));
 
+            $this->versions->record($vehicle, $context->user);
             $this->audit->execute(
                 $context->organizationId,
                 $context->user,

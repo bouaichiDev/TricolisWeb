@@ -10,6 +10,7 @@ use App\Modules\Fleet\DTOs\UpdateTrailerData;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Modules\Tours\Models\TourTrailer;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ final readonly class UpdateTrailerAction
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
         private DepotScopeGuard $depots,
+        private CharacteristicVersions $versions,
     ) {}
 
     public function execute(Trailer $trailer, UpdateTrailerData $data, AuditContext $context): Trailer
@@ -50,9 +52,11 @@ final readonly class UpdateTrailerAction
         );
 
         return DB::transaction(function () use ($trailer, $attributes, $context): Trailer {
+            $this->versions->lock($trailer);
             $before = $trailer->only(array_keys($attributes));
             $trailer->update($attributes);
             RouteEstimateInvalidator::tours(TourTrailer::where('trailer_id', $trailer->id)->pluck('tour_id')->all());
+            $this->versions->record($trailer, $context->user);
             $after = $trailer->fresh()->only(array_keys($attributes));
 
             if ($before !== $after) {

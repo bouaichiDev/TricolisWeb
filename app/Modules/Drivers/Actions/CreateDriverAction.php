@@ -9,6 +9,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Drivers\DTOs\CreateDriverData;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,7 @@ final readonly class CreateDriverAction
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
         private DepotScopeGuard $depots,
+        private CharacteristicVersions $versions,
         private CreateDriverAccount $accounts,
     ) {}
 
@@ -59,6 +61,7 @@ final readonly class CreateDriverAction
 
             $driver = Driver::create($data->toAttributes($context->organizationId, $user->id));
 
+            $this->versions->record($driver, $context->user);
             $this->audit->execute(
                 $context->organizationId,
                 $context->user,

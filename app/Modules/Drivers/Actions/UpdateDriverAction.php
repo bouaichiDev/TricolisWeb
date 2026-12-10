@@ -9,6 +9,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Drivers\DTOs\UpdateDriverData;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,7 @@ final readonly class UpdateDriverAction
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
         private DepotScopeGuard $depots,
+        private CharacteristicVersions $versions,
     ) {}
 
     public function execute(Driver $driver, UpdateDriverData $data, AuditContext $context): Driver
@@ -45,8 +47,10 @@ final readonly class UpdateDriverAction
         );
 
         return DB::transaction(function () use ($driver, $attributes, $context): Driver {
+            $this->versions->lock($driver);
             $before = $driver->only(array_keys($attributes));
             $driver->update($attributes);
+            $this->versions->record($driver, $context->user);
             $after = $driver->fresh()->only(array_keys($attributes));
 
             if ($before !== $after) {

@@ -9,6 +9,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\DTOs\CreateTrailerData;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,7 @@ final readonly class CreateTrailerAction
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
         private DepotScopeGuard $depots,
+        private CharacteristicVersions $versions,
     ) {}
 
     public function execute(CreateTrailerData $data, AuditContext $context): Trailer
@@ -39,6 +41,7 @@ final readonly class CreateTrailerAction
         return DB::transaction(function () use ($data, $context): Trailer {
             $trailer = Trailer::create($data->toAttributes($context->organizationId));
 
+            $this->versions->record($trailer, $context->user);
             $this->audit->execute(
                 $context->organizationId,
                 $context->user,

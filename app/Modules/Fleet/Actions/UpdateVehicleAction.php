@@ -9,6 +9,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\DTOs\UpdateVehicleData;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,7 @@ final readonly class UpdateVehicleAction
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
         private DepotScopeGuard $depots,
+        private CharacteristicVersions $versions,
     ) {}
 
     public function execute(Vehicle $vehicle, UpdateVehicleData $data, AuditContext $context): Vehicle
@@ -50,8 +52,10 @@ final readonly class UpdateVehicleAction
         );
 
         return DB::transaction(function () use ($vehicle, $attributes, $context): Vehicle {
+            $this->versions->lock($vehicle);
             $before = $vehicle->only(array_keys($attributes));
             $vehicle->update($attributes);
+            $this->versions->record($vehicle, $context->user);
             $after = $vehicle->fresh()->only(array_keys($attributes));
 
             if ($before !== $after) {

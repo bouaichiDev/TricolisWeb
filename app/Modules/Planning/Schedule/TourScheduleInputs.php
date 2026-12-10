@@ -47,6 +47,9 @@ final readonly class TourScheduleInputs
 
         $depot = $this->depotPoint($tour, $resolve);
         $vehicle = $tour->vehicle_id === null ? null : $tour->vehicle;
+        // Relue à chaque appel (une requête, jamais de chargement paresseux) : une
+        // relation en mémoire périmerait l'empreinte après un attelage.
+        $combination = $vehicle === null ? null : RollingCombination::of($vehicle, $tour->trailers()->get());
 
         return new ScheduleInput(
             tourId: $tour->id,
@@ -59,8 +62,8 @@ final readonly class TourScheduleInputs
             stops: $stops->map(fn (TourStop $stop): ScheduleStop => $this->stop($stop, $tour, $timezone, $resolve))->all(),
             vehicleId: $vehicle?->id,
             capacity: [
-                'weightKg' => (float) ($vehicle?->payload_capacity ?? 0) > 0 ? (float) $vehicle->payload_capacity : null,
-                'volumeM3' => (float) ($vehicle?->volume_capacity ?? 0) > 0 ? (float) $vehicle->volume_capacity : null,
+                'weightKg' => (float) ($combination?->payloadKg ?? 0) > 0 ? (float) $combination->payloadKg : null,
+                'volumeM3' => (float) ($combination?->volumeM3 ?? 0) > 0 ? (float) $combination->volumeM3 : null,
             ],
             load: [
                 'weightKg' => (float) $tour->total_weight > 0 ? (float) $tour->total_weight : null,
@@ -68,7 +71,7 @@ final readonly class TourScheduleInputs
             ],
             breakAfterSeconds: max(0, (int) config('mobile.breaks.after_minutes', 240)) * 60,
             breakSeconds: max(0, (int) config('mobile.breaks.duration_minutes', 45)) * 60,
-            vehicleParameters: VehicleParameters::forCombination($vehicle === null ? null : RollingCombination::of($vehicle, $tour->trailers)),
+            vehicleParameters: VehicleParameters::forCombination($combination),
         );
     }
 

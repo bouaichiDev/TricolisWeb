@@ -48,6 +48,16 @@ it('sends the combination height to TomTom', function (): void {
     expect($input->vehicleParameters)->toMatchArray(['vehicleHeight' => '3.90', 'vehicleLength' => '15.00', 'vehicleWeight' => '29000']);
 });
 
+it('sums the capacity of the whole combination in the schedule input', function (): void {
+    $this->vehicle->update(['payload_capacity' => 1000, 'volume_capacity' => 10]);
+    $this->trailer->update(['payload_capacity' => 500, 'volume_capacity' => 5]);
+    ($this->link)();
+
+    $input = app(TourScheduleInputs::class)->for($this->tour->fresh());
+
+    expect($input->capacity)->toBe(['weightKg' => 1500.0, 'volumeM3' => 15.0]);
+});
+
 it('périme l’estimé quand une remorque est attelée', function (): void {
     TomTomPlanning::admin($this, $this->organization)
         ->postJson("/api/v1/tours/{$this->tour->id}/trailers", ['trailerId' => $this->trailer->id])->assertCreated();

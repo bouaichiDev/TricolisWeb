@@ -91,7 +91,7 @@ describe('assigning a team', function (): void {
         $tour = ($this->tour)();
 
         ($this->assign)($tour, $team->id)->assertStatus(422)
-            ->assertJsonValidationErrors(['teamId' => "{$busy->name} est déjà sur la tournée {$other->tour_number} ce jour-là."]);
+            ->assertJsonValidationErrors(['teamId' => "{$busy->name} n’est pas disponible : affecté à la tournée {$other->tour_number} ("]);
 
         expect($tour->fresh()->driver_id)->toBeNull();
         $this->assertDatabaseMissing('tour_crew_members', ['tour_id' => $tour->id]);

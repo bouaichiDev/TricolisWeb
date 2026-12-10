@@ -66,7 +66,7 @@ describe('adding a crew member', function (): void {
         $other = ($this->tour)(['driver_id' => $driver->id]);
 
         ($this->add)(($this->tour)(), $driver->id)->assertStatus(422)
-            ->assertJsonValidationErrors(['driverId' => "{$driver->name} est déjà sur la tournée {$other->tour_number} ce jour-là."]);
+            ->assertJsonValidationErrors(['driverId' => "{$driver->name} n’est pas disponible : affecté à la tournée {$other->tour_number} ("]);
     });
 
     it('refuses someone who is crew on another tour the same day', function (): void {
@@ -75,7 +75,7 @@ describe('adding a crew member', function (): void {
         ($this->crew)($other, $helper);
 
         ($this->add)(($this->tour)(), $helper->id)->assertStatus(422)
-            ->assertJsonValidationErrors(['driverId' => "{$helper->name} est déjà sur la tournée {$other->tour_number} ce jour-là."]);
+            ->assertJsonValidationErrors(['driverId' => "{$helper->name} n’est pas disponible : affecté à la tournée {$other->tour_number} ("]);
     });
 
     it('accepts someone busy on a cancelled tour or on another day', function (): void {

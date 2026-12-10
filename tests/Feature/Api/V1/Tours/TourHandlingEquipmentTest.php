@@ -38,7 +38,7 @@ it('refuses equipment already on another tour the same day', function (): void {
     ($this->link)($other, $equipment);
 
     ($this->loadOn)($this->tour, $equipment->id)->assertStatus(422)
-        ->assertJsonValidationErrors(['handlingEquipmentId' => "Cet engin est déjà sur la tournée {$other->tour_number} ce jour-là."]);
+        ->assertJsonValidationErrors(['handlingEquipmentId' => "{$equipment->code} n’est pas disponible : affecté à la tournée {$other->tour_number} ("]);
 });
 
 it('accepts equipment held by a cancelled tour or another day', function (): void {

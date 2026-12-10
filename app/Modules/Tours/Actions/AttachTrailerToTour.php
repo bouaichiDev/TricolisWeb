@@ -7,9 +7,12 @@ namespace App\Modules\Tours\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
+use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourTrailer;
+use App\Modules\Tours\Services\TourResourceAvailability;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Modules\Tours\Services\TourScopeGuard;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
@@ -18,8 +21,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * Attelle une remorque à une tournée, à la prochaine position libre.
  *
- * Toutes les règles de l'ensemble roulant sont vérifiées ici, tournée
- * verrouillée : deux attelages simultanés ne dépassent pas deux remorques.
+ * Toutes les règles de l'ensemble roulant sont vérifiées ici, remorque puis
+ * tournée verrouillées : deux attelages simultanés ne dépassent pas deux
+ * remorques, et une remorque n'est pas attelée à deux tournées qui se
+ * chevauchent. La remorque doit être disponible sur la fenêtre de la tournée.
  */
 final readonly class AttachTrailerToTour
 {
@@ -28,11 +33,15 @@ final readonly class AttachTrailerToTour
     public function __construct(
         private WriteAuditLog $audit,
         private TourScopeGuard $guard,
+        private TourResourceLocks $locks,
+        private TourResourceAvailability $availability,
     ) {}
 
     public function execute(Tour $tour, string $trailerId, AuditContext $context): TourTrailer
     {
         return DB::transaction(function () use ($tour, $trailerId, $context): TourTrailer {
+            // Remorque d'abord, tournée ensuite : l'ordre global des verrous.
+            $this->locks->trailer($trailerId);
             $tour = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
 
             if (in_array($tour->status, [TourStatus::COMPLETED, TourStatus::CANCELLED], true)) {
@@ -52,7 +61,7 @@ final readonly class AttachTrailerToTour
                 $this->fail('Un ensemble roulant compte au plus deux remorques.');
             }
 
-            $this->checkNotOnAnotherTour($tour, $trailer);
+            $this->availability->assert($tour, ResourceType::Trailer, $trailer, 'trailerId');
 
             $position = in_array(1, $positions, true) ? 2 : 1;
             $link = TourTrailer::create([
@@ -88,20 +97,6 @@ final readonly class AttachTrailerToTour
 
         if ($vehicle->coupling_type === null || $vehicle->coupling_type !== $trailer->coupling_type) {
             $this->fail('Cette remorque ne peut pas être tractée par ce véhicule.');
-        }
-    }
-
-    private function checkNotOnAnotherTour(Tour $tour, Trailer $trailer): void
-    {
-        $other = Tour::where('organization_id', $tour->organization_id)
-            ->whereDate('tour_date', $tour->tour_date)
-            ->where('status', '!=', TourStatus::CANCELLED)
-            ->whereKeyNot($tour->id)
-            ->whereHas('trailers', fn ($query) => $query->whereKey($trailer->id))
-            ->first();
-
-        if ($other !== null) {
-            $this->fail("Cette remorque est déjà attelée à la tournée {$other->tour_number}.");
         }
     }
 

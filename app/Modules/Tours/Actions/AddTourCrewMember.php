@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourCrewMember;
 use App\Modules\Tours\Services\TourCrewRules;
+use App\Modules\Tours\Services\TourResourceAvailability;
 use App\Modules\Tours\Services\TourScopeGuard;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ajoute une personne (chauffeur ou aide) à l'équipage d'une tournée.
+ * Ajoute une personne (chauffeur ou aide) à l'équipage d'une tournée, si elle
+ * est disponible sur la fenêtre de la tournée.
  */
 final readonly class AddTourCrewMember
 {
@@ -21,6 +24,7 @@ final readonly class AddTourCrewMember
         private WriteAuditLog $audit,
         private TourScopeGuard $guard,
         private TourCrewRules $rules,
+        private TourResourceAvailability $availability,
     ) {}
 
     public function execute(Tour $tour, string $driverId, AuditContext $context): TourCrewMember
@@ -41,7 +45,7 @@ final readonly class AddTourCrewMember
                 $this->rules->fail('driverId', 'Cette personne fait déjà partie de l’équipage de la tournée.');
             }
 
-            $this->rules->assertFreeThatDay($tour, $person, 'driverId');
+            $this->availability->assert($tour, ResourceType::Driver, $person, 'driverId');
 
             $before = $this->rules->snapshot($tour);
             $member = TourCrewMember::create([

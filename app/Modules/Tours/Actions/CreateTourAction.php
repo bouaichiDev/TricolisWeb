@@ -10,6 +10,8 @@ use App\Modules\Resources\Services\Eligibility;
 use App\Modules\Tours\DTOs\CreateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\TourReferenceResolver;
+use App\Modules\Tours\Services\TourResourceAvailability;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +24,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Le chauffeur doit avoir le permis qu'exige la catégorie du véhicule (422 sur
  * `driverId`). Une tournée neuve n'a pas encore de prestation à juger.
+ *
+ * Chauffeur et véhicule doivent être disponibles sur la fenêtre de la tournée
+ * (422 sur `driverId` ou `vehicleId`) : ils sont verrouillés d'abord, comme
+ * partout ailleurs, puis contrôlés avant toute écriture.
  */
 final readonly class CreateTourAction
 {
@@ -30,6 +36,8 @@ final readonly class CreateTourAction
         private GenerateTourNumber $numbers,
         private WriteAuditLog $audit,
         private Eligibility $eligibility,
+        private TourResourceLocks $locks,
+        private TourResourceAvailability $availability,
     ) {}
 
     public function execute(CreateTourData $data, AuditContext $context): Tour
@@ -39,7 +47,10 @@ final readonly class CreateTourAction
         $this->references->assert($attributes, $context->organizationId);
 
         return DB::transaction(function () use ($attributes, $context): Tour {
-            NotEligible::unless($this->eligibility->driverLicence(new Tour($attributes)), 'driverId');
+            $this->locks->holders($attributes);
+            $draft = new Tour($attributes);
+            NotEligible::unless($this->eligibility->driverLicence($draft), 'driverId');
+            $this->availability->assertNew($draft);
 
             // Le numero est attribue ici, sous verrou : le laisser saisir
             // produisait des doublons que la contrainte d'unicite refusait au

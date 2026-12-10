@@ -94,7 +94,7 @@ describe('attaching a trailer', function (): void {
         ($this->link)($other, $trailer);
 
         ($this->attach)($this->tour, $trailer->id)->assertStatus(422)
-            ->assertJsonValidationErrors(['trailerId' => "Cette remorque est déjà attelée à la tournée {$other->tour_number}."]);
+            ->assertJsonValidationErrors(['trailerId' => "{$trailer->registration_number} n’est pas disponible : affecté à la tournée {$other->tour_number} ("]);
     });
 
     it('accepts a trailer held by a cancelled tour or another day', function (): void {

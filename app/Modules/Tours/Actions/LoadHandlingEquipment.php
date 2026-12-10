@@ -6,10 +6,12 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
+use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourHandlingEquipment;
+use App\Modules\Tours\Services\TourResourceAvailability;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,13 +19,19 @@ use Illuminate\Validation\ValidationException;
 /**
  * Embarque un engin de manutention sur une tournée.
  *
+ * L'engin doit être disponible sur la fenêtre de la tournée (horaires,
+ * indisponibilités, autre tournée qui chevauche).
+ *
  * Ordre des verrous : l'engin puis la tournée, comme le portail fournisseur.
- * Deux embarquements simultanés du même engin sur deux tournées du jour sont
- * ainsi sérialisés, et le second voit le premier.
+ * Deux embarquements simultanés du même engin sur deux tournées qui se
+ * chevauchent sont ainsi sérialisés, et le second voit le premier.
  */
 final readonly class LoadHandlingEquipment
 {
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(
+        private WriteAuditLog $audit,
+        private TourResourceAvailability $availability,
+    ) {}
 
     public function execute(Tour $tour, string $equipmentId, AuditContext $context): TourHandlingEquipment
     {
@@ -45,7 +53,7 @@ final readonly class LoadHandlingEquipment
                 $this->fail('Cet engin est déjà embarqué sur cette tournée.');
             }
 
-            $this->checkNotOnAnotherTour($tour, $equipment);
+            $this->availability->assert($tour, ResourceType::HandlingEquipment, $equipment, 'handlingEquipmentId');
 
             $link = TourHandlingEquipment::create(['tour_id' => $tour->id, 'handling_equipment_id' => $equipment->id]);
 
@@ -64,20 +72,6 @@ final readonly class LoadHandlingEquipment
 
             return $link;
         });
-    }
-
-    private function checkNotOnAnotherTour(Tour $tour, HandlingEquipment $equipment): void
-    {
-        $other = Tour::where('organization_id', $tour->organization_id)
-            ->whereDate('tour_date', $tour->tour_date)
-            ->where('status', '!=', TourStatus::CANCELLED)
-            ->whereKeyNot($tour->id)
-            ->whereHas('handlingEquipment', fn ($query) => $query->whereKey($equipment->id))
-            ->first();
-
-        if ($other !== null) {
-            $this->fail("Cet engin est déjà sur la tournée {$other->tour_number} ce jour-là.");
-        }
     }
 
     private function fail(string $message): never

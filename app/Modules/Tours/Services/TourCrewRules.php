@@ -11,8 +11,10 @@ use App\Modules\Tours\Models\TourCrewMember;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Règles communes de l'équipage : tournée ouverte, personne libre ce jour-là,
- * et photographie de l'équipage pour l'audit.
+ * Règles communes de l'équipage : tournée ouverte, verrou des personnes et
+ * photographie de l'équipage pour l'audit. La disponibilité d'une personne
+ * (horaires, indisponibilités, autre tournée qui chevauche) relève de
+ * `TourResourceAvailability`.
  */
 final readonly class TourCrewRules
 {
@@ -24,31 +26,13 @@ final readonly class TourCrewRules
     }
 
     /**
-     * Chauffeur ou équipière d'une autre tournée non annulée du même jour ?
-     */
-    public function assertFreeThatDay(Tour $tour, Driver $person, string $field): void
-    {
-        $other = Tour::where('organization_id', $tour->organization_id)
-            ->whereDate('tour_date', $tour->tour_date)
-            ->where('status', '!=', TourStatus::CANCELLED)
-            ->whereKeyNot($tour->id)
-            ->where(fn ($query) => $query->where('driver_id', $person->id)
-                ->orWhereHas('crewMembers', fn ($crew) => $crew->where('driver_id', $person->id)))
-            ->first();
-
-        if ($other !== null) {
-            $this->fail($field, "{$person->name} est déjà sur la tournée {$other->tour_number} ce jour-là.");
-        }
-    }
-
-    /**
      * Verrouille les fiches des personnes, dans l'ordre des identifiants.
      *
      * À appeler AVANT de verrouiller la tournée : le portail fournisseur
      * (AssignProviderTourResources) verrouille la ressource puis la tournée,
      * même ordre donc pas de cycle. Sans ce verrou, deux ajouts simultanés de
-     * la même personne à deux tournées du jour passeraient tous deux la règle
-     * « une seule tournée par jour » ; le verrou les sérialise.
+     * la même personne à deux tournées qui se chevauchent passeraient tous deux
+     * le contrôle de disponibilité ; le verrou les sérialise.
      *
      * Course non testable en Pest (une seule connexion) : le raisonnement ci-dessus tient lieu de test.
      *

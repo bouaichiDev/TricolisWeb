@@ -11,6 +11,8 @@ use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\TourReferenceResolver;
+use App\Modules\Tours\Services\TourResourceAvailability;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,10 @@ use Illuminate\Support\Facades\DB;
  * Changer le chauffeur, le véhicule ou la date rejuge la tournée telle qu'elle
  * serait après : permis du chauffeur et exigences de ses prestations. Un refus
  * est rendu en 422 sur le champ changé, avant toute écriture.
+ *
+ * Le nouveau chauffeur et le nouveau véhicule doivent être disponibles sur la
+ * fenêtre de la tournée ; si la date ou les heures changent, toutes ses
+ * ressources le sont à nouveau (422 sur le champ modifié).
  */
 final readonly class UpdateTourAction
 {
@@ -32,6 +38,8 @@ final readonly class UpdateTourAction
         private TourReferenceResolver $references,
         private WriteAuditLog $audit,
         private Eligibility $eligibility,
+        private TourResourceLocks $locks,
+        private TourResourceAvailability $availability,
     ) {}
 
     public function execute(Tour $tour, UpdateTourData $data, AuditContext $context): Tour
@@ -45,11 +53,14 @@ final readonly class UpdateTourAction
         $this->references->assert($attributes, $context->organizationId, $tour);
 
         return DB::transaction(function () use ($tour, $attributes, $context): Tour {
-            // Ordre des verrous : ressources d'abord (le portail fournisseur verrouille
-            // chauffeur et véhicule avant d'appeler), tournée ensuite. La tournée
-            // verrouillée fige porteurs et prestations le temps du contrôle.
+            // Ordre des verrous : ressources d'abord (nouveau chauffeur puis nouveau
+            // véhicule ; le portail fournisseur les a déjà pris avant d'appeler),
+            // tournée ensuite. La tournée verrouillée fige porteurs et prestations
+            // le temps des contrôles.
+            $this->locks->holders($attributes);
             $locked = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
             $this->assertEligible($locked, $attributes);
+            $this->availability->assertChanges($locked, $attributes);
 
             $before = $tour->only(array_keys($attributes));
             $tour->update($attributes);

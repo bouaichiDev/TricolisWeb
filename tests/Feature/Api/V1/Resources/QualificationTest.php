@@ -97,7 +97,8 @@ it('refuses to delete a unit used by a qualification with a 409', function (): v
         'code' => 'reel', 'name' => 'Bobineuse', 'kind' => 'equipment', 'target' => 'transport', 'valueUnitId' => $unitId,
     ])->assertCreated();
 
-    qualCall($this, 'DELETE', "/api/v1/measurement-units/{$unitId}")->assertStatus(409);
+    qualCall($this, 'DELETE', "/api/v1/measurement-units/{$unitId}")
+        ->assertStatus(409)->assertJsonPath('message', 'Cette unité est encore utilisée par des aptitudes.');
 });
 
 it('hides a qualification of another organization', function (): void {

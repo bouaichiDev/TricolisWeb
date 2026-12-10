@@ -99,7 +99,8 @@ it('refuses to delete a unit still in use with a 409', function (): void {
         ->assertCreated();
 
     $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
-        ->deleteJson("/api/v1/measurement-units/{$unitId}")->assertStatus(409);
+        ->deleteJson("/api/v1/measurement-units/{$unitId}")
+        ->assertStatus(409)->assertJsonPath('message', 'Cette unité est encore utilisée par des capacités.');
 });
 
 it('deletes an unused custom unit', function (): void {

@@ -32,8 +32,11 @@ final readonly class DeleteMeasurementUnit
             // Verrou : une capacité posée en parallèle ne doit pas passer entre le contrôle et la suppression.
             $locked = MeasurementUnit::whereKey($unit->id)->lockForUpdate()->firstOrFail();
 
-            if ($locked->capacities()->exists() || Qualification::where('value_unit_id', $locked->id)->exists()) {
+            if ($locked->capacities()->exists()) {
                 throw MeasurementUnitInUse::byCapacities();
+            }
+            if (Qualification::where('value_unit_id', $locked->id)->exists()) {
+                throw MeasurementUnitInUse::byQualifications();
             }
 
             $this->audit->execute($context->organizationId, $context->user, 'measurement_unit.deleted', $unit, $unit->toArray(), null, null, $context->ipAddress);

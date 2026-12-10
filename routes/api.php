@@ -127,6 +127,7 @@ use App\Http\Controllers\Api\V1\Stock\StockMovementController;
 use App\Http\Controllers\Api\V1\Stock\StockReservationController;
 use App\Http\Controllers\Api\V1\Templates\TemplateController;
 use App\Http\Controllers\Api\V1\Tours\TourController;
+use App\Http\Controllers\Api\V1\Tours\TourCostController;
 use App\Http\Controllers\Api\V1\Tours\TourCrewController;
 use App\Http\Controllers\Api\V1\Tours\TourHandlingEquipmentController;
 use App\Http\Controllers\Api\V1\Tours\TourOptimizationController;
@@ -532,6 +533,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('tours/{tour}/unplan', [TourPlanningController::class, 'unplan'])->name('tours.unplan');
         Route::post('tours/{tour}/reserve', [TourPlanningController::class, 'reserve'])->name('tours.reserve');
         Route::post('tours/{tour}/release', [TourPlanningController::class, 'release'])->name('tours.release');
+        Route::get('tours/{tour}/cost-estimate', [TourCostController::class, 'show'])->name('tours.cost-estimate');
         Route::get('tours/{tour}/route-geometry', [TourRouteController::class, 'routeGeometry'])->name('tours.route-geometry');
         // Horaire estimé (ETA) et optimisation de l'ordre : docs/planning/tomtom-integration.md.
         Route::get('tours/{tour}/route-estimate', [TourRouteEstimateController::class, 'show'])->name('tours.route-estimate');

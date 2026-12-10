@@ -20,6 +20,12 @@ class ResourceCostPolicy extends BaseOrganizationPolicy
             && $this->canSeeType($user, $type, $organizationId);
     }
 
+    /** Coût estimé d’une tournée : pas de type de ressource à lire, seulement la permission des coûts. */
+    public function viewEstimate(User $user, ?string $organizationId = null): bool
+    {
+        return $this->hasPermission($user, $organizationId, 'resources.costs.view');
+    }
+
     public function manageFor(User $user, ResourceType $type, ?string $organizationId = null): bool
     {
         return $this->hasPermission($user, $organizationId, 'resources.costs.manage')

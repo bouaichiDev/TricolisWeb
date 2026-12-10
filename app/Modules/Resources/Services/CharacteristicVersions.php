@@ -28,7 +28,13 @@ final class CharacteristicVersions
      */
     public function lock(Model $resource): void
     {
-        $resource->newQuery()->whereKey($resource->getKey())->lockForUpdate()->value($resource->getKeyName());
+        $locked = $resource->newQuery()->whereKey($resource->getKey())->lockForUpdate()->first();
+
+        // Le modèle vient d’avant la transaction : on le remet à l’état verrouillé,
+        // sinon une écriture concurrente validée entre-temps serait écrasée.
+        if ($locked !== null) {
+            $resource->setRawAttributes($locked->getAttributes(), true);
+        }
     }
 
     /**
@@ -42,25 +48,30 @@ final class CharacteristicVersions
             return null;
         }
 
+        if ($resource->wasRecentlyCreated) {
+            $resource->refresh(); // valeurs par défaut posées par la base
+        }
         $current = TrackedCharacteristics::snapshot($resource, $type);
         $latest = ResourceCharacteristicVersion::query()
             ->where('resource_type', $type->value)->where('resource_id', $resource->getKey())
             ->orderByDesc('valid_from')->orderByDesc('id')
-            ->lockForUpdate()->first();
+            ->first(); // lecture simple : la ligne de la ressource est déjà verrouillée
 
         if ($latest !== null
             && TrackedCharacteristics::canonical($latest->characteristics) === TrackedCharacteristics::canonical($current)) {
             return null;
         }
 
+        $now = now();
+
         return ResourceCharacteristicVersion::create([
             'organization_id' => $resource->getAttribute('organization_id'),
             'resource_type' => $type->value,
             'resource_id' => $resource->getKey(),
-            'valid_from' => now()->utc()->format(self::FORMAT),
+            'valid_from' => $now->copy()->utc()->format(self::FORMAT),
             'characteristics' => $current,
             'created_by' => $user?->id,
-            'created_at' => now(),
+            'created_at' => $now,
         ]);
     }
 
@@ -70,11 +81,14 @@ final class CharacteristicVersions
      * connaît rien d’antérieur, et les caractéristiques d’alors sont au mieux
      * celles d’aujourd’hui. Null seulement sans aucune version.
      *
+     * Filtré sur l’organisation : aucune lecture inter-organisations.
+     *
      * @return array<string, mixed>|null
      */
-    public function at(ResourceType $type, string $resourceId, CarbonInterface $at): ?array
+    public function at(ResourceType $type, string $organizationId, string $resourceId, CarbonInterface $at): ?array
     {
         $base = fn () => ResourceCharacteristicVersion::query()
+            ->where('organization_id', $organizationId)
             ->where('resource_type', $type->value)->where('resource_id', $resourceId);
 
         $version = $base()->where('valid_from', '<=', $at->copy()->utc()->format(self::FORMAT))

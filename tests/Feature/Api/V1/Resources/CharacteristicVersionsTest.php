@@ -66,7 +66,7 @@ it('returns the old payload for a date between two versions', function (): void 
     ($this->api)()->patchJson("/api/v1/vehicles/{$vehicle->id}", ['payloadCapacity' => 2000])->assertOk();
 
     $service = app(CharacteristicVersions::class);
-    $at = fn (string $date) => (float) $service->at(ResourceType::Vehicle, $vehicle->id, Carbon::parse($date))['payload_capacity'];
+    $at = fn (string $date) => (float) $service->at(ResourceType::Vehicle, $this->organization->id, $vehicle->id, Carbon::parse($date))['payload_capacity'];
 
     expect($at('2026-03-05 00:00:00'))->toBe(1500.0)
         ->and($at('2026-03-10 10:00:00'))->toBe(2000.0)
@@ -81,8 +81,8 @@ it('returns the first version for a date before it, and null without any', funct
 
     $service = app(CharacteristicVersions::class);
 
-    expect($service->at(ResourceType::Vehicle, $vehicle->id, Carbon::parse('2020-01-01'))['pallet_capacity'])->toBe(9)
-        ->and($service->at(ResourceType::Vehicle, $bare->id, Carbon::parse('2026-03-05')))->toBeNull();
+    expect($service->at(ResourceType::Vehicle, $this->organization->id, $vehicle->id, Carbon::parse('2020-01-01'))['pallet_capacity'])->toBe(9)
+        ->and($service->at(ResourceType::Vehicle, $this->organization->id, $bare->id, Carbon::parse('2026-03-05')))->toBeNull();
 });
 
 it('records trailer changes and person kind changes', function (): void {
@@ -121,4 +121,26 @@ it('records a version when the provider portal updates a vehicle', function (): 
         ->patchJson("/api/v1/provider/vehicles/{$vehicle->id}", ['payloadCapacity' => 1234])->assertOk();
 
     expect(($this->versions)('vehicle', $vehicle->id))->toHaveCount(1);
+});
+
+it('does not read versions across organizations', function (): void {
+    $vehicle = Vehicle::factory()->forOrganization($this->organization)->create();
+    ($this->api)()->patchJson("/api/v1/vehicles/{$vehicle->id}", ['palletCapacity' => 9])->assertOk();
+
+    expect(app(CharacteristicVersions::class)->at(ResourceType::Vehicle, 'OTHERORG0000000000000000AA', $vehicle->id, now()))->toBeNull();
+});
+
+it('snapshots the locked row, not a stale model bound before the transaction', function (): void {
+    $vehicle = Vehicle::factory()->forOrganization($this->organization)->create(['payload_capacity' => 1000, 'pallet_capacity' => 4]);
+    $stale = Vehicle::findOrFail($vehicle->id);
+    Vehicle::whereKey($vehicle->id)->update(['payload_capacity' => 2500]); // l’autre écriture, validée entre-temps
+
+    $data = App\Modules\Fleet\DTOs\UpdateVehicleData::fromValidated(['palletCapacity' => 8]);
+    app(App\Modules\Fleet\Actions\UpdateVehicleAction::class)
+        ->execute($stale, $data, new App\Shared\Support\AuditContext($this->organization->id, $this->user, null));
+
+    $version = ($this->versions)('vehicle', $vehicle->id)->last();
+    expect((float) $version->characteristics['payload_capacity'])->toBe(2500.0)
+        ->and($version->characteristics['pallet_capacity'])->toBe(8)
+        ->and((float) Vehicle::find($vehicle->id)->payload_capacity)->toBe(2500.0);
 });

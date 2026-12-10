@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Tournées (non annulées, terminées comprises) où des ressources sont engagées et dont la fenêtre recoupe
- * `[from, to)`. Deux requêtes au plus pour tout un lot : les tournées, puis la table de liaison.
+ * `[from, to)`. Une seule requête pour tout un lot : les ressources de la table de liaison (équipage, remorques,
+ * engins) reviennent dans une colonne JSON `member_ids` de la même ligne.
  */
 final class BusyTours
 {
@@ -24,26 +25,30 @@ final class BusyTours
      */
     public function load(ResourceType $type, array $ids, string $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?string $ignoreTourId = null): array
     {
-        $tours = Tour::query()->where('organization_id', $organizationId)
+        $timezone = $from->getTimezone()->getName();
+        $query = Tour::query()->select('tours.*')->where('organization_id', $organizationId)
             ->where('status', '!=', TourStatus::CANCELLED->value)
             ->when($ignoreTourId !== null, fn (Builder $q) => $q->where('id', '!=', $ignoreTourId))
             // Préfiltre large sur la date (heures murales décalables d'un jour) ; la fenêtre exacte tranche ensuite.
             ->whereBetween('tour_date', [$from->utc()->subDays(2)->toDateString(), $to->utc()->addDays(2)->toDateString()])
             ->where(fn (Builder $q) => TourInvolvement::constrain($q, $type, $ids))
-            ->orderBy('tour_date')->orderBy('tour_number')->get()
-            ->filter(fn (Tour $tour): bool => $this->overlaps($tour, $from, $to));
+            ->orderBy('tour_date')->orderBy('tour_number');
 
-        if ($tours->isEmpty()) {
-            return [];
+        $pivot = TourInvolvement::pivot($type);
+        if ($pivot !== null) {
+            $query->addSelect(['member_ids' => DB::table($pivot[0])->selectRaw("json_arrayagg({$pivot[1]})")
+                ->whereColumn('tour_id', 'tours.id')->whereIn($pivot[1], $ids)]);
         }
 
         $found = [];
-        $members = $this->members($type, $tours->modelKeys(), $ids);
-        foreach ($tours as $tour) {
-            [$start, $end] = TourWindow::of($tour, $from->getTimezone()->getName());
-            $conflict = ['label' => $tour->tour_number, 'from' => $start > $from ? $start : $from, 'to' => $end < $to ? $end : $to];
+        foreach ($query->get() as $tour) {
+            [$start, $end] = TourWindow::of($tour, $timezone);
+            if ($start >= $to || $end <= $from) {
+                continue;
+            }
 
-            foreach ($this->resourcesOf($tour, $type, $ids, $members[$tour->id] ?? []) as $resourceId) {
+            $conflict = ['label' => $tour->tour_number, 'from' => $start > $from ? $start : $from, 'to' => $end < $to ? $end : $to];
+            foreach ($this->resourcesOf($tour, $type, $ids) as $resourceId) {
                 $found[$resourceId][] = $conflict;
             }
         }
@@ -51,42 +56,15 @@ final class BusyTours
         return $found;
     }
 
-    private function overlaps(Tour $tour, CarbonImmutable $from, CarbonImmutable $to): bool
-    {
-        [$start, $end] = TourWindow::of($tour, $from->getTimezone()->getName());
-
-        return $start < $to && $end > $from;
-    }
-
-    /**
-     * @param  list<string>  $tourIds
-     * @param  list<string>  $ids
-     * @return array<string, list<string>> ressources de la table de liaison, par tournée
-     */
-    private function members(ResourceType $type, array $tourIds, array $ids): array
-    {
-        $pivot = TourInvolvement::pivot($type);
-        if ($pivot === null) {
-            return [];
-        }
-
-        $byTour = [];
-        foreach (DB::table($pivot[0])->whereIn('tour_id', $tourIds)->whereIn($pivot[1], $ids)->get(['tour_id', $pivot[1]]) as $row) {
-            $byTour[$row->tour_id][] = $row->{$pivot[1]};
-        }
-
-        return $byTour;
-    }
-
     /**
      * @param  list<string>  $ids
-     * @param  list<string>  $members
      * @return list<string>
      */
-    private function resourcesOf(Tour $tour, ResourceType $type, array $ids, array $members): array
+    private function resourcesOf(Tour $tour, ResourceType $type, array $ids): array
     {
         $direct = TourInvolvement::directColumn($type);
         $own = $direct !== null && in_array($tour->{$direct}, $ids, true) ? [$tour->{$direct}] : [];
+        $members = json_decode((string) $tour->getAttribute('member_ids'), true) ?: [];
 
         return array_values(array_unique([...$own, ...$members]));
     }

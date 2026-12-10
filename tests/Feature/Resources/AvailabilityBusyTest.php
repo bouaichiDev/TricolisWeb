@@ -69,7 +69,7 @@ it('checks many resources in a bounded number of queries', function (): void {
 
     $results = app(Availability::class)->checkMany(ResourceType::Vehicle, $vehicles, ($this->at)('10:00'), ($this->at)('11:00'));
 
-    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(5)
+    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(4)
         ->and($results[$this->vehicle->id]->available)->toBeFalse()
         ->and($results[$vehicles[1]->id]->available)->toBeTrue();
 });

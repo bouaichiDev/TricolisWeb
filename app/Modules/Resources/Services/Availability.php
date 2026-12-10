@@ -20,8 +20,9 @@ use Illuminate\Database\Eloquent\Model;
  * annulée) et `busy` (autre tournée non annulée). `holiday` est réservé, jamais émis. Les bornes des conflits
  * sont rendues dans le fuseau de l'organisation de la ressource.
  *
- * `checkMany` traite un lot de ressources d'un même type et d'une même organisation en 3 requêtes de chargement
- * (plages, indisponibilités, tournées) plus 1 pour le fuseau, quel que soit le nombre de ressources.
+ * `checkMany` traite un lot de ressources d’un même type et d’une même organisation en 3 requêtes au plus, quel que
+ * soit leur nombre : plages, indisponibilités (motif compris), tournées (équipage, remorques et engins compris).
+ * Le fuseau se lit en base (1 requête de plus) sauf si l’appelant le fournit via `$timezone`.
  */
 final readonly class Availability
 {
@@ -31,16 +32,16 @@ final readonly class Availability
         private BusyTours $busy,
     ) {}
 
-    public function check(ResourceType $type, Model $resource, CarbonImmutable $from, CarbonImmutable $to, ?string $ignoreTourId = null): AvailabilityResult
+    public function check(ResourceType $type, Model $resource, CarbonImmutable $from, CarbonImmutable $to, ?string $ignoreTourId = null, ?string $timezone = null): AvailabilityResult
     {
-        return $this->checkMany($type, [$resource], $from, $to, $ignoreTourId)[(string) $resource->getKey()];
+        return $this->checkMany($type, [$resource], $from, $to, $ignoreTourId, $timezone)[(string) $resource->getKey()];
     }
 
     /**
      * @param  iterable<Model>  $resources  même type, même organisation
      * @return array<string, AvailabilityResult> par identifiant de ressource
      */
-    public function checkMany(ResourceType $type, iterable $resources, CarbonImmutable $from, CarbonImmutable $to, ?string $ignoreTourId = null): array
+    public function checkMany(ResourceType $type, iterable $resources, CarbonImmutable $from, CarbonImmutable $to, ?string $ignoreTourId = null, ?string $timezone = null): array
     {
         $ids = [];
         $organizationId = null;
@@ -52,7 +53,7 @@ final readonly class Availability
             return [];
         }
 
-        $timezone = OrganizationClock::timezone($organizationId);
+        $timezone ??= OrganizationClock::timezone($organizationId);
         [$from, $to] = [$from->setTimezone($timezone), $to->setTimezone($timezone)];
         $schedules = $this->schedules->load($type, $ids, $from, $to);
         $unavailable = $this->unavailabilities->load($type, $ids, $from, $to);
@@ -60,8 +61,10 @@ final readonly class Availability
 
         $results = [];
         foreach ($ids as $id) {
+            $gaps = $this->schedules->uncovered($schedules[$id] ?? [], $from, $to);
+            $outside = array_map(fn (array $gap): array => ['label' => 'hors horaires de travail', ...$gap], $gaps);
             $conflicts = [
-                ...$this->render('outside_schedule', array_map(fn (array $gap): array => ['label' => 'hors horaires de travail', ...$gap], $this->schedules->uncovered($schedules[$id] ?? [], $from, $to)), $timezone),
+                ...$this->render('outside_schedule', $outside, $timezone),
                 ...$this->render('unavailable', $unavailable[$id] ?? [], $timezone),
                 ...$this->render('busy', $busy[$id] ?? [], $timezone),
             ];

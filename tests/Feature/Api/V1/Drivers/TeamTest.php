@@ -44,7 +44,7 @@ describe('teams', function (): void {
         ($this->post)(['members' => [
             ['driverId' => $this->lead->id, 'role' => 'lead'],
             ['driverId' => Driver::factory()->forOrganization($this->organization)->withoutProvider()->create()->id, 'role' => 'lead'],
-        ]])->assertUnprocessable()->assertJsonValidationErrors(['members']);
+        ]])->assertUnprocessable()->assertJsonPath('errors.members.0', 'Une équipe ne peut avoir qu’un seul responsable.');
     });
 
     it('rejects a helper as lead', function (): void {
@@ -121,7 +121,10 @@ describe('teams', function (): void {
         $log = DB::table('audit_logs')->where('action', 'team.members_synced')->orderByDesc('id')->first();
         $old = json_decode($log->old_values, true)['members'];
         $new = json_decode($log->new_values, true)['members'];
-        expect($old)->toHaveCount(2)->and($new)->toEqual([['driverId' => $this->helper->id, 'role' => 'member']]);
+        expect($old)->toEqualCanonicalizing([
+            ['driverId' => $this->lead->id, 'role' => 'lead'],
+            ['driverId' => $this->helper->id, 'role' => 'member'],
+        ])->and($new)->toEqual([['driverId' => $this->helper->id, 'role' => 'member']]);
     });
 
     it('hides the teams of another organization', function (): void {

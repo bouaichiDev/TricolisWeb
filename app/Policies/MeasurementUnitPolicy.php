@@ -14,7 +14,7 @@ use Illuminate\Auth\Access\Response;
  */
 class MeasurementUnitPolicy extends BaseOrganizationPolicy
 {
-    private const array READ_PERMISSIONS = ['measurement_units.manage', 'drivers.view', 'vehicles.view', 'trailers.view'];
+    private const array READ_PERMISSIONS = ['measurement_units.manage', 'qualifications.manage', 'drivers.view', 'vehicles.view', 'trailers.view', 'handling_equipment.view'];
 
     public function viewAny(User $user, ?string $organizationId = null): bool
     {

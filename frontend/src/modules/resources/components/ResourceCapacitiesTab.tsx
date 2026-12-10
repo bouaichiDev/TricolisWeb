@@ -36,6 +36,8 @@ export function ResourceCapacitiesTab({ resourceType, resourceId }: ResourceCapa
 
   const [editing, setEditing] = useState<ResourceCapacity | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Change après chaque enregistrement : le formulaire repart vide.
+  const [saved, setSaved] = useState(0)
 
   const capacities = useResourceCapacities(resourceType, resourceId)
   const units = useMeasurementUnitList({ page: 1, perPage: 100, sort: 'name', direction: 'asc' }, canManage)
@@ -87,7 +89,7 @@ export function ResourceCapacitiesTab({ resourceType, resourceId }: ResourceCapa
 
         {canManage ? (
           <ResourceCapacityForm
-            key={editing?.id ?? 'new'}
+            key={`${editing?.id ?? 'new'}-${saved}`}
             units={offered}
             editing={editing}
             isPending={save.isPending}
@@ -101,7 +103,10 @@ export function ResourceCapacitiesTab({ resourceType, resourceId }: ResourceCapa
               save.mutate(
                 { ...payload, capacityId: editing?.id },
                 {
-                  onSuccess: () => setEditing(null),
+                  onSuccess: () => {
+                    setEditing(null)
+                    setSaved((count) => count + 1)
+                  },
                   onError: (failure) => setError(apiMessage(failure, t('errors.unexpected'))),
                 },
               )

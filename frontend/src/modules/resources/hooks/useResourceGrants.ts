@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { tourKeys } from '@/modules/tours/hooks/useTours'
+
 import { resourceCapacitiesApi, resourceGrantsApi } from '../api/resourceGrants.api'
 import type {
   ResourceCapacityPayload,
@@ -15,11 +17,13 @@ export const resourceKeys = {
 }
 
 /** Recharge la liste d'une ressource après une écriture, et confirme à l'écran. */
-function useRefresh(key: readonly unknown[], message: string) {
+function useRefresh(key: readonly unknown[], message: string, alsoTours = false) {
   const queryClient = useQueryClient()
 
   return () => {
     void queryClient.invalidateQueries({ queryKey: key })
+    // La capacité nette d'une tournée dépend de celle de ses ressources.
+    if (alsoTours) void queryClient.invalidateQueries({ queryKey: tourKeys.all })
     toast.success(message)
   }
 }
@@ -61,7 +65,7 @@ export function useResourceCapacities(type: ResourceType, id: string) {
 
 export function useSaveCapacity(type: ResourceType, id: string) {
   const { t } = useTranslation()
-  const onSuccess = useRefresh(resourceKeys.capacities(type, id), t('toast.saved'))
+  const onSuccess = useRefresh(resourceKeys.capacities(type, id), t('toast.saved'), true)
 
   return useMutation({
     mutationFn: ({ capacityId, ...payload }: ResourceCapacityPayload & { capacityId?: string }) =>
@@ -74,7 +78,7 @@ export function useSaveCapacity(type: ResourceType, id: string) {
 
 export function useRemoveCapacity(type: ResourceType, id: string) {
   const { t } = useTranslation()
-  const onSuccess = useRefresh(resourceKeys.capacities(type, id), t('toast.deleted'))
+  const onSuccess = useRefresh(resourceKeys.capacities(type, id), t('toast.deleted'), true)
 
   return useMutation({ mutationFn: (capacityId: string) => resourceCapacitiesApi.remove(capacityId), onSuccess })
 }

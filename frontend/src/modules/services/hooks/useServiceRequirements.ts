@@ -14,6 +14,7 @@ export function useSaveServiceRequirements(id: string) {
     mutationFn: (requirements: RequirementPayload[]) => servicesApi.putRequirements(id, requirements),
     onSuccess: (service) => {
       queryClient.setQueryData(serviceKeys.detail(id), service)
+      void queryClient.invalidateQueries({ queryKey: serviceKeys.lists() })
       toast.success(t('toast.saved'))
     },
   })

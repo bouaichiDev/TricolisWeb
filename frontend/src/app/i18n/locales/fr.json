@@ -4726,7 +4726,7 @@
     "identity": "Identité",
     "system": "Système",
     "systemHint": "Aptitude du système : elle peut être renommée ou désactivée, mais pas supprimée, et son code, sa nature et sa cible sont figés.",
-    "maxLevelHint": "Vide : l’aptitude s’a ou ne s’a pas, sans niveau.",
+    "maxLevelHint": "Vide : on l’a ou on ne l’a pas, sans niveau.",
     "valueUnitHint": "Sans unité, l’aptitude ne porte pas de valeur.",
     "noUnit": "Aucune",
     "fields": {

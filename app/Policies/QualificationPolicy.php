@@ -10,11 +10,12 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * Aptitudes : `qualifications.manage` pour les écrire ; la lecture s'ouvre
- * aussi à qui attribue des aptitudes (`resources.qualifications.grant`).
+ * aussi à qui attribue des aptitudes (`resources.qualifications.grant`) et à qui
+ * modifie une prestation (`services.update`), qui en liste les exigences.
  */
 class QualificationPolicy extends BaseOrganizationPolicy
 {
-    private const array READ_PERMISSIONS = ['qualifications.manage', 'resources.qualifications.grant'];
+    private const array READ_PERMISSIONS = ['qualifications.manage', 'resources.qualifications.grant', 'services.update'];
 
     public function viewAny(User $user, ?string $organizationId = null): bool
     {

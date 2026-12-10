@@ -41,6 +41,8 @@ export function ResourceQualificationsTab({ resourceType, resourceId }: Resource
 
   const [editing, setEditing] = useState<ResourceGrant | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Change après chaque enregistrement : le formulaire repart vide.
+  const [saved, setSaved] = useState(0)
 
   const grants = useResourceGrants(resourceType, resourceId)
   const qualifications = useQualificationList(
@@ -92,7 +94,7 @@ export function ResourceQualificationsTab({ resourceType, resourceId }: Resource
 
         {canGrant ? (
           <ResourceGrantForm
-            key={editing?.id ?? 'new'}
+            key={`${editing?.id ?? 'new'}-${saved}`}
             qualifications={qualifications.data?.data ?? []}
             editing={editing}
             isPending={save.isPending}
@@ -106,7 +108,10 @@ export function ResourceQualificationsTab({ resourceType, resourceId }: Resource
               save.mutate(
                 { ...payload, grantId: editing?.id },
                 {
-                  onSuccess: () => setEditing(null),
+                  onSuccess: () => {
+                    setEditing(null)
+                    setSaved((count) => count + 1)
+                  },
                   onError: (failure) => setError(apiMessage(failure, t('errors.unexpected'))),
                 },
               )

@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\Models\Trailer;
+use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourTrailer;
@@ -34,6 +35,8 @@ final readonly class DetachTrailerFromTour
             $link = TourTrailer::where('tour_id', $tour->id)->where('trailer_id', $trailer->id)->firstOrFail();
             $position = $link->position;
             $link->delete();
+
+            RouteEstimateInvalidator::tours([$tour->id]);
 
             $this->audit->execute(
                 $context->organizationId,

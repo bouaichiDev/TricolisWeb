@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Planning\Schedule;
 
 use App\Modules\Addresses\Models\Address;
+use App\Modules\Fleet\Services\RollingCombination;
 use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Planning\Services\DepotLocation;
 use App\Modules\Planning\Services\GeocodingService;
@@ -67,7 +68,7 @@ final readonly class TourScheduleInputs
             ],
             breakAfterSeconds: max(0, (int) config('mobile.breaks.after_minutes', 240)) * 60,
             breakSeconds: max(0, (int) config('mobile.breaks.duration_minutes', 45)) * 60,
-            vehicleParameters: VehicleParameters::for($vehicle),
+            vehicleParameters: VehicleParameters::forCombination($vehicle === null ? null : RollingCombination::of($vehicle, $tour->trailers)),
         );
     }
 

@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\Models\Trailer;
+use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourTrailer;
@@ -59,6 +60,8 @@ final readonly class AttachTrailerToTour
                 'trailer_id' => $trailer->id,
                 'position' => $position,
             ]);
+
+            RouteEstimateInvalidator::tours([$tour->id]);
 
             $this->audit->execute(
                 $context->organizationId,

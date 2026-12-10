@@ -60,6 +60,7 @@ final readonly class TourListQuery
                 // Les capacites avec : la colonne signale un chargement qui les
                 // depasse.
                 'vehicle:id,code,registration_number,payload_capacity,volume_capacity,pallet_capacity',
+                'trailers',
             ])
             ->withCount(['stops', 'periods']);
 

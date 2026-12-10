@@ -7,7 +7,9 @@ namespace App\Modules\Fleet\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\DTOs\UpdateTrailerData;
 use App\Modules\Fleet\Models\Trailer;
+use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
 use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Modules\Tours\Models\TourTrailer;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +44,7 @@ final readonly class UpdateTrailerAction
         return DB::transaction(function () use ($trailer, $attributes, $context): Trailer {
             $before = $trailer->only(array_keys($attributes));
             $trailer->update($attributes);
+            RouteEstimateInvalidator::tours(TourTrailer::where('trailer_id', $trailer->id)->pluck('tour_id')->all());
             $after = $trailer->fresh()->only(array_keys($attributes));
 
             if ($before !== $after) {

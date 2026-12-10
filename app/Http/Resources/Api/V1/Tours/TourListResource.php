@@ -153,11 +153,8 @@ class TourListResource extends JsonResource
             'vehicleRegistration' => $this->whenLoaded('vehicle', fn () => $this->vehicle?->registration_number),
             // Ce que le vehicule peut porter, pour signaler un depassement sans
             // ouvrir sa fiche. Nul tant qu'aucun vehicule n'est affecte.
-            'vehicleCapacity' => $this->whenLoaded('vehicle', fn (): ?array => $this->vehicle === null ? null : [
-                'weight' => $this->vehicle->payload_capacity,
-                'volume' => $this->vehicle->volume_capacity,
-                'pallets' => $this->vehicle->pallet_capacity,
-            ]),
+            // Celle de l'ensemble roulant : véhicule et remorques attelées.
+            'vehicleCapacity' => $this->whenLoaded('vehicle', fn (): ?array => CombinationPayload::capacity($this->resource)),
             // Nombre de commandes distinctes, calcule sur les arrets deja
             // charges : `tours` n'en porte pas le compte, et l'ajouter en base
             // donnerait un total de plus a tenir a jour a chaque mouvement.

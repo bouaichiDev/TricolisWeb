@@ -70,10 +70,11 @@ it('renames a custom qualification and deletes it when unused', function (): voi
     qualCall($this, 'DELETE', "/api/v1/qualifications/{$id}")->assertNoContent();
 });
 
-it('refuses to update or delete a system qualification', function (): void {
+it('renames a system qualification but refuses to delete it', function (): void {
     $lift = Qualification::where('organization_id', $this->organization->id)->where('code', 'tail_lift')->firstOrFail();
 
-    qualCall($this, 'PATCH', "/api/v1/qualifications/{$lift->id}", ['name' => 'X'])->assertUnprocessable();
+    qualCall($this, 'PATCH', "/api/v1/qualifications/{$lift->id}", ['name' => 'Hayon', 'status' => 'inactive'])
+        ->assertOk()->assertJsonPath('data.name', 'Hayon')->assertJsonPath('data.status', 'inactive');
     qualCall($this, 'DELETE', "/api/v1/qualifications/{$lift->id}")->assertUnprocessable();
 });
 
@@ -86,6 +87,17 @@ it('refuses to delete a granted qualification with a 409', function (): void {
 
     qualCall($this, 'DELETE', "/api/v1/qualifications/{$id}")
         ->assertStatus(409)->assertJsonPath('message', 'Cette aptitude est encore attribuée ou exigée.');
+});
+
+it('refuses to delete a unit used by a qualification with a 409', function (): void {
+    $unitId = qualCall($this, 'POST', '/api/v1/measurement-units', [
+        'code' => 'rolls', 'name' => 'Rolls', 'symbol' => 'rl', 'dimension' => 'count',
+    ])->json('data.id');
+    qualCall($this, 'POST', '/api/v1/qualifications', [
+        'code' => 'reel', 'name' => 'Bobineuse', 'kind' => 'equipment', 'target' => 'transport', 'valueUnitId' => $unitId,
+    ])->assertCreated();
+
+    qualCall($this, 'DELETE', "/api/v1/measurement-units/{$unitId}")->assertStatus(409);
 });
 
 it('hides a qualification of another organization', function (): void {

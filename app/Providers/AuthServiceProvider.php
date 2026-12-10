@@ -26,6 +26,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleDashboardConfiguration;
@@ -129,6 +130,7 @@ use App\Policies\TrackingEventPolicy;
 use App\Policies\TypeItemPolicy;
 use App\Policies\TypePolicy;
 use App\Policies\UserPolicy;
+use App\Policies\TrailerPolicy;
 use App\Policies\VehiclePolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -161,6 +163,7 @@ class AuthServiceProvider extends ServiceProvider
         Type::class => TypePolicy::class,
         TypeItem::class => TypeItemPolicy::class,
         Vehicle::class => VehiclePolicy::class,
+        Trailer::class => TrailerPolicy::class,
         Tour::class => TourPolicy::class,
         TourStop::class => TourStopPolicy::class,
         TourStopService::class => TourStopServicePolicy::class,

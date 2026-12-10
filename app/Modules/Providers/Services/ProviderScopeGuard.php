@@ -51,6 +51,24 @@ final readonly class ProviderScopeGuard
     }
 
     /**
+     * Le type de remorque est une valeur du référentiel `trailer`, de
+     * l'organisation active — même contrôle que pour le véhicule.
+     */
+    public function trailerType(string $trailerTypeId, string $organizationId, string $field = 'trailerTypeId'): TypeItem
+    {
+        $type = TypeItem::where('organization_id', $organizationId)
+            ->whereKey($trailerTypeId)
+            ->whereHas('type', fn ($query) => $query->where('code', 'trailer'))
+            ->first();
+
+        if ($type === null) {
+            $this->fail($field, 'Ce type de remorque n’appartient pas à l’organisation active.');
+        }
+
+        return $type;
+    }
+
+    /**
      * Un véhicule ne peut pas croiser le fournisseur d'une organisation avec le
      * type de véhicule d'une autre.
      */

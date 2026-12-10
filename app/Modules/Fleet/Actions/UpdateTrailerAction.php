@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Fleet\Actions;
+
+use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Fleet\DTOs\UpdateTrailerData;
+use App\Modules\Fleet\Models\Trailer;
+use App\Modules\Providers\Services\ProviderScopeGuard;
+use App\Shared\Support\AuditContext;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Modifie une remorque.
+ *
+ * Changer de fournisseur ou de type repasse par les contrôles de la création.
+ */
+final readonly class UpdateTrailerAction
+{
+    public function __construct(
+        private ProviderScopeGuard $guard,
+        private WriteAuditLog $audit,
+    ) {}
+
+    public function execute(Trailer $trailer, UpdateTrailerData $data, AuditContext $context): Trailer
+    {
+        $attributes = $data->attributes->all();
+
+        if ($attributes === []) {
+            return $trailer;
+        }
+
+        if ($data->attributes->get('provider_id') !== null) {
+            $this->guard->provider($data->attributes->get('provider_id'), $context->organizationId);
+        }
+
+        if ($data->attributes->has('trailer_type_id')) {
+            $this->guard->trailerType($data->attributes->get('trailer_type_id'), $context->organizationId);
+        }
+
+        return DB::transaction(function () use ($trailer, $attributes, $context): Trailer {
+            $before = $trailer->only(array_keys($attributes));
+            $trailer->update($attributes);
+            $after = $trailer->fresh()->only(array_keys($attributes));
+
+            if ($before !== $after) {
+                $this->audit->execute(
+                    $context->organizationId,
+                    $context->user,
+                    'trailer.updated',
+                    $trailer,
+                    $before,
+                    $after,
+                    null,
+                    $context->ipAddress,
+                );
+            }
+
+            return $trailer->fresh();
+        });
+    }
+}

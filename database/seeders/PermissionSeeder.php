@@ -172,6 +172,10 @@ class PermissionSeeder extends Seeder
         ['code' => 'vehicles.create', 'name' => 'Créer un véhicule', 'module' => 'vehicles', 'action' => 'create'],
         ['code' => 'vehicles.update', 'name' => 'Modifier un véhicule', 'module' => 'vehicles', 'action' => 'update'],
         ['code' => 'vehicles.delete', 'name' => 'Supprimer un véhicule', 'module' => 'vehicles', 'action' => 'delete'],
+        ['code' => 'trailers.view', 'name' => 'Voir les remorques', 'module' => 'trailers', 'action' => 'view'],
+        ['code' => 'trailers.create', 'name' => 'Créer une remorque', 'module' => 'trailers', 'action' => 'create'],
+        ['code' => 'trailers.update', 'name' => 'Modifier une remorque', 'module' => 'trailers', 'action' => 'update'],
+        ['code' => 'trailers.delete', 'name' => 'Supprimer une remorque', 'module' => 'trailers', 'action' => 'delete'],
 
         ['code' => 'tours.view', 'name' => 'Voir les tournées', 'module' => 'tours', 'action' => 'view'],
         ['code' => 'tours.create', 'name' => 'Créer une tournée', 'module' => 'tours', 'action' => 'create'],

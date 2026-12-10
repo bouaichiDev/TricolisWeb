@@ -27,12 +27,12 @@ final class DatedRows
         // Une ligne existante commence au plus tard à la fin de la période…
         if ($period->to !== null) {
             $query->where(fn (Builder $q) => $q->whereNull("{$table}.valid_from")
-                ->orWhereDate("{$table}.valid_from", '<=', $period->to->toDateString()));
+                ->orWhere("{$table}.valid_from", '<=', $period->to->toDateString()));
         }
         // … et se termine au plus tôt au début de la période.
         if ($period->from !== null) {
             $query->where(fn (Builder $q) => $q->whereNull("{$table}.valid_to")
-                ->orWhereDate("{$table}.valid_to", '>=', $period->from->toDateString()));
+                ->orWhere("{$table}.valid_to", '>=', $period->from->toDateString()));
         }
 
         if ($query->exists()) {

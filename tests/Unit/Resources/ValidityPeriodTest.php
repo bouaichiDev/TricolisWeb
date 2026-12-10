@@ -26,3 +26,13 @@ it('detects overlaps inclusively', function (): void {
         ->and(ValidityPeriod::fromNullable(null, null)->overlaps(ValidityPeriod::fromNullable(null, null)))->toBeTrue()
         ->and(ValidityPeriod::fromNullable(null, '2026-01-02')->overlaps(ValidityPeriod::fromNullable('2026-01-03', null)))->toBeFalse();
 });
+
+it('compares calendar dates in the argument own timezone', function (): void {
+    $period = ValidityPeriod::fromNullable('2026-01-01', '2026-01-31');
+    $utc = Carbon::parse('2026-01-31 23:00', 'UTC');
+    $zurich = Carbon::parse('2026-02-01 00:30', 'Europe/Zurich');
+
+    expect($utc->toDateString())->toBe('2026-01-31')
+        ->and($period->covers($utc))->toBeTrue()
+        ->and($period->covers($zurich))->toBeFalse();
+});

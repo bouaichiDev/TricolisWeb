@@ -16,10 +16,10 @@ use App\Shared\Database\MorphMap;
  */
 enum ResourceType: string
 {
-    case Driver = 'driver';
-    case Vehicle = 'vehicle';
-    case Trailer = 'trailer';
-    case HandlingEquipment = 'handling_equipment';
+    case Driver = MorphMap::DRIVER;
+    case Vehicle = MorphMap::VEHICLE;
+    case Trailer = MorphMap::TRAILER;
+    case HandlingEquipment = MorphMap::HANDLING_EQUIPMENT;
 
     /**
      * Nom de classe du modèle, sans le charger : `HandlingEquipment` n’existe
@@ -34,17 +34,6 @@ enum ResourceType: string
             self::Vehicle => Vehicle::class,
             self::Trailer => Trailer::class,
             self::HandlingEquipment => HandlingEquipment::class,
-        };
-    }
-
-    /** Clé de la map polymorphe correspondante. */
-    public function morphKey(): string
-    {
-        return match ($this) {
-            self::Driver => MorphMap::DRIVER,
-            self::Vehicle => MorphMap::VEHICLE,
-            self::Trailer => MorphMap::TRAILER,
-            self::HandlingEquipment => MorphMap::HANDLING_EQUIPMENT,
         };
     }
 

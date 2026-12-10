@@ -32,17 +32,21 @@ final readonly class ValidityPeriod
         return new self($start, $end);
     }
 
+    /**
+     * Compare des dates calendaires : le jour de `$date` est lu dans son propre
+     * fuseau, sans conversion. L’appelant passe donc une date locale.
+     */
     public function covers(CarbonInterface $date): bool
     {
-        $day = CarbonImmutable::instance($date)->startOfDay();
+        $day = $date->toDateString();
 
-        return ($this->from === null || $day->gte($this->from))
-            && ($this->to === null || $day->lte($this->to));
+        return ($this->from === null || $day >= $this->from->toDateString())
+            && ($this->to === null || $day <= $this->to->toDateString());
     }
 
     public function overlaps(self $other): bool
     {
-        return ($this->from === null || $other->to === null || $this->from->lte($other->to))
-            && ($other->from === null || $this->to === null || $other->from->lte($this->to));
+        return ($this->from === null || $other->to === null || $this->from->toDateString() <= $other->to->toDateString())
+            && ($other->from === null || $this->to === null || $other->from->toDateString() <= $this->to->toDateString());
     }
 }

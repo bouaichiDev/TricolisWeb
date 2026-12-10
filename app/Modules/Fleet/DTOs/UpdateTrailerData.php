@@ -27,6 +27,8 @@ final readonly class UpdateTrailerData
         'width_m' => 'widthM',
         'height_m' => 'heightM',
         'gross_weight_kg' => 'grossWeightKg',
+        'start_depot_id' => 'startDepotId',
+        'end_depot_id' => 'endDepotId',
     ];
 
     public function __construct(public PartialAttributes $attributes) {}

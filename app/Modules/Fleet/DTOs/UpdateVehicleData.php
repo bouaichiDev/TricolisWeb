@@ -29,6 +29,8 @@ final readonly class UpdateVehicleData
         'height_m' => 'heightM',
         'floor_length_m' => 'floorLengthM',
         'coupling_type' => 'couplingType',
+        'start_depot_id' => 'startDepotId',
+        'end_depot_id' => 'endDepotId',
     ];
 
     public function __construct(public PartialAttributes $attributes) {}

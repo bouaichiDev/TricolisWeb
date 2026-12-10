@@ -26,6 +26,8 @@ final readonly class CreateVehicleData
         public ?string $heightM = null,
         public ?string $floorLengthM = null,
         public ?string $couplingType = null,
+        public ?string $startDepotId = null,
+        public ?string $endDepotId = null,
     ) {}
 
     /**
@@ -50,6 +52,8 @@ final readonly class CreateVehicleData
             heightM: isset($validated['heightM']) ? (string) $validated['heightM'] : null,
             floorLengthM: isset($validated['floorLengthM']) ? (string) $validated['floorLengthM'] : null,
             couplingType: $validated['couplingType'] ?? null,
+            startDepotId: $validated['startDepotId'] ?? null,
+            endDepotId: $validated['endDepotId'] ?? null,
         );
     }
 
@@ -79,6 +83,8 @@ final readonly class CreateVehicleData
             'height_m' => $this->heightM,
             'floor_length_m' => $this->floorLengthM,
             'coupling_type' => $this->couplingType,
+            'start_depot_id' => $this->startDepotId,
+            'end_depot_id' => $this->endDepotId,
         ];
     }
 }

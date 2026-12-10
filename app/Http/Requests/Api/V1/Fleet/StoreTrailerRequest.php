@@ -38,6 +38,10 @@ class StoreTrailerRequest extends FormRequest
         $organizationId = app(CurrentOrganizationContext::class)->getOrganizationId();
 
         return [
+            // Dépôts de rattachement ; la fin nulle = retour au départ. L'appartenance
+            // à l'organisation est contrôlée par l'Action (DepotScopeGuard).
+            'startDepotId' => ['nullable', 'ulid'],
+            'endDepotId' => ['nullable', 'ulid'],
             'providerId' => [
                 'nullable', 'ulid',
                 new BelongsToActiveOrganization(Provider::class, null, 'Ce fournisseur n’appartient pas à l’organisation active.'),

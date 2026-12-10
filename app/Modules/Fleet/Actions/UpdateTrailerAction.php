@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Fleet\Actions;
 
+use App\Modules\Agencies\Services\DepotScopeGuard;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\DTOs\UpdateTrailerData;
 use App\Modules\Fleet\Models\Trailer;
@@ -23,6 +24,7 @@ final readonly class UpdateTrailerAction
     public function __construct(
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
+        private DepotScopeGuard $depots,
     ) {}
 
     public function execute(Trailer $trailer, UpdateTrailerData $data, AuditContext $context): Trailer
@@ -40,6 +42,12 @@ final readonly class UpdateTrailerAction
         if ($data->attributes->has('trailer_type_id')) {
             $this->guard->trailerType($data->attributes->get('trailer_type_id'), $context->organizationId);
         }
+
+        $this->depots->homeDepots(
+            $data->attributes->get('start_depot_id'),
+            $data->attributes->get('end_depot_id'),
+            $context->organizationId,
+        );
 
         return DB::transaction(function () use ($trailer, $attributes, $context): Trailer {
             $before = $trailer->only(array_keys($attributes));

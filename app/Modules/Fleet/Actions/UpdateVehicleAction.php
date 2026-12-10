@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Fleet\Actions;
 
+use App\Modules\Agencies\Services\DepotScopeGuard;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Fleet\DTOs\UpdateVehicleData;
 use App\Modules\Fleet\Models\Vehicle;
@@ -22,6 +23,7 @@ final readonly class UpdateVehicleAction
     public function __construct(
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
+        private DepotScopeGuard $depots,
     ) {}
 
     public function execute(Vehicle $vehicle, UpdateVehicleData $data, AuditContext $context): Vehicle
@@ -40,6 +42,12 @@ final readonly class UpdateVehicleAction
             $type = $this->guard->vehicleType($data->attributes->get('vehicle_type_id'), $context->organizationId);
             $this->guard->assertSameOrganization($provider, $type);
         }
+
+        $this->depots->homeDepots(
+            $data->attributes->get('start_depot_id'),
+            $data->attributes->get('end_depot_id'),
+            $context->organizationId,
+        );
 
         return DB::transaction(function () use ($vehicle, $attributes, $context): Vehicle {
             $before = $vehicle->only(array_keys($attributes));

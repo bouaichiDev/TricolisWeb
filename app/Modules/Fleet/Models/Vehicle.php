@@ -7,6 +7,7 @@ namespace App\Modules\Fleet\Models;
 use App\Modules\Fleet\Enums\CouplingType;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\Types\Models\TypeItem;
+use App\Modules\Agencies\Models\Depot;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'height_m',
     'floor_length_m',
     'coupling_type',
+    'start_depot_id',
+    'end_depot_id',
 ])]
 class Vehicle extends Model
 {
@@ -71,6 +74,24 @@ class Vehicle extends Model
             'floor_length_m' => 'decimal:2',
             'coupling_type' => CouplingType::class,
         ];
+    }
+
+    /**
+     * @return BelongsTo<Depot, $this>
+     */
+    public function startDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'start_depot_id');
+    }
+
+    /**
+     * Dépôt de retour ; nul = retour au dépôt de départ.
+     *
+     * @return BelongsTo<Depot, $this>
+     */
+    public function endDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'end_depot_id');
     }
 
     /**

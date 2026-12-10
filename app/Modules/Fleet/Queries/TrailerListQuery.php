@@ -21,7 +21,7 @@ final readonly class TrailerListQuery
     public function paginate(ListTrailerRequest $request, string $organizationId): LengthAwarePaginator
     {
         $query = Trailer::inOrganization($organizationId)
-            ->with(['provider:id,code,name', 'trailerType:id,code,name']);
+            ->with(['provider:id,code,name', 'trailerType:id,code,name', 'startDepot:id,code,name', 'endDepot:id,code,name']);
 
         if ($request->filled('search')) {
             $search = $request->validated('search');

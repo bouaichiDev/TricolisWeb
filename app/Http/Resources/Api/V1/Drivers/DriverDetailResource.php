@@ -9,6 +9,7 @@ use App\Http\Resources\Api\V1\Contacts\ContactResource;
 use App\Http\Resources\Api\V1\Identity\UserCompactResource;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
 use App\Modules\Drivers\Models\Driver;
+use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -38,6 +39,10 @@ class DriverDetailResource extends JsonResource
             'name' => $this->name,
             'status' => $this->status,
             'kind' => $this->kind?->value ?? 'driver',
+            'startDepotId' => $this->start_depot_id,
+            'endDepotId' => $this->end_depot_id,
+            'startDepot' => $this->whenLoaded('startDepot', fn () => HomeDepot::payload($this->startDepot)),
+            'endDepot' => $this->whenLoaded('endDepot', fn () => HomeDepot::payload($this->endDepot)),
             'provider' => new ProviderCompactResource($this->whenLoaded('provider')),
             'address' => new AddressResource($this->whenLoaded('address')),
             'contact' => new ContactResource($this->whenLoaded('contact')),

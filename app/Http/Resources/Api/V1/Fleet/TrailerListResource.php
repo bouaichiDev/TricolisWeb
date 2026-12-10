@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Api\V1\Fleet;
 
 use App\Modules\Fleet\Models\Trailer;
+use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +29,10 @@ class TrailerListResource extends JsonResource
             'volumeCapacity' => $this->volume_capacity,
             'palletCapacity' => $this->pallet_capacity,
             'status' => $this->status,
+            'startDepotId' => $this->start_depot_id,
+            'endDepotId' => $this->end_depot_id,
+            'startDepot' => $this->whenLoaded('startDepot', fn () => HomeDepot::payload($this->startDepot)),
+            'endDepot' => $this->whenLoaded('endDepot', fn () => HomeDepot::payload($this->endDepot)),
             'providerName' => $this->whenLoaded('provider', fn () => $this->provider?->name),
             'trailerTypeName' => $this->whenLoaded('trailerType', fn () => $this->trailerType->name),
         ];

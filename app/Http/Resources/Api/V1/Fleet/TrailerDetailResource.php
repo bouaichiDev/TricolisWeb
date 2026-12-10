@@ -7,6 +7,7 @@ namespace App\Http\Resources\Api\V1\Fleet;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
 use App\Http\Resources\Api\V1\Types\TypeItemResource;
 use App\Modules\Fleet\Models\Trailer;
+use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,6 +36,10 @@ class TrailerDetailResource extends JsonResource
             'heightM' => $this->height_m,
             'grossWeightKg' => $this->gross_weight_kg,
             'status' => $this->status,
+            'startDepotId' => $this->start_depot_id,
+            'endDepotId' => $this->end_depot_id,
+            'startDepot' => $this->whenLoaded('startDepot', fn () => HomeDepot::payload($this->startDepot)),
+            'endDepot' => $this->whenLoaded('endDepot', fn () => HomeDepot::payload($this->endDepot)),
             'provider' => new ProviderCompactResource($this->whenLoaded('provider')),
             'trailerType' => new TypeItemResource($this->whenLoaded('trailerType')),
         ];

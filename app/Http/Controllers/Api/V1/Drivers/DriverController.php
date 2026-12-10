@@ -67,7 +67,7 @@ class DriverController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::created(new DriverDetailResource($driver->load('provider')));
+        return ApiResponse::created(new DriverDetailResource($driver->load(['provider', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -82,7 +82,7 @@ class DriverController extends Controller
         $this->authorize('view', $driver);
 
         return ApiResponse::ok(new DriverDetailResource($driver->load([
-            'provider', 'address', 'contact', 'user',
+            'provider', 'address', 'contact', 'user', 'startDepot', 'endDepot',
             'membership' => fn ($membership) => $membership->where('organization_id', $driver->organization_id),
         ])));
     }
@@ -104,7 +104,7 @@ class DriverController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::ok(new DriverDetailResource($updated->load('provider')));
+        return ApiResponse::ok(new DriverDetailResource($updated->load(['provider', 'startDepot', 'endDepot'])));
     }
 
     /**

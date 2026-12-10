@@ -31,6 +31,10 @@ class UpdateDriverRequest extends FormRequest
         $providerId = $this->input('providerId', $driver?->provider_id);
 
         return [
+            // Dépôts de rattachement ; la fin nulle = retour au départ. L'appartenance
+            // à l'organisation est contrôlée par l'Action (DepotScopeGuard).
+            'startDepotId' => ['nullable', 'ulid'],
+            'endDepotId' => ['nullable', 'ulid'],
             // Facultatif : un transporteur emploie ses propres chauffeurs.
             'providerId' => [
                 'sometimes', 'nullable', 'ulid',

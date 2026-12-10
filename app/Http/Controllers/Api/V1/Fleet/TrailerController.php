@@ -65,7 +65,7 @@ class TrailerController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::created(new TrailerDetailResource($trailer->load(['provider', 'trailerType'])));
+        return ApiResponse::created(new TrailerDetailResource($trailer->load(['provider', 'trailerType', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -78,7 +78,7 @@ class TrailerController extends Controller
         $this->guardScope($trailer);
         $this->authorize('view', $trailer);
 
-        return ApiResponse::ok(new TrailerDetailResource($trailer->load(['provider', 'trailerType'])));
+        return ApiResponse::ok(new TrailerDetailResource($trailer->load(['provider', 'trailerType', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -97,7 +97,7 @@ class TrailerController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::ok(new TrailerDetailResource($updated->load(['provider', 'trailerType'])));
+        return ApiResponse::ok(new TrailerDetailResource($updated->load(['provider', 'trailerType', 'startDepot', 'endDepot'])));
     }
 
     /**

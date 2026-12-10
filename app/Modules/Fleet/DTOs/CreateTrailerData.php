@@ -24,6 +24,8 @@ final readonly class CreateTrailerData
         public ?string $widthM = null,
         public ?string $heightM = null,
         public ?int $grossWeightKg = null,
+        public ?string $startDepotId = null,
+        public ?string $endDepotId = null,
     ) {}
 
     /**
@@ -46,6 +48,8 @@ final readonly class CreateTrailerData
             widthM: isset($validated['widthM']) ? (string) $validated['widthM'] : null,
             heightM: isset($validated['heightM']) ? (string) $validated['heightM'] : null,
             grossWeightKg: isset($validated['grossWeightKg']) ? (int) $validated['grossWeightKg'] : null,
+            startDepotId: $validated['startDepotId'] ?? null,
+            endDepotId: $validated['endDepotId'] ?? null,
         );
     }
 
@@ -70,6 +74,8 @@ final readonly class CreateTrailerData
             'width_m' => $this->widthM,
             'height_m' => $this->heightM,
             'gross_weight_kg' => $this->grossWeightKg,
+            'start_depot_id' => $this->startDepotId,
+            'end_depot_id' => $this->endDepotId,
         ];
     }
 }

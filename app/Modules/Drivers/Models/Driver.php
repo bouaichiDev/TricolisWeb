@@ -11,6 +11,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Providers\Models\Provider;
+use App\Modules\Agencies\Models\Depot;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'name',
     'status',
     'kind',
+    'start_depot_id',
+    'end_depot_id',
 ])]
 class Driver extends Model
 {
@@ -66,6 +69,24 @@ class Driver extends Model
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id');
+    }
+
+    /**
+     * @return BelongsTo<Depot, $this>
+     */
+    public function startDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'start_depot_id');
+    }
+
+    /**
+     * Dépôt de retour ; nul = retour au dépôt de départ.
+     *
+     * @return BelongsTo<Depot, $this>
+     */
+    public function endDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'end_depot_id');
     }
 
     /**

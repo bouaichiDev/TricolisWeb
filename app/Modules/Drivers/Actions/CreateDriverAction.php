@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Drivers\Actions;
 
+use App\Modules\Agencies\Services\DepotScopeGuard;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Drivers\DTOs\CreateDriverData;
 use App\Modules\Drivers\Models\Driver;
@@ -31,6 +32,7 @@ final readonly class CreateDriverAction
     public function __construct(
         private ProviderScopeGuard $guard,
         private WriteAuditLog $audit,
+        private DepotScopeGuard $depots,
         private CreateDriverAccount $accounts,
     ) {}
 
@@ -41,6 +43,8 @@ final readonly class CreateDriverAction
         if ($data->providerId !== null) {
             $this->guard->provider($data->providerId, $context->organizationId);
         }
+
+        $this->depots->homeDepots($data->startDepotId, $data->endDepotId, $context->organizationId);
 
         return DB::transaction(function () use ($data, $context): Driver {
             // Le compte d'abord : un chauffeur sans compte ne pourrait pas
@@ -61,7 +65,7 @@ final readonly class CreateDriverAction
                 'driver.created',
                 $driver,
                 null,
-                $driver->only(['provider_id', 'user_id', 'code', 'name', 'status', 'kind', 'address_id', 'contact_id']),
+                $driver->only(['provider_id', 'user_id', 'code', 'name', 'status', 'kind', 'address_id', 'contact_id', 'start_depot_id', 'end_depot_id']),
                 null,
                 $context->ipAddress,
             );

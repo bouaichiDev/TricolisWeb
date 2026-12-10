@@ -22,8 +22,7 @@ enum ResourceType: string
     case HandlingEquipment = MorphMap::HANDLING_EQUIPMENT;
 
     /**
-     * Nom de classe du modèle, sans le charger : `HandlingEquipment` n’existe
-     * pas encore tant que la tâche 4 de R3 n’est pas livrée.
+     * Classe Eloquent du modèle de ce type de ressource.
      *
      * @return class-string<\Illuminate\Database\Eloquent\Model>
      */

@@ -22,6 +22,10 @@ export interface Driver {
   status: string
   providerName?: string
   userEmail?: string
+  startDepotId?: string | null
+  endDepotId?: string | null
+  startDepot?: { id: string; code: string; name: string } | null
+  endDepot?: { id: string; code: string; name: string } | null
   /** Chargé par `GET /drivers/{id}` ; absent de la liste. */
   user?: { id: string; firstName: string; lastName: string; email: string } | null
   /**
@@ -51,6 +55,8 @@ export interface DriverPayload {
   providerId?: string | null
   addressId?: string | null
   contactId?: string | null
+  startDepotId?: string | null
+  endDepotId?: string | null
 }
 
 /** Modification — l'identité du compte se change depuis la fiche utilisateur. */
@@ -62,6 +68,8 @@ export interface DriverUpdatePayload {
   providerId?: string | null
   addressId?: string | null
   contactId?: string | null
+  startDepotId?: string | null
+  endDepotId?: string | null
 }
 
 export interface DriverFilters {

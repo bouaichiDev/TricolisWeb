@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { ResourceCostsTab } from '@/modules/resources/components/ResourceCostsTab'
 import { ResourceAvailabilityTab } from '@/modules/resources/components/ResourceAvailabilityTab'
 import { ResourceCapacitiesTab } from '@/modules/resources/components/ResourceCapacitiesTab'
 import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
@@ -81,6 +82,7 @@ export function VehicleDetailPage() {
       <ResourceQualificationsTab resourceType="vehicle" resourceId={vehicle.id} />
       <ResourceCapacitiesTab resourceType="vehicle" resourceId={vehicle.id} />
       <ResourceAvailabilityTab resourceType="vehicle" resourceId={vehicle.id} />
+      <ResourceCostsTab resourceType="vehicle" resourceId={vehicle.id} />
     </div>
   )
 }

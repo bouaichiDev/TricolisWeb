@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
+import { HomeDepotFields } from '@/modules/resources/components/HomeDepotFields'
 import { useProviderOptions } from '@/modules/providers/hooks/useProviders'
 import { ReferentialStatusSelect } from '@/modules/statuses/components/ReferentialStatusSelect'
 import { useTypeItemOptions } from '@/modules/types/hooks/useTypes'
@@ -130,6 +131,20 @@ export function VehicleForm({
             type="number"
             label={t('vehicles.fields.palletCapacity')}
             required
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard title={t('resources.depots.title')} description={t('resources.depots.hint')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <HomeDepotFields
+            startDepotId={form.watch('startDepotId')}
+            endDepotId={form.watch('endDepotId')}
+            onChange={(name, value) => form.setValue(name, value, { shouldDirty: true })}
+            errors={{
+              startDepotId: form.formState.errors.startDepotId?.message,
+              endDepotId: form.formState.errors.endDepotId?.message,
+            }}
           />
         </div>
       </SectionCard>

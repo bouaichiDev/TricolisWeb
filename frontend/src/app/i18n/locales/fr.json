@@ -2516,7 +2516,8 @@
       "information": "Informations",
       "report": "Rapport",
       "qualifications": "Aptitudes",
-      "availability": "Disponibilités"
+      "availability": "Disponibilités",
+      "costs": "Coûts"
     },
     "report": {
       "title": "Activité du chauffeur",
@@ -2725,6 +2726,24 @@
     }
   },
   "tours": {
+    "cost": {
+      "title": "Coût et marge",
+      "hint": "Estimation à partir des coûts des ressources et du chiffre d’affaires des commandes.",
+      "total": "Coût total",
+      "revenue": "Chiffre d’affaires",
+      "margin": "Marge",
+      "resource": "Ressource",
+      "costType": "Type de coût",
+      "quantity": "Quantité",
+      "rate": "Taux",
+      "amount": "Montant",
+      "resourceTypes": {
+        "driver": "Chauffeur",
+        "vehicle": "Véhicule",
+        "trailer": "Remorque",
+        "handling_equipment": "Équipement de manutention"
+      }
+    },
     "crew": {
       "title": "Équipage",
       "hint": "Le chauffeur principal et les personnes qui l’accompagnent, une à une ou par équipe.",
@@ -4799,6 +4818,32 @@
       "title": "Capacités",
       "hint": "Ce que cette ressource peut porter ou accueillir, par unité et par période.",
       "empty": "Aucune capacité renseignée."
+    },
+    "depots": {
+      "start": "Dépôt de départ",
+      "end": "Dépôt de retour",
+      "endHint": "Vide : retour au dépôt de départ.",
+      "none": "Aucun",
+      "title": "Dépôts de rattachement",
+      "hint": "Là où la ressource démarre et finit ses tournées."
+    },
+    "costs": {
+      "title": "Coûts",
+      "tab": "Coûts",
+      "hint": "Ce que coûte cette ressource, par type et par période. Les montants se saisissent dans la devise de l’organisation.",
+      "empty": "Aucun coût renseigné.",
+      "add": "Ajouter le coût",
+      "fields": {
+        "costType": "Type de coût",
+        "amount": "Montant"
+      },
+      "types": {
+        "per_day": "Par jour",
+        "per_tour": "Par tournée",
+        "per_km": "Par km",
+        "per_hour": "Par heure",
+        "per_stop": "Par arrêt"
+      }
     },
     "availability": {
       "tab": "Disponibilités",

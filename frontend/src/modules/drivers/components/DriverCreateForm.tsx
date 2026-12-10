@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { HomeDepotFields } from '@/modules/resources/components/HomeDepotFields'
+import { homeDepotValue, NO_HOME_DEPOT } from '@/modules/resources/utils/homeDepot'
 import { useProviderOptions } from '@/modules/providers/hooks/useProviders'
 import { ReferentialStatusSelect } from '@/modules/statuses/components/ReferentialStatusSelect'
 import { AsyncSelect } from '@/shared/components/form/AsyncSelect'
@@ -28,6 +30,8 @@ export const driverCreateSchema = z.object({
   email: z.string().min(1, 'validation.required').email('validation.email'),
   phone: z.string().max(32, 'validation.max'),
   status: z.string().min(1, 'validation.required'),
+  startDepotId: z.string(),
+  endDepotId: z.string(),
 })
 
 export type DriverCreateValues = z.infer<typeof driverCreateSchema>
@@ -71,6 +75,8 @@ export function DriverCreateForm({
       email: '',
       phone: '',
       status: 'active',
+      startDepotId: NO_HOME_DEPOT,
+      endDepotId: NO_HOME_DEPOT,
     },
   })
 
@@ -83,6 +89,8 @@ export function DriverCreateForm({
         ...values,
         providerId: values.providerId === NONE ? null : values.providerId,
         phone: values.phone === '' ? null : values.phone,
+        startDepotId: homeDepotValue(values.startDepotId),
+        endDepotId: homeDepotValue(values.endDepotId),
       })
     } catch (error) {
       handleError(error)
@@ -133,6 +141,20 @@ export function DriverCreateForm({
             name="status"
             label={t('drivers.fields.status')}
             source="driver"
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard title={t('resources.depots.title')} description={t('resources.depots.hint')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <HomeDepotFields
+            startDepotId={form.watch('startDepotId')}
+            endDepotId={form.watch('endDepotId')}
+            onChange={(name, value) => form.setValue(name, value, { shouldDirty: true })}
+            errors={{
+              startDepotId: form.formState.errors.startDepotId?.message,
+              endDepotId: form.formState.errors.endDepotId?.message,
+            }}
           />
         </div>
       </SectionCard>

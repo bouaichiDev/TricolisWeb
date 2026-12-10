@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { ResourceCostsTab } from '@/modules/resources/components/ResourceCostsTab'
 import { ResourceAvailabilityTab } from '@/modules/resources/components/ResourceAvailabilityTab'
 import { ResourceCapacitiesTab } from '@/modules/resources/components/ResourceCapacitiesTab'
 import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
@@ -93,6 +94,7 @@ export function TrailerDetailPage() {
       <ResourceQualificationsTab resourceType="trailer" resourceId={trailer.id} />
       <ResourceCapacitiesTab resourceType="trailer" resourceId={trailer.id} />
       <ResourceAvailabilityTab resourceType="trailer" resourceId={trailer.id} />
+      <ResourceCostsTab resourceType="trailer" resourceId={trailer.id} />
     </div>
   )
 }

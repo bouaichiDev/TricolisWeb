@@ -8,6 +8,8 @@ import {
 } from '@/modules/trailers/components/dimensionSchema'
 import { NO_COUPLING } from '@/modules/trailers/components/CouplingSelect'
 
+import { homeDepotValue, NO_HOME_DEPOT } from '@/modules/resources/utils/homeDepot'
+
 import type { Vehicle, VehiclePayload } from '../types/vehicle'
 
 /** Sentinelle du choix « aucun » : Radix refuse une option de valeur vide. */
@@ -39,6 +41,8 @@ export const vehicleSchema = z.object({
   volumeCapacity: capacity('validation.positiveNumber'),
   palletCapacity: capacity('validation.positiveNumber'),
   status: z.string().min(1, 'validation.required'),
+  startDepotId: z.string(),
+  endDepotId: z.string(),
   licenseCategory: z.string(),
   couplingType: z.string(),
   axleWeightKg: optionalInteger(),
@@ -57,6 +61,8 @@ export function vehicleDefaults(vehicle?: Vehicle, providerId?: string): Vehicle
     volumeCapacity: String(vehicle?.volumeCapacity ?? ''),
     palletCapacity: String(vehicle?.palletCapacity ?? ''),
     status: vehicle?.status ?? 'active',
+    startDepotId: vehicle?.startDepotId ?? NO_HOME_DEPOT,
+    endDepotId: vehicle?.endDepotId ?? NO_HOME_DEPOT,
     licenseCategory: vehicle?.licenseCategory ?? NONE,
     couplingType: vehicle?.couplingType ?? NO_COUPLING,
     axleWeightKg: asText(vehicle?.axleWeightKg),
@@ -72,6 +78,8 @@ export function vehiclePayload(values: VehicleFormValues): VehiclePayload {
   return {
     ...values,
     providerId: values.providerId === NONE ? null : values.providerId,
+    startDepotId: homeDepotValue(values.startDepotId),
+    endDepotId: homeDepotValue(values.endDepotId),
     payloadCapacity: Number(values.payloadCapacity),
     volumeCapacity: Number(values.volumeCapacity),
     palletCapacity: Number(values.palletCapacity),

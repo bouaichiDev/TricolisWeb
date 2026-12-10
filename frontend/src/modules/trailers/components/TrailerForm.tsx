@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { HomeDepotFields } from '@/modules/resources/components/HomeDepotFields'
+import { homeDepotValue, NO_HOME_DEPOT } from '@/modules/resources/utils/homeDepot'
 import { useProviderOptions } from '@/modules/providers/hooks/useProviders'
 import { ReferentialStatusSelect } from '@/modules/statuses/components/ReferentialStatusSelect'
 import { useTypeItemOptions } from '@/modules/types/hooks/useTypes'
@@ -37,6 +39,8 @@ const trailerSchema = z.object({
   volumeCapacity: capacity,
   palletCapacity: capacity,
   status: z.string().min(1, 'validation.required'),
+  startDepotId: z.string(),
+  endDepotId: z.string(),
   ...dimensionShape,
 })
 
@@ -72,6 +76,8 @@ export function TrailerForm({ trailer, isPending, onSubmit, onCancel }: TrailerF
       volumeCapacity: asText(trailer?.volumeCapacity),
       palletCapacity: asText(trailer?.palletCapacity),
       status: trailer?.status ?? 'active',
+      startDepotId: trailer?.startDepotId ?? NO_HOME_DEPOT,
+      endDepotId: trailer?.endDepotId ?? NO_HOME_DEPOT,
       grossWeightKg: asText(trailer?.grossWeightKg),
       lengthM: asText(trailer?.lengthM),
       widthM: asText(trailer?.widthM),
@@ -90,6 +96,8 @@ export function TrailerForm({ trailer, isPending, onSubmit, onCancel }: TrailerF
       await onSubmit({
         ...values,
         providerId: values.providerId === NONE ? null : values.providerId,
+        startDepotId: homeDepotValue(values.startDepotId),
+        endDepotId: homeDepotValue(values.endDepotId),
         couplingType: values.couplingType as TrailerPayload['couplingType'],
         payloadCapacity: Number(values.payloadCapacity),
         volumeCapacity: Number(values.volumeCapacity),
@@ -144,6 +152,20 @@ export function TrailerForm({ trailer, isPending, onSubmit, onCancel }: TrailerF
             name="status"
             label={t('trailers.fields.status')}
             source="trailer"
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard title={t('resources.depots.title')} description={t('resources.depots.hint')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <HomeDepotFields
+            startDepotId={form.watch('startDepotId')}
+            endDepotId={form.watch('endDepotId')}
+            onChange={(name, value) => form.setValue(name, value, { shouldDirty: true })}
+            errors={{
+              startDepotId: form.formState.errors.startDepotId?.message,
+              endDepotId: form.formState.errors.endDepotId?.message,
+            }}
           />
         </div>
       </SectionCard>

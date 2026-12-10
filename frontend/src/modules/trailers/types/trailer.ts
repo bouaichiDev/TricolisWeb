@@ -23,6 +23,11 @@ export interface Trailer {
   status: string
   providerName?: string | null
   trailerTypeName?: string
+  /** Dépôts de rattachement ; un retour nul vaut le dépôt de départ. */
+  startDepotId?: string | null
+  endDepotId?: string | null
+  startDepot?: { id: string; code: string; name: string } | null
+  endDepot?: { id: string; code: string; name: string } | null
   floorLengthM?: number | string | null
   lengthM?: number | string | null
   widthM?: number | string | null
@@ -43,6 +48,9 @@ export interface TrailerPayload {
   volumeCapacity: number
   palletCapacity: number
   status: string
+  /** Dépôts de rattachement ; un retour nul vaut le dépôt de départ. */
+  startDepotId?: string | null
+  endDepotId?: string | null
   floorLengthM?: number | null
   lengthM?: number | null
   widthM?: number | null

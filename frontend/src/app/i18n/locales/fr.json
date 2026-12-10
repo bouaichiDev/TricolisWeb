@@ -2515,7 +2515,8 @@
     "tabs": {
       "information": "Informations",
       "report": "Rapport",
-      "qualifications": "Aptitudes"
+      "qualifications": "Aptitudes",
+      "availability": "Disponibilités"
     },
     "report": {
       "title": "Activité du chauffeur",
@@ -4798,6 +4799,68 @@
       "title": "Capacités",
       "hint": "Ce que cette ressource peut porter ou accueillir, par unité et par période.",
       "empty": "Aucune capacité renseignée."
+    },
+    "availability": {
+      "tab": "Disponibilités",
+      "cancelled": "Indisponibilité annulée.",
+      "weekdays": {
+        "1": "lundi",
+        "2": "mardi",
+        "3": "mercredi",
+        "4": "jeudi",
+        "5": "vendredi",
+        "6": "samedi",
+        "7": "dimanche"
+      },
+      "schedule": {
+        "title": "Horaires de travail",
+        "hint": "Plages par jour de la semaine, à l’heure de l’organisation. Une plage qui finit avant son début passe minuit. Sans horaire, la ressource n’a pas de contrainte.",
+        "empty": "Aucun horaire : la ressource est disponible à toute heure.",
+        "newPeriod": "Nouvelle période",
+        "period": "Période du {{from}} au {{to}}",
+        "openPeriod": "toute l’année",
+        "addSlot": "Ajouter une plage le {{day}}",
+        "removeSlot": "Retirer la plage {{n}} du {{day}}",
+        "start": "Début, {{day}}, plage {{n}}",
+        "end": "Fin, {{day}}, plage {{n}}",
+        "overlap": "Les plages du {{day}} se chevauchent.",
+        "same": "Une plage du {{day}} ne peut pas commencer et finir à la même heure.",
+        "noSlot": "Aucune plage",
+        "periodHint": "Enregistrer une période vide supprime son horaire."
+      },
+      "unavailability": {
+        "title": "Indisponibilités",
+        "hint": "Congé, maladie, entretien, panne : la ressource n’est pas proposée sur ces dates.",
+        "empty": "Aucune indisponibilité.",
+        "declare": "Déclarer une indisponibilité",
+        "submit": "Déclarer",
+        "edit": "Modifier l’indisponibilité",
+        "reason": "Motif",
+        "from": "Début",
+        "to": "Fin",
+        "comment": "Commentaire",
+        "cancel": "Annuler l’indisponibilité",
+        "cancelledTag": "annulée",
+        "range": "du {{from}} au {{to}}",
+        "noTour": "Aucune tournée n’est touchée.",
+        "affected_one": "1 tournée est touchée par cette indisponibilité :",
+        "affected_other": "{{count}} tournées sont touchées par cette indisponibilité :"
+      },
+      "strip": {
+        "title": "Disponibilité du jour",
+        "type": "Type de ressource",
+        "empty": "Aucune ressource de ce type.",
+        "unavailable": "indisponible",
+        "work": "Plage de travail",
+        "off": "Indisponibilité",
+        "tour": "Tournée",
+        "types": {
+          "driver": "Chauffeurs",
+          "vehicle": "Véhicules",
+          "trailer": "Remorques",
+          "handling_equipment": "Engins"
+        }
+      }
     }
   }
 }

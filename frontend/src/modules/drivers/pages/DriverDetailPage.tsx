@@ -11,8 +11,10 @@ import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
+import { usePermission } from '@/shared/hooks/usePermission'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 
+import { ResourceAvailabilityTab } from '@/modules/resources/components/ResourceAvailabilityTab'
 import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
 
 import { DriverActivityReport } from '../components/DriverActivityReport'
@@ -23,6 +25,7 @@ export function DriverDetailPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const [tab, setTab] = useState('information')
+  const canViewAvailability = usePermission('resources.availability.view')
 
   const { data: driver, isPending, error, refetch } = useDriver(id)
 
@@ -51,11 +54,16 @@ export function DriverDetailPage() {
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="information">{t('drivers.tabs.information')}</TabsTrigger>
           <TabsTrigger value="qualifications">{t('drivers.tabs.qualifications')}</TabsTrigger>
+          {canViewAvailability ? <TabsTrigger value="availability">{t('drivers.tabs.availability')}</TabsTrigger> : null}
           <TabsTrigger value="report">{t('drivers.tabs.report')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="qualifications" className="mt-6">
           <ResourceQualificationsTab resourceType="driver" resourceId={driver.id} />
+        </TabsContent>
+
+        <TabsContent value="availability" className="mt-6">
+          <ResourceAvailabilityTab resourceType="driver" resourceId={driver.id} />
         </TabsContent>
 
         <TabsContent value="report" className="mt-6">

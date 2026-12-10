@@ -21,6 +21,23 @@ export function VehicleCapacitySummary({ vehicle }: { vehicle: Vehicle }) {
     { icon: Package, label: t('vehicles.fields.palletCapacity'), value: vehicle.palletCapacity },
   ]
 
+  const unit = (value: number | string | null | undefined, suffix: string) =>
+    value === null || value === undefined ? '—' : `${value} ${suffix}`
+
+  const specs: [string, string][] = [
+    [t('fleet.fields.licenseCategory'), vehicle.licenseCategory ?? '—'],
+    [
+      t('fleet.fields.couplingType'),
+      vehicle.couplingType ? t(`fleet.coupling.${vehicle.couplingType}`) : '—',
+    ],
+    [t('fleet.fields.grossWeightKg'), unit(vehicle.grossWeightKg, 'kg')],
+    [t('fleet.fields.axleWeightKg'), unit(vehicle.axleWeightKg, 'kg')],
+    [t('fleet.fields.lengthM'), unit(vehicle.lengthM, 'm')],
+    [t('fleet.fields.widthM'), unit(vehicle.widthM, 'm')],
+    [t('fleet.fields.heightM'), unit(vehicle.heightM, 'm')],
+    [t('fleet.fields.floorLengthM'), unit(vehicle.floorLengthM, 'm')],
+  ]
+
   return (
     <SectionCard title={t('vehicles.capacities')} description={t('vehicles.capacitiesHint')}>
       <div className="grid gap-4 sm:grid-cols-3">
@@ -34,6 +51,15 @@ export function VehicleCapacitySummary({ vehicle }: { vehicle: Vehicle }) {
           </div>
         ))}
       </div>
+
+      <dl className="mt-4 grid gap-3 sm:grid-cols-4">
+        {specs.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </SectionCard>
   )
 }

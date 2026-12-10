@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { useProviderOptions } from '@/modules/providers/hooks/useProviders'
 import { ReferentialStatusSelect } from '@/modules/statuses/components/ReferentialStatusSelect'
@@ -14,36 +13,8 @@ import { Button } from '@/shared/components/ui/button'
 import { useApiFormError } from '@/shared/hooks/useApiForm'
 
 import type { Vehicle, VehiclePayload } from '../types/vehicle'
-
-/**
- * Une capacité saisie reste une chaîne jusqu'au dernier moment.
- *
- * `z.coerce.number()` transformerait un champ laissé vide en `0` et
- * l'enregistrerait sans rien dire. On valide donc le texte, puis on convertit à
- * l'envoi : un champ vide est une erreur, pas une charge utile nulle.
- */
-/** Sentinelle du choix « aucun » : Radix refuse une option de valeur vide. */
-const NONE = 'none'
-
-const capacity = (message: string) =>
-  z
-    .string()
-    .min(1, 'validation.required')
-    .refine((value) => !Number.isNaN(Number(value)) && Number(value) >= 0, message)
-
-/** Contraintes reprises de `StoreVehicleRequest`. */
-export const vehicleSchema = z.object({
-  providerId: z.string(),
-  vehicleTypeId: z.string().min(1, 'validation.required'),
-  code: z.string().min(1, 'validation.required').max(64, 'validation.max'),
-  registrationNumber: z.string().min(1, 'validation.required').max(32, 'validation.max'),
-  payloadCapacity: capacity('validation.positiveNumber'),
-  volumeCapacity: capacity('validation.positiveNumber'),
-  palletCapacity: capacity('validation.positiveNumber'),
-  status: z.string().min(1, 'validation.required'),
-})
-
-export type VehicleFormValues = z.infer<typeof vehicleSchema>
+import { NONE, vehicleDefaults, vehiclePayload, vehicleSchema, type VehicleFormValues } from './vehicleSchema'
+import { VehicleTransportFields } from './VehicleTransportFields'
 
 interface VehicleFormProps {
   vehicle?: Vehicle
@@ -77,16 +48,7 @@ export function VehicleForm({
 
   const form = useForm<VehicleFormValues>({
     resolver: zodResolver(vehicleSchema),
-    defaultValues: {
-      providerId: vehicle?.providerId ?? providerId ?? NONE,
-      vehicleTypeId: vehicle?.vehicleTypeId ?? '',
-      code: vehicle?.code ?? '',
-      registrationNumber: vehicle?.registrationNumber ?? '',
-      payloadCapacity: String(vehicle?.payloadCapacity ?? ''),
-      volumeCapacity: String(vehicle?.volumeCapacity ?? ''),
-      palletCapacity: String(vehicle?.palletCapacity ?? ''),
-      status: vehicle?.status ?? 'active',
-    },
+    defaultValues: vehicleDefaults(vehicle, providerId),
   })
 
   const { formError, handleError, clearError } = useApiFormError(form)
@@ -94,13 +56,7 @@ export function VehicleForm({
   const submit = form.handleSubmit(async (values) => {
     clearError()
     try {
-      await onSubmit({
-        ...values,
-        providerId: values.providerId === NONE ? null : values.providerId,
-        payloadCapacity: Number(values.payloadCapacity),
-        volumeCapacity: Number(values.volumeCapacity),
-        palletCapacity: Number(values.palletCapacity),
-      })
+      await onSubmit(vehiclePayload(values))
     } catch (error) {
       handleError(error)
     }
@@ -177,6 +133,8 @@ export function VehicleForm({
           />
         </div>
       </SectionCard>
+
+      <VehicleTransportFields form={form} />
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>

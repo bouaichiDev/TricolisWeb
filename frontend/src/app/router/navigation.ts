@@ -76,6 +76,7 @@ export const organizationNavigation: NavEntry[] = [
       { labelKey: 'nav.drivers', to: '/drivers', permission: 'drivers.view' },
       { labelKey: 'nav.driverTimes', to: '/driver-times', permission: 'drivers.view' },
       { labelKey: 'nav.vehicles', to: '/vehicles', permission: 'vehicles.view' },
+      { labelKey: 'nav.trailers', to: '/trailers', permission: 'trailers.view' },
       { labelKey: 'nav.types', to: '/types', permission: 'types.view' },
     ],
   },

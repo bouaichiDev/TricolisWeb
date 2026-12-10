@@ -160,6 +160,7 @@
     "driverTimes": "Temps des chauffeurs",
     "packageAnomalies": "Colis en anomalie",
     "vehicles": "Véhicules",
+    "trailers": "Remorques",
     "transport": "Transport",
     "planning": "Planification",
     "tours": "Tournées",
@@ -722,7 +723,8 @@
     "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
     "integer": "Nombre entier attendu.",
     "positive": "Une valeur strictement positive est attendue.",
-    "positiveNumber": "Indiquez un nombre positif."
+    "positiveNumber": "Indiquez un nombre positif.",
+    "dimension": "Indiquez un nombre positif dans les bornes autorisées."
   },
   "toast": {
     "created": "Création effectuée.",
@@ -2521,7 +2523,49 @@
       "volumeCapacity": "Volume",
       "palletCapacity": "Palettes"
     },
-    "ownVehicle": "Aucun — véhicule du transporteur"
+    "ownVehicle": "Aucun — véhicule du transporteur",
+    "transport": "Permis et attelage"
+  },
+  "fleet": {
+    "notSet": "Non renseigné",
+    "dimensions": "Poids et dimensions",
+    "dimensionsHint": "Facultatifs. Poids en kilogrammes, dimensions en mètres.",
+    "fields": {
+      "licenseCategory": "Catégorie de permis",
+      "couplingType": "Attelage",
+      "grossWeightKg": "Poids total",
+      "axleWeightKg": "Poids sur essieu",
+      "lengthM": "Longueur",
+      "widthM": "Largeur",
+      "heightM": "Hauteur",
+      "floorLengthM": "Longueur de plancher"
+    },
+    "coupling": {
+      "ball": "Boule",
+      "fifth_wheel": "Sellette",
+      "pin": "Anneau"
+    }
+  },
+  "trailers": {
+    "title": "Remorques",
+    "subtitle": "Les remorques et semi-remorques de votre flotte",
+    "create": "Ajouter une remorque",
+    "createTitle": "Nouvelle remorque",
+    "editTitle": "Modifier la remorque",
+    "empty": "Aucune remorque.",
+    "identity": "Identité",
+    "capacities": "Capacités",
+    "ownTrailer": "Aucun — remorque du transporteur",
+    "fields": {
+      "code": "Code",
+      "registrationNumber": "Immatriculation",
+      "status": "Statut",
+      "provider": "Fournisseur",
+      "trailerType": "Type de remorque",
+      "payloadCapacity": "Charge utile",
+      "volumeCapacity": "Volume",
+      "palletCapacity": "Palettes"
+    }
   },
   "planning": {
     "loadingServices": "Services de chargement",
@@ -2627,6 +2671,20 @@
     "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser."
   },
   "tours": {
+    "combination": {
+      "title": "Ensemble roulant",
+      "hint": "Capacités et dimensions du véhicule et de ses remorques attelées.",
+      "noVehicle": "Affectez un véhicule à la tournée pour composer l’ensemble.",
+      "noTrailer": "Aucune remorque attelée.",
+      "trailer": "Remorque à atteler",
+      "attach": "Atteler",
+      "detach": "Dételer",
+      "payload": "Charge utile",
+      "volume": "Volume",
+      "pallets": "Palettes",
+      "palletCount_one": "{{count}} palette",
+      "palletCount_other": "{{count}} palettes"
+    },
     "title": "Tournées",
     "subtitle": "Les tournées de votre organisation, de la préparation à leur achèvement",
     "empty": "Aucune tournée.",

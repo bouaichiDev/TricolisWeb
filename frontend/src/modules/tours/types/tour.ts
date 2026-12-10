@@ -64,6 +64,22 @@ export interface Tour {
   legs?: TourLeg[]
   /** Charge (`TourLoad`, même calcul que `total*`) ; complétude `null` si la tournée est figée. */
   load?: TourLoad
+  /** Ensemble roulant (véhicule + remorques) ; rendu sur la fiche seulement, `null` sans véhicule. */
+  combination?: TourCombination | null
+}
+
+/** Capacités et dimensions de l'ensemble roulant d'une tournée (`CombinationPayload`). */
+export interface TourCombination {
+  trailerIds: string[]
+  payloadKg: number | string
+  volumeM3: number | string
+  pallets: number
+  floorLengthM: number | string | null
+  grossWeightKg: number | null
+  axleWeightKg: number | null
+  lengthM: number | string | null
+  widthM: number | string | null
+  heightM: number | string | null
 }
 
 /** Charge d'une tournée : `…Complete` à `false`, un colis sans mesure, le total est un minimum. */

@@ -1,3 +1,5 @@
+import type { CouplingType } from '@/modules/trailers/types/trailer'
+
 /**
  * Véhicule — `VehicleListResource` / `VehicleDetailResource`.
  *
@@ -18,6 +20,15 @@ export interface Vehicle {
   status: string
   providerName?: string
   vehicleTypeName?: string
+  /** Permis requis, poids et dimensions : facultatifs, `null` tant qu'ils ne sont pas saisis. */
+  licenseCategory?: string | null
+  grossWeightKg?: number | null
+  axleWeightKg?: number | null
+  lengthM?: number | string | null
+  widthM?: number | string | null
+  heightM?: number | string | null
+  floorLengthM?: number | string | null
+  couplingType?: CouplingType | null
 }
 
 export interface VehiclePayload {
@@ -29,6 +40,15 @@ export interface VehiclePayload {
   volumeCapacity: number
   palletCapacity: number
   status: string
+  /** Permis requis, poids et dimensions : facultatifs, `null` tant qu'ils ne sont pas saisis. */
+  licenseCategory?: string | null
+  grossWeightKg?: number | null
+  axleWeightKg?: number | null
+  lengthM?: number | null
+  widthM?: number | null
+  heightM?: number | null
+  floorLengthM?: number | null
+  couplingType?: CouplingType | null
 }
 
 export interface VehicleFilters {

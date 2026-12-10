@@ -10,13 +10,17 @@ import { ProviderCreatePage } from '@/modules/providers/pages/ProviderCreatePage
 import { ProviderDetailPage } from '@/modules/providers/pages/ProviderDetailPage'
 import { ProviderEditPage } from '@/modules/providers/pages/ProviderEditPage'
 import { ProviderListPage } from '@/modules/providers/pages/ProviderListPage'
+import { TrailerCreatePage } from '@/modules/trailers/pages/TrailerCreatePage'
+import { TrailerDetailPage } from '@/modules/trailers/pages/TrailerDetailPage'
+import { TrailerEditPage } from '@/modules/trailers/pages/TrailerEditPage'
+import { TrailerListPage } from '@/modules/trailers/pages/TrailerListPage'
 import { VehicleCreatePage } from '@/modules/vehicles/pages/VehicleCreatePage'
 import { VehicleDetailPage } from '@/modules/vehicles/pages/VehicleDetailPage'
 import { VehicleEditPage } from '@/modules/vehicles/pages/VehicleEditPage'
 import { VehicleListPage } from '@/modules/vehicles/pages/VehicleListPage'
 
 /**
- * Fournisseurs, chauffeurs et véhicules.
+ * Fournisseurs, chauffeurs, véhicules et remorques.
  *
  * Routes à plat, comme le reste de l'application. Le prompt de phase propose un
  * préfixe `/resources`, mais l'autorise à s'aligner sur l'existant : ajouter ce
@@ -96,5 +100,26 @@ export const fleetRoutes = [
     key="vehicle-edit"
     path="/vehicles/:id/edit"
     element={guarded('vehicles.update', <VehicleEditPage />, { organizationOnly: true })}
+  />,
+
+  <Route
+    key="trailers"
+    path="/trailers"
+    element={guarded('trailers.view', <TrailerListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="trailer-create"
+    path="/trailers/create"
+    element={guarded('trailers.create', <TrailerCreatePage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="trailer-detail"
+    path="/trailers/:id"
+    element={guarded('trailers.view', <TrailerDetailPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="trailer-edit"
+    path="/trailers/:id/edit"
+    element={guarded('trailers.update', <TrailerEditPage />, { organizationOnly: true })}
   />,
 ]

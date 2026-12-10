@@ -52,18 +52,30 @@ final readonly class TourScopeGuard
 
     /**
      * Sans fournisseur sur la tournée, le chauffeur est simplement vérifié dans
-     * l'organisation ; avec fournisseur, il doit lui appartenir.
+     * l'organisation ; avec fournisseur, il doit lui appartenir. Un
+     * aide-chauffeur ne peut pas être le chauffeur principal.
      */
     public function driver(string $driverId, ?string $providerId, string $organizationId): Driver
+    {
+        $driver = $this->crewMember($driverId, $providerId, $organizationId);
+
+        if ($driver->kind === DriverKind::Helper) {
+            $this->fail('driverId', 'Un aide-chauffeur ne peut pas être le chauffeur principal d’une tournée.');
+        }
+
+        return $driver;
+    }
+
+    /**
+     * Mêmes contrôles d'organisation et de fournisseur que {@see driver()},
+     * sans refuser l'aide-chauffeur : il peut faire partie de l'équipage.
+     */
+    public function crewMember(string $driverId, ?string $providerId, string $organizationId): Driver
     {
         $driver = Driver::where('organization_id', $organizationId)->whereKey($driverId)->first();
 
         if ($driver === null) {
             $this->fail('driverId', 'Ce chauffeur n’appartient pas à l’organisation active.');
-        }
-
-        if ($driver->kind === DriverKind::Helper) {
-            $this->fail('driverId', 'Un aide-chauffeur ne peut pas être le chauffeur principal d’une tournée.');
         }
 
         if ($providerId !== null && $driver->provider_id !== $providerId) {

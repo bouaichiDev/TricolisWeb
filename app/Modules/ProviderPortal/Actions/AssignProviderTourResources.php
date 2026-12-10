@@ -111,7 +111,10 @@ final readonly class AssignProviderTourResources
     private function overlaps(Tour $tour, string $column, string $resourceId): bool
     {
         return Tour::where('organization_id', $tour->organization_id)
-            ->where($column, $resourceId)
+            ->where(static fn ($who) => $who->where($column, $resourceId)
+                // Une personne de l'équipage d'une autre tournée est prise aussi.
+                ->when($column === 'driver_id', static fn ($query) => $query
+                    ->orWhereHas('crewMembers', static fn ($crew) => $crew->where('driver_id', $resourceId))))
             ->whereKeyNot($tour->id)
             ->whereDate('tour_date', $tour->tour_date)
             ->whereNotIn('status', [TourStatus::CANCELLED->value, TourStatus::COMPLETED->value])

@@ -154,6 +154,12 @@ class Tour extends Model
             ->orderByPivot('position');
     }
 
+    /** @return HasMany<TourCrewMember, $this> Équipage hors chauffeur principal. */
+    public function crewMembers(): HasMany
+    {
+        return $this->hasMany(TourCrewMember::class, 'tour_id');
+    }
+
     /**
      * @return HasMany<TourStop, $this>
      */

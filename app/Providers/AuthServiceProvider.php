@@ -134,6 +134,7 @@ use App\Policies\TypeItemPolicy;
 use App\Modules\Resources\Models\MeasurementUnit;
 use App\Modules\Resources\Models\Qualification;
 use App\Modules\Resources\Models\ResourceCapacity;
+use App\Modules\Resources\Models\ResourceCharacteristicVersion;
 use App\Modules\Resources\Models\ResourceCost;
 use App\Modules\Resources\Models\ResourceUnavailability;
 use App\Modules\Resources\Models\ResourceWorkSchedule;
@@ -142,6 +143,7 @@ use App\Policies\MeasurementUnitPolicy;
 use App\Policies\QualificationPolicy;
 use App\Policies\ResourceCapacityPolicy;
 use App\Policies\ResourceCostPolicy;
+use App\Policies\ResourceHistoryPolicy;
 use App\Policies\ResourceUnavailabilityPolicy;
 use App\Policies\ResourceWorkSchedulePolicy;
 use App\Policies\ResourceQualificationPolicy;
@@ -182,6 +184,7 @@ class AuthServiceProvider extends ServiceProvider
         MeasurementUnit::class => MeasurementUnitPolicy::class,
         ResourceCapacity::class => ResourceCapacityPolicy::class,
         ResourceCost::class => ResourceCostPolicy::class,
+        ResourceCharacteristicVersion::class => ResourceHistoryPolicy::class,
         ResourceUnavailability::class => ResourceUnavailabilityPolicy::class,
         ResourceWorkSchedule::class => ResourceWorkSchedulePolicy::class,
         Qualification::class => QualificationPolicy::class,

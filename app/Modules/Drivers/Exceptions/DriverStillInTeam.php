@@ -15,6 +15,6 @@ final class DriverStillInTeam extends RuntimeException
 {
     public static function inTeam(string $teamCode): self
     {
-        return new self("Cette personne fait partie de l'équipe {$teamCode}.");
+        return new self("Cette personne fait partie de l’équipe {$teamCode}.");
     }
 }

@@ -73,24 +73,24 @@ final readonly class SyncTeamMembers
         $ids = array_column($members, 'driverId');
 
         if (count($ids) !== count(array_unique($ids))) {
-            $this->fail('Une personne ne peut figurer qu\'une fois dans l\'équipe.');
+            $this->fail('Une personne ne peut figurer qu’une fois dans l’équipe.');
         }
 
         $drivers = Driver::where('organization_id', $team->organization_id)->whereIn('id', $ids)->get()->keyBy('id');
 
         if ($drivers->count() !== count($ids)) {
-            $this->fail('Une personne n\'appartient pas à l\'organisation active.');
+            $this->fail('Une personne n’appartient pas à l’organisation active.');
         }
 
         $leads = array_filter($members, fn (array $m): bool => $m['role'] === TeamRole::Lead->value);
 
         if (count($leads) > 1) {
-            $this->fail('Une équipe ne peut avoir qu\'un seul responsable.');
+            $this->fail('Une équipe ne peut avoir qu’un seul responsable.');
         }
 
         foreach ($leads as $lead) {
             if ($drivers[$lead['driverId']]->kind !== DriverKind::Driver) {
-                $this->fail('Le responsable d\'équipe doit être un chauffeur.');
+                $this->fail('Le responsable d’équipe doit être un chauffeur.');
             }
         }
     }

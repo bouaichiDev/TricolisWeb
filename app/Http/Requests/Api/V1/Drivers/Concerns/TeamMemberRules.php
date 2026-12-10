@@ -24,7 +24,7 @@ trait TeamMemberRules
             'members' => [$presence, 'array'],
             'members.*.driverId' => [
                 'required', 'ulid',
-                new BelongsToActiveOrganization(Driver::class, null, 'Cette personne n\'appartient pas à l\'organisation active.'),
+                new BelongsToActiveOrganization(Driver::class, null, 'Cette personne n’appartient pas à l’organisation active.'),
             ],
             'members.*.role' => ['required', Rule::enum(TeamRole::class)],
         ];

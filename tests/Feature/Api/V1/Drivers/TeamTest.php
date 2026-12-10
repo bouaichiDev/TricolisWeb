@@ -3,6 +3,7 @@
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Drivers\Models\Team;
 use App\Modules\Organizations\Models\Organization;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     $this->seed();
@@ -50,14 +51,14 @@ describe('teams', function (): void {
         ($this->post)(['members' => [['driverId' => $this->helper->id, 'role' => 'lead']]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['members'])
-            ->assertJsonPath('errors.members.0', 'Le responsable d\'équipe doit être un chauffeur.');
+            ->assertJsonPath('errors.members.0', 'Le responsable d’équipe doit être un chauffeur.');
     });
 
     it('rejects the same person twice', function (): void {
         ($this->post)(['members' => [
             ['driverId' => $this->lead->id, 'role' => 'member'],
             ['driverId' => $this->lead->id, 'role' => 'member'],
-        ]])->assertUnprocessable()->assertJsonValidationErrors(['members']);
+        ]])->assertUnprocessable()->assertJsonPath('errors.members.0', 'Une personne ne peut figurer qu’une fois dans l’équipe.');
     });
 
     it('rejects a member of another organization', function (): void {
@@ -86,7 +87,7 @@ describe('teams', function (): void {
         $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
             ->deleteJson("/api/v1/drivers/{$this->lead->id}")
             ->assertStatus(409)
-            ->assertJsonPath('message', 'Cette personne fait partie de l\'équipe EQ-1.');
+            ->assertJsonPath('message', 'Cette personne fait partie de l’équipe EQ-1.');
     });
 
     it('deletes a team and its memberships', function (): void {
@@ -105,5 +106,40 @@ describe('teams', function (): void {
 
         $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
             ->getJson('/api/v1/teams')->assertOk()->assertJsonCount(1, 'data');
+    });
+
+    it('accepts a team without lead', function (): void {
+        ($this->post)(['members' => [['driverId' => $this->helper->id, 'role' => 'member']]])
+            ->assertCreated()->assertJsonCount(1, 'data.members');
+    });
+
+    it('audits old and new members when synced', function (): void {
+        $id = ($this->post)()->json('data.id');
+        $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
+            ->patchJson("/api/v1/teams/{$id}", ['members' => [['driverId' => $this->helper->id, 'role' => 'member']]])->assertOk();
+
+        $log = DB::table('audit_logs')->where('action', 'team.members_synced')->orderByDesc('id')->first();
+        $old = json_decode($log->old_values, true)['members'];
+        $new = json_decode($log->new_values, true)['members'];
+        expect($old)->toHaveCount(2)->and($new)->toEqual([['driverId' => $this->helper->id, 'role' => 'member']]);
+    });
+
+    it('hides the teams of another organization', function (): void {
+        $other = Team::factory()->forOrganization(Organization::factory()->create())->create();
+        $client = $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers);
+
+        $client->getJson("/api/v1/teams/{$other->id}")->assertNotFound();
+        $client->patchJson("/api/v1/teams/{$other->id}", ['name' => 'X'])->assertNotFound();
+        $client->deleteJson("/api/v1/teams/{$other->id}")->assertNotFound();
+        $this->assertDatabaseHas('teams', ['id' => $other->id, 'name' => $other->name]);
+    });
+
+    it('filters the list by status', function (): void {
+        ($this->post)();
+        ($this->post)(['code' => 'EQ-2', 'status' => 'inactive', 'members' => []]);
+
+        $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
+            ->getJson('/api/v1/teams?status=inactive')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'EQ-2');
     });
 });

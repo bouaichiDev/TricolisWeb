@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
 import { usePermission } from '@/shared/hooks/usePermission'
-import { formatMoney } from '@/shared/utils/format'
+import { formatRate } from '@/shared/utils/format'
 
 import { useRemoveCost, useResourceCosts, useSaveCost } from '../hooks/useResourceCosts'
 import type { ResourceCost } from '../types/cost'
@@ -57,7 +57,7 @@ export function ResourceCostsTab({ resourceType, resourceId }: ResourceCostsTabP
             <li key={cost.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm">
               <div className="flex flex-col">
                 <span className="font-medium">
-                  {t(`resources.costs.types.${cost.costType}`)} : {formatMoney(cost.amount, cost.currencyCode)}
+                  {t(`resources.costs.types.${cost.costType}`)} : {formatRate(cost.amount, cost.currencyCode)}
                 </span>
                 <span className="text-muted-foreground">
                   <ValidityText validFrom={cost.validFrom} validTo={cost.validTo} />

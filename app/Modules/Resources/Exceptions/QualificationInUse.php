@@ -13,4 +13,9 @@ final class QualificationInUse extends RuntimeException
     {
         return new self('Cette aptitude est encore attribuée ou exigée.');
     }
+
+    public static function byRequirements(): self
+    {
+        return new self('Cette aptitude est encore attribuée ou exigée.');
+    }
 }

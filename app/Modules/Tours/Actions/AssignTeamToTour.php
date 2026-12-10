@@ -8,6 +8,9 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Drivers\Enums\TeamRole;
 use App\Modules\Drivers\Models\Team;
 use App\Modules\Drivers\Models\TeamMember;
+use App\Modules\Resources\Exceptions\NotEligible;
+use App\Modules\Resources\Services\Eligibility;
+use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourCrewMember;
 use App\Modules\Tours\Services\TourCrewRules;
@@ -21,7 +24,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Le responsable devient chauffeur de la tournée si elle n'en a pas, sinon il
  * rejoint l'équipage avec les autres. Les personnes déjà sur la tournée sont
- * ignorées : réaffecter la même équipe ne change rien. Les erreurs sont
+ * ignorées : réaffecter la même équipe ne change rien. Un responsable qui
+ * prendrait le volant sans le permis du véhicule est refusé. Les erreurs sont
  * portées par `teamId`, le champ de la requête.
  */
 final readonly class AssignTeamToTour
@@ -30,6 +34,7 @@ final readonly class AssignTeamToTour
         private WriteAuditLog $audit,
         private TourScopeGuard $guard,
         private TourCrewRules $rules,
+        private Eligibility $eligibility,
     ) {}
 
     public function execute(Tour $tour, string $teamId, AuditContext $context): Tour
@@ -89,6 +94,8 @@ final readonly class AssignTeamToTour
         $this->rules->assertFreeThatDay($tour, $person, 'teamId');
 
         if ($becomesDriver) {
+            $holders = TourHolders::of($tour)->withAttributes(['driver_id' => $person->id]);
+            NotEligible::unless($this->eligibility->driverLicence($tour, $holders), 'teamId');
             $tour->update(['driver_id' => $person->id]);
 
             return;

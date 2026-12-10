@@ -6,11 +6,14 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Planning\Jobs\RecalculateTourRouteJob;
+use App\Modules\Resources\Exceptions\NotEligible;
+use App\Modules\Resources\Services\Eligibility;
 use App\Modules\Tours\DTOs\CreateTourStopData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
 use App\Modules\Tours\Services\TourScopeGuard;
 use App\Shared\Support\AuditContext;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,6 +26,9 @@ use Illuminate\Support\Facades\DB;
  * Chaque service planifié doit venir d'une commande de la même organisation que
  * la tournée : planifier le service d'un autre transporteur mettrait une
  * prestation étrangère dans la feuille de route du chauffeur.
+ *
+ * Chaque service actif doit trouver sur la tournée les aptitudes que sa
+ * prestation exige (422 sur `services.{i}.orderServiceId`).
  */
 final readonly class CreateTourStopAction
 {
@@ -30,19 +36,28 @@ final readonly class CreateTourStopAction
         private TourScopeGuard $guard,
         private WriteAuditLog $audit,
         private RecalculateTourTotals $totals,
+        private Eligibility $eligibility,
     ) {}
 
     public function execute(Tour $tour, CreateTourStopData $data, AuditContext $context): TourStop
     {
+        $orderServices = [];
         foreach ($data->services as $index => $service) {
-            $this->guard->orderService(
+            $orderServices[$index] = $this->guard->orderService(
                 $service->orderServiceId,
                 $tour->organization_id,
                 "services.{$index}.orderServiceId",
             );
         }
 
-        $stop = DB::transaction(function () use ($tour, $data, $context): TourStop {
+        $stop = DB::transaction(function () use ($tour, $data, $orderServices, $context): TourStop {
+            $verdicts = $this->eligibility->forServices(new Collection(array_values($orderServices)), $tour);
+            foreach ($orderServices as $index => $orderService) {
+                if ($data->services[$index]->isActiveAssignment) {
+                    NotEligible::unless($verdicts[$orderService->id], "services.{$index}.orderServiceId");
+                }
+            }
+
             $stop = TourStop::create($data->toAttributes($tour->id));
 
             foreach ($data->services as $service) {

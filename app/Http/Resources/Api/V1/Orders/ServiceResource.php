@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Resources\Api\V1\Orders;
 
 use App\Modules\Orders\Models\Service;
+use App\Modules\Resources\Models\ServiceRequirement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin Service */
+/**
+ * Une prestation du catalogue, avec ses exigences (aptitudes que la tournée
+ * doit réunir) quand elles sont chargées.
+ *
+ * @mixin Service
+ */
 class ServiceResource extends JsonResource
 {
     /**
@@ -28,6 +34,16 @@ class ServiceResource extends JsonResource
             'requiresAddress' => $this->requires_address,
             'requiresContact' => $this->requires_contact,
             'status' => $this->status,
+            'requirements' => $this->whenLoaded('requirements', fn (): array => $this->requirements
+                ->sortBy(static fn (ServiceRequirement $requirement): string => (string) $requirement->qualification?->name)
+                ->values()
+                ->map(static fn (ServiceRequirement $requirement): array => [
+                    'qualificationId' => $requirement->qualification_id,
+                    'code' => $requirement->qualification?->code,
+                    'name' => $requirement->qualification?->name,
+                    'minLevel' => $requirement->min_level,
+                    'minValue' => $requirement->min_value,
+                ])->all()),
         ];
     }
 }

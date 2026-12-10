@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Resources\Exceptions\NotEligible;
+use App\Modules\Resources\Services\Eligibility;
+use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\TourReferenceResolver;
 use App\Shared\Support\AuditContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,12 +21,17 @@ use Illuminate\Support\Facades\DB;
  * Un changement de statut est audité séparément (`tour.status_changed`) : il
  * décrit un événement d'exploitation, pas une correction de saisie, et se
  * cherche autrement dans le journal.
+ *
+ * Changer le chauffeur, le véhicule ou la date rejuge la tournée telle qu'elle
+ * serait après : permis du chauffeur et exigences de ses prestations. Un refus
+ * est rendu en 422 sur le champ changé, avant toute écriture.
  */
 final readonly class UpdateTourAction
 {
     public function __construct(
         private TourReferenceResolver $references,
         private WriteAuditLog $audit,
+        private Eligibility $eligibility,
     ) {}
 
     public function execute(Tour $tour, UpdateTourData $data, AuditContext $context): Tour
@@ -36,6 +45,8 @@ final readonly class UpdateTourAction
         $this->references->assert($attributes, $context->organizationId, $tour);
 
         return DB::transaction(function () use ($tour, $attributes, $context): Tour {
+            $this->assertEligible($tour, $attributes);
+
             $before = $tour->only(array_keys($attributes));
             $tour->update($attributes);
             $after = $tour->fresh()->only(array_keys($attributes));
@@ -70,5 +81,47 @@ final readonly class UpdateTourAction
 
             return $tour->fresh();
         });
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function assertEligible(Tour $tour, array $attributes): void
+    {
+        $field = $this->changedField($tour, $attributes);
+
+        if ($field === null) {
+            return;
+        }
+
+        $holders = TourHolders::of($tour)->withAttributes($attributes);
+
+        NotEligible::unless($this->eligibility->driverLicence($tour, $holders), $field);
+        NotEligible::unless($this->eligibility->forTour($tour, $holders), $field);
+    }
+
+    /**
+     * Le champ qui porte le refus : le véhicule s'il change, sinon le
+     * chauffeur, sinon la date. `null` si aucun des trois ne change.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function changedField(Tour $tour, array $attributes): ?string
+    {
+        $current = ['vehicle_id' => $tour->vehicle_id, 'driver_id' => $tour->driver_id, 'tour_date' => $tour->tour_date?->toDateString()];
+
+        foreach (['vehicle_id' => 'vehicleId', 'driver_id' => 'driverId', 'tour_date' => 'tourDate'] as $column => $field) {
+            if (! array_key_exists($column, $attributes)) {
+                continue;
+            }
+
+            $next = $column === 'tour_date' && $attributes[$column] !== null
+                ? CarbonImmutable::parse((string) $attributes[$column])->toDateString()
+                : $attributes[$column];
+
+            if ($next !== $current[$column]) {
+                return $field;
+            }
+        }
+
+        return null;
     }
 }

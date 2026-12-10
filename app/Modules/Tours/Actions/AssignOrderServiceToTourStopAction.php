@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Resources\Exceptions\NotEligible;
+use App\Modules\Resources\Services\Eligibility;
 use App\Modules\Tours\DTOs\CreateTourStopServiceData;
 use App\Modules\Tours\Models\TourStop;
 use App\Modules\Tours\Models\TourStopService;
@@ -19,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  * contrainte n'interdit de planifier deux fois le même `OrderService` : le
  * diagramme pose `OrderService "1" -- "0..*" TourStopService` sans restriction,
  * et l'historique des affectations repose précisément sur cette possibilité.
+ *
+ * Une affectation active exige que la tournée réunisse les aptitudes de la
+ * prestation (422 sur `orderServiceId`).
  */
 final readonly class AssignOrderServiceToTourStopAction
 {
@@ -26,15 +31,20 @@ final readonly class AssignOrderServiceToTourStopAction
         private TourScopeGuard $guard,
         private WriteAuditLog $audit,
         private RecalculateTourTotals $totals,
+        private Eligibility $eligibility,
     ) {}
 
     public function execute(TourStop $stop, CreateTourStopServiceData $data, AuditContext $context): TourStopService
     {
         $tour = $stop->tour;
 
-        $this->guard->orderService($data->orderServiceId, $tour->organization_id);
+        $orderService = $this->guard->orderService($data->orderServiceId, $tour->organization_id);
 
-        $service = DB::transaction(function () use ($stop, $data, $context): TourStopService {
+        $service = DB::transaction(function () use ($stop, $tour, $orderService, $data, $context): TourStopService {
+            if ($data->isActiveAssignment) {
+                NotEligible::unless($this->eligibility->forService($orderService, $tour), 'orderServiceId');
+            }
+
             $service = TourStopService::create($data->toAttributes($stop->id));
 
             $this->audit->execute(

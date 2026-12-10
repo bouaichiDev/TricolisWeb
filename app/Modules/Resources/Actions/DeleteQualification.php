@@ -7,14 +7,15 @@ namespace App\Modules\Resources\Actions;
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Resources\Exceptions\QualificationInUse;
 use App\Modules\Resources\Models\Qualification;
+use App\Modules\Resources\Models\ServiceRequirement;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Supprime une aptitude : refusé en 422 pour une aptitude système, en 409
- * (`QualificationInUse`) tant qu'une ressource la détient. Le volet « exigée »
- * (exigences des services) s'ajoute avec la tâche 5 de R3.
+ * (`QualificationInUse`) tant qu'une ressource la détient ou qu'une prestation
+ * l'exige.
  */
 final readonly class DeleteQualification
 {
@@ -29,11 +30,16 @@ final readonly class DeleteQualification
         }
 
         DB::transaction(function () use ($qualification, $context): void {
-            // Verrou : une attribution posée en parallèle ne doit pas passer entre le contrôle et la suppression.
+            // Verrou : une attribution ou une exigence posée en parallèle (sa clé
+            // étrangère attend ce verrou) ne passe pas entre le contrôle et la suppression.
             $locked = Qualification::whereKey($qualification->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->grants()->exists()) {
                 throw QualificationInUse::byGrants();
+            }
+
+            if (ServiceRequirement::where('qualification_id', $locked->id)->exists()) {
+                throw QualificationInUse::byRequirements();
             }
 
             $this->audit->execute($context->organizationId, $context->user, 'qualification.deleted', $qualification, $qualification->toArray(), null, null, $context->ipAddress);

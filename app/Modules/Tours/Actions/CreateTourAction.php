@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Resources\Exceptions\NotEligible;
+use App\Modules\Resources\Services\Eligibility;
 use App\Modules\Tours\DTOs\CreateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\TourReferenceResolver;
@@ -17,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  * Les six références sont revérifiées ici, et pas seulement dans le Form
  * Request : l'Action doit rester sûre appelée directement, depuis un import ou
  * une commande console.
+ *
+ * Le chauffeur doit avoir le permis qu'exige la catégorie du véhicule (422 sur
+ * `driverId`). Une tournée neuve n'a pas encore de prestation à juger.
  */
 final readonly class CreateTourAction
 {
@@ -24,6 +29,7 @@ final readonly class CreateTourAction
         private TourReferenceResolver $references,
         private GenerateTourNumber $numbers,
         private WriteAuditLog $audit,
+        private Eligibility $eligibility,
     ) {}
 
     public function execute(CreateTourData $data, AuditContext $context): Tour
@@ -33,6 +39,8 @@ final readonly class CreateTourAction
         $this->references->assert($attributes, $context->organizationId);
 
         return DB::transaction(function () use ($attributes, $context): Tour {
+            NotEligible::unless($this->eligibility->driverLicence(new Tour($attributes)), 'driverId');
+
             // Le numero est attribue ici, sous verrou : le laisser saisir
             // produisait des doublons que la contrainte d'unicite refusait au
             // pire moment, une fois le formulaire rempli.

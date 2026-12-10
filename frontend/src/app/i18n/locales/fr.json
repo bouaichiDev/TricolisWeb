@@ -2612,7 +2612,8 @@
       "not_found": "Service introuvable.",
       "not_planned": "Ce service n’est pas planifié dans cette tournée.",
       "tour_without_depot": "Tournée sans dépôt : le chargement à créer n’a pas de lieu. Affectez un dépôt à la tournée.",
-      "no_loading_service": "Aucun service n’est déclaré comme chargement. Réglez-le dans votre organisation."
+      "no_loading_service": "Aucun service n’est déclaré comme chargement. Réglez-le dans votre organisation.",
+      "missing_qualification": "Service non planifié : la tournée n’a pas l’aptitude que sa prestation exige (hayon, habilitation…)."
     },
     "poolEmptyFiltered": "Aucun service ne correspond à vos filtres. Effacez la date ou la recherche pour voir tout ce qui attend.",
     "dateHint": "Laissez vide pour voir tout ce qui attend",

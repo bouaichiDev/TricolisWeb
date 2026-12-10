@@ -6,7 +6,10 @@ namespace App\Modules\Tours\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Planning\Estimates\RouteEstimateInvalidator;
+use App\Modules\Resources\Exceptions\NotEligible;
 use App\Modules\Resources\Models\HandlingEquipment;
+use App\Modules\Resources\Services\Eligibility;
+use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourHandlingEquipment;
@@ -14,10 +17,16 @@ use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Débarque un engin d'une tournée encore modifiable (même ordre de verrous que l'embarquement). */
+/**
+ * Débarque un engin d'une tournée encore modifiable (même ordre de verrous que
+ * l'embarquement), sauf s'il portait une aptitude exigée (422 sur `handlingEquipmentId`).
+ */
 final readonly class UnloadHandlingEquipment
 {
-    public function __construct(private WriteAuditLog $audit) {}
+    public function __construct(
+        private WriteAuditLog $audit,
+        private Eligibility $eligibility,
+    ) {}
 
     public function execute(Tour $tour, HandlingEquipment $equipment, AuditContext $context): void
     {
@@ -31,8 +40,10 @@ final readonly class UnloadHandlingEquipment
                 ]);
             }
 
-            TourHandlingEquipment::where('tour_id', $tour->id)
-                ->where('handling_equipment_id', $equipment->id)->firstOrFail()->delete();
+            $link = TourHandlingEquipment::where('tour_id', $tour->id)
+                ->where('handling_equipment_id', $equipment->id)->firstOrFail();
+            NotEligible::unless($this->eligibility->forTour($tour, TourHolders::of($tour)->withoutEquipment($equipment->id)), 'handlingEquipmentId');
+            $link->delete();
 
             RouteEstimateInvalidator::tours([$tour->id]);
 

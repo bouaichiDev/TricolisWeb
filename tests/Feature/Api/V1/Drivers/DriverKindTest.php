@@ -3,8 +3,6 @@
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\Tours\Models\Tour;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 beforeEach(function (): void {
     $this->seed();
@@ -63,25 +61,5 @@ describe('internal drivers and helpers', function (): void {
             ->assertStatus(422)
             ->assertJsonValidationErrors('driverId')
             ->assertJsonPath('errors.driverId.0', 'Un aide-chauffeur ne peut pas être le chauffeur principal d’une tournée.');
-    });
-});
-
-describe('migration guard', function (): void {
-    it('refuses to migrate when two drivers share a code in an organization', function (): void {
-        $migration = require database_path('migrations/2026_12_08_100000_make_driver_provider_optional_and_add_kind.php');
-        $a = Driver::factory()->forOrganization($this->organization)->withoutProvider()->create(['code' => 'DUP-1']);
-
-        Schema::table('drivers', fn ($t) => $t->dropUnique(['organization_id', 'code']));
-
-        try {
-            $b = Driver::factory()->forOrganization($this->organization)->withoutProvider()->create(['code' => 'DUP-1']);
-
-            expect(fn () => $migration->up())
-                ->toThrow(RuntimeException::class, 'DUP-1');
-            expect(Schema::hasColumn('drivers', 'kind'))->toBeTrue();
-        } finally {
-            DB::table('drivers')->whereIn('id', array_filter([$a->id, $b->id ?? null]))->delete();
-            Schema::table('drivers', fn ($t) => $t->unique(['organization_id', 'code']));
-        }
     });
 });

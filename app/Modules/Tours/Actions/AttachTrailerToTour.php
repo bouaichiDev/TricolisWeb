@@ -41,6 +41,10 @@ final readonly class AttachTrailerToTour
             $trailer = $this->guard->trailer($trailerId, $tour->provider_id, $context->organizationId);
             $this->checkCoupling($tour, $trailer);
 
+            if (TourTrailer::where('tour_id', $tour->id)->where('trailer_id', $trailer->id)->exists()) {
+                $this->fail('Cette remorque est déjà attelée à cette tournée.');
+            }
+
             $positions = TourTrailer::where('tour_id', $tour->id)->pluck('position')->all();
 
             if (count($positions) >= self::MAX_TRAILERS) {

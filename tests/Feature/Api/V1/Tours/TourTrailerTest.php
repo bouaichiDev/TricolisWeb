@@ -72,6 +72,14 @@ describe('attaching a trailer', function (): void {
         ($this->attach)($this->tour, Trailer::factory()->create()->id)->assertStatus(422)->assertJsonValidationErrors('trailerId');
     });
 
+    it('refuses attaching the same trailer twice to the same tour', function (): void {
+        $trailer = ($this->trailer)();
+        ($this->attach)($this->tour, $trailer->id)->assertCreated();
+
+        ($this->attach)($this->tour, $trailer->id)->assertStatus(422)
+            ->assertJsonValidationErrors(['trailerId' => 'Cette remorque est déjà attelée à cette tournée.']);
+    });
+
     it('refuses a third trailer', function (): void {
         ($this->link)($this->tour, ($this->trailer)(), 1);
         ($this->link)($this->tour, ($this->trailer)(), 2);

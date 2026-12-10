@@ -12,6 +12,7 @@ use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\ProviderPortal\Actions\ProvisionProviderPortalRoles;
 use App\Modules\Resources\Actions\SeedSystemResourceReferentials;
+use App\Modules\Resources\Actions\SeedUnavailabilityReasons;
 use App\Modules\Types\Actions\SeedSystemTypes;
 use App\Shared\Enums\OrganizationStatus;
 use App\Shared\Enums\UserStatus;
@@ -61,6 +62,7 @@ final readonly class CreateOrganization
             // creer un vehicule ni classer un colis.
             app(SeedSystemTypes::class)->execute($organization->id);
             app(SeedSystemResourceReferentials::class)->execute($organization->id);
+            app(SeedUnavailabilityReasons::class)->execute($organization->id);
             app(ProvisionCustomerPortalRoles::class)->execute($organization->id);
             app(ProvisionProviderPortalRoles::class)->execute($organization->id);
             app(ProvisionMobileRoles::class)->execute($organization->id);

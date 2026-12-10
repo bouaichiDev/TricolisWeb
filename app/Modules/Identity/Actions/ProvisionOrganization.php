@@ -16,6 +16,7 @@ use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\ProviderPortal\Actions\ProvisionProviderPortalRoles;
+use App\Modules\Resources\Actions\SeedSystemResourceReferentials;
 use App\Modules\Types\Actions\SeedSystemTypes;
 use App\Shared\Enums\OrganizationStatus;
 use App\Shared\Enums\RoleScope;
@@ -90,6 +91,7 @@ final readonly class ProvisionOrganization
             // sans ses sources structurelles, l'organisation ne pourrait ni
             // creer un vehicule ni classer un colis.
             app(SeedSystemTypes::class)->execute($organization->id);
+            app(SeedSystemResourceReferentials::class)->execute($organization->id);
 
             // Les rôles du portail client : sans eux, le premier client
             // invité n'aurait aucun rôle à recevoir.

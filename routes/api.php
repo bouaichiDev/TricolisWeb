@@ -47,6 +47,8 @@ use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
 use App\Http\Controllers\Api\V1\Drivers\TeamController;
 use App\Http\Controllers\Api\V1\Fleet\TrailerController;
+use App\Http\Controllers\Api\V1\Resources\MeasurementUnitController;
+use App\Http\Controllers\Api\V1\Resources\ResourceCapacityController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Identity\MemberPasswordController;
 use App\Http\Controllers\Api\V1\Identity\MobileDeviceController;
@@ -401,6 +403,11 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::apiResource('teams', TeamController::class)->except(['create', 'edit']);
         Route::apiResource('vehicles', VehicleController::class)->except(['create', 'edit']);
         Route::apiResource('trailers', TrailerController::class)->except(['create', 'edit']);
+        Route::apiResource('measurement-units', MeasurementUnitController::class)->except(['create', 'edit']);
+        Route::get('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'index'])->name('resources.capacities.index');
+        Route::post('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'store'])->name('resources.capacities.store');
+        Route::patch('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'update'])->name('resource-capacities.update');
+        Route::delete('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'destroy'])->name('resource-capacities.destroy');
         Route::apiResource('services', ServiceController::class)->except(['create', 'edit']);
         // Les referentiels de type tiennent en deux routes : la source, puis
         // ses valeurs. Un referentiel ajoute par l'organisme est servi sans

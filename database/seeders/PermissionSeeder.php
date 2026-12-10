@@ -158,6 +158,9 @@ class PermissionSeeder extends Seeder
         ['code' => 'drivers.create', 'name' => 'Créer un chauffeur', 'module' => 'drivers', 'action' => 'create'],
         ['code' => 'drivers.update', 'name' => 'Modifier un chauffeur', 'module' => 'drivers', 'action' => 'update'],
         ['code' => 'drivers.delete', 'name' => 'Supprimer un chauffeur', 'module' => 'drivers', 'action' => 'delete'],
+
+        ['code' => 'measurement_units.manage', 'name' => 'Gérer les unités de mesure', 'module' => 'measurement_units', 'action' => 'manage'],
+        ['code' => 'resources.capacities.manage', 'name' => 'Gérer les capacités des ressources', 'module' => 'resources', 'action' => 'capacities.manage'],
         ['code' => 'teams.view', 'name' => 'Voir les équipes', 'module' => 'teams', 'action' => 'view'],
         ['code' => 'teams.create', 'name' => 'Créer une équipe', 'module' => 'teams', 'action' => 'create'],
         ['code' => 'teams.update', 'name' => 'Modifier une équipe', 'module' => 'teams', 'action' => 'update'],

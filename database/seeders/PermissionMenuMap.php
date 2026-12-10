@@ -43,6 +43,8 @@ final class PermissionMenuMap
         'trailers' => MenuSection::RESOURCES,
         'types' => MenuSection::RESOURCES,
         'drivers' => MenuSection::RESOURCES,
+        'measurement_units' => MenuSection::RESOURCES,
+        'resources' => MenuSection::RESOURCES,
         'teams' => MenuSection::RESOURCES,
         'providers' => MenuSection::RESOURCES,
 

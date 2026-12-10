@@ -68,6 +68,8 @@ use App\Modules\Providers\Models\Provider;
 use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
+use App\Modules\Resources\Models\MeasurementUnit;
+use App\Modules\Resources\Models\ResourceCapacity;
 use App\Modules\Receptions\Models\ExceptionalCreation;
 use App\Modules\Receptions\Models\ProvisionalPackage;
 use App\Modules\Receptions\Models\Reception;
@@ -284,6 +286,10 @@ final class MorphMap
 
     public const string COLLECTION_DECLARATION = 'collection_declaration';
 
+    public const string MEASUREMENT_UNIT = 'measurement_unit';
+
+    public const string RESOURCE_CAPACITY = 'resource_capacity';
+
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
      *
@@ -383,6 +389,8 @@ final class MorphMap
             self::STOCK_REINTEGRATION => PackageAnomalyReintegration::class,
             self::ORDER_SERVICE_COLLECTION => OrderServiceCollection::class,
             self::COLLECTION_DECLARATION => CollectionDeclaration::class,
+            self::MEASUREMENT_UNIT => MeasurementUnit::class,
+            self::RESOURCE_CAPACITY => ResourceCapacity::class,
         ]);
     }
 

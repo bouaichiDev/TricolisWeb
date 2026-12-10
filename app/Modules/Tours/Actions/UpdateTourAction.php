@@ -45,7 +45,11 @@ final readonly class UpdateTourAction
         $this->references->assert($attributes, $context->organizationId, $tour);
 
         return DB::transaction(function () use ($tour, $attributes, $context): Tour {
-            $this->assertEligible($tour, $attributes);
+            // Ordre des verrous : ressources d'abord (le portail fournisseur verrouille
+            // chauffeur et véhicule avant d'appeler), tournée ensuite. La tournée
+            // verrouillée fige porteurs et prestations le temps du contrôle.
+            $locked = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+            $this->assertEligible($locked, $attributes);
 
             $before = $tour->only(array_keys($attributes));
             $tour->update($attributes);

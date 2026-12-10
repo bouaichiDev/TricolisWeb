@@ -82,6 +82,12 @@ final readonly class EnsureLoadingService
         return $this->depot->for($tour) === null ? self::REASON_NO_DEPOT : null;
     }
 
+    /** Le service du catalogue que `create` pose comme chargement, ou `null`. */
+    public function serviceId(Organization $organization): ?string
+    {
+        return $this->loading->serviceIds($organization)[0] ?? null;
+    }
+
     /**
      * Crée le chargement de cette commande, à l'adresse du dépôt.
      *
@@ -92,7 +98,7 @@ final readonly class EnsureLoadingService
     public function create(Tour $tour, Order $order, Organization $organization): OrderService
     {
         $addressId = $this->depot->for($tour);
-        $serviceId = $this->loading->serviceIds($organization)[0] ?? null;
+        $serviceId = $this->serviceId($organization);
 
         if ($addressId === null || $serviceId === null) {
             // `refusalFor` est appelé avant : y arriver signale un appel hors

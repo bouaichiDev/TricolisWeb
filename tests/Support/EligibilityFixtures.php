@@ -72,15 +72,17 @@ final class EligibilityFixtures
         return Tour::factory()->forOrganization($organization)->create(['tour_date' => self::TOUR_DATE, ...$attributes]);
     }
 
-    /** Un service de commande de cette prestation, planifié sur un nouvel arrêt de la tournée. */
-    public static function plan(Tour $tour, Service $service, ?string $orderNumber = null): OrderService
+    /** Un service de commande de cette prestation (numéro `$serviceNumber`), planifié sur un nouvel arrêt de la tournée. */
+    /** @param  array<string, mixed>  $line  attributs de la ligne planifiée (statut…) */
+    public static function plan(Tour $tour, Service $service, ?string $serviceNumber = null, array $line = []): OrderService
     {
-        $order = Order::factory()->forOrganization($tour->organization)
-            ->create(array_filter(['order_number' => $orderNumber]));
-        $orderService = OrderService::factory()->create(['order_id' => $order->id, 'service_id' => $service->id]);
+        $order = Order::factory()->forOrganization($tour->organization)->create();
+        $orderService = OrderService::factory()->create(array_filter([
+            'order_id' => $order->id, 'service_id' => $service->id, 'service_number' => $serviceNumber,
+        ]));
         $sequence = (int) TourStop::where('tour_id', $tour->id)->max('sequence') + 1;
         $stop = TourStop::factory()->forTour($tour)->atSequence($sequence)->create();
-        TourStopService::factory()->forStop($stop)->create(['order_service_id' => $orderService->id]);
+        TourStopService::factory()->forStop($stop)->create(['order_service_id' => $orderService->id, ...$line]);
 
         return $orderService;
     }

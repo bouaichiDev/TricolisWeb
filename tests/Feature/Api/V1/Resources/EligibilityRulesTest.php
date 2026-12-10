@@ -20,7 +20,7 @@ beforeEach(function (): void {
     $this->tailLift = F::qualification($this->organization, SystemQualifications::TAIL_LIFT);
     $this->delivery = F::service($this->organization, 'Livraison lourde');
     F::require($this->delivery, $this->tailLift, minValue: 500);
-    $this->orderService = F::plan($this->tour, $this->delivery, 'CMD-42');
+    $this->orderService = F::plan($this->tour, $this->delivery, 'SRV-42');
 });
 
 describe('tail lift of at least 500 kg', function (): void {
@@ -29,7 +29,7 @@ describe('tail lift of at least 500 kg', function (): void {
 
         expect($result->ok)->toBeFalse()
             ->and($result->missing)->toBe([['qualificationCode' => 'tail_lift', 'name' => 'Hayon élévateur', 'reason' => 'absent']])
-            ->and($result->messages)->toBe(['Prestation CMD-42 : exige Hayon élévateur (absent de la tournée).']);
+            ->and($result->messages)->toBe(['Prestation SRV-42 : exige Hayon élévateur (absent de la tournée).']);
     });
 
     it('accepts a 750 kg tail lift', function (): void {
@@ -44,7 +44,7 @@ describe('tail lift of at least 500 kg', function (): void {
         $result = $this->eligibility->forService($this->orderService, $this->tour);
 
         expect($result->missing[0]['reason'])->toBe('value')
-            ->and($result->messages)->toBe(['Prestation CMD-42 : exige Hayon élévateur (capacité insuffisante).']);
+            ->and($result->messages)->toBe(['Prestation SRV-42 : exige Hayon élévateur (capacité insuffisante).']);
     });
 
     it('accepts a tail lift carried by the trailer', function (): void {
@@ -76,7 +76,7 @@ describe('assembly skill of level 2', function (): void {
         $this->assembly = F::skill($this->organization);
         $this->assemblyService = F::service($this->organization, 'Montage');
         F::require($this->assemblyService, $this->assembly, minLevel: 2);
-        $this->assemblyOrder = F::plan($this->tour, $this->assemblyService, 'CMD-43');
+        $this->assemblyOrder = F::plan($this->tour, $this->assemblyService, 'SRV-43');
         $this->helper = F::person($this->organization, helper: true);
         F::crew($this->tour, $this->helper);
     });
@@ -91,7 +91,7 @@ describe('assembly skill of level 2', function (): void {
         F::grant($this->helper, $this->assembly, ['level' => 1]);
 
         expect($this->eligibility->forService($this->assemblyOrder, $this->tour)->messages)
-            ->toBe(['Prestation CMD-43 : exige Montage (niveau insuffisant).']);
+            ->toBe(['Prestation SRV-43 : exige Montage (niveau insuffisant).']);
     });
 
     it('accepts a skill valid until the tour date', function (): void {
@@ -133,8 +133,8 @@ describe('assembly skill of level 2', function (): void {
         $result = $this->eligibility->forTour($this->tour);
 
         expect($result->ok)->toBeFalse()->and($result->messages)->toBe([
-            'Prestation CMD-42 : exige Hayon élévateur (absent de la tournée).',
-            'Prestation CMD-43 : exige Montage (absent de la tournée).',
+            'Prestation SRV-42 : exige Hayon élévateur (absent de la tournée).',
+            'Prestation SRV-43 : exige Montage (absent de la tournée).',
         ]);
     });
 });

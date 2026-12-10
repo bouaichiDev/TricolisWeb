@@ -36,7 +36,8 @@ final readonly class EligibilityResult
     }
 
     /**
-     * Ce qui manque à une prestation, nommée par le numéro de sa commande.
+     * Ce qui manque à une prestation, nommée par son numéro de prestation
+     * (`order_services.service_number`).
      *
      * @param  list<Missing>  $missing
      */

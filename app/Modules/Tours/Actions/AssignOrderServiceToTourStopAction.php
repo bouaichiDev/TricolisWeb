@@ -8,6 +8,7 @@ use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Resources\Exceptions\NotEligible;
 use App\Modules\Resources\Services\Eligibility;
 use App\Modules\Tours\DTOs\CreateTourStopServiceData;
+use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
 use App\Modules\Tours\Models\TourStopService;
 use App\Modules\Tours\Services\TourScopeGuard;
@@ -41,8 +42,12 @@ final readonly class AssignOrderServiceToTourStopAction
         $orderService = $this->guard->orderService($data->orderServiceId, $tour->organization_id);
 
         $service = DB::transaction(function () use ($stop, $tour, $orderService, $data, $context): TourStopService {
+            // Tournée verrouillée avant de lire ses porteurs : un retrait concurrent
+            // (remorque, équipier, engin) attend la fin de l'affectation.
+            $locked = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+
             if ($data->isActiveAssignment) {
-                NotEligible::unless($this->eligibility->forService($orderService, $tour), 'orderServiceId');
+                NotEligible::unless($this->eligibility->forService($orderService, $locked), 'orderServiceId');
             }
 
             $service = TourStopService::create($data->toAttributes($stop->id));

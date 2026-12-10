@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Resources\Services;
 
 use App\Modules\Fleet\Models\Vehicle;
-use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Resources\DTOs\EligibilityResult;
 use App\Modules\Resources\Models\Qualification;
 use App\Modules\Resources\Models\ResourceQualification;
 use App\Modules\Resources\Models\ServiceRequirement;
+use App\Modules\Resources\Support\EligibilityQueries;
 use App\Modules\Resources\Support\RequirementVerdict;
 use App\Modules\Resources\Support\TourHolders;
 use App\Modules\Tours\Models\Tour;
-use App\Modules\Tours\Models\TourStopService;
 use App\Shared\Database\MorphMap;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -29,7 +28,7 @@ use Illuminate\Database\Eloquent\Collection;
  * la tournée est jugée telle qu'enregistrée.
  *
  * Le nombre de requêtes ne dépend pas du nombre de prestations : exigences,
- * aptitudes, attributions et commandes sont lues en une fois chacune.
+ * aptitudes et attributions sont lues en une fois chacune.
  */
 final readonly class Eligibility
 {
@@ -38,19 +37,10 @@ final readonly class Eligibility
         return $this->forServices(new Collection([$orderService]), $tour, $holders)[$orderService->id];
     }
 
-    /** Toutes les prestations activement planifiées sur la tournée. */
+    /** Les prestations encore à rendre sur la tournée ; les prestations terminées n'exigent plus rien. */
     public function forTour(Tour $tour, ?TourHolders $holders = null): EligibilityResult
     {
-        $ids = TourStopService::query()
-            ->join('tour_stops', 'tour_stops.id', '=', 'tour_stop_services.tour_stop_id')
-            ->where('tour_stops.tour_id', $tour->id)
-            ->where('tour_stop_services.is_active_assignment', true)
-            ->orderBy('tour_stops.sequence')->orderBy('tour_stop_services.sequence_within_stop')
-            ->pluck('tour_stop_services.order_service_id')->unique()->values();
-        $services = OrderService::whereIn('id', $ids)->get()
-            ->sortBy(static fn (OrderService $service): int => (int) $ids->search($service->id))->values();
-
-        return EligibilityResult::combine($this->forServices($services, $tour, $holders));
+        return EligibilityResult::combine($this->forServices(EligibilityQueries::pendingServices($tour), $tour, $holders));
     }
 
     /**
@@ -61,42 +51,21 @@ final readonly class Eligibility
      */
     public function forServices(Collection $orderServices, Tour $tour, ?TourHolders $holders = null): array
     {
-        $results = [];
+        $items = [];
         foreach ($orderServices as $orderService) {
-            $results[$orderService->id] = EligibilityResult::eligible();
+            $items[$orderService->id] = [$orderService->service_id, (string) $orderService->service_number];
         }
 
-        $requirements = $orderServices->isEmpty() ? collect() : ServiceRequirement::query()
-            ->whereIn('service_id', $orderServices->pluck('service_id')->unique()->values())
-            ->with('qualification')->get()->groupBy('service_id');
+        return $this->judge($items, $tour, $holders);
+    }
 
-        if ($requirements->isEmpty()) {
-            return $results;
-        }
-
-        $holders ??= TourHolders::of($tour);
-        $grants = $this->grants($holders, $requirements->collapse()->pluck('qualification_id')->unique()->values()->all());
-        $numbers = Order::whereIn('id', $orderServices->pluck('order_id')->unique()->values())->pluck('order_number', 'id');
-
-        foreach ($orderServices as $orderService) {
-            $missing = [];
-
-            foreach ($requirements->get($orderService->service_id, []) as $requirement) {
-                $qualification = $requirement->qualification;
-                $held = $grants->get($requirement->qualification_id, collect())
-                    ->filter(static fn (ResourceQualification $grant): bool => $holders->holds($qualification->target, $grant));
-                $reason = RequirementVerdict::reason($requirement->min_level, $requirement->min_value, $held, $holders->date);
-
-                if ($reason !== null) {
-                    $missing[] = ['qualificationCode' => $qualification->code, 'name' => $qualification->name, 'reason' => $reason];
-                }
-            }
-
-            $number = (string) ($numbers[$orderService->order_id] ?? $orderService->service_number);
-            $results[$orderService->id] = EligibilityResult::forService($number, $missing);
-        }
-
-        return $results;
+    /**
+     * Une prestation du catalogue pas encore posée sur une commande, nommée
+     * par `$label` : le chargement que le planificateur s'apprête à créer.
+     */
+    public function forCatalogService(string $serviceId, string $label, Tour $tour): EligibilityResult
+    {
+        return $this->judge(['catalog' => [$serviceId, $label]], $tour, null)['catalog'];
     }
 
     /**
@@ -135,27 +104,44 @@ final readonly class Eligibility
     }
 
     /**
-     * Les attributions de ces aptitudes détenues par l'un des porteurs, par aptitude.
+     * Juge chaque prestation (identifiant du catalogue, numéro affiché) face
+     * aux porteurs de la tournée.
      *
-     * @param  list<string>  $qualificationIds
-     * @return \Illuminate\Support\Collection<string, Collection<int, ResourceQualification>>
+     * @param  array<string, array{0: string, 1: string}>  $items
+     * @return array<string, EligibilityResult>
      */
-    private function grants(TourHolders $holders, array $qualificationIds): \Illuminate\Support\Collection
+    private function judge(array $items, Tour $tour, ?TourHolders $holders): array
     {
-        $all = $holders->all();
+        $results = array_map(static fn (): EligibilityResult => EligibilityResult::eligible(), $items);
+        $serviceIds = array_values(array_unique(array_column($items, 0)));
 
-        if ($all === []) {
-            return collect();
+        $requirements = $serviceIds === [] ? collect() : ServiceRequirement::query()
+            ->whereIn('service_id', $serviceIds)->with('qualification')->get()->groupBy('service_id');
+
+        if ($requirements->isEmpty()) {
+            return $results;
         }
 
-        return ResourceQualification::inOrganization($holders->organizationId)
-            ->whereIn('qualification_id', $qualificationIds)
-            ->where(static function ($query) use ($all): void {
-                foreach ($all as $type => $ids) {
-                    $query->orWhere(static fn ($held) => $held->where('resource_type', $type)->whereIn('resource_id', $ids));
+        $holders ??= TourHolders::of($tour);
+        $grants = EligibilityQueries::grants($holders, $requirements->collapse()->pluck('qualification_id')->unique()->values()->all());
+
+        foreach ($items as $key => [$serviceId, $number]) {
+            $missing = [];
+
+            foreach ($requirements->get($serviceId, []) as $requirement) {
+                $qualification = $requirement->qualification;
+                $held = $grants->get($requirement->qualification_id, collect())
+                    ->filter(static fn (ResourceQualification $grant): bool => $holders->holds($qualification->target, $grant));
+                $reason = RequirementVerdict::reason($requirement->min_level, $requirement->min_value, $held, $holders->date);
+
+                if ($reason !== null) {
+                    $missing[] = ['qualificationCode' => $qualification->code, 'name' => $qualification->name, 'reason' => $reason];
                 }
-            })
-            ->get()
-            ->groupBy('qualification_id');
+            }
+
+            $results[$key] = EligibilityResult::forService($number, $missing);
+        }
+
+        return $results;
     }
 }

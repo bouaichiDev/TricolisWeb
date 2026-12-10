@@ -65,6 +65,11 @@ final readonly class PlanOrderServices
         }
 
         return DB::transaction(function () use ($tour, $orderServiceIds, $context): array {
+            // La tournee d'abord, les services ensuite : ses porteurs (vehicule,
+            // remorques, equipage) ne changent pas pendant le controle des
+            // exigences. Meme ordre que les autres gestes sur la tournee.
+            Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+
             // Verrouillees ensemble : entre le controle d'eligibilite et
             // l'ecriture, un autre planificateur pourrait prendre le meme
             // service.

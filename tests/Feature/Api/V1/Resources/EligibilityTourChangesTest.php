@@ -27,11 +27,11 @@ beforeEach(function (): void {
 
 it('refuses a vehicle without tail lift on PATCH and keeps the old one', function (): void {
     F::grant($this->vehicle, $this->tailLift, ['value' => 750]);
-    F::plan($this->tour, $this->delivery, 'CMD-42');
+    F::plan($this->tour, $this->delivery, 'SRV-42');
     $bare = F::vehicle($this->organization);
 
     ($this->api)('PATCH', "tours/{$this->tour->id}", ['vehicleId' => $bare->id])->assertStatus(422)
-        ->assertJsonValidationErrors(['vehicleId' => 'Prestation CMD-42 : exige Hayon élévateur (absent de la tournée).']);
+        ->assertJsonValidationErrors(['vehicleId' => 'Prestation SRV-42 : exige Hayon élévateur (absent de la tournée).']);
 
     expect($this->tour->fresh()->vehicle_id)->toBe($this->vehicle->id);
 });
@@ -86,23 +86,23 @@ it('refuses removing the crew member who holds the required skill', function ():
     $assembly = F::skill($this->organization);
     $service = F::service($this->organization, 'Montage');
     F::require($service, $assembly, minLevel: 2);
-    F::plan($this->tour, $service);
+    F::plan($this->tour, $service, 'SRV-50');
     $helper = F::person($this->organization, helper: true);
     F::crew($this->tour, $helper);
     F::grant($helper, $assembly, ['level' => 2]);
 
     ($this->api)('DELETE', "tours/{$this->tour->id}/crew/{$helper->id}")->assertStatus(422)
-        ->assertJsonValidationErrors(['driverId' => 'Prestation '.$service->orderServices()->first()->order->order_number.' : exige Montage (absent de la tournée).']);
+        ->assertJsonValidationErrors(['driverId' => 'Prestation SRV-50 : exige Montage (absent de la tournée).']);
     $this->assertDatabaseHas('tour_crew_members', ['tour_id' => $this->tour->id, 'driver_id' => $helper->id]);
 });
 
 it('refuses assigning an ineligible service to a stop', function (): void {
-    $order = F::plan(F::tour($this->organization), $this->delivery, 'CMD-77');
+    $order = F::plan(F::tour($this->organization), $this->delivery, 'SRV-77');
     $stop = TourStop::factory()->forTour($this->tour)->atSequence(9)->create();
 
     ($this->api)('POST', "tours/{$this->tour->id}/stops/{$stop->id}/services", [
         'orderServiceId' => $order->id, 'sequenceWithinStop' => 1, 'status' => 'planned',
-    ])->assertStatus(422)->assertJsonValidationErrors(['orderServiceId' => 'Prestation CMD-77 : exige Hayon élévateur (absent de la tournée).']);
+    ])->assertStatus(422)->assertJsonValidationErrors(['orderServiceId' => 'Prestation SRV-77 : exige Hayon élévateur (absent de la tournée).']);
 
     $this->assertDatabaseMissing('tour_stop_services', ['tour_stop_id' => $stop->id]);
 });
@@ -123,12 +123,46 @@ it('refuses creating a stop with an ineligible service and writes nothing', func
         'organization_id' => $this->organization->id, 'address_id' => $address->id,
         'entity_type' => MorphMap::ORGANIZATION, 'entity_id' => $this->organization->id,
     ]);
-    $order = F::plan(F::tour($this->organization), $this->delivery, 'CMD-78');
+    $order = F::plan(F::tour($this->organization), $this->delivery, 'SRV-78');
 
     ($this->api)('POST', "tours/{$this->tour->id}/stops", [
         'addressId' => $address->id, 'sequence' => 1, 'status' => 'pending',
         'services' => [['orderServiceId' => $order->id, 'sequenceWithinStop' => 1, 'status' => 'planned']],
-    ])->assertStatus(422)->assertJsonValidationErrors(['services.0.orderServiceId' => 'Prestation CMD-78 : exige Hayon élévateur (absent de la tournée).']);
+    ])->assertStatus(422)->assertJsonValidationErrors(['services.0.orderServiceId' => 'Prestation SRV-78 : exige Hayon élévateur (absent de la tournée).']);
 
     $this->assertDatabaseMissing('tour_stops', ['tour_id' => $this->tour->id]);
+});
+
+it('refuses reactivating an inactive assignment of an ineligible service', function (): void {
+    $order = F::plan($this->tour, $this->delivery, 'SRV-80', ['is_active_assignment' => false]);
+    $line = $order->tourStopServices()->sole();
+
+    ($this->api)('PATCH', "tours/{$this->tour->id}/stops/{$line->tour_stop_id}/services/{$line->id}", ['isActiveAssignment' => true])
+        ->assertStatus(422)->assertJsonValidationErrors(['isActiveAssignment' => 'Prestation SRV-80 : exige Hayon élévateur (absent de la tournée).']);
+    expect($line->fresh()->is_active_assignment)->toBeFalse();
+});
+
+it('does not let a finished service block a detach', function (string $what): void {
+    $trailer = F::trailer($this->organization, $this->tour);
+    F::grant($trailer, $this->tailLift, ['value' => 750]);
+    $order = F::plan($this->tour, $this->delivery, line: $what === 'line' ? ['status' => 'done'] : []);
+    if ($what === 'service') {
+        $order->forceFill(['status' => 'completed'])->save();
+    }
+
+    ($this->api)('DELETE', "tours/{$this->tour->id}/trailers/{$trailer->id}")->assertNoContent();
+})->with(['line', 'service']);
+
+it('refuses a PATCH driverId that loses a required skill, on driverId', function (): void {
+    $assembly = F::skill($this->organization);
+    $service = F::service($this->organization, 'Montage');
+    F::require($service, $assembly, minLevel: 1);
+    $driver = F::person($this->organization);
+    F::grant($driver, $assembly, ['level' => 1]);
+    $this->tour->update(['driver_id' => $driver->id]);
+    F::plan($this->tour, $service, 'SRV-81');
+
+    ($this->api)('PATCH', "tours/{$this->tour->id}", ['driverId' => F::person($this->organization)->id])->assertStatus(422)
+        ->assertJsonValidationErrors(['driverId' => 'Prestation SRV-81 : exige Montage (absent de la tournée).']);
+    expect($this->tour->fresh()->driver_id)->toBe($driver->id);
 });

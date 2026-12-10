@@ -1,8 +1,12 @@
 <?php
 
 use App\Modules\Addresses\Models\Address;
+use App\Modules\Addresses\Models\EntityAddress;
+use App\Modules\Agencies\Models\Agency;
+use App\Modules\Agencies\Models\Depot;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
+use App\Modules\Orders\Models\Service;
 use App\Modules\Resources\Support\SystemQualifications;
 use Tests\Support\EligibilityFixtures as F;
 
@@ -52,4 +56,28 @@ it('plans the service when the tour has the required tail lift', function (): vo
     $heavy = ($this->orderService)($this->heavy->id);
 
     ($this->plan)([$heavy->id])->assertOk()->assertJsonPath('data.planned', [$heavy->id])->assertJsonPath('data.rejected', []);
+});
+
+it('refuses the whole order when the loading to create is not eligible', function (): void {
+    $agency = Agency::factory()->create(['organization_id' => $this->organization->id]);
+    $depot = Depot::factory()->create(['agency_id' => $agency->id]);
+    EntityAddress::create([
+        'organization_id' => $this->organization->id, 'address_id' => Address::factory()->create()->id,
+        'entity_type' => 'depot', 'entity_id' => $depot->id, 'address_type' => 'operations', 'is_default' => true,
+    ]);
+    $loading = Service::factory()->forOrganization($this->organization)->create(['code' => 'LOAD']);
+    F::require($loading, $this->tailLift, minValue: 500);
+    $this->organization->forceFill(['settings' => ['planning' => [
+        'autoCreateLoadingService' => true, 'loadingServiceCodes' => ['LOAD'],
+    ]]])->save();
+    $this->tour->update(['agency_id' => $agency->id, 'depot_id' => $depot->id]);
+    $free = ($this->orderService)(F::service($this->organization, 'Retrait')->id);
+
+    ($this->plan)([$free->id])->assertOk()
+        ->assertJsonPath('data.planned', [])
+        ->assertJsonPath('data.rejected.0.orderServiceId', $free->id)
+        ->assertJsonPath('data.rejected.0.reason', 'missing_qualification')
+        ->assertJsonPath('data.rejected.0.missing.0.qualificationCode', 'tail_lift');
+
+    expect(OrderService::where('order_id', $free->order_id)->where('service_id', $loading->id)->exists())->toBeFalse();
 });

@@ -51,7 +51,10 @@ final readonly class CreateTourStopAction
         }
 
         $stop = DB::transaction(function () use ($tour, $data, $orderServices, $context): TourStop {
-            $verdicts = $this->eligibility->forServices(new Collection(array_values($orderServices)), $tour);
+            // Tournée verrouillée avant de lire ses porteurs : un retrait concurrent
+            // (remorque, équipier, engin) attend la fin de la création.
+            $locked = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+            $verdicts = $this->eligibility->forServices(new Collection(array_values($orderServices)), $locked);
             foreach ($orderServices as $index => $orderService) {
                 if ($data->services[$index]->isActiveAssignment) {
                     NotEligible::unless($verdicts[$orderService->id], "services.{$index}.orderServiceId");

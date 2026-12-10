@@ -32,7 +32,10 @@ final readonly class TourCrewRules
      * (AssignProviderTourResources) verrouille la ressource puis la tournée,
      * même ordre donc pas de cycle. Sans ce verrou, deux ajouts simultanés de
      * la même personne à deux tournées qui se chevauchent passeraient tous deux
-     * le contrôle de disponibilité ; le verrou les sérialise.
+     * le contrôle de disponibilité ; le verrou les sérialise. Condition : aucune
+     * lecture simple avant ce verrou dans la transaction (sous REPEATABLE READ,
+     * elle figerait l'instantané) ; les lectures préalables sont verrouillantes,
+     * et la seconde transaction voit alors la première.
      *
      * Course non testable en Pest (une seule connexion) : le raisonnement ci-dessus tient lieu de test.
      *

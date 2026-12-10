@@ -44,11 +44,15 @@ final readonly class AssignTeamToTour
     public function execute(Tour $tour, string $teamId, AuditContext $context): Tour
     {
         return DB::transaction(function () use ($tour, $teamId, $context): Tour {
-            $team = Team::inOrganization($context->organizationId)->whereKey($teamId)->first()
+            // Lectures verrouillantes (partagées) avant les verrous : une lecture
+            // simple ouvrirait ici l'instantané, et le contrôle de disponibilité
+            // ne verrait pas une affectation validée pendant l'attente d'un verrou.
+            // Elles figent aussi la composition de l'équipe jusqu'à la fin.
+            $team = Team::inOrganization($context->organizationId)->whereKey($teamId)->sharedLock()->first()
                 ?? $this->rules->fail('teamId', 'Équipe introuvable.');
 
             // Personnes d'abord (ordre des identifiants), tournée ensuite.
-            $this->rules->lockPeople(TeamMember::where('team_id', $team->id)->pluck('driver_id')->all());
+            $this->rules->lockPeople(TeamMember::where('team_id', $team->id)->sharedLock()->pluck('driver_id')->all());
             $tour = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
             $this->rules->assertOpen($tour, 'teamId');
 

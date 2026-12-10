@@ -29,8 +29,9 @@ use Illuminate\Support\Facades\DB;
  * est rendu en 422 sur le champ changé, avant toute écriture.
  *
  * Le nouveau chauffeur et le nouveau véhicule doivent être disponibles sur la
- * fenêtre de la tournée ; si la date ou les heures changent, toutes ses
- * ressources le sont à nouveau (422 sur le champ modifié).
+ * fenêtre de la tournée ; si la date ou les heures changent, ou si la tournée
+ * quitte l'état annulé, toutes ses ressources le sont à nouveau (422 sur le
+ * champ modifié, `tourDate` pour une réouverture).
  */
 final readonly class UpdateTourAction
 {
@@ -53,11 +54,12 @@ final readonly class UpdateTourAction
         $this->references->assert($attributes, $context->organizationId, $tour);
 
         return DB::transaction(function () use ($tour, $attributes, $context): Tour {
-            // Ordre des verrous : ressources d'abord (nouveau chauffeur puis nouveau
-            // véhicule ; le portail fournisseur les a déjà pris avant d'appeler),
-            // tournée ensuite. La tournée verrouillée fige porteurs et prestations
-            // le temps des contrôles.
-            $this->locks->holders($attributes);
+            // Ordre des verrous : ressources d'abord (nouveau chauffeur et nouveau
+            // véhicule, plus toutes les ressources actuelles si la fenêtre bouge ou
+            // si la tournée rouvre ; le portail a déjà pris chauffeur et véhicule),
+            // tournée ensuite. Aucune lecture simple avant : l'instantané s'ouvre
+            // après les verrous. La tournée verrouillée fige porteurs et prestations.
+            $this->locks->forUpdate($tour, $attributes);
             $locked = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
             $this->assertEligible($locked, $attributes);
             $this->availability->assertChanges($locked, $attributes);

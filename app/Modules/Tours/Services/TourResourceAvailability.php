@@ -55,7 +55,7 @@ final readonly class TourResourceAvailability
 
     /**
      * Modification : nouveau chauffeur (`driverId`), nouveau véhicule (`vehicleId`), puis toute la tournée si sa
-     * fenêtre bouge.
+     * fenêtre bouge ou si elle quitte l'état annulé (réouverture : rien ne change de fenêtre, refus sur `tourDate`).
      *
      * @param  array<string, mixed>  $attributes  colonnes modifiées
      */
@@ -65,7 +65,9 @@ final readonly class TourResourceAvailability
         $timezone = OrganizationClock::timezone($next->organization_id);
         $this->checkHolders($next, $timezone);
 
-        if ($next->isDirty(array_keys(self::WINDOW))) {
+        $reopens = $current->status === TourStatus::CANCELLED && $next->status !== TourStatus::CANCELLED;
+
+        if ($reopens || $next->isDirty(array_keys(self::WINDOW))) {
             $this->checkAll($next, $timezone);
         }
     }
@@ -106,6 +108,7 @@ final readonly class TourResourceAvailability
         }
 
         $changed = array_values(array_filter(self::WINDOW, fn (string $column): bool => $tour->isDirty($column), ARRAY_FILTER_USE_KEY));
+        // Aucun champ de fenêtre modifié (réouverture) ou plusieurs : `tourDate`.
         $field = count($changed) === 1 ? $changed[0] : 'tourDate';
         [$from, $to] = TourWindow::of($tour, $timezone);
 

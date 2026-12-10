@@ -37,6 +37,7 @@ use App\Modules\Drivers\Models\Driver;
 use App\Modules\Drivers\Models\DriverActivity;
 use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
+use App\Modules\Drivers\Models\Team;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Identity\Models\Role;
@@ -164,6 +165,8 @@ final class MorphMap
     public const string VEHICLE = 'vehicle';
 
     public const string TRAILER = 'trailer';
+
+    public const string TEAM = 'team';
 
     public const string ENTITY_ADDRESS = 'entity_address';
 
@@ -320,6 +323,7 @@ final class MorphMap
             self::DRIVER_ACTIVITY => DriverActivity::class,
             self::VEHICLE => Vehicle::class,
             self::TRAILER => Trailer::class,
+            self::TEAM => Team::class,
             self::ENTITY_ADDRESS => EntityAddress::class,
             self::ENTITY_CONTACT => EntityContact::class,
             self::ADDRESS_CONTACT => AddressContact::class,

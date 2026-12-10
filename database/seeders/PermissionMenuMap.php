@@ -43,6 +43,7 @@ final class PermissionMenuMap
         'trailers' => MenuSection::RESOURCES,
         'types' => MenuSection::RESOURCES,
         'drivers' => MenuSection::RESOURCES,
+        'teams' => MenuSection::RESOURCES,
         'providers' => MenuSection::RESOURCES,
 
         // De la commande à la preuve de livraison.

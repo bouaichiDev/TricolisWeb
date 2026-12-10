@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\Drivers\DriverController;
 use App\Http\Controllers\Api\V1\Drivers\DriverTimesController;
 use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
+use App\Http\Controllers\Api\V1\Drivers\TeamController;
 use App\Http\Controllers\Api\V1\Fleet\TrailerController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Identity\MemberPasswordController;
@@ -396,6 +397,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::get('driver-activities/settings', [DriverTimesController::class, 'settings'])->name('driver-activities.settings');
         Route::get('driver-activities/{driverActivity}/history', [DriverTimesController::class, 'history'])->name('driver-activities.history');
         Route::apiResource('drivers', DriverController::class)->except(['create', 'edit']);
+        Route::apiResource('teams', TeamController::class)->except(['create', 'edit']);
         Route::apiResource('vehicles', VehicleController::class)->except(['create', 'edit']);
         Route::apiResource('trailers', TrailerController::class)->except(['create', 'edit']);
         Route::apiResource('services', ServiceController::class)->except(['create', 'edit']);

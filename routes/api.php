@@ -48,7 +48,9 @@ use App\Http\Controllers\Api\V1\Exports\ExportJobController;
 use App\Http\Controllers\Api\V1\Drivers\TeamController;
 use App\Http\Controllers\Api\V1\Fleet\TrailerController;
 use App\Http\Controllers\Api\V1\Resources\MeasurementUnitController;
+use App\Http\Controllers\Api\V1\Resources\QualificationController;
 use App\Http\Controllers\Api\V1\Resources\ResourceCapacityController;
+use App\Http\Controllers\Api\V1\Resources\ResourceQualificationController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Identity\MemberPasswordController;
 use App\Http\Controllers\Api\V1\Identity\MobileDeviceController;
@@ -408,6 +410,11 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         Route::post('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'store'])->name('resources.capacities.store');
         Route::patch('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'update'])->name('resource-capacities.update');
         Route::delete('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'destroy'])->name('resource-capacities.destroy');
+        Route::apiResource('qualifications', QualificationController::class)->except(['create', 'edit']);
+        Route::get('resources/{resourceType}/{resourceId}/qualifications', [ResourceQualificationController::class, 'index'])->name('resources.qualifications.index');
+        Route::post('resources/{resourceType}/{resourceId}/qualifications', [ResourceQualificationController::class, 'store'])->name('resources.qualifications.store');
+        Route::patch('resource-qualifications/{resourceQualification}', [ResourceQualificationController::class, 'update'])->name('resource-qualifications.update');
+        Route::delete('resource-qualifications/{resourceQualification}', [ResourceQualificationController::class, 'destroy'])->name('resource-qualifications.destroy');
         Route::apiResource('services', ServiceController::class)->except(['create', 'edit']);
         // Les referentiels de type tiennent en deux routes : la source, puis
         // ses valeurs. Un referentiel ajoute par l'organisme est servi sans

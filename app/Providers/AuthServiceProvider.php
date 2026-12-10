@@ -130,9 +130,13 @@ use App\Policies\TrackingEventDefinitionPolicy;
 use App\Policies\TrackingEventPolicy;
 use App\Policies\TypeItemPolicy;
 use App\Modules\Resources\Models\MeasurementUnit;
+use App\Modules\Resources\Models\Qualification;
 use App\Modules\Resources\Models\ResourceCapacity;
+use App\Modules\Resources\Models\ResourceQualification;
 use App\Policies\MeasurementUnitPolicy;
+use App\Policies\QualificationPolicy;
 use App\Policies\ResourceCapacityPolicy;
+use App\Policies\ResourceQualificationPolicy;
 use App\Policies\TypePolicy;
 use App\Policies\UserPolicy;
 use App\Policies\TeamPolicy;
@@ -169,6 +173,8 @@ class AuthServiceProvider extends ServiceProvider
         Type::class => TypePolicy::class,
         MeasurementUnit::class => MeasurementUnitPolicy::class,
         ResourceCapacity::class => ResourceCapacityPolicy::class,
+        Qualification::class => QualificationPolicy::class,
+        ResourceQualification::class => ResourceQualificationPolicy::class,
         TypeItem::class => TypeItemPolicy::class,
         Vehicle::class => VehiclePolicy::class,
         Trailer::class => TrailerPolicy::class,

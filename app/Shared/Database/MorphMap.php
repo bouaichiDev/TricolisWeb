@@ -69,7 +69,9 @@ use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
 use App\Modules\Resources\Models\MeasurementUnit;
+use App\Modules\Resources\Models\Qualification;
 use App\Modules\Resources\Models\ResourceCapacity;
+use App\Modules\Resources\Models\ResourceQualification;
 use App\Modules\Receptions\Models\ExceptionalCreation;
 use App\Modules\Receptions\Models\ProvisionalPackage;
 use App\Modules\Receptions\Models\Reception;
@@ -290,6 +292,10 @@ final class MorphMap
 
     public const string RESOURCE_CAPACITY = 'resource_capacity';
 
+    public const string QUALIFICATION = 'qualification';
+
+    public const string RESOURCE_QUALIFICATION = 'resource_qualification';
+
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
      *
@@ -391,6 +397,8 @@ final class MorphMap
             self::COLLECTION_DECLARATION => CollectionDeclaration::class,
             self::MEASUREMENT_UNIT => MeasurementUnit::class,
             self::RESOURCE_CAPACITY => ResourceCapacity::class,
+            self::QUALIFICATION => Qualification::class,
+            self::RESOURCE_QUALIFICATION => ResourceQualification::class,
         ]);
     }
 

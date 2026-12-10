@@ -44,6 +44,7 @@ final class PermissionMenuMap
         'types' => MenuSection::RESOURCES,
         'drivers' => MenuSection::RESOURCES,
         'measurement_units' => MenuSection::RESOURCES,
+        'qualifications' => MenuSection::RESOURCES,
         'resources' => MenuSection::RESOURCES,
         'teams' => MenuSection::RESOURCES,
         'providers' => MenuSection::RESOURCES,

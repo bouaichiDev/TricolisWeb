@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Fleet\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
+use App\Modules\Fleet\Exceptions\TrailerStillInUse;
 use App\Modules\Fleet\Models\Trailer;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Supprime une remorque.
- *
- * Le refus d'une remorque attelée à une tournée (`TrailerStillInUse`, 409)
- * s'ajoute avec la table `tour_trailers`.
+ * Supprime une remorque, sauf si elle est attelée à une tournée
+ * (`TrailerStillInUse`, 409).
  */
 final readonly class DeleteTrailerAction
 {
@@ -21,6 +20,10 @@ final readonly class DeleteTrailerAction
 
     public function execute(Trailer $trailer, AuditContext $context): void
     {
+        if (DB::table('tour_trailers')->where('trailer_id', $trailer->id)->exists()) {
+            throw TrailerStillInUse::usedByTour();
+        }
+
         DB::transaction(function () use ($trailer, $context): void {
             $this->audit->execute(
                 $context->organizationId,

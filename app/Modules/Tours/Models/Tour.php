@@ -7,6 +7,7 @@ namespace App\Modules\Tours\Models;
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Providers\Models\Provider;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -138,6 +140,18 @@ class Tour extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');
+    }
+
+    /**
+     * Remorques attelées, dans l'ordre de l'ensemble roulant.
+     *
+     * @return BelongsToMany<Trailer, $this>
+     */
+    public function trailers(): BelongsToMany
+    {
+        return $this->belongsToMany(Trailer::class, 'tour_trailers', 'tour_id', 'trailer_id')
+            ->withPivot('position')
+            ->orderByPivot('position');
     }
 
     /**

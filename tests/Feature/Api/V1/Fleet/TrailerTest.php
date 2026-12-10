@@ -2,7 +2,10 @@
 
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Providers\Models\Provider;
+use App\Modules\Tours\Models\Tour;
 use App\Modules\Types\Models\TypeItem;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     $this->seed();
@@ -90,10 +93,12 @@ describe('trailers invariants', function (): void {
 
     it('refuses to delete a trailer used by a tour', function (): void {
         $trailer = Trailer::factory()->forOrganization($this->organization)->ofType($this->type)->create();
+        $tour = Tour::factory()->forOrganization($this->organization)->create();
+        DB::table('tour_trailers')->insert(['id' => (string) Str::ulid(), 'tour_id' => $tour->id, 'trailer_id' => $trailer->id, 'position' => 1]);
 
         $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
             ->deleteJson("/api/v1/trailers/{$trailer->id}")
             ->assertStatus(409)
             ->assertJsonPath('message', 'Cette remorque est attelée à une tournée.');
-    })->todo();
+    });
 });

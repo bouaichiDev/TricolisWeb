@@ -7,6 +7,7 @@ namespace App\Modules\Tours\Services;
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Packages\Models\Package;
@@ -80,6 +81,21 @@ final readonly class TourScopeGuard
         }
 
         return $vehicle;
+    }
+
+    public function trailer(string $trailerId, ?string $providerId, string $organizationId): Trailer
+    {
+        $trailer = Trailer::inOrganization($organizationId)->whereKey($trailerId)->first();
+
+        if ($trailer === null) {
+            $this->fail('trailerId', 'Cette remorque n’appartient pas à l’organisation active.');
+        }
+
+        if ($providerId !== null && $trailer->provider_id !== $providerId) {
+            $this->fail('trailerId', 'Cette remorque n’appartient pas au fournisseur de la tournée.');
+        }
+
+        return $trailer;
     }
 
     /**

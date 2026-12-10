@@ -125,6 +125,7 @@ use App\Http\Controllers\Api\V1\Tours\TourRouteEstimateController;
 use App\Http\Controllers\Api\V1\Tours\TourStatusController;
 use App\Http\Controllers\Api\V1\Tours\TourStopController;
 use App\Http\Controllers\Api\V1\Tours\TourStopServiceController;
+use App\Http\Controllers\Api\V1\Tours\TourTrailerController;
 use App\Http\Controllers\Api\V1\Tracking\OrderPositionController;
 use App\Http\Controllers\Api\V1\Tracking\TrackingEventController;
 use App\Http\Controllers\Api\V1\Tracking\TrackingEventDefinitionController;
@@ -481,6 +482,8 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         // Ce qui attend d'etre planifie : une lecture des commandes, pas une
         // table de plus a tenir a jour.
         Route::get('planning/pool', [PlanningPoolController::class, 'index'])->name('planning.pool');
+        Route::post('tours/{tour}/trailers', [TourTrailerController::class, 'store'])->name('tours.trailers.store');
+        Route::delete('tours/{tour}/trailers/{trailer}', [TourTrailerController::class, 'destroy'])->name('tours.trailers.destroy');
         Route::post('tours/{tour}/status', [TourStatusController::class, 'changeStatus'])->name('tours.status');
         // Glisser une commande ou des services : un seul appel, une transaction.
         Route::post('tours/{tour}/plan', [TourPlanningController::class, 'plan'])->name('tours.plan');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Fleet\Models;
 
+use App\Modules\Fleet\Enums\CouplingType;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\Types\Models\TypeItem;
 use App\Shared\Database\Concerns\HasUlid;
@@ -31,6 +32,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'volume_capacity',
     'pallet_capacity',
     'status',
+    'license_category',
+    'gross_weight_kg',
+    'axle_weight_kg',
+    'length_m',
+    'width_m',
+    'height_m',
+    'floor_length_m',
+    'coupling_type',
 ])]
 class Vehicle extends Model
 {
@@ -54,6 +63,13 @@ class Vehicle extends Model
             'payload_capacity' => 'decimal:3',
             'volume_capacity' => 'decimal:4',
             'pallet_capacity' => 'integer',
+            'gross_weight_kg' => 'integer',
+            'axle_weight_kg' => 'integer',
+            'length_m' => 'decimal:2',
+            'width_m' => 'decimal:2',
+            'height_m' => 'decimal:2',
+            'floor_length_m' => 'decimal:2',
+            'coupling_type' => CouplingType::class,
         ];
     }
 

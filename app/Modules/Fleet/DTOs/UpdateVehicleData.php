@@ -21,6 +21,14 @@ final readonly class UpdateVehicleData
         'volume_capacity' => 'volumeCapacity',
         'pallet_capacity' => 'palletCapacity',
         'status' => 'status',
+        'license_category' => 'licenseCategory',
+        'gross_weight_kg' => 'grossWeightKg',
+        'axle_weight_kg' => 'axleWeightKg',
+        'length_m' => 'lengthM',
+        'width_m' => 'widthM',
+        'height_m' => 'heightM',
+        'floor_length_m' => 'floorLengthM',
+        'coupling_type' => 'couplingType',
     ];
 
     public function __construct(public PartialAttributes $attributes) {}

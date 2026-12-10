@@ -50,13 +50,30 @@ class UpdateVehicleRequest extends FormRequest
             'palletCapacity' => ['sometimes', 'integer', 'min:0'],
             'status' => ['sometimes', 'string', 'max:32', new ExistsInStatusReferential('vehicle')],
             'licenseCategory' => ['nullable', 'string', Rule::in(['B', 'C1', 'C', 'CE', 'C1E', 'BE'])],
-            'grossWeightKg' => ['nullable', 'integer', 'min:0'],
-            'axleWeightKg' => ['nullable', 'integer', 'min:0'],
-            'lengthM' => ['nullable', 'numeric', 'min:0'],
-            'widthM' => ['nullable', 'numeric', 'min:0'],
-            'heightM' => ['nullable', 'numeric', 'min:0'],
-            'floorLengthM' => ['nullable', 'numeric', 'min:0'],
+            'grossWeightKg' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
+            'axleWeightKg' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
+            'lengthM' => ['nullable', 'numeric', 'min:0', 'max:999.99'],
+            'widthM' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'heightM' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'floorLengthM' => ['nullable', 'numeric', 'min:0', 'max:999.99'],
             'couplingType' => ['nullable', Rule::enum(CouplingType::class)],
+        ];
+    }
+
+    /**
+     * Les bornes suivent les colonnes SQL : au-delà, MySQL lèverait une erreur 500.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'grossWeightKg.max' => 'Le poids total ne peut pas dépasser 4 294 967 295 kg.',
+            'axleWeightKg.max' => 'Le poids par essieu ne peut pas dépasser 4 294 967 295 kg.',
+            'lengthM.max' => 'La longueur ne peut pas dépasser 999,99 m.',
+            'widthM.max' => 'La largeur ne peut pas dépasser 99,99 m.',
+            'heightM.max' => 'La hauteur ne peut pas dépasser 99,99 m.',
+            'floorLengthM.max' => 'La longueur de plancher ne peut pas dépasser 999,99 m.',
         ];
     }
 }

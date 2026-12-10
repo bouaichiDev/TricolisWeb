@@ -67,3 +67,26 @@ it('feeds TomTom with the weight and the dimensions', function (): void {
 
     expect(VehicleParameters::for($vehicle->fresh()))->toMatchArray(['vehicleWeight' => '19000', 'vehicleHeight' => '3.80']);
 });
+
+it('rejects values that exceed the column ranges with a 422', function (): void {
+    $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
+        ->postJson('/api/v1/vehicles', [...$this->payload, 'heightM' => 150, 'lengthM' => 1000, 'grossWeightKg' => 4294967296])
+        ->assertStatus(422)->assertJsonValidationErrors(['heightM', 'lengthM', 'grossWeightKg']);
+
+    $vehicle = Vehicle::factory()->forOrganization($this->organization)->create();
+    $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
+        ->patchJson("/api/v1/vehicles/{$vehicle->id}", ['widthM' => 100])
+        ->assertStatus(422)->assertJsonValidationErrors('widthM');
+});
+
+it('clears a characteristic when it is patched back to null', function (): void {
+    $vehicle = Vehicle::factory()->forOrganization($this->organization)->withCharacteristics()->create();
+
+    $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
+        ->patchJson("/api/v1/vehicles/{$vehicle->id}", ['heightM' => null, 'couplingType' => null])
+        ->assertOk()->assertJsonPath('data.heightM', null)->assertJsonPath('data.couplingType', null);
+
+    expect($vehicle->fresh()->height_m)->toBeNull()
+        ->and($vehicle->fresh()->coupling_type)->toBeNull()
+        ->and($vehicle->fresh()->gross_weight_kg)->toBe(19000);
+});

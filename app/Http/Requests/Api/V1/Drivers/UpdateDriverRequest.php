@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Drivers;
 
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Providers\Models\Provider;
@@ -48,6 +49,7 @@ class UpdateDriverRequest extends FormRequest
                 Rule::unique('drivers', 'code')->where('organization_id', $driver?->organization_id)->ignore($driver?->id),
             ],
             'name' => ['sometimes', 'string', 'max:255'],
+            'kind' => ['sometimes', Rule::enum(DriverKind::class)],
             'status' => ['sometimes', 'string', 'max:32', new ExistsInStatusReferential('driver')],
         ];
     }

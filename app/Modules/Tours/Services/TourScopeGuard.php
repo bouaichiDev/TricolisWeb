@@ -6,6 +6,7 @@ namespace App\Modules\Tours\Services;
 
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
@@ -59,6 +60,10 @@ final readonly class TourScopeGuard
 
         if ($driver === null) {
             $this->fail('driverId', 'Ce chauffeur n’appartient pas à l’organisation active.');
+        }
+
+        if ($driver->kind === DriverKind::Helper) {
+            $this->fail('driverId', 'Un aide-chauffeur ne peut pas être le chauffeur principal d’une tournée.');
         }
 
         if ($providerId !== null && $driver->provider_id !== $providerId) {

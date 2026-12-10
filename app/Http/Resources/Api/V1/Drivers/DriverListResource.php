@@ -30,6 +30,7 @@ class DriverListResource extends JsonResource
             'code' => $this->code,
             'name' => $this->name,
             'status' => $this->status,
+            'kind' => $this->kind?->value ?? 'driver',
             'providerName' => $this->whenLoaded('provider', fn () => $this->provider->name),
             'userEmail' => $this->whenLoaded('user', fn () => $this->user->email),
         ];

@@ -6,6 +6,7 @@ namespace App\Modules\Drivers\Models;
 
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Contacts\Models\Contact;
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
@@ -19,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Chauffeur d'un fournisseur (`Provider 1 — 0..* Driver`).
+ * Chauffeur d'un fournisseur (`Provider 1 — 0..* Driver`), ou chauffeur / aide du transporteur lui-même
+ * (fournisseur absent). `kind` distingue le chauffeur de l'aide-chauffeur.
  *
  * Le diagramme porte `organizationId` sur la classe : l'isolation se lit sur la
  * ligne, sans jointure. Les Actions garantissent que cette organisation reste
@@ -38,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'code',
     'name',
     'status',
+    'kind',
 ])]
 class Driver extends Model
 {
@@ -51,6 +54,11 @@ class Driver extends Model
     protected $keyType = 'string';
 
     public $incrementing = false;
+
+    protected function casts(): array
+    {
+        return ['kind' => DriverKind::class];
+    }
 
     /**
      * @return BelongsTo<Organization, $this>

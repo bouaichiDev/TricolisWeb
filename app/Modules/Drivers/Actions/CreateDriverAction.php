@@ -61,7 +61,7 @@ final readonly class CreateDriverAction
                 'driver.created',
                 $driver,
                 null,
-                $driver->only(['provider_id', 'user_id', 'code', 'name', 'status', 'address_id', 'contact_id']),
+                $driver->only(['provider_id', 'user_id', 'code', 'name', 'status', 'kind', 'address_id', 'contact_id']),
                 null,
                 $context->ipAddress,
             );

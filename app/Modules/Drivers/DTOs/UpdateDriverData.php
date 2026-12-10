@@ -19,6 +19,7 @@ final readonly class UpdateDriverData
         'code' => 'code',
         'name' => 'name',
         'status' => 'status',
+        'kind' => 'kind',
     ];
 
     public function __construct(public PartialAttributes $attributes) {}

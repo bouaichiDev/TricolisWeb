@@ -31,6 +31,7 @@ class DriverFactory extends Factory
             'code' => fake()->unique()->bothify('DRV-####'),
             'name' => fake()->name(),
             'status' => 'active',
+            'kind' => 'driver',
         ];
     }
 
@@ -48,6 +49,17 @@ class DriverFactory extends Factory
             'provider_id' => Provider::factory()->forOrganization($organization),
             'organization_id' => $organization->id,
         ]);
+    }
+
+    /** Chauffeur interne : il appartient au transporteur, pas à un fournisseur. */
+    public function withoutProvider(): static
+    {
+        return $this->state(fn (): array => ['provider_id' => null]);
+    }
+
+    public function helper(): static
+    {
+        return $this->state(fn (): array => ['kind' => 'helper']);
     }
 
     public function withAddress(?Address $address = null): static

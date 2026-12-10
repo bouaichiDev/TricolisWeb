@@ -37,6 +37,7 @@ class DriverDetailResource extends JsonResource
             'code' => $this->code,
             'name' => $this->name,
             'status' => $this->status,
+            'kind' => $this->kind?->value ?? 'driver',
             'provider' => new ProviderCompactResource($this->whenLoaded('provider')),
             'address' => new AddressResource($this->whenLoaded('address')),
             'contact' => new ContactResource($this->whenLoaded('contact')),

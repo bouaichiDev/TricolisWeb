@@ -35,11 +35,13 @@ final readonly class AssignTeamToTour
     public function execute(Tour $tour, string $teamId, AuditContext $context): Tour
     {
         return DB::transaction(function () use ($tour, $teamId, $context): Tour {
-            $tour = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
-            $this->rules->assertOpen($tour, 'teamId');
-
             $team = Team::inOrganization($context->organizationId)->whereKey($teamId)->first()
                 ?? $this->rules->fail('teamId', 'Équipe introuvable.');
+
+            // Personnes d'abord (ordre des identifiants), tournée ensuite.
+            $this->rules->lockPeople(TeamMember::where('team_id', $team->id)->pluck('driver_id')->all());
+            $tour = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+            $this->rules->assertOpen($tour, 'teamId');
 
             $before = $this->rules->snapshot($tour);
             $driverBefore = $tour->driver_id;

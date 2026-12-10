@@ -26,6 +26,8 @@ final readonly class AddTourCrewMember
     public function execute(Tour $tour, string $driverId, AuditContext $context): TourCrewMember
     {
         return DB::transaction(function () use ($tour, $driverId, $context): TourCrewMember {
+            // Personne d'abord, tournée ensuite (même ordre que le portail).
+            $this->rules->lockPeople([$driverId]);
             $tour = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
             $this->rules->assertOpen($tour, 'driverId');
 

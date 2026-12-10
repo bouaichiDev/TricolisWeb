@@ -41,6 +41,25 @@ final readonly class TourCrewRules
         }
     }
 
+    /**
+     * Verrouille les fiches des personnes, dans l'ordre des identifiants.
+     *
+     * À appeler AVANT de verrouiller la tournée : le portail fournisseur
+     * (AssignProviderTourResources) verrouille la ressource puis la tournée,
+     * même ordre donc pas de cycle. Sans ce verrou, deux ajouts simultanés de
+     * la même personne à deux tournées du jour passeraient tous deux la règle
+     * « une seule tournée par jour » ; le verrou les sérialise.
+     *
+     * Course non testable en Pest (une seule connexion) : le raisonnement ci-dessus tient lieu de test.
+     *
+     * @param  list<string>  $driverIds
+     */
+    public function lockPeople(array $driverIds): void
+    {
+        sort($driverIds);
+        Driver::whereIn('id', $driverIds)->orderBy('id')->lockForUpdate()->get(['id']);
+    }
+
     public function isOnCrew(Tour $tour, string $driverId): bool
     {
         return TourCrewMember::where('tour_id', $tour->id)->where('driver_id', $driverId)->exists();

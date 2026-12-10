@@ -6,6 +6,8 @@
  * un contact, comme le fournisseur. Écart consigné dans
  * `docs/frontend/phase-4-analysis.md`.
  */
+export type DriverKind = 'driver' | 'helper'
+
 export interface Driver {
   id: string
   organizationId: string
@@ -15,6 +17,8 @@ export interface Driver {
   contactId: string | null
   code: string
   name: string
+  /** Chauffeur ou aide-chauffeur ; seul un chauffeur peut conduire ou diriger une équipe. */
+  kind: DriverKind
   status: string
   providerName?: string
   userEmail?: string
@@ -39,6 +43,7 @@ export interface Driver {
 export interface DriverPayload {
   code: string
   status: string
+  kind?: DriverKind
   firstName: string
   lastName: string
   email: string
@@ -52,6 +57,7 @@ export interface DriverPayload {
 export interface DriverUpdatePayload {
   code?: string
   name?: string
+  kind?: DriverKind
   status?: string
   providerId?: string | null
   addressId?: string | null

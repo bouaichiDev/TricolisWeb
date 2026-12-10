@@ -13,6 +13,7 @@ import { Button } from '@/shared/components/ui/button'
 import { useApiFormError } from '@/shared/hooks/useApiForm'
 
 import type { DriverPayload } from '../types/driver'
+import { DriverKindSelect } from './DriverKindSelect'
 
 /** Sentinelle du choix « aucun » : Radix refuse une option de valeur vide. */
 const NONE = 'none'
@@ -20,6 +21,7 @@ const NONE = 'none'
 /** Contraintes reprises de `StoreDriverRequest`. */
 export const driverCreateSchema = z.object({
   providerId: z.string(),
+  kind: z.enum(['driver', 'helper']),
   code: z.string().min(1, 'validation.required').max(64, 'validation.max'),
   firstName: z.string().min(1, 'validation.required').max(255, 'validation.max'),
   lastName: z.string().min(1, 'validation.required').max(255, 'validation.max'),
@@ -62,6 +64,7 @@ export function DriverCreateForm({
     resolver: zodResolver(driverCreateSchema),
     defaultValues: {
       providerId: providerId ?? NONE,
+      kind: 'driver',
       code: '',
       firstName: '',
       lastName: '',
@@ -118,6 +121,11 @@ export function DriverCreateForm({
             onChange={(value) => form.setValue('providerId', value, { shouldDirty: true })}
             options={[{ value: NONE, label: t('drivers.ownDriver') }, ...providers.options]}
             isLoading={providers.isLoading}
+          />
+
+          <DriverKindSelect
+            value={form.watch('kind')}
+            onChange={(value) => form.setValue('kind', value, { shouldDirty: true })}
           />
 
           <ReferentialStatusSelect

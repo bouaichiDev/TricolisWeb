@@ -46,6 +46,11 @@ export function DriverListPage() {
     },
     { key: 'name', header: t('drivers.fields.name'), sortKey: 'name', cell: (row) => row.name },
     {
+      key: 'kind',
+      header: t('drivers.fields.kind'),
+      cell: (row) => t(`drivers.kinds.${row.kind}`),
+    },
+    {
       key: 'provider',
       header: t('drivers.fields.provider'),
       hideOnMobile: true,

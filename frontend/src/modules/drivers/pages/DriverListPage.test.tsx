@@ -16,6 +16,7 @@ const driver = (overrides: Record<string, unknown> = {}) => ({
   id: '01JQZ0000000000000DRIV01',
   organizationId: '01JQZ0000000000000000ORG1',
   providerId: PROVIDER_ID,
+      kind: 'driver',
   userId: '01JQZ00000000000000USER1',
   addressId: null,
   contactId: null,
@@ -163,6 +164,7 @@ describe('création d’un chauffeur', () => {
     await waitFor(() => expect(body).not.toBeNull())
     expect(body).toMatchObject({
       providerId: PROVIDER_ID,
+      kind: 'driver',
       code: 'DRV-NEW',
       firstName: 'Karim',
       lastName: 'Bensaïd',

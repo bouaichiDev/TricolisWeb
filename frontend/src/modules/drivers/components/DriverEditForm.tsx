@@ -13,11 +13,13 @@ import { Button } from '@/shared/components/ui/button'
 import { useApiFormError } from '@/shared/hooks/useApiForm'
 
 import type { Driver, DriverUpdatePayload } from '../types/driver'
+import { DriverKindSelect } from './DriverKindSelect'
 
 const NONE = 'none'
 
 export const driverEditSchema = z.object({
   providerId: z.string(),
+  kind: z.enum(['driver', 'helper']),
   code: z.string().min(1, 'validation.required').max(64, 'validation.max'),
   name: z.string().min(1, 'validation.required').max(255, 'validation.max'),
   status: z.string().min(1, 'validation.required'),
@@ -48,6 +50,7 @@ export function DriverEditForm({ driver, isPending, onSubmit, onCancel }: Driver
     resolver: zodResolver(driverEditSchema),
     defaultValues: {
       providerId: driver.providerId ?? NONE,
+      kind: driver.kind ?? 'driver',
       code: driver.code,
       name: driver.name,
       status: driver.status,
@@ -83,6 +86,11 @@ export function DriverEditForm({ driver, isPending, onSubmit, onCancel }: Driver
             onChange={(value) => form.setValue('providerId', value, { shouldDirty: true })}
             options={[{ value: NONE, label: t('drivers.ownDriver') }, ...providers.options]}
             isLoading={providers.isLoading}
+          />
+
+          <DriverKindSelect
+            value={form.watch('kind')}
+            onChange={(value) => form.setValue('kind', value, { shouldDirty: true })}
           />
 
           <ReferentialStatusSelect

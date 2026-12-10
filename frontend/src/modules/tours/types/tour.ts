@@ -66,6 +66,16 @@ export interface Tour {
   load?: TourLoad
   /** Ensemble roulant (véhicule + remorques) ; rendu sur la fiche seulement, `null` sans véhicule. */
   combination?: TourCombination | null
+  /** Équipage hors chauffeur principal (`TourCrewMemberResource`), sur la fiche seulement. */
+  crew?: TourCrewMember[]
+}
+
+/** Personne de l'équipage ; `teamId` renseigné quand elle y est venue avec une équipe. */
+export interface TourCrewMember {
+  driverId: string
+  name: string | null
+  role: 'driver' | 'helper'
+  teamId: string | null
 }
 
 /** Capacités et dimensions de l'ensemble roulant d'une tournée (`CombinationPayload`). */

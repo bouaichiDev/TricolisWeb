@@ -10,6 +10,9 @@ import { ProviderCreatePage } from '@/modules/providers/pages/ProviderCreatePage
 import { ProviderDetailPage } from '@/modules/providers/pages/ProviderDetailPage'
 import { ProviderEditPage } from '@/modules/providers/pages/ProviderEditPage'
 import { ProviderListPage } from '@/modules/providers/pages/ProviderListPage'
+import { TeamCreatePage } from '@/modules/teams/pages/TeamCreatePage'
+import { TeamEditPage } from '@/modules/teams/pages/TeamEditPage'
+import { TeamListPage } from '@/modules/teams/pages/TeamListPage'
 import { TrailerCreatePage } from '@/modules/trailers/pages/TrailerCreatePage'
 import { TrailerDetailPage } from '@/modules/trailers/pages/TrailerDetailPage'
 import { TrailerEditPage } from '@/modules/trailers/pages/TrailerEditPage'
@@ -100,6 +103,22 @@ export const fleetRoutes = [
     key="vehicle-edit"
     path="/vehicles/:id/edit"
     element={guarded('vehicles.update', <VehicleEditPage />, { organizationOnly: true })}
+  />,
+
+  <Route
+    key="teams"
+    path="/teams"
+    element={guarded('teams.view', <TeamListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="team-create"
+    path="/teams/create"
+    element={guarded('teams.create', <TeamCreatePage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="team-edit"
+    path="/teams/:id/edit"
+    element={guarded('teams.update', <TeamEditPage />, { organizationOnly: true })}
   />,
 
   <Route

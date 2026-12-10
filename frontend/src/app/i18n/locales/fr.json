@@ -157,6 +157,7 @@
     "types": "Types",
     "providers": "Fournisseurs",
     "drivers": "Chauffeurs",
+    "teams": "Équipes",
     "driverTimes": "Temps des chauffeurs",
     "packageAnomalies": "Colis en anomalie",
     "vehicles": "Véhicules",
@@ -2484,7 +2485,12 @@
       "lastName": "Nom",
       "email": "Adresse e-mail",
       "phone": "Téléphone",
-      "account": "Compte"
+      "account": "Compte",
+      "kind": "Rôle"
+    },
+    "kinds": {
+      "driver": "Chauffeur",
+      "helper": "Aide-chauffeur"
     },
     "identityHint": "Ces informations créent aussi le compte du chauffeur, avec le rôle chauffeur.",
     "assignment": "Rattachement",
@@ -2670,7 +2676,43 @@
     "autoLoadingHint": "À la planification, une commande qui n’a pas de chargement en reçoit un, posé à l’adresse du dépôt de la tournée.",
     "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser."
   },
+  "teams": {
+    "title": "Équipes",
+    "subtitle": "Les équipes de chauffeurs et d’aides, affectables à une tournée en un geste",
+    "create": "Ajouter une équipe",
+    "createTitle": "Nouvelle équipe",
+    "editTitle": "Modifier l’équipe",
+    "empty": "Aucune équipe.",
+    "identity": "Identité",
+    "members": "Membres",
+    "membersHint": "Un seul responsable, obligatoirement chauffeur. Une personne ne figure qu’une fois.",
+    "leadHint": "Seuls les chauffeurs peuvent diriger une équipe.",
+    "noLead": "Aucun responsable",
+    "noMember": "Aucun équipier.",
+    "pickMember": "Choisir une personne",
+    "removeMember": "Retirer",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "status": "Statut",
+      "lead": "Responsable",
+      "addMember": "Ajouter un équipier"
+    }
+  },
   "tours": {
+    "crew": {
+      "title": "Équipage",
+      "hint": "Le chauffeur principal et les personnes qui l’accompagnent, une à une ou par équipe.",
+      "mainDriver": "Chauffeur principal",
+      "noDriver": "Aucun chauffeur affecté",
+      "empty": "Aucun équipier.",
+      "viaTeam": "via équipe",
+      "remove": "Retirer",
+      "person": "Personne à ajouter",
+      "add": "Ajouter",
+      "team": "Équipe à affecter",
+      "assignTeam": "Affecter l’équipe"
+    },
     "combination": {
       "title": "Ensemble roulant",
       "hint": "Capacités et dimensions du véhicule et de ses remorques attelées.",

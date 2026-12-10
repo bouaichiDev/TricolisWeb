@@ -12,6 +12,7 @@ import { Button } from '@/shared/components/ui/button'
 import { formatDate } from '@/shared/utils/format'
 
 import { TourCombinationPanel } from '../components/TourCombinationPanel'
+import { TourCrewPanel } from '../components/TourCrewPanel'
 import { TourRoutePlanning } from '../components/TourRoutePlanning'
 import { useChangeTourStatus, useTour } from '../hooks/useTours'
 import { atLeast } from '../types/tour'
@@ -147,6 +148,7 @@ export function TourDetailPage() {
         </dl>
       </SectionCard>
       <TourCombinationPanel key={tour.id} tour={tour} />
+      <TourCrewPanel key={tour.id} tour={tour} />
       <TourRoutePlanning key={tour.id} tour={tour} />
     </div>
   )

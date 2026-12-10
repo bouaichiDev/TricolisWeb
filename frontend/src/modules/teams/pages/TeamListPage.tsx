@@ -1,18 +1,21 @@
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
 import { StatusFilterSelect } from '@/modules/statuses/components/StatusFilterSelect'
 import { DataTable, type Column } from '@/shared/components/data/DataTable'
+import { RowActions } from '@/shared/components/data/RowActions'
 import { SearchInput } from '@/shared/components/data/SearchInput'
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
+import { ConfirmDialog } from '@/shared/components/feedback/ConfirmDialog'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { usePermission } from '@/shared/hooks/usePermission'
 
-import { useTeamList } from '../hooks/useTeams'
+import { useDeleteTeam, useTeamList } from '../hooks/useTeams'
 import type { Team, TeamFilters } from '../types/team'
 
 /** Liste des équipes ; le code mène à la modification pour qui peut la faire. */
@@ -27,7 +30,9 @@ export function TeamListPage() {
     direction: 'asc',
   })
 
+  const [deleting, setDeleting] = useState<Team | null>(null)
   const { data, isPending, error, refetch } = useTeamList(filters)
+  const remove = useDeleteTeam()
 
   const patch = (next: Partial<TeamFilters>) =>
     setFilters((current) => ({ ...current, page: 1, ...next }))
@@ -111,8 +116,42 @@ export function TeamListPage() {
         }
         onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
         onPerPageChange={(perPage) => setFilters((current) => ({ ...current, perPage, page: 1 }))}
+        actions={(row) => (
+          <RowActions
+            actions={[
+              {
+                key: 'delete',
+                icon: Trash2,
+                label: t('common.delete'),
+                tone: 'danger',
+                permission: 'teams.delete',
+                onClick: () => setDeleting(row),
+              },
+            ]}
+          />
+        )}
         onRetry={() => void refetch()}
         emptyMessage={t('teams.empty')}
+      />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={t('confirm.deleteTitle')}
+        description={t('confirm.deleteEntity', { name: deleting?.name ?? '' })}
+        confirmLabel={t('common.delete')}
+        isPending={remove.isPending}
+        onConfirm={() => {
+          if (deleting === null) return
+          // Un refus du serveur (équipe encore utilisée, par exemple) est montré tel quel.
+          remove.mutate(deleting.id, {
+            onSuccess: () => setDeleting(null),
+            onError: (failure) => {
+              setDeleting(null)
+              toast.error(failure.message)
+            },
+          })
+        }}
       />
     </div>
   )

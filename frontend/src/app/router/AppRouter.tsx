@@ -7,6 +7,7 @@ import { guarded } from './routes/guarded'
 import { operationsRoutes } from './routes/operationsRoutes'
 import { integrationsRoutes } from './routes/integrationsRoutes'
 import { stockRoutes } from './routes/stockRoutes'
+import { equipmentRoutes } from './routes/equipmentRoutes'
 import { fleetRoutes } from './routes/fleetRoutes'
 import { transportRoutes } from './routes/transportRoutes'
 import { resourceRoutes } from './routes/resourceRoutes'
@@ -60,6 +61,7 @@ export function AppRouter() {
         {customerRoutes}
         {resourceRoutes}
         {fleetRoutes}
+        {equipmentRoutes}
         {transportRoutes}
         {operationsRoutes}
         {billingRoutes}

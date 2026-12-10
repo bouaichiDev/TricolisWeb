@@ -21,6 +21,7 @@ import {
 
 import { useTourList } from '../hooks/useTours'
 import type { Tour } from '../types/tour'
+import { rejectionMessage } from '@/modules/planning/utils/rejectionMessage'
 
 interface TourMapDialogProps {
   /** La tournée depuis laquelle on a ouvert la carte ; nulle quand elle est fermée. */
@@ -103,7 +104,7 @@ function MapBody({ tour, tours, date }: { tour: Tour; tours: Tour[]; date?: stri
     }
 
     for (const refusal of rejected) {
-      toast.warning(t(`planning.rejected.${refusal.reason}`, { defaultValue: refusal.reason }))
+      toast.warning(rejectionMessage(t, refusal))
     }
   }
 

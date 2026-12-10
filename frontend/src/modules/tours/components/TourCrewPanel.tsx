@@ -13,9 +13,7 @@ import { usePermission } from '@/shared/hooks/usePermission'
 
 import { useAddCrewMember, useAssignTeam, useRemoveCrewMember } from '../hooks/useTourCrew'
 import type { Tour } from '../types/tour'
-
-/** Une tournée terminée ou annulée ne bouge plus : le serveur refuserait tout changement. */
-const CLOSED = ['completed', 'cancelled']
+import { CLOSED_TOUR_STATUSES } from '../utils/closedStatuses'
 
 /** Le message à montrer : celui du serveur sur le champ fautif, tel quel, sinon le message général. */
 const messageOf = (error: unknown, field: string, fallback: string) =>
@@ -33,7 +31,7 @@ const PAGE = { page: 1, perPage: 100, sort: 'name', direction: 'asc' } as const
  */
 export function TourCrewPanel({ tour }: { tour: Tour }) {
   const { t } = useTranslation()
-  const canEdit = usePermission('tours.update') && !CLOSED.includes(tour.status)
+  const canEdit = usePermission('tours.update') && !CLOSED_TOUR_STATUSES.includes(tour.status)
   const canListPeople = usePermission('drivers.view')
   const canListTeams = usePermission('teams.view')
 

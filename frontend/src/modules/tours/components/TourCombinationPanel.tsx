@@ -11,7 +11,10 @@ import { usePermission } from '@/shared/hooks/usePermission'
 
 import { useAttachTrailer, useDetachTrailer } from '../hooks/useTourTrailers'
 import type { Tour } from '../types/tour'
+import { CLOSED_TOUR_STATUSES } from '../utils/closedStatuses'
 import { CombinationFigures } from './CombinationFigures'
+import { NetCapacities } from './NetCapacities'
+import { TourEquipmentList } from './TourEquipmentList'
 
 /** Le message à montrer : celui du serveur sur `trailerId`, tel quel, sinon le message général. */
 const messageOf = (error: unknown, fallback: string) =>
@@ -26,7 +29,7 @@ const messageOf = (error: unknown, fallback: string) =>
  */
 export function TourCombinationPanel({ tour }: { tour: Tour }) {
   const { t } = useTranslation()
-  const canEdit = usePermission('tours.update')
+  const canEdit = usePermission('tours.update') && !CLOSED_TOUR_STATUSES.includes(tour.status)
   const canListTrailers = usePermission('trailers.view')
   const [selected, setSelected] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -59,6 +62,7 @@ export function TourCombinationPanel({ tour }: { tour: Tour }) {
     <SectionCard title={t('tours.combination.title')} description={t('tours.combination.hint')}>
       <div className="flex flex-col gap-4">
         <CombinationFigures combination={combination} />
+        <NetCapacities capacities={tour.capacities ?? {}} />
 
         <ul className="flex flex-col gap-2">
           {attached.length === 0 ? (
@@ -116,6 +120,8 @@ export function TourCombinationPanel({ tour }: { tour: Tour }) {
             {error}
           </p>
         ) : null}
+
+        <TourEquipmentList tour={tour} canEdit={canEdit} />
       </div>
     </SectionCard>
   )

@@ -15,6 +15,7 @@ import { PlanningPanels } from '../components/PlanningPanels'
 import { planPayloadOf, type PlanningDragPayload } from '../dnd'
 import { usePlanIntoTour, usePlanningPool, useUnplanFromTour } from '../hooks/usePlanning'
 import type { PlanningRejection, PoolFilters } from '../types/pool'
+import { rejectionMessage } from '../utils/rejectionMessage'
 
 /**
  * L'écran de planification.
@@ -77,7 +78,7 @@ export function PlanningPage() {
     }
 
     for (const refusal of rejected) {
-      toast.warning(t(`planning.rejected.${refusal.reason}`, { defaultValue: refusal.reason }))
+      toast.warning(rejectionMessage(t, refusal))
     }
   }
 

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { ResourceCapacitiesTab } from '@/modules/resources/components/ResourceCapacitiesTab'
+import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
 import { ErrorState } from '@/shared/components/feedback/ErrorState'
 import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
@@ -86,6 +88,9 @@ export function TrailerDetailPage() {
           <Item label={t('fleet.fields.floorLengthM')}>{value(trailer.floorLengthM, 'm')}</Item>
         </dl>
       </SectionCard>
+
+      <ResourceQualificationsTab resourceType="trailer" resourceId={trailer.id} />
+      <ResourceCapacitiesTab resourceType="trailer" resourceId={trailer.id} />
     </div>
   )
 }

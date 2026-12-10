@@ -66,8 +66,22 @@ export interface Tour {
   load?: TourLoad
   /** Ensemble roulant (véhicule + remorques) ; rendu sur la fiche seulement, `null` sans véhicule. */
   combination?: TourCombination | null
+  /** Capacité nette par code d'unité (4 décimales), engins embarqués déduits ; sur la fiche seulement. */
+  capacities?: Record<string, string>
+  /** Engins de manutention embarqués ; sur la fiche seulement. */
+  handlingEquipment?: TourEquipment[]
   /** Équipage hors chauffeur principal (`TourCrewMemberResource`), sur la fiche seulement. */
   crew?: TourCrewMember[]
+}
+
+/** Engin embarqué : la place qu'il occupe se retire de la capacité. */
+export interface TourEquipment {
+  id: string
+  code: string
+  name: string
+  weightKg: number
+  occupiedVolumeM3: number | string
+  occupiedFloorM: number | string
 }
 
 /** Personne de l'équipage ; `teamId` renseigné quand elle y est venue avec une équipe. */

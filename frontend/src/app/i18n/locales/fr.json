@@ -192,7 +192,10 @@
     "invoiceTemplates": "Modèles de facture",
     "mailConfiguration": "Messagerie d’envoi",
     "configuration": "Configuration",
-    "depotOperations": "Opérations dépôt"
+    "depotOperations": "Opérations dépôt",
+    "handlingEquipment": "Engins de manutention",
+    "qualifications": "Aptitudes",
+    "measurementUnits": "Unités de mesure"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -879,6 +882,18 @@
       "requiresAddress": "Exige une adresse",
       "requiresContact": "Exige un contact",
       "status": "Statut"
+    },
+    "requirements": {
+      "title": "Aptitudes exigées",
+      "hint": "Ce que la tournée doit réunir (véhicule, chauffeur, engin) pour rendre ce service. Une tournée qui ne les a pas ne peut pas le prendre.",
+      "empty": "Ce service n’exige aucune aptitude.",
+      "qualification": "Aptitude exigée",
+      "add": "Ajouter",
+      "remove": "Retirer l’exigence",
+      "minLevel": "Niveau minimal (max {{max}})",
+      "minValue": "Valeur minimale ({{unit}})",
+      "levelFrom": "niveau {{level}} au moins",
+      "valueFrom": "{{value}} au moins"
     }
   },
   "packages": {
@@ -2499,7 +2514,8 @@
     "noAccount": "Aucun compte rattaché.",
     "tabs": {
       "information": "Informations",
-      "report": "Rapport"
+      "report": "Rapport",
+      "qualifications": "Aptitudes"
     },
     "report": {
       "title": "Activité du chauffeur",
@@ -2675,7 +2691,14 @@
     "autoLoading": "Créer le chargement manquant",
     "autoLoadingSaveError": "Impossible d’enregistrer le réglage du chargement automatique.",
     "autoLoadingHint": "À la planification, une commande qui n’a pas de chargement en reçoit un, posé à l’adresse du dépôt de la tournée.",
-    "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser."
+    "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser.",
+    "missing": {
+      "absent": "absente",
+      "level": "niveau insuffisant",
+      "value": "valeur insuffisante",
+      "expired": "expirée",
+      "list": "Manque : {{names}}."
+    }
   },
   "teams": {
     "title": "Équipes",
@@ -2726,7 +2749,8 @@
       "volume": "Volume",
       "pallets": "Palettes",
       "palletCount_one": "{{count}} palette",
-      "palletCount_other": "{{count}} palettes"
+      "palletCount_other": "{{count}} palettes",
+      "netCapacity": "Capacité nette"
     },
     "title": "Tournées",
     "subtitle": "Les tournées de votre organisation, de la préparation à leur achèvement",
@@ -2850,6 +2874,14 @@
       "cumulative": "Cumul depuis le départ",
       "cumulativeHint": "Temps de route et distance additionnés depuis le premier arrêt, ce trajet compris.",
       "notComputed": "Trajet non calculé"
+    },
+    "equipment": {
+      "title": "Engins de manutention",
+      "empty": "Aucun engin embarqué.",
+      "footprint": "{{weight}} kg · {{volume}} m³ · {{floor}} m de plancher",
+      "unload": "Débarquer",
+      "load": "Embarquer",
+      "select": "Engin à embarquer"
     }
   },
   "billing": {
@@ -4654,6 +4686,118 @@
         "scans": "Scans",
         "startedAt": "Ouvert le"
       }
+    }
+  },
+  "measurementUnits": {
+    "title": "Unités de mesure",
+    "subtitle": "Les unités dans lesquelles s’expriment les capacités et les valeurs des aptitudes",
+    "create": "Ajouter une unité",
+    "createTitle": "Nouvelle unité de mesure",
+    "editTitle": "Unité de mesure",
+    "empty": "Aucune unité de mesure.",
+    "identity": "Identité",
+    "systemHint": "Unité du système : elle se consulte, mais ne se modifie pas.",
+    "system": "Système",
+    "custom": "Personnalisée",
+    "codeFormat": "Minuscules, chiffres et tirets bas uniquement.",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "symbol": "Symbole",
+      "dimension": "Dimension",
+      "status": "Statut",
+      "origin": "Origine"
+    },
+    "dimensions": {
+      "weight": "Poids",
+      "volume": "Volume",
+      "length": "Longueur",
+      "count": "Quantité",
+      "time": "Durée"
+    }
+  },
+  "qualifications": {
+    "title": "Aptitudes",
+    "subtitle": "Permis, habilitations et équipements que les chauffeurs, véhicules, remorques et engins peuvent porter",
+    "create": "Ajouter une aptitude",
+    "createTitle": "Nouvelle aptitude",
+    "editTitle": "Modifier l’aptitude",
+    "empty": "Aucune aptitude.",
+    "identity": "Identité",
+    "system": "Système",
+    "systemHint": "Aptitude du système : elle peut être renommée ou désactivée, mais pas supprimée, et son code, sa nature et sa cible sont figés.",
+    "maxLevelHint": "Vide : l’aptitude s’a ou ne s’a pas, sans niveau.",
+    "valueUnitHint": "Sans unité, l’aptitude ne porte pas de valeur.",
+    "noUnit": "Aucune",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "kind": "Nature",
+      "target": "Cible",
+      "maxLevel": "Niveau maximal",
+      "valueUnit": "Unité de la valeur",
+      "status": "Statut"
+    },
+    "kinds": {
+      "skill": "Compétence",
+      "equipment": "Équipement"
+    },
+    "targets": {
+      "person": "Personne",
+      "transport": "Transport"
+    }
+  },
+  "handlingEquipment": {
+    "title": "Engins de manutention",
+    "subtitle": "Transpalettes, diables et autres engins embarquables sur une tournée",
+    "create": "Ajouter un engin",
+    "createTitle": "Nouvel engin de manutention",
+    "editTitle": "Modifier l’engin",
+    "empty": "Aucun engin de manutention.",
+    "identity": "Identité",
+    "footprint": "Place occupée",
+    "footprintHint": "Une fois embarqué, l’engin retire cette place de la capacité de la tournée.",
+    "none": "Aucun",
+    "agencyHint": "Sert seulement à choisir le dépôt.",
+    "currentDepot": "Dépôt actuel",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "handlingType": "Type d’engin",
+      "serialNumber": "Numéro de série",
+      "agency": "Agence",
+      "depot": "Dépôt d’attache",
+      "status": "Statut",
+      "weightKg": "Poids (kg)",
+      "occupiedVolumeM3": "Volume occupé (m³)",
+      "occupiedFloorM": "Plancher occupé (m)"
+    }
+  },
+  "resources": {
+    "validFrom": "depuis le {{date}}",
+    "validTo": "jusqu’au {{date}}",
+    "unlimited": "sans limite",
+    "levelValue": "niveau {{level}}",
+    "grant": "Attribuer",
+    "addCapacity": "Ajouter la capacité",
+    "fields": {
+      "validFrom": "Début de validité",
+      "validTo": "Fin de validité",
+      "qualification": "Aptitude",
+      "level": "Niveau (max {{max}})",
+      "valueWithUnit": "Valeur ({{unit}})",
+      "value": "Valeur",
+      "unit": "Unité"
+    },
+    "qualifications": {
+      "title": "Aptitudes",
+      "hint": "Permis, habilitations et équipements de cette ressource, avec leur période de validité.",
+      "empty": "Aucune aptitude attribuée."
+    },
+    "capacities": {
+      "title": "Capacités",
+      "hint": "Ce que cette ressource peut porter ou accueillir, par unité et par période.",
+      "empty": "Aucune capacité renseignée."
     }
   }
 }

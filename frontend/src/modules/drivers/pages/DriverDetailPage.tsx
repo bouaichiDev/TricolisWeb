@@ -13,10 +13,12 @@ import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 
+import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
+
 import { DriverActivityReport } from '../components/DriverActivityReport'
 import { useDriver } from '../hooks/useDrivers'
 
-/** Fiche d'un chauffeur. Disponibilités et compétences relèvent d'autres phases. */
+/** Fiche d'un chauffeur : identité, aptitudes (permis, habilitations) et rapport d'activité. */
 export function DriverDetailPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
@@ -48,8 +50,13 @@ export function DriverDetailPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="information">{t('drivers.tabs.information')}</TabsTrigger>
+          <TabsTrigger value="qualifications">{t('drivers.tabs.qualifications')}</TabsTrigger>
           <TabsTrigger value="report">{t('drivers.tabs.report')}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="qualifications" className="mt-6">
+          <ResourceQualificationsTab resourceType="driver" resourceId={driver.id} />
+        </TabsContent>
 
         <TabsContent value="report" className="mt-6">
           <DriverActivityReport driverId={driver.id} />

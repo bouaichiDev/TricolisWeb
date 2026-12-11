@@ -16,8 +16,12 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend tests
+    name: Backend tests (${{ matrix.shard }}/12)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
     services:
       mysql:
@@ -54,16 +58,19 @@ jobs:
           php artisan key:generate --env=testing --force
 
       - name: Code style (Pint)
+        if: matrix.shard == 1
         run: ./vendor/bin/pint --test
 
       - name: Customer portal route security
+        if: matrix.shard == 1
         run: php artisan customer-portal:route-matrix --check --env=testing
 
       - name: Provider portal route security
+        if: matrix.shard == 1
         run: php artisan provider-portal:route-matrix --check --env=testing
 
       - name: Test suite
-        run: php artisan test --env=testing
+        run: php artisan test --env=testing --shard=${{ matrix.shard }}/12
 
   frontend:
     name: Frontend checks (${{ matrix.app }})

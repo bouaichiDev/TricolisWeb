@@ -21,14 +21,18 @@ final readonly class SeedSystemResourceReferentials
 {
     public function execute(string $organizationId): void
     {
+        $this->seedUnits($organizationId);
+        $this->seedQualifications($organizationId);
+    }
+
+    public function seedUnits(string $organizationId): void
+    {
         foreach (SystemUnits::DEFINITIONS as $code => [$name, $symbol, $dimension]) {
             MeasurementUnit::firstOrCreate(
                 ['organization_id' => $organizationId, 'code' => $code],
                 ['name' => $name, 'symbol' => $symbol, 'dimension' => $dimension, 'is_system' => true, 'status' => 'active'],
             );
         }
-
-        $this->seedQualifications($organizationId);
     }
 
     private function seedQualifications(string $organizationId): void

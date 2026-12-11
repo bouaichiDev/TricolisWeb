@@ -99,6 +99,7 @@ export function DriverEditForm({ driver, isPending, onSubmit, onCancel }: Driver
           <DriverKindSelect
             value={form.watch('kind')}
             onChange={(value) => form.setValue('kind', value, { shouldDirty: true })}
+            error={form.formState.errors.kind?.message}
           />
 
           <ReferentialStatusSelect

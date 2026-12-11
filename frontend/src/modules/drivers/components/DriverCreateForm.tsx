@@ -134,6 +134,7 @@ export function DriverCreateForm({
           <DriverKindSelect
             value={form.watch('kind')}
             onChange={(value) => form.setValue('kind', value, { shouldDirty: true })}
+            error={form.formState.errors.kind?.message}
           />
 
           <ReferentialStatusSelect

@@ -1,14 +1,36 @@
 # Déploiement VPS de Tricolis
 
-Ce dépôt contient deux applications déployées ensemble :
-
-- `frontend/` (React/Vite) vers `https://tricolis.bouaichibadr.com` ;
-- Laravel (racine du dépôt) vers `https://tricolisba.bouaichibadr.com`.
-
-Le workflow `.github/workflows/deploy-production.yml` construit le frontend,
-synchronise les deux applications puis exécute uniquement les migrations qui
+Le workflow `.github/workflows/deploy-production.yml` construit le back-office
+et les deux portails React, synchronise Laravel et exécute les migrations qui
 n'ont pas encore été appliquées. Le fichier `.env` et le dossier `storage` du
 backend restent sur le VPS et ne sont jamais écrasés par GitHub Actions.
+
+| Application | Racine sur le VPS | Domaine |
+| --- | --- | --- |
+| Back-office | `/var/www/tricolis` | `tricolis.bouaichibadr.com` |
+| API Laravel | `/var/www/tricolisba/public` | `tricolisba.bouaichibadr.com` |
+| Portail client | `/var/www/tricolis-client` | `tricolis-client.bouaichibadr.com` (proposé) |
+| Portail fournisseur | `/var/www/tricolis-fournisseur` | `tricolis-fournisseur.bouaichibadr.com` (proposé) |
+
+Pour publier les portails, créer les deux entrées DNS vers le VPS. Pour chaque
+portail, reprendre la configuration Nginx du back-office avec le `server_name`
+et la `root` du tableau, en gardant le repli SPA `try_files $uri $uri/ /index.html;`.
+Donner au compte SSH de déploiement les droits d'écriture sur les deux racines,
+vérifier Nginx avec `sudo nginx -t`, recharger Nginx et émettre les certificats
+HTTPS avec Certbot pour les deux domaines.
+
+Dans `/var/www/tricolisba/.env`, définir les URL publiques utilisées pour les
+invitations et les réinitialisations. Ajouter les deux origines à la liste
+CORS existante en conservant les autres origines autorisées.
+
+```dotenv
+CUSTOMER_PORTAL_URL=https://tricolis-client.bouaichibadr.com
+PROVIDER_PORTAL_URL=https://tricolis-fournisseur.bouaichibadr.com
+CORS_ALLOWED_ORIGINS=https://tricolis.bouaichibadr.com,https://tricolis-client.bouaichibadr.com,https://tricolis-fournisseur.bouaichibadr.com
+```
+
+Après le déploiement, vérifier les pages de connexion en HTTPS, puis la
+connexion avec un compte de chaque portail et les liens d'invitation.
 
 ## 1. Préparer MySQL
 

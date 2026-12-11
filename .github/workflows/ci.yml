@@ -14,10 +14,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Adresse publique de l'API, compilée dans les deux applications React.
-  VITE_API_URL: https://tricolisba.bouaichibadr.com
-
 jobs:
   backend:
     name: Backend tests
@@ -88,11 +84,17 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.app }}/package-lock.json
 
-      - name: Install, lint, typecheck, test, build
+      - name: Install, lint, typecheck and test
         working-directory: ${{ matrix.app }}
         run: |
           npm ci
           npm run lint
           npm run typecheck
           npm run test
+
+      - name: Build
+        working-directory: ${{ matrix.app }}
+        env:
+          VITE_API_URL: https://tricolisba.bouaichibadr.com
+        run: |
           npm run build

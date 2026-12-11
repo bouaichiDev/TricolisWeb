@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { CustomerConfigurationTab } from '../components/CustomerConfigurationTab'
 import { CustomerHeader } from '../components/CustomerHeader'
 import { CustomerInformationTab } from '../components/CustomerInformationTab'
+import { CustomerPortalAccessTab } from '../components/CustomerPortalAccessTab'
 import { useCustomer } from '../hooks/useCustomers'
 import { CustomerCatalogsTab } from '@/modules/catalogs/components/CustomerCatalogsTab'
 import { CustomerContactsTab } from '@/modules/contacts/components/EntityContactsTab'
@@ -57,6 +58,7 @@ export function CustomerDetailPage() {
       <Tabs defaultValue="information">
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="information">{t('customers.tabs.information')}</TabsTrigger>
+          <TabsTrigger value="portal">Accès portail</TabsTrigger>
           <TabsTrigger value="sites">{t('customers.tabs.sites')}</TabsTrigger>
           <TabsTrigger value="addresses">{t('customers.tabs.addresses')}</TabsTrigger>
           <TabsTrigger value="documents">{t('customers.tabs.documents')}</TabsTrigger>
@@ -69,6 +71,10 @@ export function CustomerDetailPage() {
 
         <TabsContent value="information" className="mt-6">
           <CustomerInformationTab customer={customer} />
+        </TabsContent>
+
+        <TabsContent value="portal" className="mt-6">
+          <CustomerPortalAccessTab customerId={customer.id} />
         </TabsContent>
 
         <TabsContent value="sites" className="mt-6">

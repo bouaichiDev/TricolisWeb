@@ -65,6 +65,7 @@ use App\Http\Controllers\Api\V1\Integrations\ImportPreviewController;
 use App\Http\Controllers\Api\V1\Integrations\ImportRunController;
 use App\Http\Controllers\Api\V1\Integrations\OrganizationApiConfigurationController;
 use App\Http\Controllers\Api\V1\Integrations\OrganizationMailConfigurationController;
+use App\Http\Controllers\Api\V1\Mobile\MobileAppReleaseController;
 use App\Http\Controllers\Api\V1\Orders\OrderController;
 use App\Http\Controllers\Api\V1\Orders\OrderDocumentController;
 use App\Http\Controllers\Api\V1\Orders\OrderHistoryController;
@@ -169,6 +170,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('configuration', [ConfigurationController::class, 'show'])->name('configuration.show');
 Route::get('configuration/logo', [ConfigurationController::class, 'showLogo'])->name('configuration.logo.show');
+Route::get('mobile-app/releases', MobileAppReleaseController::class)->name('mobile-app.releases');
 
 Route::post('access-requests', [AccessRequestController::class, 'store'])
     ->middleware('throttle:6,1')
@@ -331,6 +333,7 @@ Route::middleware(['auth:sanctum', 'internal.token'])->group(static function ():
         // Le portail du client : le transporteur y invite le premier compte.
         Route::get('customers/{customer}/portal-users', [CustomerPortalUserController::class, 'index'])->name('customers.portal-users.index');
         Route::post('customers/{customer}/portal-users/invite', [CustomerPortalUserController::class, 'invite'])->name('customers.portal-users.invite');
+        Route::post('customers/{customer}/portal-users/{member}/resend-invitation', [CustomerPortalUserController::class, 'resendInvitation'])->name('customers.portal-users.resend-invitation');
         Route::apiResource('customers', CustomerController::class)->except(['create', 'edit']);
         Route::apiResource('customers.sites', CustomerSiteController::class)->except(['create', 'edit']);
         Route::apiResource('customers.catalogs', CustomerCatalogController::class)->except(['create', 'edit']);

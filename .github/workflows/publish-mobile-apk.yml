@@ -1,0 +1,87 @@
+name: Publish Tricolis Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tricolis-android-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Check mobile application
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run test -- --ci --runInBand
+
+      - name: Build signed production APK
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [[ -z "$EXPO_TOKEN" ]]; then
+            echo "::error::Configurez le secret EXPO_TOKEN du dépôt."
+            exit 1
+          fi
+          npx --yes eas-cli@28.3.0 build --platform android --profile apk-production --non-interactive --json > "$RUNNER_TEMP/mobile-build.json"
+
+      - name: Download and verify APK
+        id: apk
+        run: |
+          build="$RUNNER_TEMP/mobile-build.json"
+          version=$(jq -er '.[0].appVersion | select(test("^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"))' "$build")
+          number=$(jq -er '.[0].appBuildVersion | tostring | select(test("^[0-9]+$"))' "$build")
+          url=$(jq -er '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl | select(startswith("https://"))' "$build")
+          name="tricolis-$version-$number.apk"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$url" --output "$RUNNER_TEMP/$name"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -n "$signer"
+          "$signer" verify "$RUNNER_TEMP/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to the Tricolis VPS
+        env:
+          APK_NAME: ${{ steps.apk.outputs.name }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_NUMBER: ${{ steps.apk.outputs.number }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$VPS_SSH_KEY"
+          test -n "$VPS_KNOWN_HOSTS"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          remote="$VPS_USER@$VPS_HOST"
+          staging=$(ssh -o BatchMode=yes -p "$VPS_PORT" "$remote" 'mktemp -d')
+          [[ "$staging" =~ ^/tmp/tmp\.[a-zA-Z0-9]+$ ]]
+          trap 'ssh -o BatchMode=yes -p "$VPS_PORT" "$remote" "rm -f $staging/$APK_NAME; rmdir $staging"' EXIT
+          scp -o BatchMode=yes -P "$VPS_PORT" "$RUNNER_TEMP/$APK_NAME" "$remote:$staging/"
+          ssh -o BatchMode=yes -p "$VPS_PORT" "$remote" \
+            "python3 - '$staging/$APK_NAME' '$APK_VERSION' '$APK_NUMBER'" < .github/scripts/publish-mobile-apk.py
+          curl --fail --silent --show-error --head \
+            "https://tricolisba.bouaichibadr.com/storage/mobile-app/$APK_NAME" > /dev/null

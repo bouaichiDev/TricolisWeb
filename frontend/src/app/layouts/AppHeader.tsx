@@ -2,6 +2,7 @@ import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Breadcrumbs } from './Breadcrumbs'
+import { MobileAppDownloads } from './MobileAppDownloads'
 import { OrganizationSwitcher } from './OrganizationSwitcher'
 import { UserMenu } from './UserMenu'
 import { NotificationBell } from '@/modules/notifications/components/NotificationBell'
@@ -44,6 +45,7 @@ export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
       </div>
 
       <NotificationBell />
+      <MobileAppDownloads />
       <OrganizationSwitcher />
       <UserMenu />
     </header>

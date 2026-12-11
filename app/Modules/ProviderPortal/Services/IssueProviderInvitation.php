@@ -10,6 +10,7 @@ use App\Modules\ProviderPortal\Enums\ProviderInvitationStatus;
 use App\Modules\ProviderPortal\Mail\ProviderPortalMail;
 use App\Modules\ProviderPortal\Models\ProviderUser;
 use App\Modules\ProviderPortal\Models\ProviderUserInvitation;
+use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,6 +29,7 @@ final readonly class IssueProviderInvitation
     public function execute(ProviderUser $membership, ?string $roleId, ?User $inviter): ProviderUserInvitation
     {
         $membership->loadMissing(['provider.organization', 'user']);
+        $mailer = $this->mailer->forInvitation($membership->provider->organization_id);
 
         ProviderUserInvitation::where('provider_user_id', $membership->id)
             ->where('status', ProviderInvitationStatus::PENDING->value)
@@ -45,17 +47,17 @@ final readonly class IssueProviderInvitation
             'invited_by' => $inviter?->id,
         ]);
 
-        DB::afterCommit(fn () => $this->send($membership, $invitation, $token, $inviter));
+        DB::afterCommit(fn () => $this->send($mailer, $membership, $invitation, $token, $inviter));
 
         return $invitation;
     }
 
-    private function send(ProviderUser $membership, ProviderUserInvitation $invitation, string $token, ?User $inviter): void
+    private function send(Mailer $mailer, ProviderUser $membership, ProviderUserInvitation $invitation, string $token, ?User $inviter): void
     {
         $provider = $membership->provider;
         $url = sprintf('%s/activate-account?token=%s', rtrim(Config::string('provider_portal.url'), '/'), $token);
 
-        $this->mailer->for($provider->organization_id)->to($invitation->email)->send(new ProviderPortalMail(
+        $mailer->to($invitation->email)->send(new ProviderPortalMail(
             ProviderPortalMail::INVITATION,
             'Invitation au portail fournisseur '.$provider->name,
             $url,

@@ -1,0 +1,12 @@
+{
+  "cli": { "version": ">= 28.3.0", "appVersionSource": "remote" },
+  "build": {
+    "apk-production": {
+      "environment": "production",
+      "distribution": "internal",
+      "autoIncrement": true,
+      "env": { "EXPO_PUBLIC_API_URL": "https://tricolisba.bouaichibadr.com" },
+      "android": { "buildType": "apk" }
+    }
+  }
+}

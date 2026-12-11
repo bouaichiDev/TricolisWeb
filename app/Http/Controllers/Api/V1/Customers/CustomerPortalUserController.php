@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Customer\InviteCustomerUserRequest;
 use App\Http\Resources\Api\V1\Customer\CustomerPortalUserResource;
 use App\Modules\CustomerPortal\Actions\InviteCustomerUser;
+use App\Modules\CustomerPortal\Actions\ResendCustomerInvitation;
 use App\Modules\CustomerPortal\Models\CustomerUser;
 use App\Modules\CustomerPortal\Services\CustomerRoleGuard;
 use App\Modules\CustomerPortal\Support\CustomerPortalRoles;
 use App\Modules\Customers\Models\Customer;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -38,6 +40,16 @@ class CustomerPortalUserController extends Controller
         $members = CustomerUser::forCustomer($customer->id)->with(['user', 'roles'])->latest()->get();
 
         return ApiResponse::ok(CustomerPortalUserResource::collection($members));
+    }
+
+    public function resendInvitation(Request $request, Customer $customer, string $member, ResendCustomerInvitation $resend): JsonResponse
+    {
+        $this->authorize('update', $customer);
+
+        $target = CustomerUser::forCustomer($customer->id)->findOrFail($member);
+        $updated = $resend->execute($target, $request->user(), $request->ip());
+
+        return ApiResponse::ok(new CustomerPortalUserResource($updated));
     }
 
     /**

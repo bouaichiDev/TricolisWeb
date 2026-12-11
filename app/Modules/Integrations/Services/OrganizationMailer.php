@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Integrations\Services;
 
 use App\Modules\Integrations\Models\OrganizationMailConfiguration;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Le mailer d'une organisation, ou celui du projet à défaut.
@@ -37,13 +39,24 @@ final readonly class OrganizationMailer
      */
     public function for(?string $organizationId): Mailer
     {
-        $configuration = $this->configurationFor($organizationId);
+        return $this->buildMailer($this->configurationFor($organizationId));
+    }
 
+    private function buildMailer(?OrganizationMailConfiguration $configuration): Mailer
+    {
         if ($configuration === null) {
             return Mail::mailer(Config::string('mail.default'));
         }
 
         $name = 'organization-'.$configuration->id;
+
+        try {
+            $password = $configuration->password();
+        } catch (DecryptException) {
+            throw ValidationException::withMessages([
+                'mail' => ['Le mot de passe SMTP enregistré est illisible. Saisissez-le à nouveau dans la configuration e-mail de l’organisation, puis testez l’envoi.'],
+            ]);
+        }
 
         Config::set("mail.mailers.{$name}", [
             'transport' => 'smtp',
@@ -54,7 +67,7 @@ final readonly class OrganizationMailer
             // avec STARTTLS négocié quand le serveur l'annonce.
             'scheme' => $configuration->encryption === 'ssl' ? 'smtps' : 'smtp',
             'username' => $configuration->username,
-            'password' => $configuration->password(),
+            'password' => $password,
             'timeout' => null,
         ]);
 
@@ -64,6 +77,22 @@ final readonly class OrganizationMailer
         $configuration->forceFill(['last_used_at' => now()])->saveQuietly();
 
         return Mail::mailer($name);
+    }
+
+    public function forInvitation(string $organizationId): Mailer
+    {
+        $configuration = $this->configurationFor($organizationId);
+        $default = Config::string('mail.default');
+
+        if (app()->isProduction()
+            && in_array(Config::get("mail.mailers.{$default}.transport"), ['log', 'array'], true)
+            && $configuration === null) {
+            throw ValidationException::withMessages([
+                'mail' => ['Configurez et activez le serveur SMTP de l’organisation avant d’envoyer une invitation.'],
+            ]);
+        }
+
+        return $this->buildMailer($configuration);
     }
 
     /**

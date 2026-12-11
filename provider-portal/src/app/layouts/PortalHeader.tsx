@@ -4,6 +4,7 @@ import { useAuth } from '@/app/auth/useAuth'
 import { Button } from '@/shared/components/ui/button'
 
 import { Breadcrumbs } from './Breadcrumbs'
+import { MobileAppDownloads } from './MobileAppDownloads'
 import { UserMenu } from './UserMenu'
 
 /**
@@ -28,6 +29,7 @@ export function PortalHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
           </span>
         </div>
       )}
+      <MobileAppDownloads />
       <UserMenu />
     </header>
   )

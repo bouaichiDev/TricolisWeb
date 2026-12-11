@@ -32,6 +32,40 @@ CORS_ALLOWED_ORIGINS=https://tricolis.bouaichibadr.com,https://tricolis-client.b
 Après le déploiement, vérifier les pages de connexion en HTTPS, puis la
 connexion avec un compte de chaque portail et les liens d'invitation.
 
+### Versions Android
+
+Le menu « Application mobile » du back-office et du portail fournisseur lit
+`GET /api/v1/mobile-app/releases`. Le workflow
+`.github/workflows/publish-mobile-apk.yml` tourne uniquement lors d'un push sur
+`main` qui modifie `mobile/**`. Après les contrôles mobiles, Expo Build produit
+un APK Android signé avec le profil `apk-production`. Le workflow vérifie sa
+signature et l'ajoute au manifeste sur le VPS.
+
+Pour activer le workflow, lier l'application au projet Expo, configurer sa clé
+Android une fois dans Expo Build et inscrire un jeton Expo dans le secret
+GitHub Actions `EXPO_TOKEN`. Le workflow réutilise les quatre secrets SSH du
+déploiement VPS. La clé Android doit rester la même pour les mises à jour des
+installations existantes. Expo incrémente le numéro de build de chaque APK.
+
+Le manifeste `/var/www/tricolisba/storage/app/private/mobile-app/releases.json`
+est conservé entre les déploiements. Il peut aussi référencer des APK signés
+déjà publiés. Exemple de structure :
+
+```json
+[
+  {
+    "version": "1.0.0",
+    "releasedAt": "2026-12-11",
+    "url": "https://telechargements.example/tricolis-1.0.0.apk"
+  }
+]
+```
+
+Les APK signés peuvent être hébergés dans
+`/var/www/tricolisba/storage/app/public/mobile-app/` et servis via
+`https://tricolisba.bouaichibadr.com/storage/mobile-app/`. Les deux interfaces
+affichent les quatre versions les plus récentes du manifeste.
+
 ## 1. Préparer MySQL
 
 Générer un mot de passe fort :

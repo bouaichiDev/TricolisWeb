@@ -104,9 +104,9 @@ jobs:
             --exclude='.env' \
             --exclude='.git/' \
             --exclude='.github/' \
-            --exclude='frontend/' \
-            --exclude='customer-portal/' \
-            --exclude='provider-portal/' \
+            --exclude='/frontend/' \
+            --exclude='/customer-portal/' \
+            --exclude='/provider-portal/' \
             --exclude='node_modules/' \
             --exclude='vendor/' \
             --exclude='storage/' \

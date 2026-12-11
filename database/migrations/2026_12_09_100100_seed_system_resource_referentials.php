@@ -15,7 +15,7 @@ return new class extends Migration
         $seed = app(SeedSystemResourceReferentials::class);
 
         DB::table('organizations')->orderBy('id')->pluck('id')
-            ->each(fn (string $organizationId) => $seed->execute($organizationId));
+            ->each(fn (string $organizationId) => $seed->seedUnits($organizationId));
     }
 
     public function down(): void

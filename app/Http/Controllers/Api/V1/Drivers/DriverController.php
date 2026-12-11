@@ -17,6 +17,7 @@ use App\Modules\Drivers\Actions\UpdateDriverAction;
 use App\Modules\Drivers\DTOs\CreateDriverData;
 use App\Modules\Drivers\DTOs\UpdateDriverData;
 use App\Modules\Drivers\Exceptions\DriverStillInTeam;
+use App\Modules\Drivers\Exceptions\DriverStillInTourCrew;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Drivers\Queries\DriverListQuery;
 use App\Shared\Http\Responses\ApiResponse;
@@ -121,7 +122,7 @@ class DriverController extends Controller
 
         try {
             $action->execute($driver, $this->auditContext($request, $organizationId));
-        } catch (DriverStillInTeam $exception) {
+        } catch (DriverStillInTeam|DriverStillInTourCrew $exception) {
             return ApiResponse::error($exception->getMessage(), 409);
         }
 

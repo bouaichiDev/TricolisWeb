@@ -5,6 +5,7 @@ use App\Modules\Agencies\Models\Depot;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
+use App\Modules\Resources\Models\HandlingEquipment;
 
 beforeEach(function (): void {
     $this->seed();
@@ -85,6 +86,16 @@ it('refuses to delete a depot that is a home depot', function (): void {
     ($this->api)()->deleteJson("/api/v1/agencies/{$this->agency->id}/depots/{$this->north->id}")
         ->assertStatus(409)
         ->assertJsonPath('message', 'Ce dépôt est le dépôt de rattachement de 2 ressource(s).');
+
+    $this->assertDatabaseHas('depots', ['id' => $this->north->id]);
+});
+
+it('refuses to delete the depot of a piece of handling equipment', function (): void {
+    HandlingEquipment::factory()->forOrganization($this->organization)->create(['depot_id' => $this->north->id]);
+
+    ($this->api)()->deleteJson("/api/v1/agencies/{$this->agency->id}/depots/{$this->north->id}")
+        ->assertStatus(409)
+        ->assertJsonPath('message', 'Ce dépôt est le dépôt de rattachement de 1 ressource(s).');
 
     $this->assertDatabaseHas('depots', ['id' => $this->north->id]);
 });

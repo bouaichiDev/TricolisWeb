@@ -8,6 +8,7 @@ use App\Modules\Planning\Actions\RecalculateTourRoute;
 use App\Modules\Planning\Services\ConfirmedContent;
 use App\Modules\Tours\DTOs\TourLoadFigures;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourCapacity;
 use App\Modules\Tours\Services\TourLoad;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -41,6 +42,8 @@ class TourListResource extends JsonResource
         /** @var array<string, TourLoadFigures> charges de la page, calculées d'un coup */
         private readonly array $loads = [],
         private readonly array $stopLoads = [],
+        /** @var array<string, array<string, string>> capacités réelles de la page ({@see TourCapacity::many}) */
+        private readonly array $capacities = [],
     ) {
         parent::__construct($resource);
     }
@@ -154,7 +157,7 @@ class TourListResource extends JsonResource
             // Ce que le vehicule peut porter, pour signaler un depassement sans
             // ouvrir sa fiche. Nul tant qu'aucun vehicule n'est affecte.
             // Celle de l'ensemble roulant : véhicule et remorques attelées.
-            'vehicleCapacity' => $this->whenLoaded('vehicle', fn (): ?array => CombinationPayload::capacity($this->resource)),
+            'vehicleCapacity' => $this->whenLoaded('vehicle', fn (): ?array => CombinationPayload::capacity($this->resource, $this->capacities[$this->id] ?? null)),
             // Nombre de commandes distinctes, calcule sur les arrets deja
             // charges : `tours` n'en porte pas le compte, et l'ajouter en base
             // donnerait un total de plus a tenir a jour a chaque mouvement.

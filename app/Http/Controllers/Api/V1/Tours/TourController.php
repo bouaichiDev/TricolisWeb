@@ -22,6 +22,7 @@ use App\Modules\Tours\DTOs\CreateTourData;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Queries\TourListQuery;
+use App\Modules\Tours\Services\TourCapacity;
 use App\Modules\Tours\Services\TourLoad;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -56,6 +57,7 @@ class TourController extends Controller
         $planners = app(DraftOwnership::class)->namedFor($paginator->items());
         $holders = app(TourReservation::class)->holdersOf($paginator->items());
         $loads = app(TourLoad::class)->forTours(collect($paginator->items()));
+        $capacities = app(TourCapacity::class)->many($paginator->items());
 
         $confirmed = app(ConfirmedContent::class);
         $wanted = $request->boolean('includePending');
@@ -84,6 +86,7 @@ class TourController extends Controller
                 $reveals($t),
                 $loads,
                 $stopLoads[$t->id] ?? [],
+                $capacities,
             ),
         ), $meta);
     }

@@ -55,7 +55,7 @@ it('sums the capacity of the whole combination in the schedule input', function 
 
     $input = app(TourScheduleInputs::class)->for($this->tour->fresh());
 
-    expect($input->capacity)->toBe(['weightKg' => 1500.0, 'volumeM3' => 15.0]);
+    expect($input->capacity)->toBe(['weightKg' => '1500.0000', 'volumeM3' => '15.0000']);
 });
 
 it('périme l’estimé quand une remorque est attelée', function (): void {

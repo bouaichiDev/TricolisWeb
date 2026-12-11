@@ -12,6 +12,7 @@ use App\Modules\Tours\Actions\UpdateTourAction;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourCapacity;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Tout est vérifié sous verrou — ressources d'abord, tournée ensuite, dans le
  * même ordre que la désactivation d'une ressource — puis confié à
  * `UpdateTourAction`, qui audite. Deux affectations simultanées du même
- * chauffeur ne passent pas toutes les deux.
+ * chauffeur ne passent pas toutes les deux. La capacité jugée est celle de
+ * l'ensemble roulant avec le nouveau véhicule, engins retranchés.
  *
  * @phpstan-type Input array{driverId?: string|null, vehicleId?: string|null}
  */
@@ -35,6 +37,7 @@ final readonly class AssignProviderTourResources
         private ProviderTourScope $tours,
         private ProviderResourceScope $resources,
         private UpdateTourAction $update,
+        private TourCapacity $capacity,
     ) {}
 
     /**
@@ -62,7 +65,7 @@ final readonly class AssignProviderTourResources
                     $this->fail('vehicleId', 'Ce véhicule est déjà affecté à une tournée sur ce créneau.');
                 }
 
-                if ((float) $vehicle->payload_capacity < (float) $tour->total_weight || (float) $vehicle->volume_capacity < (float) $tour->total_volume) {
+                if (! $this->fits($tour, $vehicle)) {
                     $this->fail('vehicleId', 'La capacité de ce véhicule est insuffisante pour cette tournée.');
                 }
             }
@@ -76,6 +79,19 @@ final readonly class AssignProviderTourResources
 
             return $this->update->execute($tour, UpdateTourData::fromValidated($attributes), $context);
         });
+    }
+
+    /**
+     * La tournée chargée tient-elle dans sa capacité réelle avec ce véhicule ({@see TourCapacity} : ensemble roulant
+     * attelé, engins retranchés) ? Comparé en bcmath ; une capacité inconnue vaut zéro.
+     */
+    private function fits(Tour $tour, Vehicle $vehicle): bool
+    {
+        $candidate = $tour->withoutRelations()->setAttribute('vehicle_id', $vehicle->id)->setRelation('vehicle', $vehicle);
+        $capacity = $this->capacity->of($candidate);
+
+        return bccomp($capacity['kg'] ?? '0', (string) ($tour->total_weight ?? '0'), 4) >= 0
+            && bccomp($capacity['m3'] ?? '0', (string) ($tour->total_volume ?? '0'), 4) >= 0;
     }
 
     /**

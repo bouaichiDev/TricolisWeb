@@ -8,6 +8,7 @@ use App\Modules\Fleet\DTOs\CombinationSpec;
 use App\Modules\Fleet\Services\RollingCombination;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\DepartedResources;
+use App\Modules\Tours\Services\TourCapacity;
 
 /**
  * Capacités et dimensions de l'ensemble roulant d'une tournée, en JSON.
@@ -30,12 +31,26 @@ final class CombinationPayload
             $tour->trailers->map(static fn ($trailer) => DepartedResources::overlay($trailer, $snapshots)));
     }
 
-    /** @return array{weight: string, volume: string, pallets: int}|null */
-    public static function capacity(Tour $tour): ?array
+    /**
+     * Capacité réelle de la tournée ({@see TourCapacity} : ensemble roulant moins les engins), pour la colonne de
+     * la liste ; nulle sans véhicule. Une capacité inconnue vaut zéro, comme avant.
+     *
+     * @param  array<string, string>|null  $capacities  déjà calculées pour la page (`TourCapacity::many`)
+     * @return array{weight: string, volume: string, pallets: int}|null
+     */
+    public static function capacity(Tour $tour, ?array $capacities = null): ?array
     {
-        $spec = self::spec($tour);
+        if ($tour->vehicle === null) {
+            return null;
+        }
 
-        return $spec === null ? null : ['weight' => $spec->payloadKg, 'volume' => $spec->volumeM3, 'pallets' => $spec->pallets];
+        $capacities ??= app(TourCapacity::class)->of($tour);
+
+        return [
+            'weight' => $capacities['kg'] ?? '0.0000',
+            'volume' => $capacities['m3'] ?? '0.0000',
+            'pallets' => (int) ($capacities['pallet'] ?? 0),
+        ];
     }
 
     /** @return array<string, mixed>|null */

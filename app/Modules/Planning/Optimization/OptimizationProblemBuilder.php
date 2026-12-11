@@ -96,7 +96,9 @@ final readonly class OptimizationProblemBuilder
             windows: $windows,
             deltas: $deltas,
             initialLoad: $initial,
-            capacity: [$input->capacity['weightKg'] ?? null, $input->capacity['volumeM3'] ?? null],
+            // L'optimiseur compte en nombres : la capacité réelle n'y sert qu'à pénaliser une surcharge.
+            capacity: array_map(static fn (?string $value): ?float => $value === null ? null : (float) $value,
+                [$input->capacity['weightKg'] ?? null, $input->capacity['volumeM3'] ?? null]),
             precedence: array_values(array_unique($precedence, SORT_REGULAR)),
             locked: $locked,
             breakAfterSeconds: $input->breakAfterSeconds,

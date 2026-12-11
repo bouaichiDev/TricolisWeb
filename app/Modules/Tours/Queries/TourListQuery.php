@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Tours\ListTourRequest;
 use App\Modules\Planning\Actions\RecalculateTourRoute;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourResourceSnapshot;
+use App\Modules\Tours\Services\TourCapacity;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -62,9 +63,13 @@ final readonly class TourListQuery
                 // depasse.
                 'vehicle:id,code,registration_number,payload_capacity,volume_capacity,pallet_capacity',
                 'trailers',
+                // La colonne de capacité est la capacité réelle ({@see TourCapacity}) : engins retranchés.
+                'handlingEquipment',
                 // Une tournée partie montre la capacité figée au départ : une requête pour la page,
-                // limitée à l'ensemble roulant (seul lu par la colonne de capacité).
-                'resourceSnapshots' => fn ($snapshots) => $snapshots->whereIn('role', [TourResourceSnapshot::ROLE_VEHICLE, TourResourceSnapshot::ROLE_TRAILER]),
+                // limitée à ce que lit la colonne de capacité (ensemble roulant et engins).
+                'resourceSnapshots' => fn ($snapshots) => $snapshots->whereIn('role', [
+                    TourResourceSnapshot::ROLE_VEHICLE, TourResourceSnapshot::ROLE_TRAILER, TourResourceSnapshot::ROLE_HANDLING_EQUIPMENT,
+                ]),
             ])
             ->withCount(['stops', 'periods']);
 

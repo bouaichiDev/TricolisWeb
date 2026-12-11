@@ -149,7 +149,7 @@ it('signale une charge au-delà de la capacité du véhicule', function (): void
 
     $alert = collect(($this->compute)($tour)['alerts'])->firstWhere('code', 'capacity_exceeded');
 
-    expect($alert)->toMatchArray(['dimension' => 'weightKg', 'load' => 150.0, 'capacity' => 100.0]);
+    expect($alert)->toMatchArray(['dimension' => 'weightKg', 'load' => 150.0, 'capacity' => '100.0000']);
 });
 
 it('n’invente rien pour un arrêt sans coordonnées', function (): void {

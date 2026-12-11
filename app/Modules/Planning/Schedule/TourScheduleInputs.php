@@ -13,6 +13,7 @@ use App\Modules\Planning\Services\GeocodingService;
 use App\Modules\Planning\TomTom\VehicleParameters;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Services\TourCapacity;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
@@ -24,7 +25,9 @@ use DateTimeInterface;
  * - heure de départ : `planned_start_at`, **heure murale** de l'organisation
  *   (saisie comme une heure du lieu, rendue avec `+00:00`) : on relit ses chiffres
  *   dans le fuseau de l'organisation. Même règle pour `requested_from/to` ;
- * - arrêts passés (`skipped`) ou annulés : hors trajet.
+ * - arrêts passés (`skipped`) ou annulés : hors trajet ;
+ * - capacité (alerte de surcharge, optimiseur) : la capacité réelle {@see TourCapacity}, engins retranchés,
+ *   en chaînes bcmath ; les paramètres physiques du calcul d'itinéraire restent ceux, bruts, de l'ensemble roulant.
  *
  * `$resolve` géocode au passage ce qui manque (calcul) ; sans lui, rien d'externe
  * n'est appelé (comparaison d'empreinte à la lecture).
@@ -33,7 +36,7 @@ final readonly class TourScheduleInputs
 {
     public const array EXCLUDED_STATUSES = ['skipped', 'cancelled'];
 
-    public function __construct(private DepotLocation $depots, private GeocodingService $geocoding) {}
+    public function __construct(private DepotLocation $depots, private GeocodingService $geocoding, private TourCapacity $capacity) {}
 
     public function for(Tour $tour, bool $resolve = false): ScheduleInput
     {
@@ -63,10 +66,7 @@ final readonly class TourScheduleInputs
             end: $end,
             stops: $stops->map(fn (TourStop $stop): ScheduleStop => $this->stop($stop, $tour, $timezone, $resolve))->all(),
             vehicleId: $vehicle?->id,
-            capacity: [
-                'weightKg' => (float) ($combination?->payloadKg ?? 0) > 0 ? (float) $combination->payloadKg : null,
-                'volumeM3' => (float) ($combination?->volumeM3 ?? 0) > 0 ? (float) $combination->volumeM3 : null,
-            ],
+            capacity: $this->capacity($tour, $vehicle !== null),
             load: [
                 'weightKg' => (float) $tour->total_weight > 0 ? (float) $tour->total_weight : null,
                 'volumeM3' => (float) $tour->total_volume > 0 ? (float) $tour->total_volume : null,
@@ -75,6 +75,20 @@ final readonly class TourScheduleInputs
             breakSeconds: max(0, (int) config('mobile.breaks.duration_minutes', 45)) * 60,
             vehicleParameters: VehicleParameters::forCombination($combination),
         );
+    }
+
+    /**
+     * Capacité réelle, sur une copie sans relation (relue, comme l'ensemble roulant) ; une valeur nulle ou absente
+     * est inconnue, donc non contrôlée.
+     *
+     * @return array{weightKg: ?string, volumeM3: ?string}
+     */
+    private function capacity(Tour $tour, bool $hasVehicle): array
+    {
+        $capacities = $hasVehicle ? $this->capacity->of($tour->withoutRelations()) : [];
+        $known = static fn (?string $value): ?string => $value !== null && bccomp($value, '0', 4) > 0 ? $value : null;
+
+        return ['weightKg' => $known($capacities['kg'] ?? null), 'volumeM3' => $known($capacities['m3'] ?? null)];
     }
 
     /** Heure murale relue dans le fuseau de l'organisation. */

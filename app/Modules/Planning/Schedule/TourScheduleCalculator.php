@@ -72,7 +72,8 @@ final class TourScheduleCalculator
             $load = $input->load[$dimension] ?? null;
             $capacity = $input->capacity[$dimension] ?? null;
 
-            if ($load !== null && $capacity !== null && $load > $capacity) {
+            // Comparée en bcmath : la capacité est une chaîne à 4 décimales ({@see \App\Modules\Tours\Services\TourCapacity}).
+            if ($load !== null && $capacity !== null && bccomp(number_format((float) $load, 4, '.', ''), $capacity, 4) > 0) {
                 $alerts[] = ['code' => 'capacity_exceeded', 'stopId' => null, 'dimension' => $dimension, 'load' => $load, 'capacity' => $capacity];
             }
         }

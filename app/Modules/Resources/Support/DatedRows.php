@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Resources\Support;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 final class DatedRows
 {
     /**
-     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $sameElement  déjà limité à la ressource et à l’élément
+     * @param  Builder<Model>  $sameElement  déjà limité à la ressource et à l’élément
      */
     public static function assertNoOverlap(Builder $sameElement, ValidityPeriod $period, ?string $ignoreId, string $field): void
     {

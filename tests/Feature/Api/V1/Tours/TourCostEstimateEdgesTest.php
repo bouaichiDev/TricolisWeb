@@ -4,6 +4,7 @@ use App\Modules\Drivers\Models\Driver;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Tours\Enums\TourStopStatus;
+use App\Modules\Tours\Models\Tour;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/TourCostScenario.php';
@@ -85,7 +86,7 @@ it('requires resources.costs.view and the tour view permission', function (): vo
 });
 
 it('answers 404 for another organization’s tour', function (): void {
-    $foreign = \App\Modules\Tours\Models\Tour::factory()->create();
+    $foreign = Tour::factory()->create();
 
     estimate($this, $foreign)->assertNotFound();
 });

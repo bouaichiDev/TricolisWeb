@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Planning\Schedule;
 
+use App\Modules\Planning\TomTom\VehicleParameters;
 use Carbon\CarbonImmutable;
 
 /**
@@ -33,7 +34,7 @@ final readonly class ScheduleInput
         public array $load,
         public int $breakAfterSeconds,
         public int $breakSeconds,
-        /** Paramètres véhicule TomTom ({@see \App\Modules\Planning\TomTom\VehicleParameters}). */
+        /** Paramètres véhicule TomTom ({@see VehicleParameters}). */
         public array $vehicleParameters = [],
     ) {}
 

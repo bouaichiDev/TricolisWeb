@@ -20,5 +20,4 @@ final class EntryMode
     {
         return ['nullable', 'string', Rule::in((array) config('mobile.depot.entry_modes'))];
     }
-
 }

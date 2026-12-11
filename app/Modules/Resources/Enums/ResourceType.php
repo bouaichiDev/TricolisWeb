@@ -9,6 +9,7 @@ use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Resources\Models\HandlingEquipment;
 use App\Shared\Database\MorphMap;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Les quatre familles de ressources : une personne et trois moyens de transport.
@@ -24,7 +25,7 @@ enum ResourceType: string
     /**
      * Classe Eloquent du modèle de ce type de ressource.
      *
-     * @return class-string<\Illuminate\Database\Eloquent\Model>
+     * @return class-string<Model>
      */
     public function modelClass(): string
     {

@@ -35,7 +35,7 @@ describe('dates du portail : le fuseau de l’organisation, quel que soit le nav
     const { formatDateTime } = await formatIn('Europe/Zurich')
 
     // 15:30 UTC = 16:30 à Casablanca (UTC+1), 17:30 à Zurich.
-    expect(formatDateTime('2026-10-12T15:30:00.000000Z')).toContain('16:30')
+    expect(formatDateTime('2026-07-12T15:30:00.000000Z')).toContain('16:30')
   })
 
   it('montre une heure planifiée telle que saisie', async () => {

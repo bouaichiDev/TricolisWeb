@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1\Fleet;
 
-use App\Modules\Fleet\Models\Vehicle;
 use App\Http\Resources\Api\V1\Agencies\HomeDepot;
+use App\Modules\Fleet\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

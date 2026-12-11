@@ -3,8 +3,10 @@
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Resources\Actions\SeedUnavailabilityReasons;
 use App\Modules\Resources\Models\ResourceUnavailability;
 use App\Modules\Tours\Enums\TourStatus;
+use App\Modules\Types\Actions\SeedSystemTypes;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EligibilityFixtures as F;
 use Tests\Support\UnavailabilityFixtures as U;
@@ -44,8 +46,8 @@ it('accepts the declaration when no tour is concerned', function (): void {
 
 it('refuses a reason from another organization', function (): void {
     $other = Organization::factory()->create();
-    app(\App\Modules\Types\Actions\SeedSystemTypes::class)->execute($other->id);
-    app(\App\Modules\Resources\Actions\SeedUnavailabilityReasons::class)->execute($other->id);
+    app(SeedSystemTypes::class)->execute($other->id);
+    app(SeedUnavailabilityReasons::class)->execute($other->id);
 
     ($this->post)(U::body($other, '2026-12-15T10:00:00+01:00', '2026-12-15T12:00:00+01:00'))
         ->assertUnprocessable()->assertJsonValidationErrors('reasonId');
@@ -92,7 +94,7 @@ it('updates the period, the reason and the comment', function (): void {
 it('lists the unavailabilities of the resource only', function (): void {
     ($this->post)(($this->day)('10:00:00', '12:00:00'))->assertCreated();
     $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
-        ->getJson("/api/v1/resources/vehicle/".F::vehicle($this->organization)->id."/unavailabilities")->assertOk()->assertJsonCount(0, 'data');
+        ->getJson('/api/v1/resources/vehicle/'.F::vehicle($this->organization)->id.'/unavailabilities')->assertOk()->assertJsonCount(0, 'data');
 });
 
 it('answers 404 for a foreign or unknown resource', function (): void {

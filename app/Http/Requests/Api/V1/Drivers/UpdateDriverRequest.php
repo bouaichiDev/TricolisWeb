@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Drivers;
 
-use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Contacts\Models\Contact;
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Providers\Models\Provider;
 use App\Shared\Http\Rules\BelongsToActiveOrganization;
 use App\Shared\Http\Rules\ExistsInStatusReferential;

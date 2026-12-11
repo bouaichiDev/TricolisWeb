@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Organizations\Models\OrganizationUser;
+use App\Modules\Resources\Enums\ResourceType;
+use App\Modules\Resources\Queries\ResourceDayQuery;
 use App\Modules\Tours\Enums\TourStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -166,13 +168,13 @@ it('answers 30 drivers with schedule, unavailability and tour in at most 4 queri
         A::slot($this->organization, $driver, 2, '07:00', '17:00');
         A::unavailable($this->organization, $driver, '2026-12-15 09:00:00', '2026-12-15 10:00:00');
     }
-    $query = app(App\Modules\Resources\Queries\ResourceDayQuery::class);
+    $query = app(ResourceDayQuery::class);
     $timezone = 'Europe/Paris';
     $organizationId = $this->organization->id;
 
     DB::flushQueryLog();
     DB::enableQueryLog();
-    $all = $query->forDay(App\Modules\Resources\Enums\ResourceType::Driver, $organizationId, CarbonImmutable::parse('2026-12-15', $timezone), $timezone);
+    $all = $query->forDay(ResourceType::Driver, $organizationId, CarbonImmutable::parse('2026-12-15', $timezone), $timezone);
     $count = count(DB::getQueryLog());
 
     $rows = array_values(array_filter($all, fn (array $row): bool => $row['workSlots'] !== []));

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Resources\Api\V1\Drivers;
 
 use App\Http\Resources\Api\V1\Addresses\AddressResource;
+use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use App\Http\Resources\Api\V1\Contacts\ContactResource;
 use App\Http\Resources\Api\V1\Identity\UserCompactResource;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
 use App\Modules\Drivers\Models\Driver;
-use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

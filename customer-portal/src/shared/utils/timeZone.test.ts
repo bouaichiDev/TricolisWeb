@@ -38,10 +38,9 @@ describe('le fuseau de l’organisation, pas celui du navigateur', () => {
     expect(organizationDay(new Date('2026-03-01T23:30:00Z'))).toBe('2026-03-01')
   })
 
-  it('passe les changements d’heure de 2026 : 22 mars, 25 octobre', () => {
+  it('passe le changement d’heure du 22 mars 2026 à Casablanca', () => {
     expect(formatMoment('2026-03-22T01:59:00Z', 'fr-CH', TIME)).toBe('01:59')
     expect(formatMoment('2026-03-22T02:43:41Z', 'fr-CH', TIME)).toBe('03:43')
-    expect(formatMoment('2026-10-24T22:30:00Z', 'fr-CH', TIME)).toBe('23:30')
   })
 
   it('suit un autre fuseau d’organisation', () => {

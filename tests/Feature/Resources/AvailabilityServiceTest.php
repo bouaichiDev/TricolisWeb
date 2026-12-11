@@ -2,9 +2,12 @@
 
 use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Resources\Services\Availability;
+use App\Modules\Resources\Services\TourWindow;
+use App\Modules\Types\Models\TypeItem;
 use Carbon\CarbonImmutable;
 use Tests\Support\AvailabilityFixtures as A;
 use Tests\Support\EligibilityFixtures as F;
+use Tests\Support\UnavailabilityFixtures;
 
 // Mardi 2026-12-15, organisation en Europe/Paris (UTC+1) ; le 14 est un lundi.
 beforeEach(function (): void {
@@ -49,7 +52,7 @@ it('stays available across the spring DST change in Zurich', function (): void {
     $this->organization->update(['timezone' => 'Europe/Zurich']);
     A::slot($this->organization, $this->vehicle, 7, '07:00', '17:00');
     $tour = F::tour($this->organization, ['tour_date' => '2026-03-29', 'planned_start_at' => '2026-03-29 08:00:00', 'planned_end_at' => '2026-03-29 16:00:00']);
-    [$from, $to] = App\Modules\Resources\Services\TourWindow::of($tour);
+    [$from, $to] = TourWindow::of($tour);
 
     expect(($this->check)($from, $to)->available)->toBeTrue()
         ->and(($this->check)($from, $to->setTime(17, 30))->available)->toBeFalse();
@@ -60,7 +63,7 @@ it('reports a non-cancelled unavailability with its reason name', function (): v
 
     $result = ($this->check)(($this->at)('08:00'), ($this->at)('11:00'));
 
-    expect($result->conflicts)->toBe([['kind' => 'unavailable', 'label' => App\Modules\Types\Models\TypeItem::find(Tests\Support\UnavailabilityFixtures::reason($this->organization)->id)->name, 'from' => '2026-12-15T10:00:00+01:00', 'to' => '2026-12-15T11:00:00+01:00']])
+    expect($result->conflicts)->toBe([['kind' => 'unavailable', 'label' => TypeItem::find(UnavailabilityFixtures::reason($this->organization)->id)->name, 'from' => '2026-12-15T10:00:00+01:00', 'to' => '2026-12-15T11:00:00+01:00']])
         ->and(($this->check)(($this->at)('13:00'), ($this->at)('14:00'))->available)->toBeTrue();
 });
 

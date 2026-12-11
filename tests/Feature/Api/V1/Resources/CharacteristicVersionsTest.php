@@ -1,12 +1,15 @@
 <?php
 
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Fleet\Actions\UpdateVehicleAction;
+use App\Modules\Fleet\DTOs\UpdateVehicleData;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Resources\Models\ResourceCharacteristicVersion;
 use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Modules\Resources\Support\BackfillCharacteristicVersions;
+use App\Shared\Support\AuditContext;
 use Carbon\Carbon;
 use Database\Seeders\DemoProviderPortalSeeder;
 use Tests\Support\ProviderPortal;
@@ -135,9 +138,9 @@ it('snapshots the locked row, not a stale model bound before the transaction', f
     $stale = Vehicle::findOrFail($vehicle->id);
     Vehicle::whereKey($vehicle->id)->update(['payload_capacity' => 2500]); // l’autre écriture, validée entre-temps
 
-    $data = App\Modules\Fleet\DTOs\UpdateVehicleData::fromValidated(['palletCapacity' => 8]);
-    app(App\Modules\Fleet\Actions\UpdateVehicleAction::class)
-        ->execute($stale, $data, new App\Shared\Support\AuditContext($this->organization->id, $this->user, null));
+    $data = UpdateVehicleData::fromValidated(['palletCapacity' => 8]);
+    app(UpdateVehicleAction::class)
+        ->execute($stale, $data, new AuditContext($this->organization->id, $this->user, null));
 
     $version = ($this->versions)('vehicle', $vehicle->id)->last();
     expect((float) $version->characteristics['payload_capacity'])->toBe(2500.0)

@@ -4,7 +4,6 @@ use App\Modules\Drivers\Enums\TeamRole;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Drivers\Models\Team;
 use App\Modules\Drivers\Models\TeamMember;
-use App\Modules\Organizations\Models\Organization;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use Illuminate\Support\Facades\DB;

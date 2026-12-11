@@ -4,8 +4,8 @@ use App\Modules\Drivers\Models\Driver;
 use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\Organization;
-use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Resources\Enums\ResourceType;
+use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Resources\Services\ResourceResolver;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 

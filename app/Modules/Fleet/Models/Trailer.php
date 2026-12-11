@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Fleet\Models;
 
+use App\Modules\Agencies\Models\Depot;
 use App\Modules\Fleet\Enums\CouplingType;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\Types\Models\TypeItem;
-use App\Modules\Agencies\Models\Depot;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;

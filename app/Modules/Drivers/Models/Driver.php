@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Drivers\Models;
 
 use App\Modules\Addresses\Models\Address;
+use App\Modules\Agencies\Models\Depot;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Providers\Models\Provider;
-use App\Modules\Agencies\Models\Depot;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;

@@ -15,10 +15,12 @@ use App\Modules\Orders\Events\OrderCreated;
 use App\Modules\Orders\Events\OrderStatusChanged;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
+use App\Modules\Orders\Models\OrderServicePackage;
 use App\Modules\PackageAnomalies\Listeners\SettleRegularization;
 use App\Modules\PackageAnomalies\Services\RegularizationApprovalGuard;
 use App\Modules\PackageAnomalies\Services\RegularizationLedger;
 use App\Modules\PackageAnomalies\Services\RegularizationOrigin;
+use App\Modules\Packages\Models\Package;
 use App\Modules\ProviderPortal\Services\CurrentProviderContext;
 use App\Modules\ProviderPortal\Services\ProviderStatusLabels;
 use App\Modules\Statuses\Services\DefaultStatuses;
@@ -109,7 +111,7 @@ class AppServiceProvider extends ServiceProvider
         // Phase 6 : le statut part aussi vers les systèmes clients abonnés
         // (REST Push), par un ExportJob mis en file après commit.
         Event::listen(OrderStatusChanged::class, [OrderStatusExportTrigger::class, 'handle']);
-        foreach ([OrderService::class, \App\Modules\Orders\Models\OrderServicePackage::class, \App\Modules\Packages\Models\Package::class] as $model) {
+        foreach ([OrderService::class, OrderServicePackage::class, Package::class] as $model) {
             Event::listen('eloquent.updated: '.$model, [OrderStatusExportTrigger::class, 'detailChanged']);
         }
         // Phase 8 : `/up` vérifie aussi la base, le disque privé et le cache.

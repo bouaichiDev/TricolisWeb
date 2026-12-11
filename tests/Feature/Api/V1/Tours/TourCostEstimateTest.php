@@ -1,7 +1,9 @@
 <?php
 
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
+use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Tours\Enums\TourStopStatus;
 
 require_once __DIR__.'/TourCostScenario.php';
@@ -65,8 +67,8 @@ it('applies the rate valid on the tour date when it changes on the 1st of the mo
 
 it('counts crew, trailers and handling equipment', function (): void {
     $crew = Driver::factory()->forOrganization($this->organization)->create();
-    $trailer = \App\Modules\Fleet\Models\Trailer::factory()->forOrganization($this->organization)->create();
-    $equipment = \App\Modules\Resources\Models\HandlingEquipment::factory()->forOrganization($this->organization)->create();
+    $trailer = Trailer::factory()->forOrganization($this->organization)->create();
+    $equipment = HandlingEquipment::factory()->forOrganization($this->organization)->create();
     linkRow('tour_crew_members', ['tour_id' => $this->tour->id, 'driver_id' => $crew->id, 'role' => 'helper']);
     linkRow('tour_trailers', ['tour_id' => $this->tour->id, 'trailer_id' => $trailer->id, 'position' => 1]);
     linkRow('tour_handling_equipment', ['tour_id' => $this->tour->id, 'handling_equipment_id' => $equipment->id]);

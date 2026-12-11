@@ -67,7 +67,7 @@ final readonly class TourScopeGuard
     }
 
     /**
-     * Mêmes contrôles d'organisation et de fournisseur que {@see driver()},
+     * Mêmes contrôles d'organisation et de fournisseur que {@see Driver()},
      * sans refuser l'aide-chauffeur : il peut faire partie de l'équipage.
      */
     public function crewMember(string $driverId, ?string $providerId, string $organizationId): Driver

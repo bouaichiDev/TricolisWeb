@@ -5,6 +5,7 @@ use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Resources\Models\HandlingEquipment;
+use App\Modules\Resources\Models\MeasurementUnit;
 use App\Modules\Resources\Models\Qualification;
 use Carbon\Carbon;
 
@@ -63,7 +64,7 @@ it('reads a vehicle before and after its capacity change', function (): void {
 
 it('adds the dated capacity rows valid on the date to the versioned columns', function (): void {
     historyScenario($this);
-    $unit = App\Modules\Resources\Models\MeasurementUnit::where('organization_id', $this->organization->id)->where('code', 'hour')->firstOrFail();
+    $unit = MeasurementUnit::where('organization_id', $this->organization->id)->where('code', 'hour')->firstOrFail();
     ($this->api)()->postJson("/api/v1/resources/vehicle/{$this->vehicle->id}/capacities", [
         'unitId' => $unit->id, 'value' => 9, 'validFrom' => '2027-01-01',
     ])->assertCreated();

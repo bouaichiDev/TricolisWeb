@@ -62,6 +62,21 @@ class VehicleFactory extends Factory
         return $this->state(fn (): array => ['provider_id' => null]);
     }
 
+    /** Véhicule porteur de 19 t avec ses dimensions, tel que TomTom les attend. */
+    public function withCharacteristics(): static
+    {
+        return $this->state(fn (): array => [
+            'license_category' => 'C',
+            'gross_weight_kg' => 19000,
+            'axle_weight_kg' => 11500,
+            'length_m' => '9.50',
+            'width_m' => '2.55',
+            'height_m' => '3.80',
+            'floor_length_m' => '7.20',
+            'coupling_type' => 'pin',
+        ]);
+    }
+
     public function ofType(TypeItem $type): static
     {
         return $this->state(fn (): array => [

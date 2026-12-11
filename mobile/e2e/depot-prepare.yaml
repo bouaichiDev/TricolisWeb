@@ -1,0 +1,65 @@
+# Un agent de dépôt ouvre la tournée du jour T-JOUR, scanne l'emplacement A-01
+# (filtre), prépare B-1 d'un scan, coupe le réseau, signale B-2 endommagé avec
+# commentaire (en attente), rétablit le réseau et synchronise. Préalable :
+# depot-store.yaml (B-1 et B-2 rangés en A-01).
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- tapOn:
+    id: "open-tours"
+- tapOn:
+    id: "tour-T-JOUR"
+- tapOn:
+    id: "scan-field"
+- inputText: "A-01"
+- pressKey: Enter
+- assertVisible: "Emplacement A-01 : seuls ses colis sont affichés"
+- inputText: "B-1"
+- pressKey: Enter
+- assertVisible: "En attente d’envoi"
+- setAirplaneMode: enabled
+- tapOn: "Tout afficher"
+- hideKeyboard
+- tapOn:
+    id: "line-B-2"
+- tapOn:
+    id: "status-damaged"
+- tapOn:
+    id: "prepare-comment"
+- inputText: "Coin abime"
+- tapOn:
+    id: "prepare-save"
+- assertVisible: "1 colis signalé"
+- setAirplaneMode: disabled
+- hideKeyboard
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000

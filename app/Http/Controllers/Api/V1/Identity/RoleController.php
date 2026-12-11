@@ -49,7 +49,19 @@ class RoleController extends Controller
         $org = $this->requireOrganizationId();
         $this->authorize('viewAny', [Role::class, $org]);
 
+        // Les rôles des portails ne se mêlent pas aux rôles internes : ils ne
+        // sortent que sur demande (`?scope=customer`, `?scope=provider`), pour
+        // les écrans où le transporteur règle l'accès de ses clients et de ses
+        // fournisseurs.
         $query = Role::with('permissions');
+        $portals = [RoleScope::CUSTOMER->value, RoleScope::PROVIDER->value];
+        $requested = $request->query('scope');
+
+        if (in_array($requested, $portals, true)) {
+            $query->where('scope', $requested);
+        } else {
+            $query->where(fn ($builder) => $builder->whereNull('scope')->orWhereNotIn('scope', $portals));
+        }
 
         if ($this->platform->isPlatformAdmin($request->user())) {
             $query->where(fn ($builder) => $builder->where('organization_id', $org)->orWhereNull('organization_id'));

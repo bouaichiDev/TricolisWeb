@@ -90,7 +90,7 @@ class OrganizationPolicy extends BaseOrganizationPolicy
 
     private function isOwner(User $user, string $organizationId): bool
     {
-        return OrganizationUser::where('organization_id', $organizationId)
+        return OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $user->id)
             ->where('is_owner', true)
             ->exists();

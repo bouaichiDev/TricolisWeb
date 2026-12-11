@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Planning\Services;
 
 use App\Modules\Addresses\Models\Address;
+use App\Modules\Planning\TomTom\TomTomAccounts;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -35,7 +36,7 @@ final readonly class BatchGeocoder
     /** Appels simultanés : assez pour aller vite, pas assez pour saturer le service. */
     private const int CONCURRENCY = 8;
 
-    public function __construct(private GeocodingService $geocoding) {}
+    public function __construct(private GeocodingService $geocoding, private TomTomAccounts $tomtom) {}
 
     /**
      * @param  iterable<Address>  $addresses
@@ -54,6 +55,19 @@ final readonly class BatchGeocoder
             } else {
                 $todo[] = $address;
             }
+        }
+
+        // TomTom : un appel à la fois, sous sa limite de débit, dans le même budget.
+        if ($todo !== [] && $this->tomtom->for($organizationId, GeocodingService::CONFIGURATION_CODE) !== null) {
+            $deadline = microtime(true) + $budgetSeconds;
+
+            foreach ($todo as $address) {
+                $outcome = microtime(true) >= $deadline ? 'pending'
+                    : ($this->geocoding->locate($address, $organizationId) ? 'located' : 'unlocated');
+                $result[$outcome]++;
+            }
+
+            return $result;
         }
 
         $configuration = $todo === [] ? null : $this->geocoding->configurationFor($organizationId);

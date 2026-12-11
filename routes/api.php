@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Addresses\AddressContactController;
 use App\Http\Controllers\Api\V1\Addresses\AddressController;
 use App\Http\Controllers\Api\V1\Addresses\AddressLinkController;
+use App\Http\Controllers\Api\V1\Addresses\AddressValidationController;
 use App\Http\Controllers\Api\V1\Agencies\AgencyController;
 use App\Http\Controllers\Api\V1\Agencies\DepotController;
 use App\Http\Controllers\Api\V1\Audit\AuditLogController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\V1\Catalogs\CustomerCatalogItemController;
 use App\Http\Controllers\Api\V1\Claims\ClaimController;
 use App\Http\Controllers\Api\V1\Client\ClientIdentityController;
 use App\Http\Controllers\Api\V1\Client\ClientOrderController;
+use App\Http\Controllers\Api\V1\Client\ClientOrderImportController;
 use App\Http\Controllers\Api\V1\Communications\CommunicationAttachmentController;
 use App\Http\Controllers\Api\V1\Communications\CommunicationRuleController;
 use App\Http\Controllers\Api\V1\Communications\NotificationController;
@@ -29,16 +31,25 @@ use App\Http\Controllers\Api\V1\Communications\OrderCommunicationStateController
 use App\Http\Controllers\Api\V1\Contacts\ContactController;
 use App\Http\Controllers\Api\V1\Contacts\ContactLinkController;
 use App\Http\Controllers\Api\V1\Customers\CustomerController;
+use App\Http\Controllers\Api\V1\Customers\CustomerPortalUserController;
 use App\Http\Controllers\Api\V1\Customers\CustomerSiteController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardWidgetController;
+use App\Http\Controllers\Api\V1\DepotFlows\DepotFlowController;
+use App\Http\Controllers\Api\V1\Depots\DepotDockController;
+use App\Http\Controllers\Api\V1\Depots\DepotUserController;
 use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentLinkController;
+use App\Http\Controllers\Api\V1\Drivers\DriverActivityController;
 use App\Http\Controllers\Api\V1\Drivers\DriverController;
+use App\Http\Controllers\Api\V1\Drivers\DriverTimesController;
+use App\Http\Controllers\Api\V1\Drivers\TeamController;
 use App\Http\Controllers\Api\V1\Exports\ExportConfigurationController;
 use App\Http\Controllers\Api\V1\Exports\ExportJobController;
+use App\Http\Controllers\Api\V1\Fleet\TrailerController;
 use App\Http\Controllers\Api\V1\Fleet\VehicleController;
 use App\Http\Controllers\Api\V1\Identity\MemberPasswordController;
+use App\Http\Controllers\Api\V1\Identity\MobileDeviceController;
 use App\Http\Controllers\Api\V1\Identity\OrganizationUserController;
 use App\Http\Controllers\Api\V1\Identity\PermissionController;
 use App\Http\Controllers\Api\V1\Identity\RoleController;
@@ -48,8 +59,10 @@ use App\Http\Controllers\Api\V1\Identity\RoleMenuGroupController;
 use App\Http\Controllers\Api\V1\Identity\UserController;
 use App\Http\Controllers\Api\V1\Integrations\ApiConfigurationController;
 use App\Http\Controllers\Api\V1\Integrations\ImportConfigurationController;
+use App\Http\Controllers\Api\V1\Integrations\ImportConnectionController;
 use App\Http\Controllers\Api\V1\Integrations\ImportOrdersController;
 use App\Http\Controllers\Api\V1\Integrations\ImportPreviewController;
+use App\Http\Controllers\Api\V1\Integrations\ImportRunController;
 use App\Http\Controllers\Api\V1\Integrations\OrganizationApiConfigurationController;
 use App\Http\Controllers\Api\V1\Integrations\OrganizationMailConfigurationController;
 use App\Http\Controllers\Api\V1\Orders\OrderController;
@@ -62,13 +75,19 @@ use App\Http\Controllers\Api\V1\Orders\OrderServiceDeliveryNoteController;
 use App\Http\Controllers\Api\V1\Orders\OrderServicePackageController;
 use App\Http\Controllers\Api\V1\Orders\OrderStockPlanController;
 use App\Http\Controllers\Api\V1\Orders\ServiceController;
+use App\Http\Controllers\Api\V1\Orders\ServiceRequirementController;
 use App\Http\Controllers\Api\V1\Organizations\MenuController;
 use App\Http\Controllers\Api\V1\Organizations\OrganizationController;
 use App\Http\Controllers\Api\V1\Organizations\OrganizationLogoController;
 use App\Http\Controllers\Api\V1\Organizations\SubscriptionController;
+use App\Http\Controllers\Api\V1\Packages\LabelPrintController;
+use App\Http\Controllers\Api\V1\Packages\PackageAnomalyActionController;
+use App\Http\Controllers\Api\V1\Packages\PackageAnomalyController;
+use App\Http\Controllers\Api\V1\Packages\PackageBarcodeController;
 use App\Http\Controllers\Api\V1\Packages\PackageController;
 use App\Http\Controllers\Api\V1\Packages\PackageLineController;
 use App\Http\Controllers\Api\V1\Planning\PlanningPoolController;
+use App\Http\Controllers\Api\V1\Planning\ResourceAvailabilityController;
 use App\Http\Controllers\Api\V1\Platform\AccessRequestController;
 use App\Http\Controllers\Api\V1\Platform\ConfigurationController;
 use App\Http\Controllers\Api\V1\Pricing\FormulaController;
@@ -79,13 +98,29 @@ use App\Http\Controllers\Api\V1\Pricing\PriceRuleController;
 use App\Http\Controllers\Api\V1\Pricing\PricingVariableController;
 use App\Http\Controllers\Api\V1\ProofOfDelivery\ProofOfDeliveryController;
 use App\Http\Controllers\Api\V1\Providers\ProviderController;
+use App\Http\Controllers\Api\V1\Providers\ProviderPortalUserController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\ProviderSettlementLineController;
 use App\Http\Controllers\Api\V1\ProviderSettlements\SettleableServiceController;
+use App\Http\Controllers\Api\V1\Receptions\ExceptionalCreationController;
+use App\Http\Controllers\Api\V1\Receptions\ProvisionalPackageController;
+use App\Http\Controllers\Api\V1\Receptions\ReceptionController;
+use App\Http\Controllers\Api\V1\Receptions\ReceptionExceptionController;
+use App\Http\Controllers\Api\V1\Receptions\ReceptionPackageController;
+use App\Http\Controllers\Api\V1\Resources\HandlingEquipmentController;
+use App\Http\Controllers\Api\V1\Resources\MeasurementUnitController;
+use App\Http\Controllers\Api\V1\Resources\QualificationController;
+use App\Http\Controllers\Api\V1\Resources\ResourceCapacityController;
+use App\Http\Controllers\Api\V1\Resources\ResourceCostController;
+use App\Http\Controllers\Api\V1\Resources\ResourceHistoryController;
+use App\Http\Controllers\Api\V1\Resources\ResourceQualificationController;
+use App\Http\Controllers\Api\V1\Resources\UnavailabilityController;
+use App\Http\Controllers\Api\V1\Resources\WorkScheduleController;
 use App\Http\Controllers\Api\V1\Statuses\StatusController;
 use App\Http\Controllers\Api\V1\Statuses\StatusDefaultController;
 use App\Http\Controllers\Api\V1\Statuses\StatusPropagationController;
 use App\Http\Controllers\Api\V1\Statuses\StatusTransitionController;
+use App\Http\Controllers\Api\V1\Stock\StockAdjustmentRequestController;
 use App\Http\Controllers\Api\V1\Stock\StockBalanceController;
 use App\Http\Controllers\Api\V1\Stock\StockItemController;
 use App\Http\Controllers\Api\V1\Stock\StockLocationController;
@@ -93,13 +128,19 @@ use App\Http\Controllers\Api\V1\Stock\StockMovementController;
 use App\Http\Controllers\Api\V1\Stock\StockReservationController;
 use App\Http\Controllers\Api\V1\Templates\TemplateController;
 use App\Http\Controllers\Api\V1\Tours\TourController;
+use App\Http\Controllers\Api\V1\Tours\TourCostController;
+use App\Http\Controllers\Api\V1\Tours\TourCrewController;
+use App\Http\Controllers\Api\V1\Tours\TourHandlingEquipmentController;
+use App\Http\Controllers\Api\V1\Tours\TourOptimizationController;
 use App\Http\Controllers\Api\V1\Tours\TourPeriodAssignmentController;
 use App\Http\Controllers\Api\V1\Tours\TourPeriodController;
 use App\Http\Controllers\Api\V1\Tours\TourPlanningController;
 use App\Http\Controllers\Api\V1\Tours\TourRouteController;
+use App\Http\Controllers\Api\V1\Tours\TourRouteEstimateController;
 use App\Http\Controllers\Api\V1\Tours\TourStatusController;
 use App\Http\Controllers\Api\V1\Tours\TourStopController;
 use App\Http\Controllers\Api\V1\Tours\TourStopServiceController;
+use App\Http\Controllers\Api\V1\Tours\TourTrailerController;
 use App\Http\Controllers\Api\V1\Tracking\OrderPositionController;
 use App\Http\Controllers\Api\V1\Tracking\TrackingEventController;
 use App\Http\Controllers\Api\V1\Tracking\TrackingEventDefinitionController;
@@ -143,7 +184,7 @@ Route::prefix('auth')->name('auth.')->group(static function (): void {
         ->name('password.email');
     Route::post('reset-password', [PasswordResetController::class, 'reset'])->name('password.reset');
 
-    Route::middleware('auth:sanctum')->group(static function (): void {
+    Route::middleware(['auth:sanctum', 'internal.token'])->group(static function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
         Route::post('logout-all', [AuthController::class, 'logoutAll'])->name('logout-all');
         Route::get('me', [AuthController::class, 'me'])->name('me');
@@ -169,7 +210,7 @@ Route::prefix('auth')->name('auth.')->group(static function (): void {
 | une cle sans permission doit pouvoir constater qu'elle n'en a pas.
 |
 */
-Route::prefix('client')->name('client.')->group(static function (): void {
+Route::prefix('client')->name('client.')->middleware('throttle:customer-api')->group(static function (): void {
     Route::middleware('customer-api')->group(static function (): void {
         Route::get('me', ClientIdentityController::class)->name('me');
     });
@@ -178,9 +219,11 @@ Route::prefix('client')->name('client.')->group(static function (): void {
         Route::get('orders', [ClientOrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [ClientOrderController::class, 'show'])->name('orders.show');
     });
+    Route::post('orders', [ClientOrderImportController::class, 'store'])
+        ->middleware('customer-api:orders.create')->name('orders.store');
 });
 
-Route::middleware('auth:sanctum')->group(static function (): void {
+Route::middleware(['auth:sanctum', 'internal.token'])->group(static function (): void {
     // Declarees avant la ressource : `{organization}` avalerait le segment.
     // Le logo se sert par ici et non sous /storage : un chemin devinable
     // donnerait celui d'un organisme a qui l'essaie.
@@ -248,7 +291,46 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         Route::delete('subscription', [SubscriptionController::class, 'destroy'])->name('subscription.destroy');
         Route::apiResource('agencies', AgencyController::class)->except(['create', 'edit']);
         Route::apiResource('agencies.depots', DepotController::class)->except(['create', 'edit']);
+        Route::get('depots/{depot}/users', [DepotUserController::class, 'index'])->name('depots.users.index');
+        Route::post('depots/{depot}/users', [DepotUserController::class, 'store'])->name('depots.users.store');
+        Route::delete('depots/{depot}/users/{depotUser}', [DepotUserController::class, 'destroy'])->name('depots.users.destroy');
+        Route::get('depots/{depot}/docks', [DepotDockController::class, 'index'])->name('depots.docks.index');
+        Route::get('packages/{package}/barcodes', [PackageBarcodeController::class, 'index'])->name('packages.barcodes.index');
+        Route::get('provisional-packages', [ProvisionalPackageController::class, 'index'])->name('provisional-packages.index');
+        Route::get('label-prints', LabelPrintController::class)->name('label-prints.index');
+        Route::post('provisional-packages/{provisional}/reconcile', [ProvisionalPackageController::class, 'reconcile'])->name('provisional-packages.reconcile');
+        // Flux du dépôt (finalisation mobile) : retraits, transferts, inventaires et leur décision.
+        Route::get('depot-pickups', [DepotFlowController::class, 'pickups'])->name('depot-pickups.index');
+        Route::get('depot-transfers', [DepotFlowController::class, 'transfers'])->name('depot-transfers.index');
+        Route::get('package-inventories', [DepotFlowController::class, 'inventories'])->name('package-inventories.index');
+        Route::get('package-inventories/{inventory}', [DepotFlowController::class, 'inventory'])->name('package-inventories.show');
+        Route::post('package-inventories/{inventory}/decide', [DepotFlowController::class, 'decide'])->name('package-inventories.decide');
+        Route::post('packages/{package}/barcodes', [PackageBarcodeController::class, 'store'])->name('packages.barcodes.store');
+        Route::post('packages/{package}/barcodes/{barcode}/deactivate', [PackageBarcodeController::class, 'deactivate'])->name('packages.barcodes.deactivate');
+        Route::post('depots/{depot}/docks', [DepotDockController::class, 'store'])->name('depots.docks.store');
+        Route::patch('depots/{depot}/docks/{dock}', [DepotDockController::class, 'update'])->name('depots.docks.update');
+
+        // Réceptions (conception mobile) : créées par l'import, constatées ici.
+        Route::get('receptions', [ReceptionController::class, 'index'])->name('receptions.index');
+        Route::get('receptions/damage-causes', [ReceptionController::class, 'damageCauses'])->name('receptions.damage-causes');
+        Route::get('receptions/{reception}', [ReceptionController::class, 'show'])->name('receptions.show');
+        Route::post('receptions/{reception}/close', [ReceptionController::class, 'close'])->name('receptions.close');
+        Route::post('receptions/{reception}/reopen', [ReceptionController::class, 'reopen'])->name('receptions.reopen');
+        Route::get('receptions/{reception}/packages', [ReceptionPackageController::class, 'index'])->name('receptions.packages.index');
+        Route::post('receptions/{reception}/packages/check', [ReceptionPackageController::class, 'check'])->name('receptions.packages.check');
+        Route::post('receptions/{reception}/packages/{receptionPackage}/photos', [ReceptionPackageController::class, 'photo'])->name('receptions.packages.photos');
+        // Colis inconnus signalés au dépôt : traités ici, jamais créés par le scan.
+        Route::get('receptions/{reception}/exceptions', [ReceptionExceptionController::class, 'index'])->name('receptions.exceptions.index');
+        Route::post('receptions/{reception}/exceptions/{exception}/resolve', [ReceptionExceptionController::class, 'resolve'])->name('receptions.exceptions.resolve');
+        // Créations exceptionnelles (écart 4) : hors import, chacune son droit, motivées et auditées.
+        Route::post('receptions/exceptional', [ExceptionalCreationController::class, 'storeReception'])->name('receptions.exceptional.store');
+        Route::get('receptions/{reception}/exceptional-creations', [ExceptionalCreationController::class, 'index'])->name('receptions.exceptional-creations.index');
+        Route::post('receptions/{reception}/exceptional-packages', [ExceptionalCreationController::class, 'storePackage'])->name('receptions.exceptional-packages.store');
+        Route::post('receptions/{reception}/exceptional-links', [ExceptionalCreationController::class, 'storeLink'])->name('receptions.exceptional-links.store');
         Route::patch('customers/{customer}/status', [CustomerController::class, 'updateStatus'])->name('customers.status');
+        // Le portail du client : le transporteur y invite le premier compte.
+        Route::get('customers/{customer}/portal-users', [CustomerPortalUserController::class, 'index'])->name('customers.portal-users.index');
+        Route::post('customers/{customer}/portal-users/invite', [CustomerPortalUserController::class, 'invite'])->name('customers.portal-users.invite');
         Route::apiResource('customers', CustomerController::class)->except(['create', 'edit']);
         Route::apiResource('customers.sites', CustomerSiteController::class)->except(['create', 'edit']);
         Route::apiResource('customers.catalogs', CustomerCatalogController::class)->except(['create', 'edit']);
@@ -261,6 +343,7 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         Route::get('addresses/{address}/contacts', [AddressContactController::class, 'index'])->name('addresses.contacts.index');
         Route::post('addresses/{address}/contacts', [AddressContactController::class, 'store'])->name('addresses.contacts.store');
         Route::delete('addresses/{address}/contacts/{addressContact}', [AddressContactController::class, 'destroy'])->name('addresses.contacts.destroy');
+        Route::get('addresses/{address}/validate', AddressValidationController::class)->name('addresses.validate');
         Route::apiResource('addresses', AddressController::class)->except(['create', 'edit']);
         Route::get('contacts/{contact}/links', [ContactLinkController::class, 'index'])->name('contacts.links.index');
         Route::post('contacts/{contact}/links', [ContactLinkController::class, 'store'])->name('contacts.links.store');
@@ -306,10 +389,55 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         Route::post('organization-users/{organizationUser}/password-reset-link', [MemberPasswordController::class, 'sendLink'])->name('organization-users.password-link');
         Route::put('organization-users/{organizationUser}/password', [MemberPasswordController::class, 'set'])->name('organization-users.password');
         Route::apiResource('organization-users', OrganizationUserController::class)->except(['create', 'edit']);
+        // Le portail du fournisseur : le transporteur, et lui seul, en gère
+        // les accès. Le membre est cherché dans le fournisseur de l'URL.
+        Route::get('providers/{provider}/portal-roles', [ProviderPortalUserController::class, 'roles'])->name('providers.portal-roles');
+        Route::prefix('providers/{provider}/portal-users')->name('providers.portal-users.')->group(static function (): void {
+            Route::get('/', [ProviderPortalUserController::class, 'index'])->name('index');
+            Route::post('invite', [ProviderPortalUserController::class, 'invite'])->name('invite');
+            Route::patch('{providerUser}', [ProviderPortalUserController::class, 'update'])->name('update');
+            Route::post('{providerUser}/disable', [ProviderPortalUserController::class, 'disable'])->name('disable');
+            Route::post('{providerUser}/enable', [ProviderPortalUserController::class, 'enable'])->name('enable');
+            Route::post('{providerUser}/resend-invitation', [ProviderPortalUserController::class, 'resendInvitation'])->name('resend');
+        });
         Route::apiResource('providers', ProviderController::class)->except(['create', 'edit']);
+        // Les temps declares par le chauffeur (service, pauses, attentes) : liste et resume par jour,
+        // creation et correction motivees et auditees.
+        Route::get('drivers/{driver}/activities', [DriverActivityController::class, 'index'])->name('drivers.activities.index');
+        Route::post('drivers/{driver}/activities', [DriverActivityController::class, 'store'])->name('drivers.activities.store');
+        Route::patch('driver-activities/{driverActivity}', [DriverActivityController::class, 'update'])->name('driver-activities.update');
+        // L'ecran des temps : toute l'organisation, ses reglages, et l'historique d'une activite.
+        Route::get('driver-activities', [DriverTimesController::class, 'index'])->name('driver-activities.index');
+        Route::get('driver-activities/settings', [DriverTimesController::class, 'settings'])->name('driver-activities.settings');
+        Route::get('driver-activities/{driverActivity}/history', [DriverTimesController::class, 'history'])->name('driver-activities.history');
         Route::apiResource('drivers', DriverController::class)->except(['create', 'edit']);
+        Route::apiResource('teams', TeamController::class)->except(['create', 'edit']);
         Route::apiResource('vehicles', VehicleController::class)->except(['create', 'edit']);
+        Route::apiResource('trailers', TrailerController::class)->except(['create', 'edit']);
+        Route::apiResource('handling-equipment', HandlingEquipmentController::class)->parameters(['handling-equipment' => 'handling_equipment'])->except(['create', 'edit']);
+        Route::apiResource('measurement-units', MeasurementUnitController::class)->except(['create', 'edit']);
+        Route::get('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'index'])->name('resources.capacities.index');
+        Route::post('resources/{resourceType}/{resourceId}/capacities', [ResourceCapacityController::class, 'store'])->name('resources.capacities.store');
+        Route::patch('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'update'])->name('resource-capacities.update');
+        Route::delete('resource-capacities/{resourceCapacity}', [ResourceCapacityController::class, 'destroy'])->name('resource-capacities.destroy');
+        Route::get('resources/{resourceType}/{resourceId}/history', [ResourceHistoryController::class, 'show'])->name('resources.history.show');
+        Route::get('resources/{resourceType}/{resourceId}/costs', [ResourceCostController::class, 'index'])->name('resources.costs.index');
+        Route::post('resources/{resourceType}/{resourceId}/costs', [ResourceCostController::class, 'store'])->name('resources.costs.store');
+        Route::patch('resource-costs/{resourceCost}', [ResourceCostController::class, 'update'])->name('resource-costs.update');
+        Route::delete('resource-costs/{resourceCost}', [ResourceCostController::class, 'destroy'])->name('resource-costs.destroy');
+        Route::get('resources/{resourceType}/{resourceId}/work-schedule', [WorkScheduleController::class, 'show'])->name('resources.work-schedule.show');
+        Route::put('resources/{resourceType}/{resourceId}/work-schedule', [WorkScheduleController::class, 'update'])->name('resources.work-schedule.update');
+        Route::get('resources/{resourceType}/{resourceId}/unavailabilities', [UnavailabilityController::class, 'index'])->name('resources.unavailabilities.index');
+        Route::post('resources/{resourceType}/{resourceId}/unavailabilities', [UnavailabilityController::class, 'store'])->name('resources.unavailabilities.store');
+        Route::patch('resource-unavailabilities/{resourceUnavailability}', [UnavailabilityController::class, 'update'])->name('resource-unavailabilities.update');
+        Route::post('resource-unavailabilities/{resourceUnavailability}/cancel', [UnavailabilityController::class, 'cancel'])->name('resource-unavailabilities.cancel');
+        Route::apiResource('qualifications', QualificationController::class)->except(['create', 'edit']);
+        Route::get('resources/{resourceType}/{resourceId}/qualifications', [ResourceQualificationController::class, 'index'])->name('resources.qualifications.index');
+        Route::post('resources/{resourceType}/{resourceId}/qualifications', [ResourceQualificationController::class, 'store'])->name('resources.qualifications.store');
+        Route::patch('resource-qualifications/{resourceQualification}', [ResourceQualificationController::class, 'update'])->name('resource-qualifications.update');
+        Route::delete('resource-qualifications/{resourceQualification}', [ResourceQualificationController::class, 'destroy'])->name('resource-qualifications.destroy');
         Route::apiResource('services', ServiceController::class)->except(['create', 'edit']);
+        Route::put('services/{service}/requirements', [ServiceRequirementController::class, 'update'])->name('services.requirements.update');
         // Les referentiels de type tiennent en deux routes : la source, puis
         // ses valeurs. Un referentiel ajoute par l'organisme est servi sans
         // qu'une ligne soit ecrite ici.
@@ -342,6 +470,19 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         Route::patch('orders/{order}/packages/{package}/lines/{line}', [PackageLineController::class, 'update'])->name('orders.packages.lines.update');
         Route::delete('orders/{order}/packages/{package}/lines/{line}', [PackageLineController::class, 'destroy'])->name('orders.packages.lines.destroy');
         Route::apiResource('orders.packages', PackageController::class)->except(['create', 'edit']);
+        // Colis introuvables et anomalies : recherche, historique, enquete, colis retrouve, regularisation.
+        Route::get('mobile-devices', [MobileDeviceController::class, 'index'])->name('mobile-devices.index');
+        Route::post('mobile-devices/{mobileDevice}/revoke', [MobileDeviceController::class, 'revoke'])->name('mobile-devices.revoke');
+        Route::get('package-anomalies', [PackageAnomalyController::class, 'index'])->name('package-anomalies.index');
+        Route::post('package-anomalies', [PackageAnomalyActionController::class, 'store'])->name('package-anomalies.store');
+        Route::get('package-anomalies/settings', [PackageAnomalyController::class, 'settings'])->name('package-anomalies.settings');
+        Route::get('package-anomalies/packages', [PackageAnomalyController::class, 'packages'])->name('package-anomalies.packages');
+        Route::get('package-anomalies/{packageAnomaly}', [PackageAnomalyController::class, 'show'])->name('package-anomalies.show');
+        Route::get('package-anomalies/{packageAnomaly}/locations', [PackageAnomalyController::class, 'locations'])->name('package-anomalies.locations');
+        Route::post('package-anomalies/{packageAnomaly}/notes', [PackageAnomalyActionController::class, 'note'])->name('package-anomalies.notes');
+        Route::post('package-anomalies/{packageAnomaly}/found', [PackageAnomalyActionController::class, 'found'])->name('package-anomalies.found');
+        Route::post('package-anomalies/{packageAnomaly}/regularize', [PackageAnomalyActionController::class, 'regularize'])->name('package-anomalies.regularize');
+        Route::post('package-anomalies/{packageAnomaly}/reintegrate', [PackageAnomalyActionController::class, 'reintegrate'])->name('package-anomalies.reintegrate');
         Route::post('orders/{order}/duplicate', [OrderController::class, 'duplicate'])->name('orders.duplicate');
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
         Route::get('orders/{order}/history', [OrderHistoryController::class, 'index'])->name('orders.history');
@@ -380,13 +521,28 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         // Ce qui attend d'etre planifie : une lecture des commandes, pas une
         // table de plus a tenir a jour.
         Route::get('planning/pool', [PlanningPoolController::class, 'index'])->name('planning.pool');
+        Route::get('planning/resource-availability', [ResourceAvailabilityController::class, 'index'])->name('planning.resource-availability');
+        Route::post('tours/{tour}/trailers', [TourTrailerController::class, 'store'])->name('tours.trailers.store');
+        Route::delete('tours/{tour}/trailers/{trailer}', [TourTrailerController::class, 'destroy'])->name('tours.trailers.destroy');
+        Route::post('tours/{tour}/handling-equipment', [TourHandlingEquipmentController::class, 'store'])->name('tours.handling-equipment.store');
+        Route::delete('tours/{tour}/handling-equipment/{handlingEquipment}', [TourHandlingEquipmentController::class, 'destroy'])->name('tours.handling-equipment.destroy');
+        Route::post('tours/{tour}/crew', [TourCrewController::class, 'store'])->name('tours.crew.store');
+        Route::delete('tours/{tour}/crew/{driver}', [TourCrewController::class, 'destroy'])->name('tours.crew.destroy');
+        Route::post('tours/{tour}/assign-team', [TourCrewController::class, 'assignTeam'])->name('tours.assign-team');
         Route::post('tours/{tour}/status', [TourStatusController::class, 'changeStatus'])->name('tours.status');
         // Glisser une commande ou des services : un seul appel, une transaction.
         Route::post('tours/{tour}/plan', [TourPlanningController::class, 'plan'])->name('tours.plan');
         Route::post('tours/{tour}/unplan', [TourPlanningController::class, 'unplan'])->name('tours.unplan');
         Route::post('tours/{tour}/reserve', [TourPlanningController::class, 'reserve'])->name('tours.reserve');
         Route::post('tours/{tour}/release', [TourPlanningController::class, 'release'])->name('tours.release');
+        Route::get('tours/{tour}/cost-estimate', [TourCostController::class, 'show'])->name('tours.cost-estimate');
         Route::get('tours/{tour}/route-geometry', [TourRouteController::class, 'routeGeometry'])->name('tours.route-geometry');
+        // Horaire estimé (ETA) et optimisation de l'ordre : docs/planning/tomtom-integration.md.
+        Route::get('tours/{tour}/route-estimate', [TourRouteEstimateController::class, 'show'])->name('tours.route-estimate');
+        Route::post('tours/{tour}/route-estimate/recalculate', [TourRouteEstimateController::class, 'recalculate'])->name('tours.route-estimate.recalculate');
+        Route::post('tours/{tour}/optimization-proposals', [TourOptimizationController::class, 'propose'])->name('tours.optimization-proposals.store');
+        Route::post('tours/{tour}/optimization-proposals/{proposal}/accept', [TourOptimizationController::class, 'acceptForTour'])->name('tours.optimization-proposals.accept');
+        Route::post('optimization-proposals/{proposal}/accept', [TourOptimizationController::class, 'accept'])->name('optimization-proposals.accept');
         Route::apiResource('tours', TourController::class)->except(['create', 'edit']);
 
         // Suivi — pas de PATCH ni de DELETE : un evenement est historique.
@@ -532,6 +688,13 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         Route::apiResource('stock-reservations', StockReservationController::class)
             ->parameters(['stock-reservations' => 'stockReservation'])
             ->only(['index', 'store', 'show', 'update']);
+        // Demandes de correction du portail client : lues et tranchees ici,
+        // jamais creees ni modifiees — une demande nait chez le client.
+        Route::get('customers/{customer}/stock-adjustment-requests', [StockAdjustmentRequestController::class, 'byCustomer'])->name('customers.stock-adjustment-requests.index');
+        Route::get('stock-adjustment-requests', [StockAdjustmentRequestController::class, 'index'])->name('stock-adjustment-requests.index');
+        Route::get('stock-adjustment-requests/{stockAdjustmentRequest}', [StockAdjustmentRequestController::class, 'show'])->name('stock-adjustment-requests.show');
+        Route::post('stock-adjustment-requests/{stockAdjustmentRequest}/approve', [StockAdjustmentRequestController::class, 'approve'])->name('stock-adjustment-requests.approve');
+        Route::post('stock-adjustment-requests/{stockAdjustmentRequest}/reject', [StockAdjustmentRequestController::class, 'reject'])->name('stock-adjustment-requests.reject');
 
         // Integrations clients
         Route::get('customers/{customer}/import-configurations', [ImportConfigurationController::class, 'byCustomer'])->name('customers.import-configurations.index');
@@ -548,6 +711,16 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         // Importer reellement : meme lecture, meme interpreteur, mais les
         // commandes sont ecrites. Tout ou rien, dans une transaction.
         Route::post('customer-import-configurations/{configuration}/import', ImportOrdersController::class)->name('customer-import-configurations.import');
+        // Phase 6 portail : champs cibles tenus par le backend, connexion
+        // (état, pull REST, test sans import), passe manuelle en file.
+        Route::get('customer-import-configurations/target-fields', [ImportConnectionController::class, 'targetFields'])->name('customer-import-configurations.target-fields');
+        Route::get('customer-import-configurations/{configuration}/connection', [ImportConnectionController::class, 'show'])->name('customer-import-configurations.connection.show');
+        Route::put('customer-import-configurations/{configuration}/connection', [ImportConnectionController::class, 'update'])->name('customer-import-configurations.connection.update');
+        Route::post('customer-import-configurations/{configuration}/connection/test', [ImportConnectionController::class, 'test'])->name('customer-import-configurations.connection.test');
+        Route::post('customer-import-configurations/{configuration}/run', [ImportConnectionController::class, 'run'])->name('customer-import-configurations.run');
+        // Historique des exécutions (décision Phase 6 levée le 2026-10-10).
+        Route::get('customer-import-configurations/{configuration}/runs', [ImportRunController::class, 'index'])->name('customer-import-configurations.runs.index');
+        Route::get('customer-import-configurations/{configuration}/runs/{run}', [ImportRunController::class, 'show'])->name('customer-import-configurations.runs.show');
         Route::apiResource('customer-import-configurations', ImportConfigurationController::class)
             ->parameters(['customer-import-configurations' => 'configuration'])
             ->except(['create', 'edit']);
@@ -590,5 +763,8 @@ Route::middleware('auth:sanctum')->group(static function (): void {
         Route::apiResource('order-communications', OrderCommunicationController::class)
             ->parameters(['order-communications' => 'orderCommunication'])
             ->except(['create', 'edit']);
+
+        // Encaissements sur un service : attendu, déclarations du chauffeur, validation.
+        require __DIR__.'/collections.php';
     });
 });

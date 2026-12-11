@@ -44,7 +44,7 @@ abstract class BaseOrganizationPolicy
             return false;
         }
 
-        return OrganizationUser::where('organization_id', $organizationId)
+        return OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $user->id)
             ->exists();
     }
@@ -55,9 +55,9 @@ abstract class BaseOrganizationPolicy
             return false;
         }
 
-        $organizationUser = OrganizationUser::where('organization_id', $organizationId)
+        $organizationUser = OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $user->id)
-            ->with('roles.permissions')
+            ->with('activeRoles.permissions')
             ->first();
 
         if ($organizationUser === null) {
@@ -68,7 +68,7 @@ abstract class BaseOrganizationPolicy
             return true;
         }
 
-        foreach ($organizationUser->roles as $role) {
+        foreach ($organizationUser->activeRoles as $role) {
             if ($role->permissions->contains('code', $permission)) {
                 return true;
             }

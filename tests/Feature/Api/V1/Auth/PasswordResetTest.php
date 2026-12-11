@@ -151,3 +151,18 @@ it('refuses a token that is not the one issued', function (): void {
         'password_confirmation' => 'nouveau-mot-de-passe-42',
     ])->assertStatus(422);
 });
+
+it('revokes every token the account held, mobile ones included', function (): void {
+    $this->user->createToken('web');
+    $this->user->createToken('mobile', ['mobile']);
+    $token = Password::broker()->createToken($this->user);
+
+    $this->postJson('/api/v1/auth/reset-password', [
+        'email' => $this->user->email,
+        'token' => $token,
+        'password' => 'nouveau-mot-de-passe-42',
+        'password_confirmation' => 'nouveau-mot-de-passe-42',
+    ])->assertOk();
+
+    expect($this->user->tokens()->count())->toBe(0);
+});

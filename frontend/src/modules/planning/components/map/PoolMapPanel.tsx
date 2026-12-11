@@ -1,4 +1,4 @@
-import { MapPin, Package } from 'lucide-react'
+import { MapPin, Package, Plus, Truck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SearchInput } from '@/shared/components/data/SearchInput'
@@ -16,6 +16,8 @@ interface PoolMapPanelProps {
   /** Absent tant qu'aucune tournée brouillon n'est choisie. */
   onPlan?: (orderId: string) => void
   isPending: boolean
+  compact?: boolean
+  selectedId?: string
 }
 
 /**
@@ -38,6 +40,8 @@ export function PoolMapPanel({
   onFocus,
   onPlan,
   isPending,
+  compact = false,
+  selectedId,
 }: PoolMapPanelProps) {
   const { t } = useTranslation()
 
@@ -46,13 +50,41 @@ export function PoolMapPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <SearchInput value={search} onChange={onSearchChange} label={t('planning.searchPool')} />
+      <SearchInput value={search} onChange={onSearchChange} label={t('planning.searchPool')}
+        placeholder={compact ? 'Rechercher par n°, ville, NPA…' : undefined} />
 
       {orders.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('planning.poolEmpty')}</p>
       ) : (
         <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
-          {orders.map((order) => (
+          {orders.map((order) => {
+            if (compact) {
+              const delivery = order.services.some((service) => service.serviceCode === 'DELIVERY')
+              const address = (order.services.find((service) => !service.isLoading && service.addressLabel)
+                ?? order.services.find((service) => service.addressLabel))?.addressLabel
+              const Icon = delivery ? Truck : Package
+              return (
+                <li key={order.id} className={`flex items-start gap-1 rounded-lg border-2 p-2 shadow-sm ${selectedId === order.id ? 'border-primary bg-primary/10' : 'border-foreground/20 bg-card'}`}>
+                  <button type="button" disabled={!locatable(order)} onClick={() => onFocus(order)}
+                    className="min-w-0 flex-1 text-left" title={address ?? undefined} aria-pressed={selectedId === order.id}>
+                    <span className="flex items-center gap-2">
+                      <span className={`grid size-7 shrink-0 place-items-center rounded-md ${selectedId === order.id ? 'bg-primary text-primary-foreground' : 'bg-amber-50 text-amber-800'}`}>
+                        <Icon aria-hidden className="size-3.5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block break-words text-xs font-semibold">{order.orderNumber}</span>
+                        <span className="block text-[11px] text-muted-foreground">{delivery ? 'Avec livraison' : 'Autres prestations'}</span>
+                      </span>
+                    </span>
+                    {address && <span className="mt-1.5 block border-t pt-1 text-xs text-muted-foreground">{address}</span>}
+                    <span className="mt-1 block rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground">{order.totalPackages} colis · {order.totalWeight.toLocaleString('fr-CH')} kg</span>
+                  </button>
+                  {onPlan && <Button size="icon-sm" disabled={isPending} title={t('planning.planOrder')}
+                    aria-label={`${t('planning.planOrder')} ${order.orderNumber}`} onClick={() => onPlan(order.id)}><Plus /></Button>}
+                </li>
+              )
+            }
+            return (
             <li key={order.id} className="rounded-lg border bg-card p-2">
               <button
                 type="button"
@@ -94,7 +126,8 @@ export function PoolMapPanel({
                 </Button>
               )}
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

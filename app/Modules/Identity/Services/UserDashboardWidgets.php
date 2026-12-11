@@ -34,12 +34,12 @@ final readonly class UserDashboardWidgets
 
     public static function for(string $userId, string $organizationId): self
     {
-        $membership = OrganizationUser::where('organization_id', $organizationId)
+        $membership = OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $userId)
-            ->with('roles:id')
+            ->with('activeRoles:id')
             ->first();
 
-        $roles = $membership?->roles->all() ?? [];
+        $roles = $membership?->activeRoles->all() ?? [];
 
         // Aucun rôle, c'est « rien de configuré » — pas « rien à voir ». Le
         // propriétaire d'un organisme est dans ce cas tant qu'on ne lui en a

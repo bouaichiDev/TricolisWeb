@@ -22,6 +22,26 @@ beforeEach(function (): void {
     ], $o);
 });
 
+it('returns day statistics across all pages for the active organization', function (): void {
+    Tour::factory()->forAgency($this->agency)->count(2)->create([
+        'tour_date' => '2026-09-01', 'total_weight' => 15.5, 'total_volume' => 0.5,
+        'total_packages' => 3, 'distance_meters' => 5000, 'driving_time_minutes' => 12,
+    ]);
+    Tour::factory()->forAgency($this->agency)->create(['tour_date' => '2026-09-02']);
+    Tour::factory()->create(['tour_date' => '2026-09-01']);
+
+    $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
+        ->getJson('/api/v1/tours?tourDate=2026-09-01&perPage=1&withStats=1')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.statistics.tourCount', 2)
+        ->assertJsonPath('meta.statistics.weightKg', 31)
+        ->assertJsonPath('meta.statistics.volumeM3', 1)
+        ->assertJsonPath('meta.statistics.packageCount', 6)
+        ->assertJsonPath('meta.statistics.distanceMeters', 10000)
+        ->assertJsonPath('meta.statistics.drivingMinutes', 24);
+});
+
 describe('tours creation', function (): void {
     it('creates a minimal tour', function (): void {
         $response = $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)

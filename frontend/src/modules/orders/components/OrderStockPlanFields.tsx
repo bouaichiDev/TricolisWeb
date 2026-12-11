@@ -22,7 +22,7 @@ interface OrderStockPlanFieldsProps {
  * l'utilisateur ne peut dire lequel vider.
  *
  * L'écran ne montre donc que ce qui demande une décision. Les lignes
- * `resolved`, `untracked` et `consumed` sont silencieuses — les annoncer une à
+ * `resolved`, `untracked`, `consumed` et `regularized` sont silencieuses — les annoncer une à
  * une transformerait une confirmation en inventaire.
  */
 export function OrderStockPlanFields({

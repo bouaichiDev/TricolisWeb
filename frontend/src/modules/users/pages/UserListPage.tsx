@@ -1,4 +1,4 @@
-import { Eye, Pencil, Plus } from 'lucide-react'
+import { Eye, Pencil, Plus, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -78,14 +78,24 @@ export function UserListPage() {
         title={t('users.title')}
         description={t('users.subtitle')}
         actions={
-          <PermissionGuard permission="users.create">
-            <Button asChild>
-              <Link to="/users/create">
-                <Plus className="size-4" aria-hidden />
-                {t('users.create')}
-              </Link>
-            </Button>
-          </PermissionGuard>
+          <>
+            <PermissionGuard permission="mobile_devices.manage">
+              <Button asChild variant="outline">
+                <Link to="/users/mobile-devices">
+                  <Smartphone className="size-4" aria-hidden />
+                  {t('users.devices.title')}
+                </Link>
+              </Button>
+            </PermissionGuard>
+            <PermissionGuard permission="users.create">
+              <Button asChild>
+                <Link to="/users/create">
+                  <Plus className="size-4" aria-hidden />
+                  {t('users.create')}
+                </Link>
+              </Button>
+            </PermissionGuard>
+          </>
         }
       />
 

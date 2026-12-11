@@ -6,6 +6,8 @@ namespace App\Modules\Planning\Actions;
 
 use App\Modules\Planning\Services\GeocodingService;
 use App\Modules\Planning\Services\RoutingService;
+use App\Modules\Planning\TomTom\TomTomAccounts;
+use App\Modules\Planning\TomTom\TomTomStorageRights;
 use App\Modules\Tours\Actions\RecalculateTourTotals;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourPeriod;
@@ -36,6 +38,10 @@ use Illuminate\Support\Facades\DB;
  * obtenir son point maintenant plutôt que jamais. Le coût ne se voit pas :
  * l'Action tourne déjà en file.
  *
+ * **TomTom sans droit de conservation** (`route_plan`, {@see TomTomStorageRights}) : les
+ * distances et durées TomTom ne se rangent pas sur la tournée ; l'itinéraire connu est
+ * effacé et l'estimé se calcule à la demande, sans être gardé.
+ *
  * `workingTimeMinutes` n'est pas touché : le §94 interdit d'y recopier le temps
  * de conduite, et le service ne rend ni les temps de service ni les pauses.
  */
@@ -48,6 +54,7 @@ final readonly class RecalculateTourRoute
         private GeocodingService $geocoding,
         private RoutingService $routing,
         private RecalculateTourTotals $totals,
+        private TomTomAccounts $accounts,
     ) {}
 
     /**
@@ -55,6 +62,11 @@ final readonly class RecalculateTourRoute
      */
     public function execute(Tour $tour): int
     {
+        if (! TomTomStorageRights::allows(TomTomStorageRights::ROUTE_PLAN)
+            && $this->accounts->for($tour->organization_id, RoutingService::CONFIGURATION_CODE) !== null) {
+            return $this->forget($tour);
+        }
+
         $stops = $tour->stops()->orderBy('sequence')->with('address')->get();
 
         $points = [];

@@ -28,6 +28,9 @@ final readonly class CreateDriverData
         public ?string $phone = null,
         public ?string $addressId = null,
         public ?string $contactId = null,
+        public string $kind = 'driver',
+        public ?string $startDepotId = null,
+        public ?string $endDepotId = null,
     ) {}
 
     /**
@@ -46,6 +49,9 @@ final readonly class CreateDriverData
             phone: $validated['phone'] ?? null,
             addressId: $validated['addressId'] ?? null,
             contactId: $validated['contactId'] ?? null,
+            kind: $validated['kind'] ?? 'driver',
+            startDepotId: $validated['startDepotId'] ?? null,
+            endDepotId: $validated['endDepotId'] ?? null,
         );
     }
 
@@ -63,6 +69,9 @@ final readonly class CreateDriverData
             'code' => $this->code,
             'name' => $this->name,
             'status' => $this->status,
+            'kind' => $this->kind,
+            'start_depot_id' => $this->startDepotId,
+            'end_depot_id' => $this->endDepotId,
         ];
     }
 }

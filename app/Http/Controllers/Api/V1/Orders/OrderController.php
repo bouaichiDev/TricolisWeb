@@ -13,6 +13,8 @@ use App\Http\Requests\Api\V1\Orders\UpdateOrderRequest;
 use App\Http\Requests\Api\V1\Orders\UpdateOrderStatusRequest;
 use App\Http\Resources\Api\V1\Orders\OrderDetailResource;
 use App\Http\Resources\Api\V1\Orders\OrderListResource;
+use App\Modules\Collections\Services\CollectionOrderGuard;
+use App\Modules\Mobile\Sync\DeletedPackages;
 use App\Modules\Orders\Actions\ChangeOrderStatus;
 use App\Modules\Orders\Actions\CreateFullOrder;
 use App\Modules\Orders\Actions\DuplicateOrder;
@@ -21,14 +23,13 @@ use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Queries\OrderListQuery;
 use App\Modules\Orders\Services\OrderScopeGuard;
+use App\Modules\Receptions\Services\ReceptionMembership;
 use App\Shared\Http\Responses\ApiResponse;
 use App\Shared\Support\InputMapper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/**
- * Commandes de transport.
- */
+/** Commandes de transport. */
 class OrderController extends Controller
 {
     use ResolvesOrderScope;
@@ -177,10 +178,8 @@ class OrderController extends Controller
     }
 
     /**
-     * Supprimer une commande.
-     *
-     * Permission requise : `orders.delete`. Seule une commande encore modifiable
-     * peut être supprimée ; au-delà, l'annulation est la bonne opération.
+     * Supprimer une commande. Permission requise : `orders.delete`. Seule une commande encore modifiable, sans encaissement
+     * engagé, peut être supprimée ; au-delà, l'annulation.
      *
      * @response 204
      */
@@ -189,11 +188,11 @@ class OrderController extends Controller
         $organizationId = $this->guardOrder($order);
         $this->authorize('delete', $order);
 
-        if (! $order->allowsContentChanges()) {
+        if (! $order->allowsContentChanges() || app(ReceptionMembership::class)->blocksDeletion($order) || $order->packages()->whereHas('anomalies')->exists()) {
             return ApiResponse::error('Une commande engagée ne se supprime pas : annulez-la.', 409);
         }
-
-        $this->audit($request, $organizationId, 'deleted', $order, $order->toArray(), null);
+        CollectionOrderGuard::assertFree($order->orderServices()->pluck('id')->all(), 'suppression de la commande');
+        $this->audit($request, $organizationId, 'deleted', $order, [...$order->toArray(), DeletedPackages::PACKAGE_IDS => $order->packages()->pluck('id')->all()], null);
         $order->delete();
 
         return ApiResponse::noContent();

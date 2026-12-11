@@ -16,6 +16,8 @@ use App\Modules\Drivers\Actions\DeleteDriverAction;
 use App\Modules\Drivers\Actions\UpdateDriverAction;
 use App\Modules\Drivers\DTOs\CreateDriverData;
 use App\Modules\Drivers\DTOs\UpdateDriverData;
+use App\Modules\Drivers\Exceptions\DriverStillInTeam;
+use App\Modules\Drivers\Exceptions\DriverStillInTourCrew;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Drivers\Queries\DriverListQuery;
 use App\Shared\Http\Responses\ApiResponse;
@@ -66,7 +68,7 @@ class DriverController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::created(new DriverDetailResource($driver->load('provider')));
+        return ApiResponse::created(new DriverDetailResource($driver->load(['provider', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -81,7 +83,7 @@ class DriverController extends Controller
         $this->authorize('view', $driver);
 
         return ApiResponse::ok(new DriverDetailResource($driver->load([
-            'provider', 'address', 'contact', 'user',
+            'provider', 'address', 'contact', 'user', 'startDepot', 'endDepot',
             'membership' => fn ($membership) => $membership->where('organization_id', $driver->organization_id),
         ])));
     }
@@ -103,7 +105,7 @@ class DriverController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::ok(new DriverDetailResource($updated->load('provider')));
+        return ApiResponse::ok(new DriverDetailResource($updated->load(['provider', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -118,7 +120,11 @@ class DriverController extends Controller
         $organizationId = $this->guardScope($driver);
         $this->authorize('delete', $driver);
 
-        $action->execute($driver, $this->auditContext($request, $organizationId));
+        try {
+            $action->execute($driver, $this->auditContext($request, $organizationId));
+        } catch (DriverStillInTeam|DriverStillInTourCrew $exception) {
+            return ApiResponse::error($exception->getMessage(), 409);
+        }
 
         return ApiResponse::noContent();
     }

@@ -1,0 +1,70 @@
+# Un agent de dépôt ouvre la réception IKEA-45879, scanne B-1 (reçu intact d'un
+# geste), le signale abîmé avec commentaire, coupe le réseau, scanne B-2 (en attente),
+# rétablit le réseau et synchronise. Préalables et ordre : docs/mobile/tests-terrain.md.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+# Le premier téléchargement se termine avant d'aller plus loin : les listes se lisent sur l'appareil.
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- tapOn:
+    id: "open-receptions"
+- tapOn:
+    id: "reception-search"
+- inputText: "45879"
+- tapOn:
+    id: "reception-IKEA-45879"
+- tapOn:
+    id: "scan-field"
+- inputText: "B-1"
+- pressKey: Enter
+- tapOn:
+    id: "scan-report"
+- assertVisible: "Constat du colis B-1"
+- tapOn:
+    id: "condition-damaged"
+- tapOn:
+    id: "cause-crushed"
+- tapOn:
+    id: "check-comment"
+- inputText: "Carton enfonce"
+- tapOn:
+    id: "check-save"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "scan-field"
+- inputText: "B-2"
+- pressKey: Enter
+- assertVisible: "En attente d’envoi"
+- setAirplaneMode: disabled
+- hideKeyboard
+- back
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000

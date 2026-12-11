@@ -15,12 +15,19 @@ permissions:
 
 env:
   FRONTEND_PATH: /var/www/tricolis
+  CUSTOMER_PORTAL_PATH: /var/www/tricolis-client
+  PROVIDER_PORTAL_PATH: /var/www/tricolis-fournisseur
   BACKEND_PATH: /var/www/tricolisba
   VITE_API_URL: https://tricolisba.bouaichibadr.com
 
 jobs:
+  # Phase 8 portail : aucun déploiement sans tests verts (`ci.yml`).
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
     name: Build and deploy
+    needs: ci
     runs-on: ubuntu-latest
 
     steps:
@@ -32,13 +39,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            customer-portal/package-lock.json
+            provider-portal/package-lock.json
 
-      - name: Build React frontend
-        working-directory: frontend
+      - name: Build React applications
         run: |
-          npm ci
-          npm run build
+          for app in frontend customer-portal provider-portal; do
+            npm --prefix "$app" ci
+            npm --prefix "$app" run build
+          done
 
       - name: Configure SSH
         env:
@@ -60,7 +71,28 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
         run: |
           ssh -i ~/.ssh/id_ed25519 -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
-            "mkdir -p '$FRONTEND_PATH' '$BACKEND_PATH/storage/framework/cache' '$BACKEND_PATH/storage/framework/sessions' '$BACKEND_PATH/storage/framework/views' '$BACKEND_PATH/storage/logs' '$BACKEND_PATH/bootstrap/cache'"
+            "mkdir -p '$FRONTEND_PATH' '$CUSTOMER_PORTAL_PATH' '$PROVIDER_PORTAL_PATH' '$BACKEND_PATH/storage/framework/cache' '$BACKEND_PATH/storage/framework/sessions' '$BACKEND_PATH/storage/framework/views' '$BACKEND_PATH/storage/logs' '$BACKEND_PATH/bootstrap/cache'"
+
+      # Avant toute copie : le nouveau code ouvre une session MySQL en UTC, et une écriture faite
+      # avant la conversion des dates serait décalée (docs/mobile/retention.md). `down` suspend aussi
+      # les files (`queue:work` sans --force) et les tâches planifiées, qui ne tournent pas en maintenance.
+      - name: Stop backend before replacing it
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/tricolisba
+
+          # Première installation : rien à arrêter.
+          if [ -f artisan ] && [ -f vendor/autoload.php ]; then
+            php artisan down --retry=60
+            php artisan queue:restart
+            php artisan schedule:interrupt
+          fi
+          REMOTE
 
       - name: Deploy Laravel backend
         env:
@@ -73,6 +105,8 @@ jobs:
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='frontend/' \
+            --exclude='customer-portal/' \
+            --exclude='provider-portal/' \
             --exclude='node_modules/' \
             --exclude='vendor/' \
             --exclude='storage/' \
@@ -99,6 +133,21 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" <<'REMOTE'
           set -euo pipefail
           cd /var/www/tricolisba
+
+          # L'application n'est rouverte que si la base et le code s'accordent. Tant que la migration n'a pas
+          # abouti, elle reste en maintenance : une conversion UTC interrompue laisse des dates décalées, et
+          # des écritures la mêleraient. Relancer le déploiement la reprend là où elle s'est arrêtée.
+          MIGRATED=0
+          finish() {
+            status=$?
+            if [ "$status" -ne 0 ] && [ "$MIGRATED" = 1 ]; then
+              php artisan up || true
+              echo "::warning::Échec après la migration : base à jour, application rouverte, caches à refaire."
+            elif [ "$status" -ne 0 ]; then
+              echo "::error::Échec avant la fin de la migration : application laissée en maintenance. Voir docs/DEPLOYMENT_VPS.md."
+            fi
+          }
+          trap finish EXIT
 
           test -f .env || {
             echo "Missing /var/www/tricolisba/.env"
@@ -128,13 +177,17 @@ jobs:
             --prefer-dist \
             --optimize-autoloader
 
-          php artisan migrate --force --no-interaction
+          # --isolated=1 : un second `migrate` échoue au lieu de se dire réussi (code 0 par défaut).
+          php artisan migrate --force --no-interaction --isolated=1
+          php artisan tricolis:db-timezone-check
+          MIGRATED=1
           php artisan storage:link || true
           php artisan config:cache
           php artisan event:cache
           php artisan view:cache
           php artisan reload
           php artisan schedule:interrupt || true
+          php artisan up
           REMOTE
 
       - name: Check backend health
@@ -145,3 +198,15 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_ed25519 -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
             "curl --fail --silent --show-error -H 'Host: tricolisba.bouaichibadr.com' http://127.0.0.1/up >/dev/null"
+
+      - name: Deploy customer and provider portals
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          ssh_command="ssh -i ~/.ssh/id_ed25519 -p $VPS_PORT"
+          rsync -az --delete -e "$ssh_command" \
+            customer-portal/dist/ "$VPS_USER@$VPS_HOST:$CUSTOMER_PORTAL_PATH/"
+          rsync -az --delete -e "$ssh_command" \
+            provider-portal/dist/ "$VPS_USER@$VPS_HOST:$PROVIDER_PORTAL_PATH/"

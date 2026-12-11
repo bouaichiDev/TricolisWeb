@@ -33,6 +33,19 @@ enum MenuSection: string
     case PLATFORM = 'platform';
 
     /**
+     * Permissions du portail client. Elles ne se composent jamais dans un rôle
+     * interne ; la section existe pour que l'invariant « toute permission a
+     * une section » tienne aussi pour elles.
+     */
+    case CUSTOMER_PORTAL = 'customer_portal';
+
+    /**
+     * Permissions du portail fournisseur, même statut que celles du portail
+     * client : jamais composées dans un rôle interne.
+     */
+    case PROVIDER_PORTAL = 'provider_portal';
+
+    /**
      * Groupe créé par une organisation.
      *
      * Il n'appartient à aucune découpe métier — c'est l'organisation qui le
@@ -55,6 +68,8 @@ enum MenuSection: string
             self::TRANSPORT => 'Transport',
             self::ADMINISTRATION => 'Administration',
             self::PLATFORM => 'Plateforme',
+            self::CUSTOMER_PORTAL => 'Portail client',
+            self::PROVIDER_PORTAL => 'Portail fournisseur',
             self::CUSTOM => 'Personnalisé',
         };
     }
@@ -85,6 +100,8 @@ enum MenuSection: string
             self::ADMINISTRATION => 8,
             self::PLATFORM => 9,
             self::CUSTOM => 10,
+            self::CUSTOMER_PORTAL => 11,
+            self::PROVIDER_PORTAL => 12,
         };
     }
 

@@ -4,6 +4,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 
 import { useDeleteDepot, useDepot } from '../hooks/useDepots'
 import { EntityAddressesPanel } from '@/modules/addresses/components/EntityAddressesPanel'
+import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { DepotDocksPanel } from '../components/DepotDocksPanel'
+import { DepotUsersPanel } from '../components/DepotUsersPanel'
 import { ConfirmDialog } from '@/shared/components/feedback/ConfirmDialog'
 import { ErrorState } from '@/shared/components/feedback/ErrorState'
 import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
@@ -55,6 +58,20 @@ export function DepotDetailPage() {
           emptyMessage={t('depots.noAddress')}
         />
       </SectionCard>
+
+      {/* Les agents qui servent ce dépôt : ils y constatent les réceptions. */}
+      <PermissionGuard permission="depot_users.manage">
+        <SectionCard title={t('receptions.depotUsers.title')} description={t('receptions.depotUsers.description')}>
+          <DepotUsersPanel depotId={depotId} />
+        </SectionCard>
+      </PermissionGuard>
+
+      {/* Les quais où une tournée préparée attend son chargement (écart 9). */}
+      <PermissionGuard permission="depot_docks.manage">
+        <SectionCard title={t('depots.docks.title')} description={t('depots.docks.description')}>
+          <DepotDocksPanel depotId={depotId} />
+        </SectionCard>
+      </PermissionGuard>
 
       <ConfirmDialog
         open={confirmDelete}

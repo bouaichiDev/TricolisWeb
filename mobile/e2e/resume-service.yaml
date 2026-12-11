@@ -1,0 +1,66 @@
+# Le montage de l'arrêt 2 commence hors ligne, l'application est fermée de force et relancée :
+# elle rouvre l'arrêt, la prestation est en cours avec son chronomètre, début provisoire. Le
+# chauffeur ouvre la fin, saisit, l'application est de nouveau fermée : relancée, elle rouvre
+# la feuille avec ce qui était saisi ; il l'enregistre, puis rétablit le réseau.
+# Préalable : driver-loading.yaml (tournée partie), sur une base fraîchement semée.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "stop-2"
+- tapOn:
+    id: "stop-arrive"
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element: "Commencer la prestation"
+    direction: DOWN
+- tapOn: "Commencer la prestation"
+- extendedWaitUntil:
+    visible:
+      id: "running-.*"
+    timeout: 10000
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "running-.*"
+    timeout: 30000
+- assertVisible: "Début enregistré sur l’appareil, en attente d’envoi"
+- assertVisible:
+    id: "chrono-.*"
+- tapOn: "Terminer la prestation"
+- tapOn:
+    id: "item-.*-done"
+- eraseText
+- inputText: "1"
+- tapOn:
+    id: "item-.*-damaged"
+- eraseText
+- inputText: "1"
+- tapOn:
+    id: "item-.*-reason"
+- inputText: "Pied abime"
+- hideKeyboard
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "item-.*-reason"
+    timeout: 30000
+- assertVisible:
+    id: "item-.*-reason"
+- scrollUntilVisible:
+    element:
+      id: "execution-save"
+    direction: DOWN
+- tapOn:
+    id: "execution-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "running-.*"
+    timeout: 10000
+- setAirplaneMode: disabled

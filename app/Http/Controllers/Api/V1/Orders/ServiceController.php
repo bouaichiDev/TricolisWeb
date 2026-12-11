@@ -44,7 +44,7 @@ class ServiceController extends Controller
         $organizationId = $this->requireOrganizationId();
         $this->authorize('viewAny', [Service::class, $organizationId]);
 
-        $query = Service::where('organization_id', $organizationId);
+        $query = Service::where('organization_id', $organizationId)->with('requirements.qualification');
 
         if ($request->filled('search')) {
             $search = $request->validated('search');
@@ -81,7 +81,7 @@ class ServiceController extends Controller
         ]);
         $this->audit($request, $organizationId, 'created', $service, null, $service->toArray());
 
-        return ApiResponse::created(new ServiceResource($service));
+        return ApiResponse::created(new ServiceResource($service->load('requirements.qualification')));
     }
 
     /**
@@ -94,7 +94,7 @@ class ServiceController extends Controller
         $model = $this->findInScope($service);
         $this->authorize('view', $model);
 
-        return ApiResponse::ok(new ServiceResource($model));
+        return ApiResponse::ok(new ServiceResource($model->load('requirements.qualification')));
     }
 
     /**
@@ -119,7 +119,7 @@ class ServiceController extends Controller
         $model->update(InputMapper::map($data, self::MAPPING));
         $this->audit($request, $organizationId, 'updated', $model, $old, $model->fresh()->toArray());
 
-        return ApiResponse::ok(new ServiceResource($model->fresh()));
+        return ApiResponse::ok(new ServiceResource($model->fresh()->load('requirements.qualification')));
     }
 
     /**

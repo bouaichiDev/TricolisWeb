@@ -1,0 +1,35 @@
+import { driverUi } from './fr.driverUi'
+
+/** Textes de l'espace chauffeur (séparés de `fr.ts` pour rester lisibles). */
+export const driver = {
+  ui: driverUi,
+  title: 'Mes tournées',
+  open: 'Charger mes tournées',
+  empty: 'Aucune tournée qui vous est affectée.',
+  notFound: 'Tournée introuvable sur l’appareil : synchronisez.',
+  manifest: (loaded: number, total: number) => `${loaded}/${total} chargés`,
+  toLoad: (count: number) => (count === 1 ? '1 colis prêt à charger' : `${count} colis prêts à charger`),
+  notReady: (count: number) => (count === 1 ? '1 colis pas prêt' : `${count} colis pas prêts`),
+  waiting: (count: number) => (count === 1 ? '1 chargement en attente d’envoi' : `${count} chargements en attente d’envoi`),
+  already: (code: string) => `Le colis ${code} est déjà chargé.`,
+  notReadyScan: (code: string) => `Le colis ${code} n’est pas prêt : attendez sa préparation au dépôt.`,
+  notInTour: (code: string) => `Le colis ${code} n’est pas dans cette tournée.`,
+  otherTour: (code: string, numbers: string[]) => `Le colis ${code} est sur la tournée ${numbers.join(', ')}, pas sur celle-ci.`,
+  ambiguous: (code: string) => `Plusieurs colis portent le code ${code} : signalez-le au dépôt.`,
+  departing: 'Départ en attente d’envoi.',
+  departed: 'Tournée partie.',
+  notDepartable: (status: string) => `Cette tournée est « ${status} » : elle doit d’abord être planifiée au back-office. Demandez au planificateur.`,
+  stops: 'Arrêts de la tournée',
+  returnToFinish: 'Retour à terminer',
+  returnOnly: 'Cette tournée est à décharger : plus rien à livrer.',
+  departRefused: (message: string) => `Départ refusé par le serveur${message ? ` : ${message}` : ''}. Vérifiez puis repartez.`,
+  depart: {
+    open: 'Valider le chargement et partir',
+    title: 'Départ',
+    missing: (count: number) => (count === 1 ? '1 colis n’est pas chargé.' : `${count} colis ne sont pas chargés.`),
+    reason: 'Motif du départ partiel',
+    reasonRequired: 'Précisez pourquoi vous partez sans tout charger.',
+    confirm: 'Partir',
+    cancel: 'Annuler',
+  },
+} as const

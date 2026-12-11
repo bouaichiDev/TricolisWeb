@@ -21,7 +21,7 @@ final readonly class DriverListQuery
 
     public function paginate(ListDriverRequest $request, string $organizationId): LengthAwarePaginator
     {
-        $query = Driver::inOrganization($organizationId)->with(['provider:id,code,name', 'user:id,first_name,last_name,email']);
+        $query = Driver::inOrganization($organizationId)->with(['provider:id,code,name', 'user:id,first_name,last_name,email', 'startDepot:id,code,name', 'endDepot:id,code,name']);
 
         if ($request->filled('search')) {
             $search = $request->validated('search');

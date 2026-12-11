@@ -30,7 +30,9 @@ test.describe('tableau de bord par rôle', () => {
     await signIn(page)
     await visit(page, '/roles')
 
-    await page.getByRole('link', { name: 'Administrateur' }).first().click()
+    // Le rôle interne `admin` (la liste fait de son code le lien de sa fiche). Un nom non exact
+    // désignait depuis le 2026-10-27 « Administrateur client », rôle du portail listé plus haut.
+    await page.getByRole('link', { name: 'admin', exact: true }).click()
     await expect(heading(page, 'Administrateur').first()).toBeVisible()
 
     await page.getByRole('tab', { name: 'Tableau de bord' }).click()

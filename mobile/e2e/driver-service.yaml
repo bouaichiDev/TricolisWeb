@@ -1,0 +1,90 @@
+# À l'arrêt 2, le chauffeur arrive, livre M-4, démarre le montage, coupe le réseau,
+# le termine en déclarant un article abîmé (motif), déclare une réclamation « Article
+# manquant », termine l'arrêt, rétablit le réseau et synchronise. L'article a deux
+# unités : le compte rendu propose tout réalisé, on en retire une avant d'en déclarer une
+# abîmée. L'identifiant de l'article n'est pas connu à l'avance : `id` est une expression
+# régulière pour Maestro. Préalable : driver-delivery.yaml, même session.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "stop-2"
+- tapOn:
+    id: "stop-arrive"
+- scrollUntilVisible:
+    element:
+      id: "deliver-M-4"
+    direction: DOWN
+- tapOn:
+    id: "deliver-M-4"
+- scrollUntilVisible:
+    element: "Commencer la prestation"
+    direction: DOWN
+- tapOn: "Commencer la prestation"
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element: "Terminer la prestation"
+    direction: UP
+- tapOn: "Terminer la prestation"
+- tapOn:
+    id: "item-.*-done"
+- eraseText
+- inputText: "1"
+- tapOn:
+    id: "item-.*-damaged"
+- eraseText
+- inputText: "1"
+- tapOn:
+    id: "item-.*-reason"
+- inputText: "Pied casse"
+- scrollUntilVisible:
+    element:
+      id: "execution-save"
+    direction: DOWN
+- tapOn:
+    id: "execution-save"
+- scrollUntilVisible:
+    element: "Signaler un problème"
+    direction: DOWN
+- tapOn:
+    text: "Signaler un problème"
+    index: 0
+- tapOn: "Article manquant"
+- tapOn:
+    id: "claim-description"
+- inputText: "Visserie absente"
+- scrollUntilVisible:
+    element:
+      id: "claim-save"
+    direction: DOWN
+- tapOn:
+    id: "claim-save"
+- scrollUntilVisible:
+    element: "1 réclamation en attente d’envoi"
+    direction: DOWN
+- assertVisible: "1 réclamation en attente d’envoi"
+- tapOn:
+    id: "stop-complete"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000

@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V1\Agencies\UpdateDepotRequest;
 use App\Http\Resources\Api\V1\Agencies\DepotResource;
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
+use App\Modules\Agencies\Services\DepotHomeUsage;
 use App\Shared\Http\Requests\ListRequest;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -129,10 +130,17 @@ class DepotController extends Controller
      *
      * @response 204
      */
-    public function destroy(Request $request, Agency $agency, Depot $depot): JsonResponse
+    public function destroy(Request $request, Agency $agency, Depot $depot, DepotHomeUsage $usage): JsonResponse
     {
         $this->authorize('view', $agency);
         $this->authorize('delete', $depot);
+
+        // Un dépôt de rattachement ne se supprime pas : 409 plutôt qu'un 500 du FK.
+        $attached = $usage->count($depot->id);
+
+        if ($attached > 0) {
+            return ApiResponse::error("Ce dépôt est le dépôt de rattachement de {$attached} ressource(s).", 409);
+        }
 
         $this->audit($request, $agency->organization_id, 'deleted', $depot, $depot->toArray(), null);
         $depot->delete();

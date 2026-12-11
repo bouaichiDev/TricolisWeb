@@ -38,6 +38,12 @@ class DriverPolicy extends BaseOrganizationPolicy
         return $this->hasPermission($user, $this->organizationOf($driver), 'drivers.delete');
     }
 
+    /** Corriger les heures déclarées par le chauffeur (service, pauses, attentes). */
+    public function correctActivities(User $user, Driver $driver): bool
+    {
+        return $this->hasPermission($user, $this->organizationOf($driver), 'drivers.correct_activities');
+    }
+
     private function organizationOf(Driver $driver): ?string
     {
         return $driver->organization_id;

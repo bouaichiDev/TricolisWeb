@@ -3,6 +3,11 @@ import { Route } from 'react-router-dom'
 import { guarded } from './guarded'
 import { TypeListPage } from '@/modules/types/pages/TypeListPage'
 import { ClaimListPage } from '@/modules/claims/pages/ClaimListPage'
+import { DepotOperationsPage } from '@/modules/depotOps/pages/DepotOperationsPage'
+import { PackageAnomalyDetailPage } from '@/modules/packageAnomalies/pages/PackageAnomalyDetailPage'
+import { PackageAnomalyListPage } from '@/modules/packageAnomalies/pages/PackageAnomalyListPage'
+import { ReceptionDetailPage } from '@/modules/receptions/pages/ReceptionDetailPage'
+import { ReceptionListPage } from '@/modules/receptions/pages/ReceptionListPage'
 import { ServiceCreatePage } from '@/modules/services/pages/ServiceCreatePage'
 import { ServiceDetailPage } from '@/modules/services/pages/ServiceDetailPage'
 import { ServiceEditPage } from '@/modules/services/pages/ServiceEditPage'
@@ -69,6 +74,32 @@ export const operationsRoutes = [
     key="claims"
     path="/claims"
     element={guarded('claims.view', <ClaimListPage />, { organizationOnly: true })}
+  />,
+
+  <Route
+    key="package-anomalies"
+    path="/package-anomalies"
+    element={guarded('packages.view_anomalies', <PackageAnomalyListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="package-anomaly-detail"
+    path="/package-anomalies/:id"
+    element={guarded('packages.view_anomalies', <PackageAnomalyDetailPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="depot-operations"
+    path="/depot-operations"
+    element={guarded('receptions.view', <DepotOperationsPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="receptions"
+    path="/receptions"
+    element={guarded('receptions.view', <ReceptionListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="reception-detail"
+    path="/receptions/:id"
+    element={guarded('receptions.view', <ReceptionDetailPage />, { organizationOnly: true })}
   />,
 
   <Route

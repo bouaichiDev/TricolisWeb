@@ -38,13 +38,23 @@ function labelForRoot(segment: string, menu: MenuItem[], t: (key: string) => str
   const chosen = menu.find((item) => item.route === path)
   if (chosen !== undefined) return menuLabel(chosen, t)
 
+  return labelFromNavigation(path, t) ?? segment
+}
+
+/**
+ * Libellé d'un chemin d'après le menu livré : une entrée, une page d'un groupe, ou le groupe
+ * lui-même quand toutes ses pages vivent sous ce chemin (`/billing` → « Facturation »).
+ */
+function labelFromNavigation(path: string, t: (key: string) => string): string | null {
   for (const entry of [...organizationNavigation, ...platformNavigation]) {
     if (entry.to === path) return t(entry.labelKey)
     const child = entry.children?.find((item) => item.to === path)
     if (child) return t(child.labelKey)
   }
-
-  return segment
+  const group = [...organizationNavigation, ...platformNavigation].find(
+    (entry) => !entry.to && (entry.children ?? []).length > 0 && entry.children!.every((item) => item.to?.startsWith(`${path}/`)),
+  )
+  return group ? t(group.labelKey) : null
 }
 
 export function Breadcrumbs() {
@@ -75,7 +85,8 @@ export function Breadcrumbs() {
         {segments.slice(1).map((segment, index) => {
           const isLast = index === segments.length - 2
           const actionKey = ACTION_LABELS[segment]
-          const label = actionKey ? t(actionKey) : ULID.test(segment) ? t('common.detail') : segment
+          const path = `/${segments.slice(0, index + 2).join('/')}`
+          const label = actionKey ? t(actionKey) : ULID.test(segment) ? t('common.detail') : labelFromNavigation(path, t) ?? segment
 
           return (
             <Fragment key={`${segment}-${index}`}>

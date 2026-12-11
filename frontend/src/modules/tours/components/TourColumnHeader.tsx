@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/shared/utils/cn'
 
-import type { Tour } from '../types/tour'
+import { atLeast, type Tour } from '../types/tour'
 import { capacityOverrun } from '../utils/vehicleCapacity'
 
 /**
@@ -56,13 +56,13 @@ export function TourColumnHeader({ tour }: { tour: Tour }) {
         <Metric
           icon={Weight}
           label={labelled(t('tours.fields.weightShort'), overrun.weight)}
-          value={`${tour.totalWeight}`}
+          value={`${atLeast(tour.load?.weightComplete)}${tour.totalWeight}`}
           over={overrun.weight !== null}
         />
         <Metric
           icon={Ruler}
           label={labelled(t('tours.fields.volume'), overrun.volume)}
-          value={`${tour.totalVolume}`}
+          value={`${atLeast(tour.load?.volumeComplete)}${tour.totalVolume}`}
           over={overrun.volume !== null}
         />
         {/* Le tiret dit « pas de valeur » ; l'infobulle dit pourquoi. Sans elle,
@@ -114,16 +114,17 @@ function Moment({ label, iso }: { label: string; iso?: string | null }) {
     )
   }
 
-  const date = new Date(iso)
+  // Une heure planifiée se saisit et se stocke comme heure du lieu : on en lit les chiffres, sans fuseau.
+  const date = new Date(`${iso.slice(0, 19)}Z`)
   const pad = (value: number) => String(value).padStart(2, '0')
 
   return (
     <div>
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="text-xs font-medium">
-        {`${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`}
+        {`${pad(date.getUTCDate())}-${pad(date.getUTCMonth() + 1)}-${date.getUTCFullYear()}`}
       </p>
-      <p className="text-sm font-semibold">{`${pad(date.getHours())}:${pad(date.getMinutes())}`}</p>
+      <p className="text-sm font-semibold">{`${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`}</p>
     </div>
   )
 }

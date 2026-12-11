@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { planPayloadOf, type PlanningDragPayload } from '@/modules/planning/dnd'
 import { usePlanIntoTour, useUnplanFromTour } from '@/modules/planning/hooks/usePlanning'
 import type { PlanningRejection } from '@/modules/planning/types/pool'
+import { rejectionMessage } from '@/modules/planning/utils/rejectionMessage'
 
 /**
  * Verser dans une tournée, et en retirer, depuis la vue en colonnes.
@@ -20,7 +21,7 @@ export function useBoardPlanning() {
   /** Traduit les refus rendus par le serveur ; il ne les invente pas. */
   const warn = (rejected: PlanningRejection[]) => {
     for (const refusal of rejected) {
-      toast.warning(t(`planning.rejected.${refusal.reason}`, { defaultValue: refusal.reason }))
+      toast.warning(rejectionMessage(t, refusal))
     }
   }
 

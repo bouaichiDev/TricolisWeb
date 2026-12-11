@@ -1,0 +1,32 @@
+/** Textes des prestations (compte rendu par article) et des réclamations du chauffeur. */
+export const service = {
+  report: {
+    title: (name: string | null) => `Fin de la prestation${name ? ` : ${name}` : ''}`,
+    article: (name: string | null, quantity: number) => `${name ?? 'Article'} × ${quantity}`,
+    done: 'Réalisé',
+    notDone: 'Non réalisé',
+    missing: 'Manquant',
+    damaged: 'Abîmé',
+    reason: 'Motif',
+    tooMany: (name: string | null) => `Les quantités dépassent celles de « ${name ?? 'l’article'} ».`,
+    reasonRequired: (name: string | null) => `Précisez le motif pour « ${name ?? 'l’article'} » : tout n’est pas réalisé.`,
+    failed: 'Le compte rendu n’a pas pu être enregistré sur l’appareil : réessayez.',
+    photo: (count: number) => (count === 0 ? 'Ajouter une photo' : `Ajouter une photo (${count}/5)`),
+    save: 'Terminer la prestation',
+    cancel: 'Annuler',
+  },
+  claim: {
+    open: 'Signaler un problème',
+    title: 'Réclamation',
+    type: 'Type',
+    subject: 'Concerne',
+    whole: 'Le service',
+    description: 'Description (obligatoire)',
+    photo: (count: number) => (count === 0 ? 'Ajouter une photo' : `Ajouter une photo (${count}/5)`),
+    save: 'Enregistrer la réclamation',
+    cancel: 'Annuler',
+    pending: (count: number) => (count === 1 ? '1 réclamation en attente d’envoi' : `${count} réclamations en attente d’envoi`),
+    noTypes: 'Aucun type de réclamation configuré : synchronisez, ou prévenez le back-office.',
+    refused: (message: string) => `Réclamation refusée par le serveur${message ? ` : ${message}` : ''}`,
+  },
+} as const

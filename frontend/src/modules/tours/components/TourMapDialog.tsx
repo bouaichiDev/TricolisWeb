@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePermissions } from '@/shared/hooks/usePermission'
+import { formatDate } from '@/shared/utils/format'
 import { toast } from 'sonner'
 
 import { PlanningMapScreen } from '@/modules/planning/components/map/PlanningMapScreen'
@@ -19,6 +21,7 @@ import {
 
 import { useTourList } from '../hooks/useTours'
 import type { Tour } from '../types/tour'
+import { rejectionMessage } from '@/modules/planning/utils/rejectionMessage'
 
 interface TourMapDialogProps {
   /** La tournée depuis laquelle on a ouvert la carte ; nulle quand elle est fermée. */
@@ -47,7 +50,7 @@ interface TourMapDialogProps {
 export function TourMapDialog({ tour, tours, date, onClose }: TourMapDialogProps) {
   return (
     <Dialog open={tour !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="h-[92vh] w-[96vw] max-w-none gap-3 overflow-hidden p-4 sm:max-w-none">
+      <DialogContent className="h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none overflow-hidden p-0 sm:max-w-none">
         {tour === null ? null : <MapBody tour={tour} tours={tours} date={date} />}
       </DialogContent>
     </Dialog>
@@ -62,6 +65,7 @@ export function TourMapDialog({ tour, tours, date, onClose }: TourMapDialogProps
  */
 function MapBody({ tour, tours, date }: { tour: Tour; tours: Tour[]; date?: string }) {
   const { t } = useTranslation()
+  const { has } = usePermissions()
   const [search, setSearch] = useState('')
 
   // La tournee cliquee est toujours celle qu'on regarde, quel que soit son
@@ -71,24 +75,25 @@ function MapBody({ tour, tours, date }: { tour: Tour; tours: Tour[]; date?: stri
   //
   // Recevoir est une autre question, tranchee ailleurs : une tournee confirmee
   // n'accepte rien, et l'ecran ne le propose pas.
-  const [selectedTourId, setSelectedTourId] = useState<string | null>(tour.id)
+  const selectedTourId = tour.id
+  const day = tour.tourDate ?? date
 
   // La carte demande sa propre liste : celle des colonnes cache la composition
   // en cours, ce qui priverait le planificateur de ce qu'il vient de poser.
   const visible = useTourList({
     page: 1,
     perPage: 50,
-    tourDate: date,
+    tourDate: day,
     withStops: true,
+    stopLoadsFor: tour.id,
     includePending: true,
   })
 
   const pool = usePlanningPool({
     page: 1,
-    perPage: 50,
-    requestedDate: date,
-    search: search === '' ? undefined : search,
-  })
+    perPage: 100,
+    requestedDate: day,
+  }, true)
 
   const plan = usePlanIntoTour()
   const unplan = useUnplanFromTour()
@@ -99,27 +104,28 @@ function MapBody({ tour, tours, date }: { tour: Tour; tours: Tour[]; date?: stri
     }
 
     for (const refusal of rejected) {
-      toast.warning(t(`planning.rejected.${refusal.reason}`, { defaultValue: refusal.reason }))
+      toast.warning(rejectionMessage(t, refusal))
     }
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      <DialogHeader className="shrink-0">
-        <DialogTitle>{t('tours.mapTitle', { number: tour.tourNumber })}</DialogTitle>
-        <DialogDescription>{t('tours.mapHint')}</DialogDescription>
+    <div className="flex h-full min-h-0 flex-col bg-card">
+      <DialogHeader className="shrink-0 flex-row flex-wrap items-center gap-x-4 border-b px-4 py-2.5 pr-12">
+        <DialogTitle>Chronologie de tournée <span className="font-normal text-muted-foreground">· {tour.tourNumber}</span></DialogTitle>
+        <DialogDescription>{formatDate(day) || '—'}</DialogDescription>
       </DialogHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
         <PlanningMapScreen
+          singleTour
           orders={pool.data?.data ?? []}
-          tours={visible.data?.data ?? tours}
+          tours={visible.data?.data?.some((entry) => entry.id === tour.id) ? visible.data.data : [tour, ...tours.filter((entry) => entry.id !== tour.id)]}
           search={search}
           onSearchChange={setSearch}
           selectedTourId={selectedTourId}
-          onSelectTour={setSelectedTourId}
+          onSelectTour={() => undefined}
           isPending={plan.isPending}
-          onUnplan={(tourId, orderServiceIds) =>
+          onUnplan={has('tours.update') ? (tourId, orderServiceIds) =>
             unplan.mutate(
               { tourId, orderServiceIds },
               {
@@ -132,12 +138,12 @@ function MapBody({ tour, tours, date }: { tour: Tour; tours: Tour[]; date?: stri
                 },
               },
             )
-          }
-          onPlanOrder={(orderId) => {
+          : undefined}
+          onPlanOrders={(orderIds) => {
             if (selectedTourId === null) return
 
             plan.mutate(
-              { tourId: selectedTourId, orderIds: [orderId] },
+              { tourId: selectedTourId, orderIds },
               { onSuccess: (result) => report(result.planned, result.rejected) },
             )
           }}

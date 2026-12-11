@@ -87,22 +87,29 @@ export function useUpdateAutoCreateLoading() {
   const current = useOrganizationSettings()
 
   return useMutation({
-    mutationFn: (enabled: boolean) => {
+    mutationFn: async (enabled: boolean) => {
       // `PATCH` remplace `settings` en entier : n'envoyer que cette option
       // effacerait les codes de chargement et tout le reste.
       const settings = { ...(current.data?.settings ?? {}) }
 
-      return organizationsApi.update(organizationId as string, {
+      const saved = await organizationsApi.update(organizationId as string, {
         settings: {
           ...settings,
           planning: { ...settings.planning, autoCreateLoadingService: enabled },
         },
       })
+      const planning = (saved.settings as PlanningSettings | null)?.planning
+      if (planning?.autoCreateLoadingService !== enabled) {
+        throw new Error('Le serveur n’a pas confirmé le réglage.')
+      }
+      return saved
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(planningSettingKeys.organization(saved.id), saved)
       void queryClient.invalidateQueries({ queryKey: planningSettingKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['organizations'] })
       toast.success(t('toast.updated'))
     },
+    onError: () => toast.error(t('planning.autoLoadingSaveError')),
   })
 }

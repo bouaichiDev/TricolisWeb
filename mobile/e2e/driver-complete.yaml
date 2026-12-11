@@ -1,0 +1,63 @@
+# Le chauffeur, parti, ouvre ses arrêts (tous fermés), coupe le réseau, ouvre
+# « Terminer la tournée », lit le récapitulatif (M-3 encore dans le camion), saisit
+# le motif exigé et confirme. L'écran dit « Clôture en attente d'envoi », jamais
+# « clôturée ». Il rétablit le réseau, synchronise, et la tournée passe en retour
+# seul : le camion reste à décharger. Préalable : driver-return.yaml, même session.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "complete-open"
+- assertVisible:
+    id: "complete-anomaly-on_truck"
+- scrollUntilVisible:
+    element:
+      id: "complete-confirm"
+    direction: DOWN
+- tapOn:
+    id: "complete-confirm"
+- assertVisible:
+    id: "complete-error"
+- tapOn:
+    id: "complete-reason"
+- inputText: "Colis vu demain"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "complete-confirm"
+    direction: DOWN
+- tapOn:
+    id: "complete-confirm"
+- assertVisible: "Clôture en attente d’envoi.*"
+- assertNotVisible: "Tournée clôturée"
+- assertNotVisible:
+    id: "complete-open"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000
+- tapOn:
+    id: "tab-tours"
+- assertVisible: "Retour à terminer"
+- tapOn:
+    id: "tour-T-MOI"
+- assertVisible: "Camion : T-MOI"

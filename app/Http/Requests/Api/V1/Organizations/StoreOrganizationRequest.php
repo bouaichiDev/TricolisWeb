@@ -30,7 +30,7 @@ class StoreOrganizationRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
             'preferredLanguage' => ['sometimes', 'string', 'max:10'],
-            'timezone' => ['sometimes', 'string', 'max:64'],
+            'timezone' => ['sometimes', 'string', 'max:64', 'timezone'],
             'currencyCode' => ['sometimes', 'string', 'size:3'],
             'status' => ['sometimes', 'string', Rule::enum(OrganizationStatus::class)],
             'settings' => ['sometimes', 'array'],

@@ -39,12 +39,12 @@ final readonly class UserRoleMenus
             return new self([]);
         }
 
-        $membership = OrganizationUser::where('organization_id', $organizationId)
+        $membership = OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $userId)
-            ->with('roles')
+            ->with('activeRoles')
             ->first();
 
-        return new self($membership?->roles->sortBy('code')->values()->all() ?? []);
+        return new self($membership?->activeRoles->sortBy('code')->values()->all() ?? []);
     }
 
     /** Celui qui gouverne la présentation, ou null si l'utilisateur n'a aucun rôle. */

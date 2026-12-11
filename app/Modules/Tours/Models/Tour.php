@@ -11,6 +11,7 @@ use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\Tours\Enums\TourStatus;
+use App\Modules\Tours\Models\Concerns\HasTourResources;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Tournée — racine de l'agrégat de planification.
@@ -58,6 +60,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Tour extends Model
 {
     use HasFactory;
+    use HasTourResources;
     use HasUlid;
 
     public $timestamps = false;
@@ -153,6 +156,26 @@ class Tour extends Model
     public function periods(): HasMany
     {
         return $this->hasMany(TourPeriod::class, 'tour_id');
+    }
+
+    /**
+     * Le retour au dépôt (fin du déchargement, rapprochement), s'il a commencé.
+     *
+     * @return HasOne<TourReturn, $this>
+     */
+    public function tourReturn(): HasOne
+    {
+        return $this->hasOne(TourReturn::class, 'tour_id');
+    }
+
+    /**
+     * La fin de préparation de la tournée et son quai (écart 9), si elle est terminée.
+     *
+     * @return HasOne<TourPreparation, $this>
+     */
+    public function preparation(): HasOne
+    {
+        return $this->hasOne(TourPreparation::class, 'tour_id');
     }
 
     /**

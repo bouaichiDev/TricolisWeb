@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Orders\Models;
 
 use App\Modules\Organizations\Models\Organization;
+use App\Modules\Resources\Models\ServiceRequirement;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,5 +68,15 @@ class Service extends Model
     public function orderServices(): HasMany
     {
         return $this->hasMany(OrderService::class);
+    }
+
+    /**
+     * Aptitudes que la tournée doit réunir pour rendre cette prestation.
+     *
+     * @return HasMany<ServiceRequirement, $this>
+     */
+    public function requirements(): HasMany
+    {
+        return $this->hasMany(ServiceRequirement::class, 'service_id');
     }
 }

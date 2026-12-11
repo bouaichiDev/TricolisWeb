@@ -25,7 +25,7 @@ final readonly class VehicleListQuery
     public function paginate(ListVehicleRequest $request, string $organizationId): LengthAwarePaginator
     {
         $query = Vehicle::inOrganization($organizationId)
-            ->with(['provider:id,code,name', 'vehicleType:id,code,name']);
+            ->with(['provider:id,code,name', 'vehicleType:id,code,name', 'startDepot:id,code,name', 'endDepot:id,code,name']);
 
         if ($request->filled('search')) {
             $search = $request->validated('search');

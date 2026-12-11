@@ -43,6 +43,8 @@ export interface AuthMembership {
   id: string
   code: string
   name: string
+  /** Le fuseau d'affichage de cette organisation (`shared/utils/timeZone`). */
+  timezone?: string
   isOwner: boolean
   isPrimary: boolean
   /**

@@ -1,0 +1,100 @@
+# Le chauffeur parti ouvre l'arrêt 1, coupe le réseau, arrive, livre M-1, refuse
+# R-2 (motif), chronomètre la prestation, enregistre la preuve (nom, signature
+# tactile, signataire informé), termine l'arrêt, rétablit le réseau et synchronise.
+# M-3 reste dans le camion. Préalable : driver-loading.yaml, même session.
+# La signature se trace à des coordonnées d'écran, pavé de 27 à 47 % de la hauteur sur un 1080 x 2400 : à ajuster sur un autre écran.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "stop-1"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "stop-arrive"
+- assertVisible: "Arrivée en attente d’envoi"
+- scrollUntilVisible:
+    element:
+      id: "deliver-M-1"
+    direction: DOWN
+- tapOn:
+    id: "deliver-M-1"
+- scrollUntilVisible:
+    element:
+      id: "report-R-2"
+    direction: DOWN
+- tapOn:
+    id: "report-R-2"
+- tapOn:
+    id: "report-reason-R-2"
+- inputText: "Client absent"
+- tapOn:
+    id: "report-R-2-refused"
+# Les prestations sont au-dessus des colis : on remonte.
+- scrollUntilVisible:
+    element: "Commencer la prestation"
+    direction: UP
+- tapOn: "Commencer la prestation"
+- scrollUntilVisible:
+    element: "Terminer la prestation"
+    direction: UP
+- tapOn: "Terminer la prestation"
+- scrollUntilVisible:
+    element:
+      id: "execution-save"
+    direction: DOWN
+- tapOn:
+    id: "execution-save"
+- scrollUntilVisible:
+    element: "Preuve de livraison"
+    direction: DOWN
+- tapOn:
+    text: "Preuve de livraison"
+    index: 0
+- tapOn:
+    id: "proof-recipient"
+- inputText: "Anne Dupont"
+- hideKeyboard
+- tapOn:
+    id: "proof-informed"
+- swipe:
+    start: "20%,33%"
+    end: "70%,40%"
+- scrollUntilVisible:
+    element:
+      id: "proof-save"
+    direction: DOWN
+- tapOn:
+    id: "proof-save"
+- scrollUntilVisible:
+    element: "Preuve en attente d’envoi"
+    direction: DOWN
+- assertVisible: "Preuve en attente d’envoi"
+- tapOn:
+    id: "stop-complete"
+- scrollUntilVisible:
+    element: "Fin d’arrêt en attente d’envoi"
+    direction: UP
+- assertVisible: "Fin d’arrêt en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000

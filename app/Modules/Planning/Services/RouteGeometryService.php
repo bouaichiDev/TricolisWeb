@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Planning\Services;
 
 use App\Modules\Integrations\Models\OrganizationApiConfiguration;
+use App\Modules\Planning\TomTom\TomTomProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -36,9 +37,14 @@ use Throwable;
  *
  * `{coordinates}` est remplacé par `lon,lat;lon,lat…` — l'ordre d'OSRM, qui
  * met la longitude d'abord.
+ *
+ * **TomTom** : le tracé vient du même Calculate Route que les distances (même
+ * cache), donc le dessin et le chiffre ne divergent plus.
  */
 final readonly class RouteGeometryService
 {
+    public function __construct(private TomTomProvider $tomtom) {}
+
     /** Code de la configuration qui rend un tracé. */
     public const string CONFIGURATION_CODE = 'gps_route_geometry';
 
@@ -56,6 +62,10 @@ final readonly class RouteGeometryService
     {
         if (count($points) < 2) {
             return [];
+        }
+
+        if (($tomtom = $this->tomtom->trace($organizationId, self::CONFIGURATION_CODE, $points)) !== null) {
+            return $tomtom;
         }
 
         $configuration = $this->configurationFor($organizationId);

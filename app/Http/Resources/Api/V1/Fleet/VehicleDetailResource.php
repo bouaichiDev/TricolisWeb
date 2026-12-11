@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1\Fleet;
 
+use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
 use App\Http\Resources\Api\V1\Types\TypeItemResource;
 use App\Modules\Fleet\Models\Vehicle;
@@ -29,6 +30,18 @@ class VehicleDetailResource extends JsonResource
             'volumeCapacity' => $this->volume_capacity,
             'palletCapacity' => $this->pallet_capacity,
             'status' => $this->status,
+            'licenseCategory' => $this->license_category,
+            'grossWeightKg' => $this->gross_weight_kg,
+            'axleWeightKg' => $this->axle_weight_kg,
+            'lengthM' => $this->length_m,
+            'widthM' => $this->width_m,
+            'heightM' => $this->height_m,
+            'floorLengthM' => $this->floor_length_m,
+            'couplingType' => $this->coupling_type?->value,
+            'startDepotId' => $this->start_depot_id,
+            'endDepotId' => $this->end_depot_id,
+            'startDepot' => $this->whenLoaded('startDepot', fn () => HomeDepot::payload($this->startDepot)),
+            'endDepot' => $this->whenLoaded('endDepot', fn () => HomeDepot::payload($this->endDepot)),
             'provider' => new ProviderCompactResource($this->whenLoaded('provider')),
             'vehicleType' => new TypeItemResource($this->whenLoaded('vehicleType')),
         ];

@@ -1,0 +1,15 @@
+export const paths = {
+  login: '/login',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
+  activateAccount: '/activate-account',
+  dashboard: '/dashboard',
+  profile: '/profile',
+  tours: '/tours',
+  calendar: '/calendar',
+  drivers: '/drivers',
+  vehicles: '/vehicles',
+  communications: '/communications',
+  settlements: '/settlements',
+  accessDenied: '/access-denied',
+} as const

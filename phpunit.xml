@@ -30,5 +30,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Jamais d'appel TomTom réel en test : les tests TomTom posent une clé factice et Http::fake. -->
+        <env name="TOM_TOM_API_KEY" value="" force="true"/>
     </php>
 </phpunit>

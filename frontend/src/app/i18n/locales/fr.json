@@ -147,6 +147,7 @@
     "operations": "Exploitation",
     "orders": "Commandes",
     "catalogs": "Catalogues",
+    "receptions": "Réceptions",
     "claims": "Réclamations",
     "stock": "Stock",
     "stockLocations": "Emplacements",
@@ -156,13 +157,18 @@
     "types": "Types",
     "providers": "Fournisseurs",
     "drivers": "Chauffeurs",
+    "teams": "Équipes",
+    "driverTimes": "Temps des chauffeurs",
+    "packageAnomalies": "Colis en anomalie",
     "vehicles": "Véhicules",
+    "trailers": "Remorques",
     "transport": "Transport",
     "planning": "Planification",
     "tours": "Tournées",
     "billing": "Facturation",
     "invoices": "Factures clients",
     "settlements": "Décomptes fournisseurs",
+    "collections": "Encaissements",
     "exportConfigurations": "Destinations d’export",
     "exports": "Exports / Envois",
     "prebilling": "Préfacturation",
@@ -174,6 +180,7 @@
     "stockItems": "Articles",
     "stockMovements": "Mouvements",
     "stockReservations": "Réservations",
+    "stockAdjustmentRequests": "Demandes de correction",
     "integrations": "Intégrations",
     "importConfigurations": "Configurations import",
     "customerApiAccess": "Accès API clients",
@@ -184,7 +191,11 @@
     "communicationHistory": "Historique",
     "invoiceTemplates": "Modèles de facture",
     "mailConfiguration": "Messagerie d’envoi",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "depotOperations": "Opérations dépôt",
+    "handlingEquipment": "Engins de manutention",
+    "qualifications": "Aptitudes",
+    "measurementUnits": "Unités de mesure"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -336,6 +347,22 @@
       "driver": "Chauffeur",
       "access": "Accès"
     },
+    "devices": {
+      "title": "Appareils mobiles",
+      "subtitle": "Les téléphones qui utilisent l’application, et leur révocation.",
+      "memberHint": "Un appareil perdu se révoque ici : le compte garde ses autres appareils.",
+      "name": "Appareil",
+      "user": "Compte",
+      "platform": "Système",
+      "lastSeenAt": "Vu pour la dernière fois",
+      "state": "État",
+      "active": "Actif",
+      "revokedOn": "Révoqué le {{date}}",
+      "empty": "Aucun appareil enregistré.",
+      "revoke": "Révoquer",
+      "revokeConfirm": "Révoquer {{name}} ? Sa session se ferme et il ne pourra plus se reconnecter. Mais rien n’est effacé à distance : ce que l’appareil a téléchargé y reste.",
+      "revoked": "Appareil révoqué."
+    },
     "assignableOnly": "Les rôles système et plateforme ne sont pas attribuables.",
     "password": {
       "hint": "Rendre l’accès à un membre qui l’a perdu.",
@@ -396,7 +423,12 @@
     "organizationField": "Organisation",
     "scopeFixed": "Un rôle créé ici s’applique à cette organisation uniquement.",
     "permissionsDelegable": "Seules les permissions que vous pouvez vous-même accorder sont proposées.",
-    "scopeOrganization": "Organisation"
+    "scopeOrganization": "Organisation",
+    "scopeCustomer": "Portail client",
+    "customerPortal": {
+      "title": "Rôles du portail client",
+      "description": "Rôles attribués aux utilisateurs de vos clients. Leurs permissions sont fixées par l’application ; vous composez ici leur tableau de bord."
+    }
   },
   "agencies": {
     "title": "Agences",
@@ -420,6 +452,17 @@
     "colorHint": "Couleur d’identification sur les plannings, au format hexadécimal."
   },
   "depots": {
+    "docks": {
+      "title": "Quais du dépôt",
+      "description": "L’agent choisit un quai actif à la fin de préparation d’une tournée.",
+      "code": "Code",
+      "name": "Nom du quai",
+      "add": "Ajouter",
+      "empty": "Aucun quai pour ce dépôt.",
+      "inactive": "inactif",
+      "deactivate": "Désactiver",
+      "activate": "Réactiver"
+    },
     "title": "Dépôts",
     "subtitle": "Points de stockage rattachés aux agences",
     "create": "Nouveau dépôt",
@@ -472,7 +515,8 @@
       "phone": "Téléphone",
       "paymentMode": "Mode de paiement",
       "communicationMode": "Mode de communication",
-      "status": "Statut"
+      "status": "Statut",
+      "defaultAgency": "Agence par défaut"
     },
     "capability": {
       "catalogEnabled": "Catalogue",
@@ -499,7 +543,9 @@
       "hint": "La mise en page employée par les factures de ce client.",
       "create": "Créer un modèle spécifique",
       "usesGlobal": "Aucun modèle spécifique : le modèle du transporteur sera employé."
-    }
+    },
+    "defaultAgencyAuto": "Première agence active",
+    "defaultAgencyHint": "Reçoit les commandes passées depuis le portail client."
   },
   "customerSites": {
     "title": "Sites",
@@ -681,7 +727,8 @@
     "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
     "integer": "Nombre entier attendu.",
     "positive": "Une valeur strictement positive est attendue.",
-    "positiveNumber": "Indiquez un nombre positif."
+    "positiveNumber": "Indiquez un nombre positif.",
+    "dimension": "Indiquez un nombre positif dans les bornes autorisées."
   },
   "toast": {
     "created": "Création effectuée.",
@@ -835,13 +882,53 @@
       "requiresAddress": "Exige une adresse",
       "requiresContact": "Exige un contact",
       "status": "Statut"
+    },
+    "requirements": {
+      "title": "Aptitudes exigées",
+      "hint": "Ce que la tournée doit réunir (véhicule, chauffeur, engin) pour rendre ce service. Une tournée qui ne les a pas ne peut pas le prendre.",
+      "empty": "Ce service n’exige aucune aptitude.",
+      "qualification": "Aptitude exigée",
+      "add": "Ajouter",
+      "remove": "Retirer l’exigence",
+      "minLevel": "Niveau minimal (max {{max}})",
+      "minValue": "Valeur minimale ({{unit}})",
+      "levelFrom": "niveau {{level}} au moins",
+      "valueFrom": "{{value}} au moins"
     }
   },
   "packages": {
+    "barcodes": {
+      "title": "Codes-barres",
+      "primary": "Référence Tricolis : {{code}}",
+      "empty": "Aucun code externe associé.",
+      "code": "Code externe",
+      "add": "Associer",
+      "remove": "Retirer",
+      "reason": "Motif du retrait",
+      "confirmRemove": "Retirer",
+      "status": {
+        "active": "actif",
+        "inactive": "retiré"
+      }
+    },
     "fields": {
       "code": "Code",
       "name": "Nom",
       "status": "Statut"
+    },
+    "labelPrints": {
+      "title": "Impressions d’étiquette",
+      "empty": "Aucune impression déclarée.",
+      "reasons": {
+        "new": "Première impression",
+        "reprint": "Réimpression",
+        "damaged_barcode": "Code abîmé",
+        "external_non_compliant": "Étiquette externe non conforme"
+      },
+      "outcomes": {
+        "dispatched": "Envoyée à l’impression (sans confirmation matérielle)",
+        "failed": "Échec"
+      }
     }
   },
   "catalogs": {
@@ -1088,7 +1175,74 @@
     "lineStockHint": "Ce qui est réservé pour cette ligne, et où.",
     "needsOneLocation": "Indiquez au moins un emplacement d’origine ou de destination.",
     "sameLocation": "L’origine et la destination doivent être différentes.",
-    "deleteItemConfirm": "Supprimer l’article {{code}} ? Un article qui porte encore des soldes, des mouvements ou des réservations sera refusé."
+    "deleteItemConfirm": "Supprimer l’article {{code}} ? Un article qui porte encore des soldes, des mouvements ou des réservations sera refusé.",
+    "adjustments": {
+      "title": "Demandes de correction",
+      "subtitle": "Écarts de stock signalés par les clients depuis leur portail. Les demandes en attente apparaissent en premier.",
+      "detailTitle": "Demande de correction — {{article}}",
+      "customerHint": "Écarts signalés par ce client depuis son portail.",
+      "empty": "Aucune demande de correction.",
+      "emptyForCustomer": "Ce client n’a déposé aucune demande de correction.",
+      "searchPlaceholder": "Code article ou motif",
+      "createdFrom": "Déposée à partir du",
+      "createdTo": "Déposée jusqu’au",
+      "wholeItem": "Tout l’article",
+      "approve": "Accepter",
+      "reject": "Refuser",
+      "approved": "Demande acceptée : le stock est corrigé.",
+      "rejected": "Demande refusée.",
+      "approveHint": "Le stock sera ramené à la quantité constatée par le client, par un mouvement de correction.",
+      "rejectHint": "Le stock ne bouge pas. Votre motif reste interne : le client ne lit que le message écrit pour lui.",
+      "pickLocation": "Emplacement à corriger",
+      "pickLocationPlaceholder": "Choisir un emplacement",
+      "pickLocationHint": "La demande porte sur tout l’article : choisissez l’emplacement qui portera la correction. Seuls les emplacements où l’article a du stock sont proposés.",
+      "answerOptional": "Commentaire interne (facultatif)",
+      "answerRequired": "Motif interne (obligatoire)",
+      "answerTooShort": "Expliquez pourquoi : au moins 3 caractères.",
+      "customerMessage": "Message au client (facultatif)",
+      "customerMessageHint": "Le seul texte que le client lira dans son portail. Écrivez-le pour lui : sans nom, sans détail d’enquête.",
+      "conflict": "Décision impossible.",
+      "driftAlert": "Le stock a changé depuis la demande : {{displayed}} affichés au client, {{current}} aujourd’hui. L’acceptation corrigera l’état actuel vers la quantité constatée.",
+      "driftRefused": "Le stock a changé depuis la demande : {{displayed}} à la demande, {{current}} aujourd’hui. Née d’une régularisation, sa cible n’est plus juste : rejetez-la puis régularisez de nouveau.",
+      "origin": "Origine",
+      "originAnomaly": "Anomalie du colis {{barcode}}",
+      "movementLink": "{{type}} · {{quantity}}",
+      "sections": {
+        "request": "Demande du client",
+        "decision": "Décision"
+      },
+      "fields": {
+        "createdAt": "Déposée le",
+        "displayed": "Quantité affichée au client",
+        "displayedShort": "Affichée",
+        "requested": "Quantité constatée par le client",
+        "requestedShort": "Constatée",
+        "difference": "Écart déclaré",
+        "current": "Quantité actuelle en stock",
+        "reason": "Motif",
+        "comment": "Commentaire du client",
+        "requester": "Demandeur",
+        "reviewer": "Valideur",
+        "reviewedAt": "Traitée le",
+        "reviewComment": "Commentaire interne",
+        "customerMessage": "Message au client",
+        "movement": "Mouvement créé"
+      },
+      "recap": {
+        "direction": "Sens",
+        "inbound": "Entrée en stock",
+        "outbound": "Sortie de stock",
+        "none": "Le stock correspond déjà à la quantité constatée : la demande sera acceptée sans mouvement.",
+        "currentHere": "Stock à cet emplacement",
+        "currentValue": "{{quantity}} (dont {{reserved}} réservés)"
+      },
+      "settings": {
+        "title": "Corrections de stock",
+        "hint": "Type donné au mouvement créé quand une demande de correction est acceptée. Laissé vide, « adjustment » est utilisé.",
+        "movementType": "Type de mouvement de correction",
+        "defaultValue": "adjustment"
+      }
+    }
   },
   "communicationChannels": {
     "email": "E-mail",
@@ -1185,6 +1339,132 @@
       "ruleHint": "Message produit par une règle automatique.",
       "openRules": "Voir les règles",
       "system": "Système"
+    }
+  },
+  "receptions": {
+    "title": "Réceptions",
+    "description": "Les réceptions attendues dans vos dépôts, créées par l’import des commandes : constatez chaque colis.",
+    "search": "Rechercher une réception",
+    "empty": "Aucune réception attendue.",
+    "fields": {
+      "number": "Réception",
+      "customer": "Client",
+      "depot": "Dépôt",
+      "progress": "Constatés",
+      "status": "Statut",
+      "closedAt": "Clôturée le"
+    },
+    "sections": {
+      "progress": "Progression",
+      "packages": "Colis attendus"
+    },
+    "scan": {
+      "label": "Code-barres du colis",
+      "placeholder": "Scannez ou saisissez puis Entrée"
+    },
+    "presence": {
+      "expected": "Attendu",
+      "received": "Reçu",
+      "missing": "Manquant"
+    },
+    "condition": {
+      "unknown": "Non constaté",
+      "intact": "Intact",
+      "damaged": "Endommagé",
+      "refused": "Refusé"
+    },
+    "packages": {
+      "barcode": "Code-barres",
+      "order": "Commande",
+      "presence": "Présence",
+      "condition": "État",
+      "comment": "Commentaire",
+      "checkedAt": "Constaté",
+      "check": "Constater",
+      "empty": "Aucun colis dans cette réception."
+    },
+    "check": {
+      "title": "Constater le colis {{barcode}}",
+      "description": "Un colis endommagé peut être reçu : décrivez le dommage.",
+      "intact": "Reçu intact",
+      "damaged": "Endommagé",
+      "missing": "Manquant",
+      "cause": "Cause du dommage",
+      "causePlaceholder": "Choisir une cause",
+      "anomalyHint": "Une anomalie « endommagé » sera ouverte pour ce colis.",
+      "comment": "Commentaire",
+      "commentRequired": "Commentaire (obligatoire)",
+      "refused": "Refusé (le colis n’entre pas au dépôt)",
+      "refusalReason": "Motif du refus (obligatoire)"
+    },
+    "close": {
+      "action": "Clôturer",
+      "title": "Clôturer la réception",
+      "complete": "Tous les colis ont été constatés. La clôture fige les constats ; ce n’est pas une entrée en stock.",
+      "partial": "{{count}} colis n’ont pas été constatés : la réception sera clôturée partiellement.",
+      "reason": "Motif de la clôture partielle (obligatoire)",
+      "confirm": "Clôturer",
+      "confirmPartial": "Clôturer partiellement"
+    },
+    "reopen": {
+      "action": "Rouvrir",
+      "title": "Rouvrir la réception",
+      "description": "Pour corriger un constat. Le motif est enregistré dans l’historique.",
+      "reason": "Motif"
+    },
+    "toast": {
+      "checked": "Colis constaté.",
+      "conflict": "Un autre agent a déjà constaté ce colis : la liste est rechargée."
+    },
+    "exceptional": {
+      "title": "Créations exceptionnelles",
+      "sectionDescription": "Colis inconnus signalés au dépôt, et ce qui a été créé hors import. Un scan ne crée jamais rien.",
+      "action": "Création exceptionnelle",
+      "linkAction": "Associer un colis",
+      "receptionAction": "Ajouter une réception exceptionnelle",
+      "warningTitle": "Geste exceptionnel",
+      "warning": "À n’utiliser que pour un colis physique sans fiche ; les imports créent normalement réceptions et colis. Le motif est enregistré dans l’historique.",
+      "reason": "Motif",
+      "reasonLabel": "Motif : {{reason}}",
+      "transportLabel": "Transport : {{transport}}",
+      "packageTitle": "Création exceptionnelle d’un colis",
+      "packageDescription": "Le colis naît dans une commande existante du client de la réception, et y est attendu.",
+      "linkTitle": "Associer un colis existant",
+      "linkDescription": "Un colis déjà connu, du même client, qui n’est attendu dans aucune réception ouverte.",
+      "receptionTitle": "Réception exceptionnelle",
+      "receptionDescription": "Pour un transport non annoncé : client et dépôt existants. Sans numéro, il est généré.",
+      "order": "Commande du client",
+      "orderSearch": "Rechercher une commande",
+      "orderHint": "Une commande existante du client de la réception, encore modifiable.",
+      "description": "Description",
+      "agency": "Agence",
+      "agencyFirst": "Choisissez d’abord l’agence.",
+      "number": "Numéro de réception (facultatif)",
+      "transport": "Transport entrant",
+      "truckPlate": "Matricule du camion",
+      "driverName": "Chauffeur",
+      "carrier": "Transporteur ou fournisseur",
+      "createPackage": "Créer le colis",
+      "createReception": "Créer la réception",
+      "link": "Associer",
+      "reports": "Colis inconnus signalés",
+      "createReported": "Créer le colis",
+      "linkReported": "Associer l’existant",
+      "history": "Historique des créations exceptionnelles",
+      "historyEmpty": "Aucune création exceptionnelle dans cette réception.",
+      "toast": {
+        "reception": "Réception exceptionnelle créée.",
+        "package": "Colis créé exceptionnellement.",
+        "link": "Colis associé à la réception."
+      }
+    },
+    "depotUsers": {
+      "title": "Agents du dépôt",
+      "description": "Les membres rattachés à ce dépôt y voient et constatent les réceptions.",
+      "add": "Rattacher",
+      "member": "Membre",
+      "remove": "Retirer",
+      "empty": "Aucun agent rattaché."
     }
   },
   "claims": {
@@ -1664,6 +1944,9 @@
     "statusHint": "Identifiant numérique du statut, unique pour cette entité.",
     "codeHint": "Valeur stockée dans la colonne « status » de l’entité — c’est elle qui fait le lien.",
     "iconHint": "Nom d’icône Lucide, par exemple « CircleCheck ».",
+    "colorHint": "Teinte du statut dans le portail client : calendrier, badges, suivi. Sans couleur, la teinte par défaut.",
+    "colorNone": "Aucune couleur",
+    "colorClear": "Retirer la couleur",
     "activeHint": "Un statut inactif reste lisible mais n’est plus proposé.",
     "isToSendHint": "Passer à ce statut déclenchera un envoi au client.",
     "fields": {
@@ -1672,6 +1955,7 @@
       "code": "Code",
       "label": "Libellé",
       "icon": "Icône",
+      "color": "Couleur",
       "position": "Rang",
       "active": "Actif",
       "isToSend": "Envoi au client",
@@ -1840,7 +2124,30 @@
       "drivers": "Chauffeurs",
       "vehicles": "Véhicules",
       "documents": "Documents",
-      "settlements": "Décomptes"
+      "settlements": "Décomptes",
+      "portal": "Accès portail"
+    },
+    "portal": {
+      "invite": "Inviter un compte",
+      "inviteTitle": "Inviter un compte au portail fournisseur",
+      "inviteDescription": "Le compte reçoit un lien d’activation par courriel. Il ne verra que les données de ce fournisseur.",
+      "sendInvitation": "Envoyer l’invitation",
+      "invited": "Invitation envoyée.",
+      "empty": "Aucun compte n’a accès au portail de ce fournisseur.",
+      "changeRole": "Changer le rôle",
+      "disable": "Désactiver l’accès",
+      "enable": "Réactiver l’accès",
+      "resend": "Renvoyer l’invitation",
+      "disableTitle": "Désactiver l’accès au portail ?",
+      "disableDescription": "{{email}} ne pourra plus se connecter au portail de ce fournisseur. Ses sessions ouvertes sont fermées immédiatement.",
+      "fields": {
+        "name": "Nom",
+        "email": "E-mail",
+        "firstName": "Prénom",
+        "lastName": "Nom de famille",
+        "role": "Rôle",
+        "status": "Statut"
+      }
     },
     "fields": {
       "code": "Code",
@@ -1853,6 +2160,328 @@
     },
     "location": "Adresse et contact",
     "locationHint": "Un fournisseur porte une adresse et un contact. Les listes sont celles de votre organisation."
+  },
+  "packageAnomalies": {
+    "title": "Colis en anomalie",
+    "subtitle": "Colis introuvables ou endommagés : recherche, historique, enquête, décision.",
+    "stockNote": "Une anomalie ne sort jamais un colis du stock comptable : seule une régularisation approuvée crée un mouvement.",
+    "open": "Signaler un colis",
+    "empty": "Aucune anomalie pour ces critères.",
+    "detailTitle": "Colis {{barcode}}",
+    "foundAtDepot": "Retrouvé au dépôt, à décider",
+    "regularizeUnavailable": "La régularisation suppose une enquête en cours, sans demande déjà en attente.",
+    "fields": {
+      "package": "Colis",
+      "order": "Commande",
+      "customer": "Client",
+      "type": "Type",
+      "status": "Statut",
+      "tour": "Tournée",
+      "depot": "Dépôt",
+      "source": "Origine",
+      "openedAt": "Ouverte le",
+      "openedBy": "Ouverte par",
+      "reason": "Motif",
+      "resolution": "Décision",
+      "resolvedAt": "Résolue le",
+      "resolvedBy": "Résolue par"
+    },
+    "filters": {
+      "search": "Rechercher un colis",
+      "searchPlaceholder": "Code-barres, référence ou commande",
+      "from": "Ouverte depuis le",
+      "to": "Jusqu’au"
+    },
+    "source": {
+      "tour_return": "Retour de tournée",
+      "manual": "Signalement manuel",
+      "reception": "Constat de réception"
+    },
+    "actions": {
+      "note": "Ajouter une note",
+      "found": "Confirmer retrouvé",
+      "regularize": "Régulariser",
+      "reappear": "Signaler sa réapparition",
+      "reintegrate": "Réintégrer au stock"
+    },
+    "sections": {
+      "reintegration": "Réintégration au stock",
+      "anomaly": "Anomalie",
+      "stock": "Stock disponible",
+      "regularization": "Régularisation",
+      "investigation": "Enquête",
+      "returns": "Retours de tournée",
+      "history": "Historique"
+    },
+    "stock": {
+      "hint": "La vue du dépôt, puis les soldes comptables de ses articles, tels quels : l’anomalie n’y change rien.",
+      "inDepot": "Dans le stock opérationnel du dépôt",
+      "outOfDepot": "Hors du stock opérationnel du dépôt",
+      "held": "Retenu par l’anomalie",
+      "location": "Emplacement {{code}}",
+      "noLines": "Ce colis ne porte aucun article : il n’a pas de stock comptable.",
+      "caption": "Articles du colis et soldes de stock",
+      "article": "Article",
+      "inPackage": "Dans le colis",
+      "state": "Comptabilité",
+      "onHand": "En stock",
+      "reserved": "Réservé",
+      "available": "Disponible",
+      "lineApproved": "Déjà retiré du solde : {{quantity}}",
+      "approvedNote": "Le retour du colis ne le recrédite pas : la réintégration au stock reste un geste explicite.",
+      "states": {
+        "tracked": "Compté au solde",
+        "consumed": "Déjà sorti à la confirmation",
+        "untracked": "Non suivi en stock"
+      }
+    },
+    "regularization": {
+      "hint": "Le stock ne change qu’à l’approbation d’une demande de correction.",
+      "none": "Aucune demande de correction.",
+      "quantities": "Solde constaté {{displayed}} → cible {{requested}}",
+      "openRequest": "Ouvrir la demande",
+      "outbound": "Sortie de {{quantity}}",
+      "inbound": "Entrée de {{quantity}}"
+    },
+    "reintegration": {
+      "state": {
+        "waiting": "Du stock a été retiré, mais le colis n’est pas encore confirmé retrouvé : la réintégration attend.",
+        "delivered": "Du stock a été retiré, mais le colis a été livré : il n’est pas au dépôt, rien ne se réintègre ici.",
+        "covered": "La commande a été confirmée depuis cette correction : elle tient lieu de sortie de stock, rien ne se réintègre. Le solde est juste, le colis peut partir.",
+        "available": "Le colis est retrouvé : ce que la correction a retiré peut rentrer au stock.",
+        "done": "Tout ce qui avait été retiré est revenu au stock."
+      },
+      "articleLine": "{{article}} : {{quantity}} retiré par une correction approuvée",
+      "doneLine": "{{article}} : {{quantity}} réintégré à {{location}}"
+    },
+    "investigation": {
+      "empty": "Aucune note pour l’instant."
+    },
+    "returns": {
+      "empty": "Ce colis n’apparaît dans aucun retour de tournée.",
+      "missing": "Non retrouvé",
+      "unloaded": "Déchargé le {{at}}",
+      "confirmed": "Confirmé au dépôt le {{at}}"
+    },
+    "history": {
+      "empty": "Aucun événement.",
+      "system": "Système",
+      "tracking": "Suivi client",
+      "actions": {
+        "package_anomaly": {
+          "opened": "Anomalie ouverte",
+          "note_added": "Note d’enquête",
+          "investigating": "Enquête ouverte",
+          "found": "Colis retrouvé",
+          "regularization_requested": "Régularisation décidée, en attente d’approbation",
+          "regularized": "Régularisé",
+          "regularization_rejected": "Demande de correction refusée",
+          "reintegrated": "Colis réintégré au stock"
+        },
+        "package": {
+          "stored": "Colis rangé"
+        },
+        "order_service_package": {
+          "prepared": "Préparation",
+          "noted": "Note de préparation",
+          "loaded": "Chargé dans le camion",
+          "unloaded": "Déchargé",
+          "returned": "Retourné au dépôt",
+          "delivered": "Livré"
+        }
+      },
+      "values": {
+        "via": {
+          "back_office": "Back-office",
+          "depot_confirm": "Confirmation au dépôt"
+        },
+        "stockEffect": {
+          "none": "Aucun mouvement",
+          "movements": "Mouvement après approbation"
+        },
+        "source": {
+          "tour_return": "Retour de tournée",
+          "manual": "Signalement manuel",
+          "reception": "Constat de réception"
+        },
+        "origin": {
+          "field": "Terrain"
+        }
+      },
+      "fields": {
+        "status": "Statut",
+        "type": "Type",
+        "source": "Origine",
+        "packageId": "Colis",
+        "tourId": "Tournée",
+        "servicePackageId": "Ligne",
+        "note": "Note",
+        "noteId": "Note n°",
+        "via": "Par",
+        "stockLocationId": "Emplacement",
+        "stockEffect": "Effet sur le stock",
+        "stockAdjustmentRequestId": "Demande",
+        "stockMovementId": "Mouvement",
+        "locationId": "Emplacement",
+        "locationCode": "Code",
+        "comment": "Commentaire",
+        "condition": "État",
+        "vehicleId": "Véhicule",
+        "origin": "Origine",
+        "approvedNotRecredited": "Corrections approuvées, non recréditées"
+      }
+    },
+    "form": {
+      "reason": "Motif",
+      "reasonRequired": "Précisez le motif.",
+      "package": "Colis",
+      "packageRequired": "Choisissez le colis.",
+      "noPackage": "Aucun colis ne correspond.",
+      "searchPackage": "Chercher le colis à signaler",
+      "hasOpenAnomaly": "Ce colis a déjà une anomalie ouverte.",
+      "type": "Type d’anomalie",
+      "openHint": "Un signalement ne touche pas au stock comptable.",
+      "openSubmit": "Ouvrir l’anomalie",
+      "note": "Note",
+      "noteRequired": "Écrivez la note.",
+      "noteHint": "La première note ouvre l’enquête.",
+      "noteSubmit": "Enregistrer la note",
+      "foundTitle": "Confirmer que le colis est retrouvé",
+      "foundHint": "Sa ligne encore attendue au retour est confirmée comme au dépôt. Ce geste ne crée aucun mouvement de stock.",
+      "foundApproved": "Une correction déjà approuvée a retiré ce colis du stock comptable :",
+      "foundApprovedLine": "{{article}} : {{quantity}} à corriger",
+      "foundNotRecredited": "Confirmer ne recrédite rien : une fois le colis retrouvé, sa fiche propose de le réintégrer au stock.",
+      "reappearTitle": "Le colis régularisé est revenu",
+      "reappearHint": "Ouvre une anomalie « réapparu ». Le colis reste hors du stock opérationnel jusqu’à ce qu’il soit confirmé retrouvé. Le stock comptable ne change pas.",
+      "reappearSubmit": "Ouvrir l’anomalie « réapparu »",
+      "reintegrateTitle": "Réintégrer le colis au stock",
+      "reintegrateHint": "Un mouvement d’entrée par article, de ce que la correction a réellement retiré. Une correction ne se réintègre qu’une fois.",
+      "reintegrateSubmit": "Créer le mouvement d’entrée",
+      "locationRequired": "Choisissez un emplacement.",
+      "foundSubmit": "Confirmer",
+      "location": "Emplacement",
+      "condition": "État constaté",
+      "notSpecified": "Non précisé",
+      "regularizeTitle": "Régulariser cette anomalie",
+      "regularizeHint": "Cette décision reste à l’historique, avec son motif.",
+      "regularizeSubmit": "Confirmer la régularisation",
+      "regularizeWithStock": "Le stock comptable ne change pas maintenant : une demande de correction est déposée, le mouvement n’existera qu’une fois approuvée.",
+      "regularizeNoStock": "Aucun stock à corriger pour ce colis : aucun mouvement ne sera créé. La décision est définitive, motivée et auditée ; le colis reste hors du stock opérationnel.",
+      "effect": {
+        "corrects": "{{article}} : demande de correction de {{quantity}} (solde {{onHand}} → {{target}}), à approuver.",
+        "settled": "{{article}} : déjà corrigé pour ce colis, rien de plus ne sortira.",
+        "no_balance": "{{article}} : aucun solde, rien à retirer.",
+        "consumed": "{{article}} : déjà sorti à la confirmation de la commande, rien à retirer.",
+        "untracked": "{{article}} : non suivi en stock, aucun mouvement."
+      }
+    },
+    "toast": {
+      "opened": "Anomalie ouverte.",
+      "noted": "Note enregistrée.",
+      "found": "Colis confirmé retrouvé.",
+      "regularized": "Décision enregistrée.",
+      "reintegrated": "Colis réintégré au stock."
+    }
+  },
+  "driverTimes": {
+    "title": "Temps des chauffeurs",
+    "subtitle": "Services, pauses et attentes déclarés, leurs anomalies et leurs corrections.",
+    "ruleNote": "Règle opérationnelle provisoire, paramétrable : elle ne vaut pas validation de conformité légale.",
+    "add": "Ajouter une activité",
+    "empty": "Aucune activité sur cette période.",
+    "open": "En cours",
+    "filters": {
+      "driver": "Chauffeur",
+      "provider": "Fournisseur",
+      "tour": "Tournée",
+      "type": "Type",
+      "from": "Du",
+      "to": "Au",
+      "anomalies": "Anomalies seulement",
+      "anomaliesHint": "Ajoute les activités restées ouvertes depuis avant la période.",
+      "truncated": "{{label}} : seuls {{shown}} sur {{total}} sont proposés. Affinez le fournisseur ou la période."
+    },
+    "fields": {
+      "driver": "Chauffeur",
+      "provider": "Fournisseur",
+      "tour": "Tournée",
+      "type": "Type",
+      "start": "Début officiel",
+      "end": "Fin officielle",
+      "duration": "Durée",
+      "source": "Source des heures",
+      "anomaly": "Anomalie"
+    },
+    "anomaly": {
+      "long_break": "Pause longue",
+      "open_overnight": "Ouverte la nuit",
+      "explain": {
+        "long_break": "Pause au-delà de {{minutes}} min : un responsable peut corriger l’heure.",
+        "open_overnight": "Pause ouverte depuis un jour précédent : un responsable peut corriger l’heure.",
+        "open_overnight_activity": "Activité ouverte depuis un jour précédent : un responsable peut corriger l’heure."
+      }
+    },
+    "timeSource": {
+      "backoffice": "Back-office",
+      "device": "Appareil",
+      "device_corrected": "Appareil corrigé de l’écart d’horloge",
+      "server": "Réception serveur"
+    },
+    "details": {
+      "title": "{{type}} de {{driver}}",
+      "times": "Heures",
+      "official": "Heure officielle",
+      "device": "Heure de l’appareil",
+      "received": "Réception serveur",
+      "corrected": "Corrigée au back-office",
+      "correct": "Corriger les heures"
+    },
+    "summary": {
+      "title": "Résumé du jour : {{date}}",
+      "work": "Service",
+      "breaks": "Pauses",
+      "shortBreaks": "Dont pauses courtes",
+      "waiting": "Attentes",
+      "service": "Prestations",
+      "drivingAndOther": "Conduite et autres (déduit)",
+      "workedWithoutBreak": "Travaillé sans pause complète",
+      "reminderDue": "Pause à rappeler : {{duration}} min après {{after}} min de travail.",
+      "anomalies": "Anomalies du jour",
+      "unavailable": "Aucun résumé pour ce jour."
+    },
+    "history": {
+      "title": "Historique",
+      "empty": "Aucune correction : les heures sont celles déclarées.",
+      "system": "Système",
+      "reason": "Motif",
+      "actions": {
+        "driver_activity.corrected": "Correction",
+        "driver_activity.created": "Création au back-office"
+      },
+      "fields": {
+        "type": "Type",
+        "officialStart": "Début officiel",
+        "officialEnd": "Fin officielle",
+        "source": "Origine",
+        "timeSource": "Source des heures"
+      }
+    },
+    "form": {
+      "correctTitle": "Corriger {{type}} de {{driver}}",
+      "correctHint": "Le motif et les anciennes heures restent à l’audit. Les heures sont celles de votre poste.",
+      "correctSubmit": "Enregistrer la correction",
+      "addTitle": "Ajouter une activité oubliée",
+      "addHint": "Le motif reste à l’audit. Les heures sont celles de votre poste.",
+      "addSubmit": "Ajouter",
+      "driver": "Chauffeur",
+      "type": "Type",
+      "startedAt": "Début",
+      "endedAt": "Fin",
+      "endedAtHint": "Vide, l’activité reste ouverte.",
+      "reason": "Motif",
+      "reasonRequired": "Précisez le motif de la correction.",
+      "endBeforeStart": "La fin doit suivre le début."
+    }
   },
   "drivers": {
     "title": "Chauffeurs",
@@ -1871,7 +2500,12 @@
       "lastName": "Nom",
       "email": "Adresse e-mail",
       "phone": "Téléphone",
-      "account": "Compte"
+      "account": "Compte",
+      "kind": "Rôle"
+    },
+    "kinds": {
+      "driver": "Chauffeur",
+      "helper": "Aide-chauffeur"
     },
     "identityHint": "Ces informations créent aussi le compte du chauffeur, avec le rôle chauffeur.",
     "assignment": "Rattachement",
@@ -1880,7 +2514,11 @@
     "noAccount": "Aucun compte rattaché.",
     "tabs": {
       "information": "Informations",
-      "report": "Rapport"
+      "report": "Rapport",
+      "qualifications": "Aptitudes",
+      "availability": "Disponibilités",
+      "costs": "Coûts",
+      "history": "Historique"
     },
     "report": {
       "title": "Activité du chauffeur",
@@ -1910,7 +2548,49 @@
       "volumeCapacity": "Volume",
       "palletCapacity": "Palettes"
     },
-    "ownVehicle": "Aucun — véhicule du transporteur"
+    "ownVehicle": "Aucun — véhicule du transporteur",
+    "transport": "Permis et attelage"
+  },
+  "fleet": {
+    "notSet": "Non renseigné",
+    "dimensions": "Poids et dimensions",
+    "dimensionsHint": "Facultatifs. Poids en kilogrammes, dimensions en mètres.",
+    "fields": {
+      "licenseCategory": "Catégorie de permis",
+      "couplingType": "Attelage",
+      "grossWeightKg": "Poids total",
+      "axleWeightKg": "Poids sur essieu",
+      "lengthM": "Longueur",
+      "widthM": "Largeur",
+      "heightM": "Hauteur",
+      "floorLengthM": "Longueur de plancher"
+    },
+    "coupling": {
+      "ball": "Boule",
+      "fifth_wheel": "Sellette",
+      "pin": "Anneau"
+    }
+  },
+  "trailers": {
+    "title": "Remorques",
+    "subtitle": "Les remorques et semi-remorques de votre flotte",
+    "create": "Ajouter une remorque",
+    "createTitle": "Nouvelle remorque",
+    "editTitle": "Modifier la remorque",
+    "empty": "Aucune remorque.",
+    "identity": "Identité",
+    "capacities": "Capacités",
+    "ownTrailer": "Aucun — remorque du transporteur",
+    "fields": {
+      "code": "Code",
+      "registrationNumber": "Immatriculation",
+      "status": "Statut",
+      "provider": "Fournisseur",
+      "trailerType": "Type de remorque",
+      "payloadCapacity": "Charge utile",
+      "volumeCapacity": "Volume",
+      "palletCapacity": "Palettes"
+    }
   },
   "planning": {
     "loadingServices": "Services de chargement",
@@ -1951,7 +2631,8 @@
       "not_found": "Service introuvable.",
       "not_planned": "Ce service n’est pas planifié dans cette tournée.",
       "tour_without_depot": "Tournée sans dépôt : le chargement à créer n’a pas de lieu. Affectez un dépôt à la tournée.",
-      "no_loading_service": "Aucun service n’est déclaré comme chargement. Réglez-le dans votre organisation."
+      "no_loading_service": "Aucun service n’est déclaré comme chargement. Réglez-le dans votre organisation.",
+      "missing_qualification": "Service non planifié : la tournée n’a pas l’aptitude que sa prestation exige (hayon, habilitation…)."
     },
     "poolEmptyFiltered": "Aucun service ne correspond à vos filtres. Effacez la date ou la recherche pour voir tout ce qui attend.",
     "dateHint": "Laissez vide pour voir tout ce qui attend",
@@ -2011,16 +2692,131 @@
     "planAbandoned": "Modifications abandonnées. Les commandes sont revenues à planifier.",
     "working": "Planification en cours…",
     "autoLoading": "Créer le chargement manquant",
+    "autoLoadingSaveError": "Impossible d’enregistrer le réglage du chargement automatique.",
     "autoLoadingHint": "À la planification, une commande qui n’a pas de chargement en reçoit un, posé à l’adresse du dépôt de la tournée.",
-    "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser."
+    "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser.",
+    "missing": {
+      "absent": "absente",
+      "level": "niveau insuffisant",
+      "value": "valeur insuffisante",
+      "expired": "expirée",
+      "list": "Manque : {{names}}."
+    }
+  },
+  "teams": {
+    "title": "Équipes",
+    "subtitle": "Les équipes de chauffeurs et d’aides, affectables à une tournée en un geste",
+    "create": "Ajouter une équipe",
+    "createTitle": "Nouvelle équipe",
+    "editTitle": "Modifier l’équipe",
+    "empty": "Aucune équipe.",
+    "identity": "Identité",
+    "members": "Membres",
+    "membersHint": "Un seul responsable, obligatoirement chauffeur. Une personne ne figure qu’une fois.",
+    "leadHint": "Seuls les chauffeurs peuvent diriger une équipe.",
+    "noLead": "Aucun responsable",
+    "noMember": "Aucun équipier.",
+    "pickMember": "Choisir une personne",
+    "removeMember": "Retirer",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "status": "Statut",
+      "lead": "Responsable",
+      "addMember": "Ajouter un équipier"
+    }
   },
   "tours": {
+    "cost": {
+      "title": "Coût et marge",
+      "hint": "Estimation à partir des coûts des ressources et du chiffre d’affaires des commandes.",
+      "total": "Coût total",
+      "revenue": "Chiffre d’affaires",
+      "margin": "Marge",
+      "resource": "Ressource",
+      "costType": "Type de coût",
+      "quantity": "Quantité",
+      "rate": "Taux",
+      "amount": "Montant",
+      "resourceTypes": {
+        "driver": "Chauffeur",
+        "vehicle": "Véhicule",
+        "trailer": "Remorque",
+        "handling_equipment": "Équipement de manutention"
+      }
+    },
+    "crew": {
+      "title": "Équipage",
+      "hint": "Le chauffeur principal et les personnes qui l’accompagnent, une à une ou par équipe.",
+      "mainDriver": "Chauffeur principal",
+      "noDriver": "Aucun chauffeur affecté",
+      "empty": "Aucun équipier.",
+      "viaTeam": "via équipe",
+      "remove": "Retirer",
+      "person": "Personne à ajouter",
+      "add": "Ajouter",
+      "team": "Équipe à affecter",
+      "assignTeam": "Affecter l’équipe"
+    },
+    "combination": {
+      "title": "Ensemble roulant",
+      "hint": "Capacités et dimensions du véhicule et de ses remorques attelées.",
+      "noVehicle": "Affectez un véhicule à la tournée pour composer l’ensemble.",
+      "noTrailer": "Aucune remorque attelée.",
+      "trailer": "Remorque à atteler",
+      "attach": "Atteler",
+      "detach": "Dételer",
+      "payload": "Charge utile",
+      "volume": "Volume",
+      "pallets": "Palettes",
+      "palletCount_one": "{{count}} palette",
+      "palletCount_other": "{{count}} palettes",
+      "netCapacity": "Capacité nette"
+    },
     "title": "Tournées",
     "subtitle": "Les tournées de votre organisation, de la préparation à leur achèvement",
     "empty": "Aucune tournée.",
     "notComputed": "Non calculé",
+    "preparationDone_one": "Terminée, quai {{dock}}, {{count}} colis restant",
+    "preparationDone_other": "Terminée, quai {{dock}}, {{count}} colis restants",
+    "preparationDone_zero": "Terminée, quai {{dock}}",
+    "noDock": "non précisé",
+    "routePlanning": {
+      "title": "Itinéraire et horaires estimés",
+      "loading": "Chargement de l’estimation…",
+      "queued": "Le recalcul est en file d’attente. Les données affichées peuvent être périmées.",
+      "stale": "Estimation absente ou périmée.",
+      "refresh": "Vérifier si le calcul est terminé",
+      "finish": "Fin estimée à {{time}}",
+      "finishUnknown": "Heure de fin indisponible.",
+      "partial": "Estimation partielle.",
+      "alert": "Alerte de planification",
+      "alerts": {
+        "missing_depot": "Dépôt de départ manquant",
+        "missing_planned_start": "Heure de départ manquante",
+        "missing_coordinates": "Coordonnées manquantes",
+        "incompatible_windows": "Créneaux incompatibles",
+        "no_route": "Aucun itinéraire trouvé",
+        "late": "Arrivée estimée hors créneau",
+        "ends_after_planned_end": "Fin estimée après l’heure prévue",
+        "capacity_exceeded": "Capacité du véhicule dépassée"
+      },
+      "recalculate": "Recalculer les horaires",
+      "propose": "Proposer un ordre optimisé",
+      "locked": "Arrêts à conserver à leur position",
+      "stop": "Arrêt {{number}}",
+      "current": "Ordre actuel",
+      "proposed": "Ordre proposé",
+      "lateStops_one": "{{count}} arrêt en retard",
+      "lateStops_other": "{{count}} arrêts en retard",
+      "expires": "Proposition valable jusqu’au {{time}}",
+      "accept": "Appliquer cet ordre",
+      "applied": "Le nouvel ordre des arrêts a été appliqué.",
+      "noGain": "Le calcul conserve l’ordre actuel."
+    },
     "overCapacity": "dépasse la capacité du véhicule ({{capacity}})",
     "loadSummary": "{{packages}} colis · {{customers}} clients",
+    "resourcesCapturedAt": "Ressources figées au départ le {{date}}",
     "minutes": "{{count}} min",
     "sections": {
       "summary": "Résumé"
@@ -2034,6 +2830,7 @@
       "weight": "Poids et volume",
       "distance": "Distance",
       "drivingTime": "Temps de conduite",
+      "preparation": "Préparation au dépôt",
       "instructions": "Consignes",
       "packages": "Colis",
       "customers": "Clients",
@@ -2099,6 +2896,14 @@
       "cumulative": "Cumul depuis le départ",
       "cumulativeHint": "Temps de route et distance additionnés depuis le premier arrêt, ce trajet compris.",
       "notComputed": "Trajet non calculé"
+    },
+    "equipment": {
+      "title": "Engins de manutention",
+      "empty": "Aucun engin embarqué.",
+      "footprint": "{{weight}} kg · {{volume}} m³ · {{floor}} m de plancher",
+      "unload": "Débarquer",
+      "load": "Embarquer",
+      "select": "Engin à embarquer"
     }
   },
   "billing": {
@@ -2273,6 +3078,158 @@
       "confirmRemove": "Retirer la ligne « {{description}} » du décompte ?"
     }
   },
+  "collections": {
+    "title": "Encaissements",
+    "subtitle": "Montants attendus, déclarés par les chauffeurs et validés au bureau.",
+    "detailTitle": "Encaissement {{number}}",
+    "empty": "Aucun encaissement pour ces critères.",
+    "provisionalNote": "Un montant déclaré reste provisoire : seul le montant validé règle l’encaissement.",
+    "status": {
+      "pending": "À encaisser",
+      "settled": "Réglé"
+    },
+    "flags": {
+      "pendingReview": "En attente",
+      "gap": "Écart",
+      "possibleDuplicate": "Doublon possible"
+    },
+    "declarationStatus": {
+      "declared": "Déclarée",
+      "validated": "Validée",
+      "rejected": "Refusée"
+    },
+    "fields": {
+      "orderService": "Commande / service",
+      "order": "Commande",
+      "service": "Service",
+      "customer": "Client",
+      "tour": "Tournée",
+      "driver": "Chauffeur",
+      "provider": "Fournisseur",
+      "expected": "Attendu",
+      "declared": "Déclaré",
+      "validated": "Validé",
+      "rejected": "Refusé",
+      "remaining": "Restant",
+      "currency": "Devise",
+      "beneficiary": "Bénéficiaire",
+      "reference": "Référence",
+      "status": "Statut"
+    },
+    "filters": {
+      "search": "Rechercher un encaissement",
+      "searchPlaceholder": "Commande, service, référence…",
+      "periodField": "Période sur",
+      "createdAt": "Créé le",
+      "declaredAt": "Déclaré le",
+      "from": "Du",
+      "to": "Au",
+      "orderNeedsCustomer": "Choisissez d’abord un client."
+    },
+    "totals": {
+      "title": "Totaux",
+      "none": "Aucun montant pour ces critères.",
+      "count_one": "{{count}} encaissement",
+      "count_other": "{{count}} encaissements",
+      "pendingReview_one": "{{count}} en attente",
+      "pendingReview_other": "{{count}} en attente",
+      "gaps_one": "{{count}} écart",
+      "gaps_other": "{{count}} écarts",
+      "possibleDuplicates_one": "{{count}} doublon possible",
+      "possibleDuplicates_other": "{{count}} doublons possibles"
+    },
+    "sections": {
+      "amounts": "Montants",
+      "declarations": "Déclarations",
+      "history": "Historique"
+    },
+    "declarations": {
+      "empty": "Aucune déclaration du chauffeur.",
+      "amount": "Montant",
+      "method": "Mode",
+      "reference": "Référence",
+      "declaredAtDevice": "Heure appareil",
+      "declaredAt": "Heure serveur",
+      "driver": "Chauffeur",
+      "status": "Statut",
+      "review": "Traitement",
+      "evidence": "Justificatifs"
+    },
+    "evidence": {
+      "none": "Aucun",
+      "open": "Agrandir {{name}}",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "failed": "Le justificatif n’a pas pu être ouvert."
+    },
+    "actions": {
+      "validate": "Valider",
+      "reject": "Refuser",
+      "editExpected": "Modifier l’attendu"
+    },
+    "review": {
+      "validateTitle": "Valider la déclaration",
+      "validateDescription": "Les {{amount}} déclarés compteront comme encaissés.",
+      "rejectTitle": "Refuser la déclaration",
+      "rejectDescription": "Les {{amount}} déclarés ne compteront pas. Le motif est conservé à l’historique.",
+      "reason": "Justification",
+      "validatedBy": "Validée par {{name}} le {{at}}",
+      "rejectedBy": "Refusée par {{name}} le {{at}}"
+    },
+    "expected": {
+      "createTitle": "Créer l’encaissement attendu",
+      "editTitle": "Modifier l’encaissement attendu",
+      "description": "Le montant à encaisser auprès du destinataire pour ce service."
+    },
+    "orderService": {
+      "title": "Encaissement",
+      "expected": "Attendu : {{amount}}",
+      "none": "Aucun encaissement attendu.",
+      "create": "Définir l’encaissement",
+      "edit": "Modifier l’encaissement",
+      "error": "Les encaissements n’ont pas pu être chargés."
+    },
+    "form": {
+      "reasonMin": "Au moins 3 caractères.",
+      "reasonMax": "Au plus 500 caractères.",
+      "amountFormat": "Montant attendu : nombre à deux décimales au plus.",
+      "amountPositive": "Le montant doit être supérieur à zéro.",
+      "textMax": "Au plus 255 caractères."
+    },
+    "toast": {
+      "saved": "Encaissement enregistré.",
+      "validated": "Déclaration validée.",
+      "rejected": "Déclaration refusée."
+    },
+    "history": {
+      "empty": "Aucun événement.",
+      "system": "Système",
+      "actions": {
+        "collection": {
+          "created": "Encaissement créé",
+          "updated": "Montant attendu modifié",
+          "deleted": "Encaissement supprimé",
+          "carried_over": "Encaissement reporté"
+        },
+        "collection_declaration": {
+          "declared": "Déclaration du chauffeur",
+          "validated": "Déclaration validée",
+          "rejected": "Déclaration refusée",
+          "evidence_linked": "Justificatif joint"
+        }
+      },
+      "fields": {
+        "expectedAmount": "Attendu",
+        "amount": "Montant",
+        "status": "Statut",
+        "reason": "Motif",
+        "rejectionReason": "Motif du refus",
+        "beneficiary": "Bénéficiaire",
+        "reference": "Référence",
+        "currencyCode": "Devise",
+        "method": "Mode"
+      }
+    }
+  },
   "exports": {
     "transports": {
       "rest_api": "API REST",
@@ -2318,7 +3275,10 @@
         "body": "Corps du message",
         "delimiter": "Séparateur CSV",
         "enclosure": "Caractère d’encadrement",
-        "documentTitle": "Titre du document"
+        "documentTitle": "Titre du document",
+        "content": "Contenu envoyé",
+        "retryAttempts": "Tentatives en cas de panne passagère (1 à 5)",
+        "retryBackoff": "Délai avant nouvel essai, en secondes (10 à 3600)"
       },
       "oauthHint": "Le serveur de jetons est appelé avant chaque envoi ; le jeton obtenu est gardé jusqu’à son expiration.",
       "recipientsHint": "Une adresse, ou plusieurs séparées par des virgules.",
@@ -2373,6 +3333,10 @@
       "basic": "Identifiant et mot de passe (Basic)",
       "api_key": "Clé d’API dans un en-tête",
       "oauth2": "OAuth2 (identifiants client)"
+    },
+    "contents": {
+      "invoice": "Facture, à sa clôture",
+      "order_status": "Statut de commande, à chaque changement (JSON)"
     }
   },
   "pricing": {
@@ -2587,7 +3551,7 @@
       },
       "generalHint": "À qui appartient cette configuration, et ce qu’elle lit.",
       "nameHint": "Unique chez ce client.",
-      "sourceTypeHint": "Champ libre : le modèle n’en énumère aucune valeur.",
+      "sourceTypeHint": "Pour recevoir des commandes via l’API client, saisir rest_push.",
       "fileFormatHint": "Champ libre, distinct des formats d’export.",
       "activeHint": "Une configuration inactive reste enregistrée mais n’est plus employée.",
       "mappingSectionHint": "Deux objets JSON libres : le serveur les conserve sans jamais les exécuter.",
@@ -2616,10 +3580,9 @@
           "required": "obligatoire",
           "conditional": "conditionnel"
         },
-        "notExecuted": "Cette correspondance est enregistrée, pas exécutée : aucun moteur d’import n’existe encore. Elle sert à préparer et documenter l’intégration.",
+        "executed": "Cette correspondance est exécutée par le moteur d’import (dépôt, relève FTP/SFTP, pull REST). Au-delà d’un nom de colonne, une feuille peut être un objet : @source (colonne), @value (constante), @default (valeur si vide), @type ({{types}}). @each parcourt une sous-collection (^.champ remonte au parent), @records désigne les enregistrements du document.",
         "targets": {
-          "order": "Import de commandes",
-          "claim": "Import de réclamations"
+          "order": "Import de commandes"
         },
         "addField": "Ajouter {{field}} à la correspondance",
         "refused": "La correspondance n’est pas un JSON valide : corrigez-la, puis réessayez."
@@ -2661,6 +3624,118 @@
         "unlocated_other": "{{count}} adresses sans position : le service GPS ne les a pas trouvées. Elles restent livrables, mais absentes de la carte.",
         "pending": "{{count}} adresse en attente : elle sera géolocalisée en arrière-plan.",
         "pending_other": "{{count}} adresses en attente : elles seront géolocalisées en arrière-plan."
+      },
+      "connection": {
+        "title": "Connexion et exécution",
+        "subtitle": "Comment le contenu arrive, et si la configuration est prête à tourner. Aucun secret n’est affiché.",
+        "channel": "Canal",
+        "frequency": "Fréquence",
+        "orderSource": "Origine des commandes",
+        "channels": {
+          "upload": "Dépôt de fichier",
+          "rest_pull": "Pull REST",
+          "rest_push": "Réception REST",
+          "sftp": "Relève SFTP",
+          "ftp": "Relève FTP"
+        },
+        "frequencies": {
+          "manual": "À la demande",
+          "hourly": "Toutes les heures"
+        },
+        "flags": {
+          "ready": "Prête à tourner",
+          "inactive": "Configuration désactivée",
+          "mappingMissing": "Aucune correspondance",
+          "mappingIncomplete": "Correspondance incomplète : {{fields}}",
+          "connectionMissing": "Connexion non configurée",
+          "credentialMissing": "Secret manquant",
+          "notTestable": "Connexion non testable"
+        },
+        "unknownTargets": "Champs inconnus du moteur : {{fields}}",
+        "problems": "Correspondance invalide : {{problems}}",
+        "file": {
+          "missing": "Aucune connexion enregistrée pour cette relève : renseignez le serveur ci-dessous.",
+          "host": "Serveur",
+          "directory": "Répertoire",
+          "pattern": "Fichiers relevés",
+          "afterImport": "Après import",
+          "after": {
+            "archive": "Archivé dans {{directory}}",
+            "delete": "Supprimé",
+            "keep": "Laissé en place"
+          },
+          "port": "Port",
+          "username": "Utilisateur",
+          "password": "Mot de passe",
+          "passwordStored": "Un mot de passe est enregistré (chiffré).",
+          "passwordHint": "Laissez vide pour garder le mot de passe actuel ; il n'est jamais réaffiché.",
+          "archiveDirectory": "Répertoire d'archive",
+          "actorEmail": "Auteur des commandes importées (email d'un utilisateur interne)",
+          "afterOptions": {
+            "archive": "Archiver dans un répertoire",
+            "delete": "Supprimer du serveur",
+            "keep": "Laisser en place"
+          },
+          "save": "Enregistrer la connexion",
+          "saved": "Connexion enregistrée.",
+          "clearPassword": "Effacer le mot de passe"
+        },
+        "rest": {
+          "baseUrl": "Adresse de base (HTTPS)",
+          "authType": "Authentification",
+          "auth": {
+            "none": "Aucune",
+            "bearer": "Jeton (Bearer)",
+            "api_key": "Clé d’API",
+            "basic": "Basic (utilisateur:mot de passe)"
+          },
+          "credentials": "Secret",
+          "credentialsHint": "Écriture seule : laissez vide pour garder le secret actuel.",
+          "credentialsStored": "Un secret est enregistré.",
+          "path": "Chemin des commandes",
+          "healthPath": "Chemin de santé (test)",
+          "recordsPath": "Chemin des enregistrements dans la réponse",
+          "pagination": "Pagination",
+          "paginationTypes": {
+            "none": "Aucune",
+            "page": "Par page",
+            "offset": "Par décalage",
+            "cursor": "Par curseur"
+          },
+          "pageParam": "Paramètre de page",
+          "pageSize": "Taille de page",
+          "sinceParam": "Paramètre « depuis le dernier pull »",
+          "actorUserId": "Identifiant de l’utilisateur d’exécution",
+          "lastUsedAt": "Dernier pull réussi",
+          "save": "Enregistrer la connexion",
+          "saved": "Connexion enregistrée."
+        },
+        "test": "Tester la connexion",
+        "testOk": "Test réussi : {{message}}",
+        "testFailed": "Échec du test : {{message}}",
+        "run": "Exécuter maintenant",
+        "runQueued": "Passe mise en file : elle s’exécute en arrière-plan."
+      },
+      "runs": {
+        "title": "Historique des exécutions",
+        "subtitle": "Chaque dépôt ou relève, son bilan et les commandes refusées.",
+        "empty": "Aucune exécution pour l'instant.",
+        "status": {
+          "completed": "Terminé",
+          "completed_with_errors": "Terminé avec erreurs",
+          "rejected": "Fichier refusé",
+          "failed": "Échec"
+        },
+        "channel": {
+          "internal": "Back-office",
+          "portal": "Portail client",
+          "pull": "Relève automatique",
+          "push": "API client"
+        },
+        "summary": "{{created}} créée(s), {{updated}} mise(s) à jour, {{skipped}} déjà importée(s), {{refused}} refusée(s)",
+        "failedSummary": "Rien n'a été importé",
+        "by": "Lancé par {{name}}",
+        "order": "Commande n° {{index}} ({{reference}}) :"
       }
     },
     "api": {
@@ -3151,7 +4226,8 @@
     "communications": "Communications",
     "integrations": "Intégrations",
     "administration": "Administration",
-    "quick_actions": "Actions rapides"
+    "quick_actions": "Actions rapides",
+    "customer_portal": "Portail client"
   },
   "dashboardWidgets": {
     "orders_today": {
@@ -3439,6 +4515,27 @@
     "communications_per_day": {
       "label": "Communications par jour",
       "description": "Volume quotidien sur quatorze jours, réparti par canal"
+    },
+    "customer_orders_count": {
+      "label": "Commandes passées",
+      "periodLabel": "Commandes passées sur la période",
+      "description": "Commandes du client, par date de commande"
+    },
+    "customer_deliveries_upcoming": {
+      "label": "Livraisons des 7 prochains jours",
+      "description": "Commandes du client dont un service est demandé dans la semaine"
+    },
+    "customer_orders_by_status": {
+      "label": "Commandes par statut",
+      "description": "Répartition des commandes du client par statut"
+    },
+    "customer_recent_orders": {
+      "label": "Dernières commandes",
+      "description": "Les dernières commandes du client"
+    },
+    "customer_new_order": {
+      "label": "Nouvelle commande",
+      "description": "Raccourci vers la création d’une commande dans le portail"
     }
   },
   "orderTrend": {
@@ -3467,5 +4564,382 @@
     "communication": "Communication",
     "invoice": "Facturation",
     "delivery_note": "Bon de livraison"
+  },
+  "depotOps": {
+    "title": "Opérations dépôt",
+    "description": "Ce que les dépôts enregistrent sur le terrain et qu’un responsable suit, rapproche ou valide.",
+    "tabs": {
+      "provisional": "Colis sans fiche",
+      "pickups": "Retraits client",
+      "transfers": "Transferts",
+      "inventories": "Inventaires"
+    },
+    "provisional": {
+      "status": {
+        "pending": "À rapprocher",
+        "reconciled": "Rapprochés"
+      },
+      "fields": {
+        "barcode": "Identification",
+        "externalCode": "Code externe",
+        "depot": "Dépôt",
+        "customer": "Client",
+        "reception": "Réception",
+        "description": "Description · motif",
+        "location": "Emplacement",
+        "createdAt": "Enregistré le"
+      },
+      "unknownCustomer": "Client inconnu",
+      "empty": "Aucun colis sans fiche.",
+      "reconcile": "Rapprocher",
+      "reconciled": "Colis rapproché.",
+      "reconcileTitle": "Rapprocher {{code}}",
+      "reconcileHelp": "Désignez le colis déclaré correspondant, ou créez-le dans une commande existante du client. Les codes du colis sans fiche lui seront associés.",
+      "mode": "Mode de rapprochement",
+      "modes": {
+        "existing": "Colis déclaré",
+        "create": "Créer dans une commande"
+      },
+      "packageCode": "Référence ou code du colis",
+      "order": "Commande du client",
+      "confirm": "Rapprocher",
+      "createNeedsReception": "La création demande un client et une réception connus.",
+      "createForbidden": "La création exceptionnelle demande le droit packages.create_exceptional."
+    },
+    "pickups": {
+      "due": "Retraits attendus",
+      "done": "Retraits remis",
+      "emptyDue": "Aucun retrait attendu.",
+      "emptyDone": "Aucun retrait remis.",
+      "remaining": "{{left}} sur {{total}} à remettre",
+      "fields": {
+        "order": "Commande",
+        "customer": "Client",
+        "contact": "Destinataire prévu",
+        "packages": "Colis",
+        "absent": "Absents du stock",
+        "pickedUpAt": "Remis le",
+        "depot": "Dépôt",
+        "recipient": "Bénéficiaire",
+        "identity": "Pièce présentée",
+        "status": "Remise"
+      },
+      "roles": {
+        "customer": "client",
+        "proxy": "mandataire"
+      },
+      "identity": {
+        "id_card": "Carte d’identité",
+        "passport": "Passeport",
+        "driving_license": "Permis",
+        "residence_permit": "Titre de séjour",
+        "other": "Autre"
+      },
+      "status": {
+        "complete": "Complète",
+        "partial": "Partielle"
+      }
+    },
+    "transfers": {
+      "empty": "Aucun transfert.",
+      "received": "Reçu",
+      "inTransit": "En route",
+      "status": {
+        "preparing": "En préparation",
+        "shipped": "Expédié",
+        "cancelled": "Annulé"
+      },
+      "arrival": {
+        "expected": "attendus",
+        "received": "reçus",
+        "missing": "manquants"
+      },
+      "fields": {
+        "reference": "Référence",
+        "route": "Départ → arrivée",
+        "status": "État",
+        "packages": "Colis",
+        "arrival": "À l’arrivée",
+        "transport": "Transport",
+        "shippedAt": "Expédié le"
+      }
+    },
+    "inventories": {
+      "empty": "Aucun inventaire.",
+      "open": "Voir",
+      "review": "Examiner les écarts",
+      "decided": "Décision enregistrée.",
+      "noStockEffect": "Les écarts sont calculés à la lecture. Valider ou rejeter ne corrige jamais le stock : traitez chaque écart avec les outils existants (anomalie, rangement).",
+      "summary": "{{expected}} attendus · {{scanned}} scans · {{found}} trouvés · {{misplaced}} mal rangés · {{missing}} manquants · {{unexpected}} inattendus · {{duplicates}} doublons",
+      "sections": {
+        "missing": "Manquants",
+        "misplaced": "Mal rangés",
+        "unexpected": "Inattendus",
+        "duplicates": "Doublons"
+      },
+      "reasons": {
+        "unknown_code": "code inconnu ou ambigu",
+        "already_out": "déjà sorti (livré ou dans un camion)",
+        "in_transfer": "expédié vers un autre dépôt",
+        "outside_scope": "au dépôt, hors périmètre",
+        "elsewhere": "ailleurs (autre dépôt ou jamais reçu)"
+      },
+      "expectedAt": "attendu en {{code}}",
+      "seenAt": "vu en {{code}}",
+      "note": "Note de décision (obligatoire pour rejeter)",
+      "validate": "Valider les écarts",
+      "reject": "Rejeter",
+      "scope": {
+        "depot": "Tout le dépôt",
+        "zone": "Zone",
+        "location": "Emplacement"
+      },
+      "status": {
+        "open": "En cours",
+        "submitted": "Soumis, à valider",
+        "validated": "Validé",
+        "rejected": "Rejeté"
+      },
+      "fields": {
+        "reference": "Référence",
+        "depot": "Dépôt",
+        "scope": "Périmètre",
+        "status": "État",
+        "scans": "Scans",
+        "startedAt": "Ouvert le"
+      }
+    }
+  },
+  "measurementUnits": {
+    "title": "Unités de mesure",
+    "subtitle": "Les unités dans lesquelles s’expriment les capacités et les valeurs des aptitudes",
+    "create": "Ajouter une unité",
+    "createTitle": "Nouvelle unité de mesure",
+    "editTitle": "Unité de mesure",
+    "empty": "Aucune unité de mesure.",
+    "identity": "Identité",
+    "systemHint": "Unité du système : elle se consulte, mais ne se modifie pas.",
+    "system": "Système",
+    "custom": "Personnalisée",
+    "codeFormat": "Minuscules, chiffres et tirets bas uniquement.",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "symbol": "Symbole",
+      "dimension": "Dimension",
+      "status": "Statut",
+      "origin": "Origine"
+    },
+    "dimensions": {
+      "weight": "Poids",
+      "volume": "Volume",
+      "length": "Longueur",
+      "count": "Quantité",
+      "time": "Durée"
+    }
+  },
+  "qualifications": {
+    "title": "Aptitudes",
+    "subtitle": "Permis, habilitations et équipements que les chauffeurs, véhicules, remorques et engins peuvent porter",
+    "create": "Ajouter une aptitude",
+    "createTitle": "Nouvelle aptitude",
+    "editTitle": "Modifier l’aptitude",
+    "empty": "Aucune aptitude.",
+    "identity": "Identité",
+    "system": "Système",
+    "systemHint": "Aptitude du système : elle peut être renommée ou désactivée, mais pas supprimée, et son code, sa nature et sa cible sont figés.",
+    "maxLevelHint": "Vide : on l’a ou on ne l’a pas, sans niveau.",
+    "valueUnitHint": "Sans unité, l’aptitude ne porte pas de valeur.",
+    "noUnit": "Aucune",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "kind": "Nature",
+      "target": "Cible",
+      "maxLevel": "Niveau maximal",
+      "valueUnit": "Unité de la valeur",
+      "status": "Statut"
+    },
+    "kinds": {
+      "skill": "Compétence",
+      "equipment": "Équipement"
+    },
+    "targets": {
+      "person": "Personne",
+      "transport": "Transport"
+    }
+  },
+  "handlingEquipment": {
+    "title": "Engins de manutention",
+    "subtitle": "Transpalettes, diables et autres engins embarquables sur une tournée",
+    "create": "Ajouter un engin",
+    "createTitle": "Nouvel engin de manutention",
+    "editTitle": "Modifier l’engin",
+    "empty": "Aucun engin de manutention.",
+    "identity": "Identité",
+    "footprint": "Place occupée",
+    "footprintHint": "Une fois embarqué, l’engin retire cette place de la capacité de la tournée.",
+    "none": "Aucun",
+    "agencyHint": "Sert seulement à choisir le dépôt.",
+    "currentDepot": "Dépôt actuel",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "handlingType": "Type d’engin",
+      "serialNumber": "Numéro de série",
+      "agency": "Agence",
+      "depot": "Dépôt d’attache",
+      "status": "Statut",
+      "weightKg": "Poids (kg)",
+      "occupiedVolumeM3": "Volume occupé (m³)",
+      "occupiedFloorM": "Plancher occupé (m)"
+    }
+  },
+  "resources": {
+    "validFrom": "depuis le {{date}}",
+    "validTo": "jusqu’au {{date}}",
+    "unlimited": "sans limite",
+    "levelValue": "niveau {{level}}",
+    "grant": "Attribuer",
+    "addCapacity": "Ajouter la capacité",
+    "fields": {
+      "validFrom": "Début de validité",
+      "validTo": "Fin de validité",
+      "qualification": "Aptitude",
+      "level": "Niveau (max {{max}})",
+      "valueWithUnit": "Valeur ({{unit}})",
+      "value": "Valeur",
+      "unit": "Unité"
+    },
+    "history": {
+      "title": "Historique",
+      "tab": "Historique",
+      "hint": "La ressource telle qu’elle était, ou sera, à la date choisie : caractéristiques, aptitudes, capacités et coûts valables ce jour-là.",
+      "date": "Date consultée",
+      "characteristics": "Caractéristiques",
+      "versions": "Versions connues",
+      "beforeFirst": "Cette date précède la première version connue ({{date}}) : les caractéristiques affichées sont celles de cette première version.",
+      "unversioned": "Aucun historique des caractéristiques : les valeurs affichées sont les valeurs actuelles.",
+      "fields": {
+        "kind": "Nature",
+        "licenseCategory": "Catégorie de permis",
+        "axleWeightKg": "Poids par essieu (kg)",
+        "payloadCapacity": "Charge utile (kg)",
+        "volumeCapacity": "Volume (m³)",
+        "palletCapacity": "Palettes",
+        "floorLengthM": "Longueur de plancher (m)",
+        "grossWeightKg": "Poids total (kg)",
+        "lengthM": "Longueur (m)",
+        "widthM": "Largeur (m)",
+        "heightM": "Hauteur (m)",
+        "couplingType": "Type d’attelage",
+        "code": "Code",
+        "name": "Nom"
+      },
+      "units": {
+        "kg": "Charge utile (kg)",
+        "m3": "Volume (m³)",
+        "pallet": "Palettes",
+        "floor_m": "Plancher (m)"
+      }
+    },
+    "qualifications": {
+      "title": "Aptitudes",
+      "hint": "Permis, habilitations et équipements de cette ressource, avec leur période de validité.",
+      "empty": "Aucune aptitude attribuée."
+    },
+    "capacities": {
+      "title": "Capacités",
+      "hint": "Ce que cette ressource peut porter ou accueillir, par unité et par période.",
+      "empty": "Aucune capacité renseignée."
+    },
+    "depots": {
+      "start": "Dépôt de départ",
+      "end": "Dépôt de retour",
+      "endHint": "Vide : retour au dépôt de départ.",
+      "none": "Aucun",
+      "title": "Dépôts de rattachement",
+      "hint": "Là où la ressource démarre et finit ses tournées."
+    },
+    "costs": {
+      "title": "Coûts",
+      "tab": "Coûts",
+      "hint": "Ce que coûte cette ressource, par type et par période. Les montants se saisissent dans la devise de l’organisation.",
+      "empty": "Aucun coût renseigné.",
+      "add": "Ajouter le coût",
+      "fields": {
+        "costType": "Type de coût",
+        "amount": "Montant"
+      },
+      "types": {
+        "per_day": "Par jour",
+        "per_tour": "Par tournée",
+        "per_km": "Par km",
+        "per_hour": "Par heure",
+        "per_stop": "Par arrêt"
+      }
+    },
+    "availability": {
+      "tab": "Disponibilités",
+      "cancelled": "Indisponibilité annulée.",
+      "weekdays": {
+        "1": "lundi",
+        "2": "mardi",
+        "3": "mercredi",
+        "4": "jeudi",
+        "5": "vendredi",
+        "6": "samedi",
+        "7": "dimanche"
+      },
+      "schedule": {
+        "title": "Horaires de travail",
+        "hint": "Plages par jour de la semaine, à l’heure de l’organisation. Une plage qui finit avant son début passe minuit. Sans horaire, la ressource n’a pas de contrainte.",
+        "empty": "Aucun horaire : la ressource est disponible à toute heure.",
+        "newPeriod": "Nouvelle période",
+        "period": "Période du {{from}} au {{to}}",
+        "openPeriod": "toute l’année",
+        "addSlot": "Ajouter une plage le {{day}}",
+        "removeSlot": "Retirer la plage {{n}} du {{day}}",
+        "start": "Début, {{day}}, plage {{n}}",
+        "end": "Fin, {{day}}, plage {{n}}",
+        "overlap": "Les plages du {{day}} se chevauchent.",
+        "same": "Une plage du {{day}} ne peut pas commencer et finir à la même heure.",
+        "noSlot": "Aucune plage",
+        "periodHint": "Enregistrer une période vide supprime son horaire."
+      },
+      "unavailability": {
+        "title": "Indisponibilités",
+        "hint": "Congé, maladie, entretien, panne : la ressource n’est pas proposée sur ces dates.",
+        "empty": "Aucune indisponibilité.",
+        "declare": "Déclarer une indisponibilité",
+        "submit": "Déclarer",
+        "edit": "Modifier l’indisponibilité",
+        "reason": "Motif",
+        "from": "Début",
+        "to": "Fin",
+        "comment": "Commentaire",
+        "cancel": "Annuler l’indisponibilité",
+        "cancelledTag": "annulée",
+        "range": "du {{from}} au {{to}}",
+        "noTour": "Aucune tournée n’est touchée.",
+        "affected_one": "1 tournée est touchée par cette indisponibilité :",
+        "affected_other": "{{count}} tournées sont touchées par cette indisponibilité :"
+      },
+      "strip": {
+        "title": "Disponibilité du jour",
+        "type": "Type de ressource",
+        "empty": "Aucune ressource de ce type.",
+        "unavailable": "indisponible",
+        "work": "Plage de travail",
+        "off": "Indisponibilité",
+        "tour": "Tournée",
+        "types": {
+          "driver": "Chauffeurs",
+          "vehicle": "Véhicules",
+          "trailer": "Remorques",
+          "handling_equipment": "Engins"
+        }
+      }
+    }
   }
 }

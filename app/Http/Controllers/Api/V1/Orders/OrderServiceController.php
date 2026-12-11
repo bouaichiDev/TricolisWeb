@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V1\Orders\StoreOrderServiceRequest;
 use App\Http\Requests\Api\V1\Orders\UpdateOrderServiceRequest;
 use App\Http\Requests\Api\V1\Orders\UpdateOrderServiceStatusRequest;
 use App\Http\Resources\Api\V1\Orders\OrderServiceResource;
+use App\Modules\Collections\Services\CollectionOrderGuard;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Orders\Services\OrderScopeGuard;
@@ -183,6 +184,8 @@ class OrderServiceController extends Controller
         $this->guardBelongsToOrder($order, $orderService, 'Service');
         $this->authorize('manageServices', [$order, 'delete']);
         $this->assertOrderIsEditable($order);
+        // Avant l'audit : un encaissement engagé refuse le retrait (409), et rien n'est écrit.
+        CollectionOrderGuard::assertFree([$orderService->id], 'retrait du service');
 
         $this->audit($request, $organizationId, 'deleted', $orderService, $orderService->toArray(), null);
         $orderService->delete();

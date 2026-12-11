@@ -64,7 +64,7 @@ class VehicleController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::created(new VehicleDetailResource($vehicle->load(['provider', 'vehicleType'])));
+        return ApiResponse::created(new VehicleDetailResource($vehicle->load(['provider', 'vehicleType', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -77,7 +77,7 @@ class VehicleController extends Controller
         $this->guardScope($vehicle);
         $this->authorize('view', $vehicle);
 
-        return ApiResponse::ok(new VehicleDetailResource($vehicle->load(['provider', 'vehicleType'])));
+        return ApiResponse::ok(new VehicleDetailResource($vehicle->load(['provider', 'vehicleType', 'startDepot', 'endDepot'])));
     }
 
     /**
@@ -97,7 +97,7 @@ class VehicleController extends Controller
             $this->auditContext($request, $organizationId),
         );
 
-        return ApiResponse::ok(new VehicleDetailResource($updated->load(['provider', 'vehicleType'])));
+        return ApiResponse::ok(new VehicleDetailResource($updated->load(['provider', 'vehicleType', 'startDepot', 'endDepot'])));
     }
 
     /**

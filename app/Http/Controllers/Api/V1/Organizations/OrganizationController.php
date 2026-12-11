@@ -10,16 +10,12 @@ use App\Http\Requests\Api\V1\Organizations\UpdateOrganizationRequest;
 use App\Http\Resources\Api\V1\Organizations\OrganizationResource;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\PlatformAccess;
+use App\Modules\Organizations\Actions\CreateOrganization;
 use App\Modules\Organizations\Models\Organization;
-use App\Modules\Organizations\Models\OrganizationUser;
-use App\Modules\Types\Actions\SeedSystemTypes;
-use App\Shared\Enums\OrganizationStatus;
-use App\Shared\Enums\UserStatus;
 use App\Shared\Http\Requests\ListRequest;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Organisations auxquelles l'utilisateur connecté est rattaché.
@@ -54,7 +50,7 @@ class OrganizationController extends Controller
 
         if (! $this->platform->isPlatformAdmin($user)) {
             $query->whereHas('organizationUsers', static function ($query) use ($user): void {
-                $query->where('user_id', $user->id);
+                $query->open()->where('user_id', $user->id);
             });
         }
 
@@ -90,44 +86,9 @@ class OrganizationController extends Controller
 
         $validated = $request->validated();
 
-        $organization = DB::transaction(static function () use ($validated, $request): Organization {
-            $organization = Organization::create([
-                'code' => $validated['code'],
-                'name' => $validated['name'],
-                'legal_name' => $validated['legalName'] ?? null,
-                'registration_number' => $validated['registrationNumber'] ?? null,
-                'tax_number' => $validated['taxNumber'] ?? null,
-                'email' => $validated['email'] ?? null,
-                'phone' => $validated['phone'] ?? null,
-                'preferred_language' => $validated['preferredLanguage'] ?? 'fr',
-                'timezone' => $validated['timezone'] ?? 'Europe/Paris',
-                'currency_code' => $validated['currencyCode'] ?? 'EUR',
-                'status' => $validated['status'] ?? OrganizationStatus::PENDING->value,
-                'settings' => $validated['settings'] ?? [],
-            ]);
-
-            /** @var User $user */
-            $user = $request->user();
-
-            OrganizationUser::create([
-                'organization_id' => $organization->id,
-                'user_id' => $user->id,
-                'is_owner' => true,
-                'is_primary' => true,
-                'status' => UserStatus::ACTIVE,
-                'joined_at' => now(),
-            ]);
-
-            // Le menu de base est posé dans la même transaction : une
-            // organisation créée sans lui n'aurait rien à montrer dans son
-            // écran de réglage, et son administrateur ne saurait pas quelles
-            // entrées existent.
-            // Sans ses sources structurelles, l'organisation ne pourrait ni
-            // creer un vehicule ni classer un colis.
-            app(SeedSystemTypes::class)->execute($organization->id);
-
-            return $organization;
-        });
+        /** @var User $user */
+        $user = $request->user();
+        $organization = app(CreateOrganization::class)->execute($validated, $user);
 
         $this->audit($request, $organization->id, 'created', $organization, null, $organization->toArray());
 
@@ -172,11 +133,16 @@ class OrganizationController extends Controller
             'timezone' => 'timezone',
             'currency_code' => 'currencyCode',
             'status' => 'status',
-            'settings' => 'settings',
         ] as $db => $input) {
             if (array_key_exists($input, $validated)) {
                 $data[$db] = $validated[$input];
             }
+        }
+
+        // Les règles imbriquées filtrent les clés de validated(). Le tableau
+        // settings est ouvert et doit conserver aussi les réglages libres.
+        if ($request->has('settings')) {
+            $data['settings'] = $request->input('settings');
         }
 
         $organization->update($data);

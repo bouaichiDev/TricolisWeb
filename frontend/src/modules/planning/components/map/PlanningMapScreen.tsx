@@ -1,21 +1,23 @@
 import { useState } from 'react'
+import { PanelLeft, PanelRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { Tour } from '@/modules/tours/types/tour'
-import { useReserveTour, useTourRoute } from '@/modules/tours/hooks/useTours'
-import { ConfirmDialog } from '@/shared/components/feedback/ConfirmDialog'
+import { TourRoutePlanning } from '@/modules/tours/components/TourRoutePlanning'
+import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { Button } from '@/shared/components/ui/button'
 import { BusyOverlay } from '@/shared/components/feedback/BusyOverlay'
 import { useAuth } from '@/shared/hooks/useAuth'
 
-import type { MapTarget } from './MapFocus'
+import { ConcludePlanDialog } from './ConcludePlanDialog'
 import { PlanningSessionBar } from './PlanningSessionBar'
-import { useConcludePlan } from './useConcludePlan'
-import { usePlanningSession } from './usePlanningSession'
-import { deliveryPoint } from '../../focus'
 import { PlannedToursPanel } from './PlannedToursPanel'
-import { PoolMapPanel } from './PoolMapPanel'
+import { PoolSection } from './PoolSection'
+import { usePlanningMapState } from './usePlanningMapState'
+import { usePoolFilters } from './usePoolFilters'
 import { PlanningMap } from '../PlanningMap'
 import type { PoolOrder } from '../../types/pool'
+import { MapRouteSummary } from './MapRouteSummary'
 
 interface PlanningMapScreenProps {
   orders: PoolOrder[]
@@ -24,10 +26,12 @@ interface PlanningMapScreenProps {
   onSearchChange: (search: string) => void
   selectedTourId: string | null
   onSelectTour: (tourId: string) => void
-  onPlanOrder: (orderId: string) => void
+  onPlanOrder?: (orderId: string) => void
+  onPlanOrders?: (orderIds: string[]) => void
   /** Absent quand la vue est en lecture seule. */
   onUnplan?: (tourId: string, orderServiceIds: string[]) => void
   isPending: boolean
+  singleTour?: boolean
 }
 
 /**
@@ -53,117 +57,69 @@ export function PlanningMapScreen({
   selectedTourId,
   onSelectTour,
   onPlanOrder,
+  onPlanOrders,
   onUnplan,
   isPending,
+  singleTour = false,
 }: PlanningMapScreenProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const [showCalculation, setShowCalculation] = useState(false)
+  const [showPlanned, setShowPlanned] = useState(true)
+  const [showPool, setShowPool] = useState(true)
+  const filters = usePoolFilters(orders, search, singleTour)
+  const { visibleOrders } = filters
 
-  // Le point demande, et un jeton pour distinguer deux demandes identiques.
-  const [focus, setFocus] = useState<MapTarget | null>(null)
-
-  const aim = (latitude: number, longitude: number) =>
-    setFocus({ latitude, longitude, token: Date.now() })
-
-  const aimAtOrder = (order: PoolOrder) => {
-    const point = deliveryPoint(order)
-
-    if (point !== null) aim(point.latitude, point.longitude)
-  }
-
-  // Le trace de la seule tournee regardee : dessiner celui de toutes ferait
-  // autant d'appels distants, pour un enchevetrement illisible.
-  const route = useTourRoute(selectedTourId)
-
-  const session = usePlanningSession(user?.id ?? null)
-  const selected = tours.find((tour) => tour.id === selectedTourId) ?? null
-
-  // Tout se deduit des donnees : un brouillon qui porte des arrets est un plan
-  // commence, et le reste apres fermeture de la fenetre.
-  const awaits = selected !== null && session.awaitsConclusion(selected)
-
-  const conclude = useConcludePlan()
-
-  // Aucune des deux ne change le statut : confirmer rend la tournee telle
-  // quelle, abandonner rend les commandes au pool. Elle reste au brouillon.
-  const [deciding, setDeciding] = useState<'confirm' | 'abandon' | null>(null)
-  // La tournee que je retiens, quelle qu'elle soit : c'est elle qui ferme les
-  // autres, qu'on la regarde ou non. Une composition laissee ouverte ailleurs
-  // doit se conclure avant d'en commencer une seconde.
-  const held = tours.find((tour) => session.awaitsConclusion(tour)) ?? null
-
-  const receiving = selected !== null && session.canReceive(selected, held)
-
-  const reserve = useReserveTour()
-
-  /**
-   * Verser depuis la carte reserve d'abord la tournee.
-   *
-   * La reservation est ce qui cache le travail aux colonnes jusqu'a
-   * confirmation : sans elle, le versement y apparaitrait aussitot. Elle n'est
-   * demandee qu'une fois, tant qu'on ne l'a pas rendue.
-   */
-  const plan = (orderId: string) => {
-    if (selected === null) return
-
-    if (session.awaitsConclusion(selected)) {
-      onPlanOrder(orderId)
-
-      return
-    }
-
-    reserve.mutate(selected.id, { onSuccess: () => onPlanOrder(orderId) })
-  }
-
-  const drafts = tours.filter((tour) => tour.status === 'draft')
-
-  // Reserver, verser, retirer, conclure : tant que l'un de ces gestes est en
-  // vol, l'ecran ne repond plus. Un second clic verserait deux fois.
-  const busy = isPending || reserve.isPending || conclude.isPending
+  const {
+    focus, focusedStop, setFocusedStop, aim, aimAtOrder, route, estimate, session, selected, current,
+    awaits, conclude, deciding, setDeciding, held, receiving, planOrders, plan, drafts, busy,
+  } = usePlanningMapState({
+    tours, selectedTourId, singleTour, userId: user?.id ?? null, onPlanOrder, onPlanOrders, onUnplan, isPending,
+  })
 
   return (
-    <div className="relative flex flex-col gap-3">
+    <div className={singleTour ? 'relative flex h-full min-h-0 flex-col gap-2 p-2' : 'relative flex flex-col gap-3'}>
       <BusyOverlay active={busy} label={t('planning.working')} />
 
-      <PlanningSessionBar
+      {(!singleTour || awaits) && <PlanningSessionBar
         userName={user === null ? '—' : `${user.firstName} ${user.lastName}`}
         selected={selected}
         awaitsConclusion={awaits}
         isPending={isPending || conclude.isPending}
         onValidate={() => setDeciding('confirm')}
         onCancel={() => setDeciding('abandon')}
-      />
+      />}
 
-      <ConfirmDialog
-        open={deciding !== null}
-        onOpenChange={(open) => (open ? undefined : setDeciding(null))}
-        title={t(deciding === 'abandon' ? 'planning.abandonPlanTitle' : 'planning.confirmPlanTitle')}
-        description={
-          deciding === 'abandon'
-            ? t('planning.abandonPlanBody', {
-                count: (selected?.stops ?? []).flatMap((stop) => stop.orderServiceIds ?? []).length,
-              })
-            : t('planning.confirmPlanBody')
-        }
-        confirmLabel={t(deciding === 'abandon' ? 'planning.abandonPlan' : 'planning.confirmPlan')}
-        variant={deciding === 'abandon' ? 'destructive' : 'default'}
-        isPending={conclude.isPending}
-        onConfirm={() => {
-          if (selected !== null) {
-            if (deciding === 'abandon') conclude.abandon(selected)
-            else conclude.confirm(selected)
-          }
+      <ConcludePlanDialog deciding={deciding} onClose={() => setDeciding(null)} selected={selected} conclude={conclude} />
 
-          setDeciding(null)
-        }}
-      />
+      {singleTour && selected && (
+        <>
+          <PermissionGuard permission="tours.update" fallback={<MapRouteSummary id={selected.id} editable={false} onOptimize={() => setShowCalculation(!showCalculation)} />}>
+            <MapRouteSummary id={selected.id} tour={selected} editable={!session.heldByOther(selected)} onOptimize={() => setShowCalculation(!showCalculation)}
+              onSelectAlert={(id) => {
+                const stop = selected.stops?.find((entry) => entry.id === id)
+                setShowPlanned(true)
+                setFocusedStop(id)
+                if (stop?.latitude != null && stop.longitude != null) aim(stop.latitude, stop.longitude)
+              }} />
+          </PermissionGuard>
+          {showCalculation && <TourRoutePlanning tour={selected} />}
+        </>
+      )}
+      <div className={singleTour ? 'flex min-h-0 flex-1 flex-col gap-2 md:flex-row' : 'grid gap-3 xl:grid-cols-[16rem_minmax(0,1fr)_18rem]'}>
+        {(!singleTour || showPlanned) && <section className={singleTour ? 'flex max-h-72 min-w-0 flex-col overflow-hidden rounded-lg border bg-card md:max-h-none md:w-[24%]' : 'flex max-h-[65vh] flex-col gap-2 overflow-y-auto rounded-lg border bg-card p-3'}>
+          <div className={singleTour ? 'flex shrink-0 items-center justify-between gap-1 border-b px-3 py-1.5' : ''}>
+            <h2 className="text-sm font-semibold">{singleTour ? `Commandes planifiées (${new Set(selected?.stops?.flatMap((stop) => stop.orders?.map((order) => order.id) ?? [])).size})` : t('planning.plannedTours')}</h2>
+            {singleTour && <Button size="icon-sm" variant="ghost" aria-label="Replier les commandes planifiées" onClick={() => setShowPlanned(false)}><PanelLeft /></Button>}
+          </div>
 
-      <div className="grid gap-3 xl:grid-cols-[16rem_minmax(0,1fr)_18rem]">
-        <section className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-lg border bg-card p-2">
-          <h2 className="text-sm font-semibold">{t('planning.plannedTours')}</h2>
-
+          <div className={singleTour ? 'min-h-0 flex-1 overflow-y-auto p-2' : undefined}>
           <PlannedToursPanel
-            tours={tours}
+            tours={singleTour ? (selected ? [selected] : []) : tours}
+            estimates={current?.stops}
+            focusedStop={focusedStop}
+            timeline={singleTour}
+            routeEstimate={current}
             selectedTourId={selectedTourId}
             onSelectTour={onSelectTour}
             onFocusStop={aim}
@@ -173,40 +129,52 @@ export function PlanningMapScreen({
             lockedTourId={held?.id ?? null}
             isHeldByOther={session.heldByOther}
           />
-        </section>
+          </div>
+        </section>}
 
         {/* La hauteur vient d'ici : Leaflet mesure son conteneur au montage, et
             un parent de hauteur automatique le laisserait a zero pixel. */}
-        <div className="h-[70vh]">
+        <div className={`relative isolate min-w-0 ${singleTour ? 'h-[55dvh] shrink-0 md:h-auto md:min-h-0 md:flex-1' : 'h-[70vh]'}`}>
           <PlanningMap
-            orders={orders}
-            tours={tours}
+            orders={visibleOrders}
+            tours={singleTour ? (selected ? [selected] : []) : tours}
             focus={focus}
-            routeTrace={route.data ?? []}
+            routeTrace={singleTour ? current?.geometry : route.data}
+            routeLoading={estimate.isFetching}
             routeTourId={selectedTourId}
+            fitTour={singleTour}
+            estimate={current}
+            onSelectStop={singleTour ? (id) => { setShowPlanned(true); setFocusedStop(id) } : undefined}
             className="min-h-0 w-full flex-1 rounded-lg border"
             onPlanOrder={receiving ? plan : undefined}
+            onPlanOrders={receiving && onPlanOrders ? planOrders : undefined}
           />
+          {singleTour && (!showPlanned || !showPool) && <div className="absolute bottom-16 left-3 z-[500] flex gap-1">
+            {!showPlanned && <Button size="sm" variant="outline" onClick={() => setShowPlanned(true)}><PanelLeft /> Planifiées</Button>}
+            {!showPool && <Button size="sm" variant="outline" onClick={() => setShowPool(true)}><PanelRight /> À planifier</Button>}
+          </div>}
+          {singleTour && (selected?.lockedBy || user) && (
+            <div className={`pointer-events-none absolute top-3 z-[500] rounded-lg border bg-card px-3 py-2 text-xs shadow-sm ${focus?.orderId ? 'left-14' : 'right-3'}`}>
+              <span className="block text-muted-foreground">{selected?.lockedBy ? 'Planification en cours par' : 'Planificateur connecté'}</span>
+              <strong>{selected?.lockedBy?.name ?? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`}</strong>
+            </div>
+          )}
         </div>
 
-        <section className="flex max-h-[70vh] flex-col gap-2 rounded-lg border bg-card p-2">
-          <h2 className="text-sm font-semibold">
-            {t('planning.pool')}
-            <span className="ml-1 font-normal text-muted-foreground">({orders.length})</span>
-          </h2>
-
-          <PoolMapPanel
-            orders={orders}
-            search={search}
-            onSearchChange={onSearchChange}
-            onFocus={aimAtOrder}
-            onPlan={receiving ? plan : undefined}
-            isPending={busy}
-          />
-        </section>
+        {(!singleTour || showPool) && <PoolSection
+          filters={filters}
+          singleTour={singleTour}
+          onCollapse={() => setShowPool(false)}
+          search={search}
+          onSearchChange={onSearchChange}
+          onFocus={aimAtOrder}
+          onPlan={receiving ? plan : undefined}
+          isPending={busy}
+          selectedId={focus?.orderId}
+        />}
       </div>
 
-      {drafts.length === 0 ? (
+      {!singleTour && drafts.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('planning.noDraftHint')}</p>
       ) : null}
     </div>

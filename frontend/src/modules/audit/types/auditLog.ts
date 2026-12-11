@@ -36,7 +36,7 @@ export interface AuditChange {
   after: unknown
 }
 
-export function diffAuditValues(log: AuditLog): AuditChange[] {
+export function diffAuditValues(log: Pick<AuditLog, 'oldValues' | 'newValues'>): AuditChange[] {
   const keys = new Set([
     ...Object.keys(log.oldValues ?? {}),
     ...Object.keys(log.newValues ?? {}),

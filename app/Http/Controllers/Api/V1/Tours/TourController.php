@@ -22,6 +22,8 @@ use App\Modules\Tours\DTOs\CreateTourData;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Queries\TourListQuery;
+use App\Modules\Tours\Services\TourCapacity;
+use App\Modules\Tours\Services\TourLoad;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,19 +56,39 @@ class TourController extends Controller
         // budget de requetes de la phase 4 avait deja fait echouer une fois.
         $planners = app(DraftOwnership::class)->namedFor($paginator->items());
         $holders = app(TourReservation::class)->holdersOf($paginator->items());
+        $loads = app(TourLoad::class)->forTours(collect($paginator->items()));
+        $capacities = app(TourCapacity::class)->many($paginator->items());
 
         $confirmed = app(ConfirmedContent::class);
         $wanted = $request->boolean('includePending');
         $viewerId = $request->user()?->id;
+        $reveals = fn (Tour $tour): bool => $confirmed->revealsTo($tour, $viewerId, $wanted);
+        $stopLoads = [];
+        if ($request->boolean('withStops') && $request->boolean('withStopLoads')) {
+            $tours = collect($paginator->items());
+            $stopsByTour = $tours->mapWithKeys(fn (Tour $tour): array => [
+                $tour->id => $tour->stops->map(fn ($stop): array => [
+                    'id' => $stop->id,
+                    'status' => $stop->status->value,
+                    'orderServiceIds' => $confirmed->servicesOf($tour, $stop, $reveals($tour))->pluck('order_service_id'),
+                ])->all(),
+            ])->all();
+            $stopLoads = app(TourLoad::class)->byStopsForTours($tours, $stopsByTour);
+        }
+
+        $meta = $request->boolean('withStats') ? ['statistics' => $query->statistics($request, $organizationId)] : [];
 
         return ApiResponse::paginated($paginator->through(
             fn (Tour $t) => new TourListResource(
                 $t,
                 $planners,
                 $holders,
-                $confirmed->revealsTo($t, $viewerId, $wanted),
+                $reveals($t),
+                $loads,
+                $stopLoads[$t->id] ?? [],
+                $capacities,
             ),
-        ));
+        ), $meta);
     }
 
     /**
@@ -92,17 +114,26 @@ class TourController extends Controller
     /**
      * Consulter une tournée.
      *
-     * Permission requise : `tours.view`. Les arrêts et périodes ne sont pas
-     * chargés : ils ont leurs propres routes.
+     * Permission requise : `tours.view`. Les adresses des arrêts servent à
+     * la comparaison des itinéraires sur la fiche.
      */
     public function show(Request $request, Tour $tour): JsonResponse
     {
         $this->guardTour($tour);
         $this->authorize('view', $tour);
 
-        return ApiResponse::ok(new TourDetailResource(
-            $tour->load(['provider', 'driver', 'vehicle'])->loadCount(['stops', 'periods']),
-        ));
+        $tour->load(['provider', 'driver', 'vehicle', 'trailers', 'handlingEquipment', 'crewMembers.driver', 'preparation.dock'])->loadCount(['stops', 'periods'])->loadMin('resourceSnapshots', 'captured_at');
+        $showPending = app(ConfirmedContent::class)->revealsTo($tour, $request->user()?->id, true);
+        $tour->load(['stops' => static function ($stops) use ($tour, $showPending): void {
+            $stops->with('address')->orderBy('sequence');
+            if ($tour->locked_at !== null && ! $showPending) {
+                $stops->whereHas('services', static fn ($services) => $services
+                    ->where('is_active_assignment', true)
+                    ->whereNotNull('confirmed_at'));
+            }
+        }]);
+
+        return ApiResponse::ok(new TourDetailResource($tour));
     }
 
     /**

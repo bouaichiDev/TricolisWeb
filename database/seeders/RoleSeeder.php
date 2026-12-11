@@ -9,6 +9,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RolePermission;
 use App\Modules\Identity\Models\UserRole;
 use App\Modules\Identity\Services\PlatformAccess;
+use App\Modules\Mobile\Actions\ProvisionMobileRoles;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Shared\Enums\RoleScope;
@@ -43,7 +44,9 @@ class RoleSeeder extends Seeder
     }
 
     /** Code du role porte par les comptes de chauffeur. */
-    public const string DRIVER_CODE = 'driver';
+    public const string DRIVER_CODE = ProvisionMobileRoles::DRIVER_CODE;
+
+    public const string DEPOT_AGENT_CODE = ProvisionMobileRoles::DEPOT_AGENT_CODE;
 
     private function seedPlatformRole(): void
     {
@@ -57,12 +60,14 @@ class RoleSeeder extends Seeder
             ]
         );
 
-        $this->syncPermissions($role, Permission::pluck('id')->all());
+        $this->syncPermissions($role, Permission::internal()->pluck('id')->all());
+        $this->revokeCustomerPortalPermissions($role);
     }
 
     private function seedOrganizationRoles(): void
     {
-        $organizationalPermissionIds = Permission::whereNotIn('code', PlatformAccess::PLATFORM_PERMISSIONS)
+        $organizationalPermissionIds = Permission::internal()
+            ->whereNotIn('code', PlatformAccess::PLATFORM_PERMISSIONS)
             ->pluck('id')
             ->all();
 
@@ -79,21 +84,11 @@ class RoleSeeder extends Seeder
 
             $this->syncPermissions($adminRole, $organizationalPermissionIds);
             $this->revokePlatformPermissions($adminRole);
+            $this->revokeCustomerPortalPermissions($adminRole);
             $this->attachToOwners($organization, $adminRole);
 
-            // Role du chauffeur : il identifie qui peut etre rattache a un
-            // chauffeur, et **n'ouvre rien** dans le back-office. Le chauffeur
-            // travaille sur le terminal mobile ; lui donner des permissions ici
-            // reviendrait a ouvrir des ecrans qu'il n'a pas a voir.
-            Role::firstOrCreate(
-                ['organization_id' => $organization->id, 'code' => self::DRIVER_CODE],
-                [
-                    'name' => 'Chauffeur',
-                    'scope' => RoleScope::ORGANIZATION->value,
-                    'is_system' => true,
-                    'status' => 'active',
-                ]
-            );
+            // Le chauffeur et l'agent de dépôt, comme à la naissance d'une organisation.
+            app(ProvisionMobileRoles::class)->execute($organization->id);
         });
     }
 
@@ -119,6 +114,23 @@ class RoleSeeder extends Seeder
 
         RolePermission::where('role_id', $role->id)
             ->whereIn('permission_id', $platformIds)
+            ->delete();
+    }
+
+    /**
+     * Les permissions `customer.*` et `provider.*` n'appartiennent qu'aux
+     * rôles des portails.
+     *
+     * Une base semée avant leur mise à l'écart peut les porter sur un rôle
+     * interne : ce retrait la remet d'aplomb.
+     */
+    private function revokeCustomerPortalPermissions(Role $role): void
+    {
+        RolePermission::where('role_id', $role->id)
+            ->whereIn('permission_id', Permission::customerPortal()->pluck('id'))
+            ->delete();
+        RolePermission::where('role_id', $role->id)
+            ->whereIn('permission_id', Permission::providerPortal()->pluck('id'))
             ->delete();
     }
 

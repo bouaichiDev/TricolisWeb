@@ -9,9 +9,14 @@ import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate } from '@/shared/utils/format'
+import { formatDate, formatDateTime } from '@/shared/utils/format'
 
+import { TourCombinationPanel } from '../components/TourCombinationPanel'
+import { TourCostCard } from '../components/TourCostCard'
+import { TourCrewPanel } from '../components/TourCrewPanel'
+import { TourRoutePlanning } from '../components/TourRoutePlanning'
 import { useChangeTourStatus, useTour } from '../hooks/useTours'
+import { atLeast } from '../types/tour'
 
 /**
  * Fiche d'une tournée.
@@ -66,6 +71,12 @@ export function TourDetailPage() {
         }
       />
 
+      {tour.resourcesCapturedAt ? (
+        <p role="note" className="rounded-lg border bg-muted/40 p-2 text-sm">
+          {t('tours.resourcesCapturedAt', { date: formatDateTime(tour.resourcesCapturedAt) })}
+        </p>
+      ) : null}
+
       <SectionCard title={t('tours.sections.summary')}>
         <dl className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -94,7 +105,7 @@ export function TourDetailPage() {
               {t('tours.fields.weight')}
             </dt>
             <dd className="mt-1 text-sm">
-              {tour.totalWeight} kg · {tour.totalVolume} m³
+              {atLeast(tour.load?.weightComplete)}{tour.totalWeight} kg · {atLeast(tour.load?.volumeComplete)}{tour.totalVolume} m³
             </dd>
           </div>
 
@@ -122,6 +133,17 @@ export function TourDetailPage() {
             </dd>
           </div>
 
+          {tour.preparation ? (
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t('tours.fields.preparation')}
+              </dt>
+              <dd className="mt-1 text-sm" data-testid="tour-preparation">
+                {t('tours.preparationDone', { dock: tour.preparation.dock ? `${tour.preparation.dock.code} · ${tour.preparation.dock.name}` : t('tours.noDock'), count: tour.preparation.remaining })}
+              </dd>
+            </div>
+          ) : null}
+
           {tour.instructions === null ? null : (
             <div className="sm:col-span-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -132,6 +154,10 @@ export function TourDetailPage() {
           )}
         </dl>
       </SectionCard>
+      <TourCombinationPanel key={tour.id} tour={tour} />
+      <TourCrewPanel key={tour.id} tour={tour} />
+      <TourCostCard key={tour.id} tourId={tour.id} />
+      <TourRoutePlanning key={tour.id} tour={tour} />
     </div>
   )
 }

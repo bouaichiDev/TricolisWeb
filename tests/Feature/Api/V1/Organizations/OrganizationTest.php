@@ -52,6 +52,26 @@ describe('organizations', function (): void {
             ->assertJsonPath('data.code', 'tricolis-dev');
     });
 
+    it('saves the automatic loading switch without stripping other settings', function (): void {
+        $url = "/api/v1/organizations/{$this->organization->id}";
+        $this->actingAs($this->user, 'sanctum');
+
+        foreach ([true, false] as $enabled) {
+            $settings = [
+                'planning' => ['loadingServiceCodes' => ['LOAD'], 'autoCreateLoadingService' => $enabled],
+                'menu' => ['hidden' => ['example']],
+            ];
+            $this->patchJson($url, ['settings' => $settings])
+                ->assertOk()
+                ->assertJsonPath('data.settings.planning.autoCreateLoadingService', $enabled);
+
+            $this->getJson($url)->assertOk()
+                ->assertJsonPath('data.settings.planning.autoCreateLoadingService', $enabled)
+                ->assertJsonPath('data.settings.planning.loadingServiceCodes', ['LOAD'])
+                ->assertJsonPath('data.settings.menu.hidden', ['example']);
+        }
+    });
+
     it('updates an organization', function (): void {
         $this->actingAs($this->user, 'sanctum')
             ->patchJson("/api/v1/organizations/{$this->organization->id}", ['name' => 'Tricolis Modifié'])

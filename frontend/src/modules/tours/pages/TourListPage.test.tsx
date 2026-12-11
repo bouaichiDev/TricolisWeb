@@ -50,6 +50,8 @@ const tour = (overrides: Record<string, unknown> = {}) => ({
       longitude: -7.62,
       orderServiceIds: ['01JQZ000000000000OSRV01', '01JQZ000000000000OSRV02'],
       totalServiceMinutes: 45,
+      handledLoad: { packageCount: 4, weightKg: 48, volumeM3: 1, weightComplete: true, volumeComplete: true },
+      truckLoad: { packageCount: 5, weightKg: 72, volumeM3: 1.5, weightComplete: true, volumeComplete: true, weightExceeded: false, volumeExceeded: false },
       orders: [
         {
           id: '01JQZ00000000000000ORD1',
@@ -151,6 +153,9 @@ function render(overrides: Record<string, unknown> = {}, statuses: unknown[] = [
     http.get(`${API}/tours/:id/route-geometry`, () =>
       HttpResponse.json({ data: { points: [] } }),
     ),
+    http.get(`${API}/tours/:id/route-estimate`, () =>
+      HttpResponse.json({ data: { stale: false, queued: false, complete: true, summary: null, geometry: [], stops: [], alerts: [] } }),
+    ),
     http.get(`${API}/customers`, () => HttpResponse.json(paginated([]))),
     http.get(`${API}/agencies`, () => HttpResponse.json(paginated([]))),
     http.get(`${API}/providers`, () => HttpResponse.json(paginated([]))),
@@ -222,7 +227,10 @@ describe('liste des tournées', () => {
     expect(await screen.findByText('TR-001')).toBeInTheDocument()
     expect(screen.getByText(/Entrepôt/)).toBeInTheDocument()
     // « Clients » est aussi un libelle de metrique : on vise l'adresse.
-    expect(screen.getByText(/Client · 20100/)).toBeInTheDocument()
+    const column = within(screen.getByTestId(`tour-column-${TOUR_ID}`))
+    expect(column.getByText(/Client · 20100/)).toBeInTheDocument()
+    expect(column.getByText('Camion après l’arrêt')).toBeInTheDocument()
+    expect(column.getByText('Pic de charge')).toBeInTheDocument()
     expect(screen.getByText('3 services')).toBeInTheDocument()
   })
 
@@ -460,22 +468,13 @@ describe('commandes d’une tournée', () => {
 
     const dialog = await screen.findByRole('dialog')
 
-    expect(within(dialog).getByText('Tournée TR-001 sur la carte')).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: /Chronologie de tournée.*TR-001/ })).toBeInTheDocument()
     await waitFor(() => expect(document.querySelector('.leaflet-container')).not.toBeNull())
 
-    // Leaflet mesure son conteneur au montage : sans hauteur contrainte — sur
-    // lui-meme ou sur un ancetre — il se monte sur zero pixel et ne s'affiche
-    // jamais. jsdom ne calcule aucune mise en page et ne peut pas voir ce vide ;
-    // reste a verifier qu'une hauteur est bien demandee quelque part au-dessus.
-    let node = document.querySelector('.leaflet-container')
-    let constrained = false
-
-    while (node !== null && !constrained) {
-      constrained = /h-\[[0-9]/.test(node.className)
-      node = node.parentElement
-    }
-
-    expect(constrained).toBe(true)
+    expect(within(dialog).queryByText('CMD-100')).not.toBeInTheDocument()
+    const [firstStop] = within(dialog).getAllByRole('button', { name: 'Voir les commandes de cet arrêt' })
+    await userEvent.click(firstStop)
+    expect(within(dialog).getByRole('link', { name: 'CMD-100' })).toBeInTheDocument()
   })
 
   /**
@@ -492,8 +491,9 @@ describe('commandes d’une tournée', () => {
     const dialog = await screen.findByRole('dialog')
 
     // Le planificateur en haut, ce qui roule a gauche, ce qui attend a droite.
-    expect(within(dialog).getByText('Connecté comme')).toBeInTheDocument()
-    expect(within(dialog).getByText('Tournées du jour')).toBeInTheDocument()
+    expect(within(dialog).getByText('Planificateur connecté')).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: /Commandes planifiées/ })).toBeInTheDocument()
+    expect(within(dialog).queryByText('Autres tournées du jour')).not.toBeInTheDocument()
     expect(
       within(dialog).getByLabelText('Rechercher une commande à planifier'),
     ).toBeInTheDocument()
@@ -516,7 +516,8 @@ describe('commandes d’une tournée', () => {
 
     // La tournee est bien celle qu'on regarde : c'est cette selection qui fait
     // demander son trace.
-    expect(await within(dialog).findByText(/Les commandes iront dans TR-001/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: /Chronologie de tournée.*TR-001/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Planifier la commande CMD/ })).not.toBeInTheDocument()
   })
 
   /** Faire avancer la tournée réelle se fait depuis sa colonne. */

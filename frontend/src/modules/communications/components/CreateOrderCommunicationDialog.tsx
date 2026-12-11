@@ -20,6 +20,7 @@ import { useTemplate, useTemplateList } from '@/modules/templates/hooks/useTempl
 import type { Template } from '@/modules/templates/types/template'
 import { useCreateOrderCommunication } from '../hooks/useOrderCommunications'
 import { TEMPLATE_TYPES } from '@/modules/templates/types/template'
+import { fromOrganizationInput } from '@/shared/utils/timeZone'
 import { COMMUNICATION_CHANNELS, hasSubject, RECIPIENT_ROLES } from '../types/communication'
 
 interface CreateOrderCommunicationDialogProps {
@@ -132,7 +133,7 @@ export function CreateOrderCommunicationDialog({
         subject: hasSubject(effectiveChannel) ? blank(message.subject) : null,
         body: blank(message.body),
         scheduledAt:
-          message.scheduledAt === '' ? null : new Date(message.scheduledAt).toISOString(),
+          message.scheduledAt === '' ? null : fromOrganizationInput(message.scheduledAt),
       })
 
       onOpenChange(false)

@@ -1,0 +1,77 @@
+# Au retour au dépôt, le chauffeur ouvre le camion de T-MOI, coupe le réseau,
+# décharge d'un scan R-2 refusé en le déclarant endommagé (motif), puis déclare la
+# fin du déchargement avec un motif pour M-3 qui reste ; il rétablit le réseau,
+# synchronise, et voit le déchargement déclaré, en attente du dépôt.
+# Préalable : driver-service.yaml, même session. driver-complete.yaml vient après.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "open-truck"
+- assertVisible: "À retourner.*"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "scan-field"
+- inputText: "R-2"
+- pressKey: Enter
+- tapOn:
+    id: "unload-condition-damaged"
+- tapOn:
+    id: "unload-reason"
+- inputText: "Carton enfonce"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "unload-save"
+    direction: DOWN
+- tapOn:
+    id: "unload-save"
+- scrollUntilVisible:
+    element:
+      id: "truck-pending-R-2"
+    direction: DOWN
+- assertVisible:
+    id: "truck-pending-R-2"
+- tapOn:
+    id: "return-submit-open"
+- tapOn:
+    id: "return-reason"
+- inputText: "Colis sous 2 jours"
+- tapOn:
+    id: "return-submit"
+- scrollUntilVisible:
+    element: "Fin du déchargement en attente d’envoi"
+    direction: UP
+- assertVisible: "Fin du déchargement en attente d’envoi"
+- setAirplaneMode: disabled
+- back
+- back
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- tapOn:
+    id: "open-stops"
+- tapOn:
+    id: "open-truck"
+- assertVisible: "Déchargement déclaré, en attente de confirmation du dépôt"

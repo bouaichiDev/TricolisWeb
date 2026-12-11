@@ -1,0 +1,59 @@
+# Tout se lit et s'écrit sans réseau, et rien ne se perd à l'arrêt de l'application :
+# après le téléchargement, l'agent coupe le réseau, relance l'application, constate O-1
+# (en attente), relance encore : le constat est toujours là. Il rétablit le réseau et
+# synchronise. `setAirplaneMode` ne vaut que sur Android, où une coupure réelle ne
+# garantit pas de durer autant qu'une vraie journée : le mode avion de 8 h et le
+# redémarrage du téléphone restent des scénarios à la main (docs/mobile/tests-terrain.md).
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- setAirplaneMode: enabled
+- launchApp
+- tapOn:
+    id: "open-receptions"
+- tapOn:
+    id: "reception-IKEA-45880"
+- tapOn:
+    id: "scan-field"
+- inputText: "O-1"
+- pressKey: Enter
+- assertVisible: "En attente d’envoi"
+- launchApp
+- tapOn:
+    id: "open-receptions"
+- tapOn:
+    id: "reception-IKEA-45880"
+- assertVisible: "En attente d’envoi"
+- setAirplaneMode: disabled
+- hideKeyboard
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000

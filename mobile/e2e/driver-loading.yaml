@@ -1,0 +1,66 @@
+# Un chauffeur ouvre sa tournée T-MOI, coupe le réseau, charge M-1, M-3, R-2 et M-4
+# (en attente), tente M-2 pas prêt (signalé), valide un départ partiel avec motif,
+# rétablit le réseau et synchronise. Le réseau est coupé avant le premier scan : une
+# synchronisation pendant le parcours fausserait le compte des chargements en attente.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "login-email"
+- inputText: "chauffeur@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- back
+- tapOn:
+    id: "tab-tours"
+- tapOn:
+    id: "tour-T-MOI"
+- setAirplaneMode: enabled
+- tapOn:
+    id: "scan-field"
+- inputText: "M-1"
+- pressKey: Enter
+- inputText: "M-3"
+- pressKey: Enter
+- inputText: "R-2"
+- pressKey: Enter
+- inputText: "M-4"
+- pressKey: Enter
+- assertVisible: "4 chargements en attente d’envoi"
+- inputText: "M-2"
+- pressKey: Enter
+- assertVisible: "Le colis M-2 n’est pas prêt : attendez sa préparation au dépôt."
+- tapOn:
+    id: "depart-open"
+- tapOn:
+    id: "depart-reason"
+- inputText: "M-2 pas pret"
+- tapOn:
+    id: "depart-confirm"
+- assertVisible: "Départ en attente d’envoi."
+- setAirplaneMode: disabled
+- back
+- back
+- tapOn:
+    id: "open-sync"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    notVisible: ".* en attente sur l’appareil"
+    timeout: 30000

@@ -34,7 +34,8 @@ final readonly class CreateStockLocationAction
         }
 
         return DB::transaction(function () use ($data, $context): StockLocation {
-            $location = StockLocation::create($data->toAttributes());
+            // `forceFill` : l'identifiant tiré sur l'appareil (création hors ligne) n'est pas « fillable ».
+            $location = tap((new StockLocation)->forceFill($data->toAttributes()))->save();
 
             $this->audit->execute(
                 $context->organizationId,

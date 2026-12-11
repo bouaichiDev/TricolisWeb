@@ -37,6 +37,7 @@ export function TourResourceFields({ form }: { form: UseFormReturn<TourFormValue
           onChange={(value) => form.setValue('providerId', value, { shouldDirty: true })}
           options={[none, ...providers.options]}
           isLoading={providers.isLoading}
+          error={form.formState.errors.providerId?.message}
         />
 
         <AsyncSelect
@@ -52,6 +53,7 @@ export function TourResourceFields({ form }: { form: UseFormReturn<TourFormValue
             })),
           ]}
           isLoading={drivers.isPending}
+          error={form.formState.errors.driverId?.message}
         />
 
         <AsyncSelect
@@ -67,6 +69,7 @@ export function TourResourceFields({ form }: { form: UseFormReturn<TourFormValue
             })),
           ]}
           isLoading={vehicles.isPending}
+          error={form.formState.errors.vehicleId?.message}
         />
       </div>
     </SectionCard>

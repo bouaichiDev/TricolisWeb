@@ -29,7 +29,7 @@ final readonly class ApiResponse
         return $collection->response();
     }
 
-    public static function paginated(LengthAwarePaginator $paginator): JsonResponse
+    public static function paginated(LengthAwarePaginator $paginator, array $meta = []): JsonResponse
     {
         return response()->json([
             'data' => $paginator->items(),
@@ -38,6 +38,7 @@ final readonly class ApiResponse
                 'perPage' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'lastPage' => $paginator->lastPage(),
+                ...$meta,
             ],
             'links' => [
                 'first' => $paginator->url(1),

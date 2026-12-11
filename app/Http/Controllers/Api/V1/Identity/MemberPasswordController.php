@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Identity;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Identity\SetMemberPasswordRequest;
+use App\Modules\Identity\Actions\ActivateInvitedAccount;
 use App\Modules\Identity\Services\SendPasswordResetLink;
 use App\Modules\Integrations\Services\OrganizationMailer;
 use App\Modules\Organizations\Models\OrganizationUser;
@@ -104,6 +105,8 @@ class MemberPasswordController extends Controller
         $user->forceFill(['password' => Hash::make($request->validated('password'))])
             ->setRememberToken(Str::random(60));
         $user->save();
+        // Un responsable donne l'accès à quelqu'un sans adresse utilisable : dans son organisation seulement.
+        app(ActivateInvitedAccount::class)->execute($user, $organizationUser->organization_id);
 
         // Les sessions ouvertes tombent : un mot de passe change justement pour
         // que l'acces precedent cesse.

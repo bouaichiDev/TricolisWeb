@@ -1,6 +1,8 @@
 import { Route } from 'react-router-dom'
 
 import { guarded } from './guarded'
+import { CollectionDetailPage } from '@/modules/collections/pages/CollectionDetailPage'
+import { CollectionListPage } from '@/modules/collections/pages/CollectionListPage'
 import { InvoiceCreatePage } from '@/modules/billing/pages/InvoiceCreatePage'
 import { InvoiceDetailPage } from '@/modules/billing/pages/InvoiceDetailPage'
 import { InvoiceListPage } from '@/modules/billing/pages/InvoiceListPage'
@@ -59,6 +61,16 @@ export const billingRoutes = [
     key="settlement-detail"
     path="/billing/settlements/:id"
     element={guarded('provider_settlements.view', <SettlementDetailPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="collections"
+    path="/billing/collections"
+    element={guarded('collections.view', <CollectionListPage />, { organizationOnly: true })}
+  />,
+  <Route
+    key="collection-detail"
+    path="/billing/collections/:id"
+    element={guarded('collections.view', <CollectionDetailPage />, { organizationOnly: true })}
   />,
   <Route
     key="export-configurations"

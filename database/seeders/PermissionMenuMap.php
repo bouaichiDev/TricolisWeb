@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\CustomerPortal\Support\CustomerPortalPermissions;
+use App\Modules\ProviderPortal\Support\ProviderPortalPermissions;
 use App\Shared\Enums\MenuSection;
 
 /**
@@ -18,7 +20,7 @@ use App\Shared\Enums\MenuSection;
 final class PermissionMenuMap
 {
     /**
-     * Section par module. Couvre les 48 modules du référentiel.
+     * Section par module. Couvre les 50 modules du référentiel.
      *
      * @var array<string, MenuSection>
      */
@@ -38,8 +40,14 @@ final class PermissionMenuMap
         'agencies' => MenuSection::RESOURCES,
         'depots' => MenuSection::RESOURCES,
         'vehicles' => MenuSection::RESOURCES,
+        'trailers' => MenuSection::RESOURCES,
+        'handling_equipment' => MenuSection::RESOURCES,
         'types' => MenuSection::RESOURCES,
         'drivers' => MenuSection::RESOURCES,
+        'measurement_units' => MenuSection::RESOURCES,
+        'qualifications' => MenuSection::RESOURCES,
+        'resources' => MenuSection::RESOURCES,
+        'teams' => MenuSection::RESOURCES,
         'providers' => MenuSection::RESOURCES,
 
         // De la commande à la preuve de livraison.
@@ -48,6 +56,16 @@ final class PermissionMenuMap
         'order_services' => MenuSection::OPERATIONS,
         'services' => MenuSection::OPERATIONS,
         'packages' => MenuSection::OPERATIONS,
+        'receptions' => MenuSection::OPERATIONS,
+        'depot_users' => MenuSection::RESOURCES,
+        'depot_docks' => MenuSection::RESOURCES,
+        'pallets' => MenuSection::OPERATIONS,
+        'package_barcodes' => MenuSection::OPERATIONS,
+        'depot_pickups' => MenuSection::OPERATIONS,
+        'depot_transfers' => MenuSection::OPERATIONS,
+        'inventory' => MenuSection::OPERATIONS,
+        'mobile' => MenuSection::RESOURCES,
+        'mobile_devices' => MenuSection::RESOURCES,
         'tours' => MenuSection::OPERATIONS,
         'tour_stops' => MenuSection::OPERATIONS,
         'tour_stop_services' => MenuSection::OPERATIONS,
@@ -57,6 +75,7 @@ final class PermissionMenuMap
         'proofs_of_delivery' => MenuSection::OPERATIONS,
         'delivery_notes' => MenuSection::OPERATIONS,
         'claims' => MenuSection::OPERATIONS,
+        'collections' => MenuSection::BILLING,
 
         'tracking_event_definitions' => MenuSection::OPERATIONS,
         'api_configurations' => MenuSection::INTEGRATIONS,
@@ -67,6 +86,7 @@ final class PermissionMenuMap
         'stock_locations' => MenuSection::STOCK,
         'stock_movements' => MenuSection::STOCK,
         'stock_reservations' => MenuSection::STOCK,
+        'stock_adjustment_requests' => MenuSection::STOCK,
 
         'price_lists' => MenuSection::BILLING,
         'pricing_variables' => MenuSection::PLATFORM,
@@ -116,6 +136,14 @@ final class PermissionMenuMap
 
     public static function sectionFor(string $code, string $module): MenuSection
     {
+        if (CustomerPortalPermissions::isCustomerPermission($code)) {
+            return MenuSection::CUSTOMER_PORTAL;
+        }
+
+        if (ProviderPortalPermissions::isProviderPermission($code)) {
+            return MenuSection::PROVIDER_PORTAL;
+        }
+
         return self::BY_CODE[$code] ?? self::BY_MODULE[$module] ?? MenuSection::ADMINISTRATION;
     }
 
@@ -127,6 +155,6 @@ final class PermissionMenuMap
      */
     public static function knownModules(): array
     {
-        return array_keys(self::BY_MODULE);
+        return [...array_keys(self::BY_MODULE), ...CustomerPortalPermissions::modules(), ...ProviderPortalPermissions::modules()];
     }
 }

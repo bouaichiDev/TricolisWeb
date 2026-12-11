@@ -7,6 +7,7 @@ namespace App\Modules\Orders\Services;
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
+use App\Modules\Agencies\Services\DepotScopeGuard;
 use App\Modules\Catalogs\Models\CustomerCatalogItem;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Orders\Models\Service;
@@ -43,11 +44,8 @@ final readonly class OrderScopeGuard
 
     public function depot(string $depotId, string $organizationId, string $field = 'depotId'): Depot
     {
-        return $this->findOrFail(
-            Depot::whereKey($depotId)->whereHas('agency', fn ($query) => $query->where('organization_id', $organizationId))->first(),
-            $field,
-            'Ce dépôt n’appartient pas à l’organisation active.',
-        );
+        // Contrôle partagé avec les dépôts de rattachement des ressources.
+        return (new DepotScopeGuard)->depot($depotId, $organizationId, $field);
     }
 
     /**

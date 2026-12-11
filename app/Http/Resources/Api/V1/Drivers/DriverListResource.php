@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api\V1\Drivers;
 
+use App\Http\Resources\Api\V1\Agencies\HomeDepot;
 use App\Modules\Drivers\Models\Driver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,11 @@ class DriverListResource extends JsonResource
             'code' => $this->code,
             'name' => $this->name,
             'status' => $this->status,
+            'kind' => $this->kind?->value ?? 'driver',
+            'startDepotId' => $this->start_depot_id,
+            'endDepotId' => $this->end_depot_id,
+            'startDepot' => $this->whenLoaded('startDepot', fn () => HomeDepot::payload($this->startDepot)),
+            'endDepot' => $this->whenLoaded('endDepot', fn () => HomeDepot::payload($this->endDepot)),
             'providerName' => $this->whenLoaded('provider', fn () => $this->provider->name),
             'userEmail' => $this->whenLoaded('user', fn () => $this->user->email),
         ];

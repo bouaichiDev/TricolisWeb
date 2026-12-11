@@ -122,6 +122,66 @@ final class MenuCatalogue
                 permission: 'vehicles.view',
                 parent: 'resources',
             ),
+            new MenuEntry(
+                code: 'driver-times',
+                labelKey: 'nav.driverTimes',
+                icon: 'Clock',
+                section: MenuSection::RESOURCES,
+                position: 26,
+                route: '/driver-times',
+                permission: 'drivers.view',
+                parent: 'resources',
+            ),
+            new MenuEntry(
+                code: 'teams',
+                labelKey: 'nav.teams',
+                icon: 'Users',
+                section: MenuSection::RESOURCES,
+                position: 27,
+                route: '/teams',
+                permission: 'teams.view',
+                parent: 'resources',
+            ),
+            new MenuEntry(
+                code: 'trailers',
+                labelKey: 'nav.trailers',
+                icon: 'Truck',
+                section: MenuSection::RESOURCES,
+                position: 28,
+                route: '/trailers',
+                permission: 'trailers.view',
+                parent: 'resources',
+            ),
+            new MenuEntry(
+                code: 'handling-equipment',
+                labelKey: 'nav.handlingEquipment',
+                icon: 'Wrench',
+                section: MenuSection::RESOURCES,
+                position: 29,
+                route: '/handling-equipment',
+                permission: 'handling_equipment.view',
+                parent: 'resources',
+            ),
+            new MenuEntry(
+                code: 'qualifications',
+                labelKey: 'nav.qualifications',
+                icon: 'Star',
+                section: MenuSection::RESOURCES,
+                position: 30,
+                route: '/qualifications',
+                permission: 'qualifications.manage',
+                parent: 'resources',
+            ),
+            new MenuEntry(
+                code: 'measurement-units',
+                labelKey: 'nav.measurementUnits',
+                icon: 'Calculator',
+                section: MenuSection::RESOURCES,
+                position: 31,
+                route: '/measurement-units',
+                permission: 'measurement_units.manage',
+                parent: 'resources',
+            ),
 
             // Exploitation — Phase 2. Les référentiels de colis sont
             // gouvernés par `packages.*` : `PermissionSeeder` ne leur donne
@@ -193,6 +253,40 @@ final class MenuCatalogue
                 permission: 'claims.view',
                 parent: 'operations',
             ),
+            // Colis introuvables et en anomalie : enquête, colis retrouvé, régularisation.
+            new MenuEntry(
+                code: 'package-anomalies',
+                labelKey: 'nav.packageAnomalies',
+                icon: 'PackageSearch',
+                section: MenuSection::OPERATIONS,
+                position: 37,
+                route: '/package-anomalies',
+                permission: 'packages.view_anomalies',
+                parent: 'operations',
+            ),
+            // Réceptions de colis (conception mobile) : créées par l'import,
+            // constatées par les dépôts.
+            new MenuEntry(
+                code: 'receptions',
+                labelKey: 'nav.receptions',
+                icon: 'PackageCheck',
+                section: MenuSection::OPERATIONS,
+                position: 36,
+                route: '/receptions',
+                permission: 'receptions.view',
+                parent: 'operations',
+            ),
+            // Opérations dépôt : colis sans fiche, retraits, transferts, inventaires suivis au back-office.
+            new MenuEntry(
+                code: 'depot_operations',
+                labelKey: 'nav.depotOperations',
+                icon: 'Warehouse',
+                section: MenuSection::OPERATIONS,
+                position: 38,
+                route: '/depot-operations',
+                permission: 'receptions.view',
+                parent: 'operations',
+            ),
             // Une seule entree pour tous les referentiels de type : celui
             // qu'un organisme ajoute y apparait sans qu'on touche au catalogue.
             new MenuEntry(
@@ -208,9 +302,11 @@ final class MenuCatalogue
 
             // Stock client chez le transporteur — Phase 7. Le stock est
             // physiquement celui du transporteur mais reste separe par client :
-            // les cinq entrees suivent les cinq entites du modele, et rien
-            // d'autre. Ni receptions, ni inventaires, ni ajustements, ni zones,
-            // ni entrepots, ni lots : ces tables n'existent pas.
+            // les entrees suivent les entites du modele, et rien d'autre — la
+            // sixieme, les demandes de correction du portail client, depuis la
+            // Phase 5b. Ni inventaires, ni zones, ni entrepots,
+            // ni lots : ces tables n'existent pas (les réceptions de colis
+            // sont sous Exploitation).
             new MenuEntry(
                 code: 'stock',
                 labelKey: 'nav.stock',
@@ -268,6 +364,18 @@ final class MenuCatalogue
                 position: 45,
                 route: '/stock/reservations',
                 permission: 'stock_reservations.view',
+                parent: 'stock',
+            ),
+            // Les demandes du portail client, en attente de décision. Pas de
+            // compteur : aucune entrée du menu n'en affiche.
+            new MenuEntry(
+                code: 'stock-adjustment-requests',
+                labelKey: 'nav.stockAdjustmentRequests',
+                icon: 'Inbox',
+                section: MenuSection::STOCK,
+                position: 46,
+                route: '/stock/adjustment-requests',
+                permission: 'stock_adjustment_requests.view',
                 parent: 'stock',
             ),
 
@@ -360,6 +468,17 @@ final class MenuCatalogue
                 position: 58,
                 route: '/billing/exports',
                 permission: 'export_jobs.view',
+                parent: 'billing',
+            ),
+            // Encaissements : ce que les chauffeurs déclarent avoir perçu, à valider.
+            new MenuEntry(
+                code: 'collections',
+                labelKey: 'nav.collections',
+                icon: 'HandCoins',
+                section: MenuSection::BILLING,
+                position: 56,
+                route: '/billing/collections',
+                permission: 'collections.view',
                 parent: 'billing',
             ),
 

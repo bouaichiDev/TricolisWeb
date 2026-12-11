@@ -6,10 +6,12 @@ namespace App\Modules\Stock\Services;
 
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderLine;
+use App\Modules\Stock\Contracts\OrderLineStockSettlements;
 use App\Modules\Stock\Models\StockBalance;
 use App\Modules\Stock\Models\StockItem;
 use App\Modules\Stock\Models\StockMovement;
 use App\Shared\Database\MorphMap;
+use App\Shared\Support\Money;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,7 +22,7 @@ use Illuminate\Support\Collection;
  * plusieurs emplacements, il faut demander lequel vider — et le demander
  * *avant* la confirmation plutôt que refuser après coup.
  *
- * Quatre situations, et une seule mène à un mouvement :
+ * Cinq situations, et une seule mène à un mouvement :
  *
  * | État | Signification |
  * | --- | --- |
@@ -28,6 +30,10 @@ use Illuminate\Support\Collection;
  * | `ambiguous` | plusieurs emplacements en portent : il faut choisir |
  * | `insufficient` | aucun emplacement n'en a assez |
  * | `untracked` | ligne hors catalogue, ou article non suivi en stock |
+ * | `regularized` | déjà sortie du solde par une correction approuvée : plus rien à retirer |
+ *
+ * Une ligne en partie corrigée (`OrderLineStockSettlements`) ne retire que ce qui reste :
+ * `quantity` est ce que la confirmation prendrait, `regularizedQuantity` ce qui est déjà sorti.
  *
  * `untracked` n'est pas une erreur : une commande peut porter des lignes
  * saisies à la main, sans article de catalogue, et un article catalogué n'est
@@ -35,6 +41,8 @@ use Illuminate\Support\Collection;
  */
 final readonly class OrderStockPlanner
 {
+    public function __construct(private OrderLineStockSettlements $settlements) {}
+
     /**
      * @param  array<string, string>  $chosenLocations  orderLineId => stockLocationId
      * @return list<array<string, mixed>>
@@ -44,6 +52,7 @@ final readonly class OrderStockPlanner
         $lines = $order->lines()->get();
         $items = $this->stockItemsOf($order, $lines);
         $consumed = $this->alreadyConsumed($lines);
+        $settled = $this->settlements->quantities($lines->pluck('id')->all());
 
         return $lines
             ->map(fn (OrderLine $line): array => $this->planLine(
@@ -51,6 +60,7 @@ final readonly class OrderStockPlanner
                 $items->get((string) $line->catalog_item_id),
                 in_array($line->id, $consumed, true),
                 $chosenLocations[$line->id] ?? null,
+                $settled[$line->id] ?? null,
             ))
             ->values()
             ->all();
@@ -64,6 +74,7 @@ final readonly class OrderStockPlanner
         ?StockItem $item,
         bool $consumed,
         ?string $chosen,
+        ?string $settled,
     ): array {
         $base = [
             'orderLineId' => $line->id,
@@ -80,7 +91,18 @@ final readonly class OrderStockPlanner
             return [...$base, 'state' => $consumed ? 'consumed' : 'untracked'];
         }
 
-        $candidates = $this->candidates($item, (string) $line->quantity);
+        // Déjà sorti par une correction approuvée : on ne retire que ce qui reste de la ligne.
+        if ($settled !== null) {
+            $rest = Money::subtract((string) $line->quantity, $settled);
+            $base['quantity'] = bccomp($rest, '0', 3) > 0 ? Money::round($rest, 3) : '0.000';
+            $base['regularizedQuantity'] = Money::round($settled, 3);
+
+            if (bccomp($rest, '0', 3) <= 0) {
+                return [...$base, 'state' => 'regularized'];
+            }
+        }
+
+        $candidates = $this->candidates($item, $base['quantity']);
         $base['locations'] = $candidates->values()->all();
 
         if ($candidates->isEmpty()) {

@@ -1,3 +1,5 @@
+import { organizationDay, shiftDay } from '@/shared/utils/timeZone'
+
 import type { DashboardPeriod } from '../types/dashboard'
 
 /**
@@ -13,25 +15,14 @@ export type PeriodPreset = 'today' | 'last7' | 'last30' | 'thisMonth'
 export const PERIOD_PRESETS: PeriodPreset[] = ['today', 'last7', 'last30', 'thisMonth']
 
 /**
- * Le jour, tel que le serveur l'attend — `Y-m-d`, en heure **locale**.
+ * Le jour, tel que le serveur l'attend — `Y-m-d`, dans le fuseau de **l'organisation**.
  *
  * `toISOString()` aurait été plus court et faux d'un jour : il convertit en UTC,
- * et un utilisateur à l'est de Greenwich qui demande « aujourd'hui » avant deux
- * heures du matin recevrait la veille. Le tableau de bord se lit dans le fuseau
- * de celui qui le regarde, pas dans celui du méridien.
+ * et un utilisateur à Casablanca qui demande « aujourd'hui » juste après minuit
+ * recevrait la veille. Le tableau de bord se lit au jour de l'organisation, celui du serveur.
  */
 export function toIsoDay(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${date.getFullYear()}-${month}-${day}`
-}
-
-function shifted(days: number): Date {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-
-  return date
+  return organizationDay(date)
 }
 
 /**
@@ -42,20 +33,17 @@ function shifted(days: number): Date {
  * plus que le libellé n'en annonce.
  */
 export function presetPeriod(preset: PeriodPreset): DashboardPeriod {
-  const today = toIsoDay(new Date())
+  const today = organizationDay()
 
   switch (preset) {
     case 'today':
       return { from: today, to: today }
     case 'last7':
-      return { from: toIsoDay(shifted(-6)), to: today }
+      return { from: shiftDay(today, -6), to: today }
     case 'last30':
-      return { from: toIsoDay(shifted(-29)), to: today }
-    case 'thisMonth': {
-      const now = new Date()
-
-      return { from: toIsoDay(new Date(now.getFullYear(), now.getMonth(), 1)), to: today }
-    }
+      return { from: shiftDay(today, -29), to: today }
+    case 'thisMonth':
+      return { from: `${today.slice(0, 7)}-01`, to: today }
   }
 }
 

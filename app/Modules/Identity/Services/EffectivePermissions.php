@@ -35,9 +35,9 @@ final readonly class EffectivePermissions
 
     public static function for(string $userId, string $organizationId): self
     {
-        $membership = OrganizationUser::where('organization_id', $organizationId)
+        $membership = OrganizationUser::open()->where('organization_id', $organizationId)
             ->where('user_id', $userId)
-            ->with('roles.permissions:id,code')
+            ->with('activeRoles.permissions:id,code')
             ->first();
 
         if ($membership === null) {
@@ -46,7 +46,7 @@ final readonly class EffectivePermissions
 
         $codes = [];
 
-        foreach ($membership->roles as $role) {
+        foreach ($membership->activeRoles as $role) {
             foreach ($role->permissions as $permission) {
                 $codes[$permission->code] = true;
             }

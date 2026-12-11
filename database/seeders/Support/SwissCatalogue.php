@@ -18,7 +18,8 @@ use App\Modules\Planning\Services\LoadingServices;
  * **Quatre services, et non deux.** Une commande qui porte toujours les mêmes
  * deux prestations ne prouve rien : ni qu'un arrêt cumule correctement ses
  * durées, ni qu'une facture distingue ce qu'elle facture. Le montage et le
- * déballage donnent au semis de quoi varier.
+ * déballage donnent au semis de quoi varier. L'encaissement (sans durée : rien à
+ * chronométrer) sert la démonstration mobile ; le mélange des commandes ne l'emploie pas.
  */
 final readonly class SwissCatalogue
 {
@@ -32,6 +33,7 @@ final readonly class SwissCatalogue
         'DELIVERY' => ['Livraison', 'commande', 30],
         'MONTAGE' => ['Montage', 'colis', 45],
         'DEBALLAGE' => ['Déballage', 'colis', 20],
+        'ENCAISSEMENT' => ['Encaissement', 'commande', 0],
     ];
 
     public function __construct(

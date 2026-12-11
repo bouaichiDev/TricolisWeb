@@ -47,9 +47,8 @@ final readonly class SelfServicePasswordReset
             return true;
         }
 
-        $memberships = OrganizationUser::where('user_id', $user->id)
-            ->where('status', UserStatus::ACTIVE->value)
-            ->with('roles.permissions:id,code')
+        $memberships = OrganizationUser::open()->where('user_id', $user->id)
+            ->with('activeRoles.permissions:id,code')
             ->get();
 
         foreach ($memberships as $membership) {
@@ -69,7 +68,7 @@ final readonly class SelfServicePasswordReset
 
     private function holdsPermission(OrganizationUser $membership): bool
     {
-        return $membership->roles->contains(
+        return $membership->activeRoles->contains(
             fn (Role $role): bool => $role->permissions->contains(
                 fn (Permission $permission): bool => $permission->code === self::PERMISSION,
             ),

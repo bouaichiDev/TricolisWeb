@@ -11,6 +11,8 @@ use App\Http\Resources\Api\V1\Auth\UserResource;
 use App\Http\Resources\Api\V1\Organizations\OrganizationResource;
 use App\Modules\Identity\Actions\LoginUser;
 use App\Modules\Identity\Actions\RegisterTransporter;
+use App\Shared\Enums\RoleScope;
+use App\Shared\Enums\UserStatus;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +24,23 @@ class AuthController extends Controller
 {
     use AuditsCurrentUser;
 
-    /** @var list<string> */
-    private const array CONTEXT_RELATIONS = ['organizationUsers.organization.agencies', 'organizationUsers.roles.permissions'];
+    /**
+     * Ce qu'un compte voit de ses appartenances : celles qui ouvrent encore quelque chose, avec leurs rôles actifs. Une
+     * organisation suspendue reste listée pour qui y porte un rôle plateforme : l'interface en déduit l'autorité plateforme.
+     *
+     * @return array<int|string, mixed>
+     */
+    private function contextRelations(): array
+    {
+        return [
+            'organizationUsers' => static fn ($memberships) => $memberships
+                ->where('organization_users.status', UserStatus::ACTIVE->value)
+                ->where(static fn ($open) => $open->open()->orWhereHas('activeRoles', static fn ($role) => $role->where('scope', RoleScope::PLATFORM->value))),
+            'organizationUsers.organization.agencies',
+            'organizationUsers.roles' => static fn ($roles) => $roles->where(static fn ($role) => $role->where('roles.status', 'active')->orWhereNull('roles.status')),
+            'organizationUsers.roles.permissions',
+        ];
+    }
 
     public function __construct(
         private readonly LoginUser $loginUser,
@@ -68,7 +85,7 @@ class AuthController extends Controller
         $deviceName = $credentials['device_name'] ?? $request->userAgent() ?? 'api';
 
         $user = $this->loginUser->execute($request, $credentials);
-        $user->load(self::CONTEXT_RELATIONS);
+        $user->load($this->contextRelations());
 
         return ApiResponse::ok([
             'user' => new UserResource($user),
@@ -117,7 +134,7 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return ApiResponse::ok([
-            'user' => new UserResource($request->user()->load(self::CONTEXT_RELATIONS)),
+            'user' => new UserResource($request->user()->load($this->contextRelations())),
         ]);
     }
 }

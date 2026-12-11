@@ -17,8 +17,7 @@ import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
 import { useApiMessage } from '@/shared/hooks/useApiMessage'
 import { formatMoney } from '@/shared/utils/format'
-
-const TODAY = new Date().toISOString().slice(0, 10)
+import { organizationDay } from '@/shared/utils/timeZone'
 
 /**
  * Composer une facture à partir de prestations réalisées.
@@ -45,7 +44,7 @@ export function InvoiceCreatePage() {
   const [header, setHeader] = useState<InvoiceHeaderState>({
     customerId: '',
     invoiceNumber: '',
-    invoiceDate: TODAY,
+    invoiceDate: organizationDay(),
     currencyCode: 'MAD',
     externalReference: '',
     remark: '',

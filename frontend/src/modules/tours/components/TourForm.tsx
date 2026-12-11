@@ -20,6 +20,7 @@ import {
   type TourFormValues,
 } from './tourFormSchema'
 import { TourResourceFields } from './TourResourceFields'
+import { withFormFieldNames } from './tourFormErrors'
 import type { Tour, TourPayload } from '../types/tour'
 
 interface TourFormProps {
@@ -88,7 +89,7 @@ export function TourForm({ tour, isPending, onSubmit, onCancel }: TourFormProps)
         plannedEndAt,
       })
     } catch (error) {
-      handleError(error)
+      handleError(withFormFieldNames(error))
     }
   })
 

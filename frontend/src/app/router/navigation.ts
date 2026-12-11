@@ -74,7 +74,10 @@ export const organizationNavigation: NavEntry[] = [
       { labelKey: 'nav.depots', to: '/depots', permission: 'depots.view' },
       { labelKey: 'nav.providers', to: '/providers', permission: 'providers.view' },
       { labelKey: 'nav.drivers', to: '/drivers', permission: 'drivers.view' },
+      { labelKey: 'nav.teams', to: '/teams', permission: 'teams.view' },
+      { labelKey: 'nav.driverTimes', to: '/driver-times', permission: 'drivers.view' },
       { labelKey: 'nav.vehicles', to: '/vehicles', permission: 'vehicles.view' },
+      { labelKey: 'nav.trailers', to: '/trailers', permission: 'trailers.view' },
       { labelKey: 'nav.types', to: '/types', permission: 'types.view' },
     ],
   },
@@ -82,8 +85,8 @@ export const organizationNavigation: NavEntry[] = [
     labelKey: 'nav.transport',
     icon: Route,
     children: [
-      { labelKey: 'nav.planning', to: '/planning', permission: 'tours.view' },
       { labelKey: 'nav.tours', to: '/tours', permission: 'tours.view' },
+      { labelKey: 'nav.packageAnomalies', to: '/package-anomalies', permission: 'packages.view_anomalies' },
     ],
   },
   // Le groupe porte une route, contrairement aux autres : `Breadcrumbs` nomme
@@ -113,6 +116,11 @@ export const organizationNavigation: NavEntry[] = [
         to: '/stock/reservations',
         permission: 'stock_reservations.view',
       },
+      {
+        labelKey: 'nav.stockAdjustmentRequests',
+        to: '/stock/adjustment-requests',
+        permission: 'stock_adjustment_requests.view',
+      },
     ],
   },
   {
@@ -141,6 +149,7 @@ export const organizationNavigation: NavEntry[] = [
         to: '/billing/settlements',
         permission: 'provider_settlements.view',
       },
+      { labelKey: 'nav.collections', to: '/billing/collections', permission: 'collections.view' },
       {
         labelKey: 'nav.exportConfigurations',
         to: '/billing/export-configurations',

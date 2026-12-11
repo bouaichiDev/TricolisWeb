@@ -2,13 +2,17 @@ import 'leaflet/dist/leaflet.css'
 
 import { useTranslation } from 'react-i18next'
 import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
-import { Link } from 'react-router-dom'
 
 import type { Tour } from '@/modules/tours/types/tour'
-import { ATTRIBUTION, TILE_URL, sequenceIcon } from '@/shared/components/map/tiles'
+import type { RouteEstimate } from '@/modules/tours/api/routePlanning.api'
+import { ATTRIBUTION, TILE_URL, pinIcon, sequenceIcon } from '@/shared/components/map/tiles'
+import { formatDateTime } from '@/shared/utils/format'
 
-import { MapFocus, type MapTarget } from './map/MapFocus'
+import { MapFocus, MapOverview, type MapTarget } from './map/MapFocus'
 import { PoolMarker } from './map/PoolMarker'
+import { PlannedStopPopup } from './map/PlannedStopPopup'
+import { PlanningMapLegend } from './map/PlanningMapLegend'
+import { TourStopSummary } from './map/TourStopSummary'
 import { isDeparture, poolPoints, stopPoints, tourColor, unplottableCount } from '../points'
 import type { PoolOrder } from '../types/pool'
 
@@ -17,6 +21,7 @@ interface PlanningMapProps {
   /** Toutes les tournées du filtre, pas seulement les brouillons. */
   tours: Tour[]
   onPlanOrder?: (orderId: string) => void
+  onPlanOrders?: (orderIds: string[]) => void
   /**
    * Tracé routier de la tournée sélectionnée, en `[latitude, longitude]`.
    *
@@ -38,6 +43,10 @@ interface PlanningMapProps {
    * passer.
    */
   className?: string
+  fitTour?: boolean
+  estimate?: RouteEstimate
+  routeLoading?: boolean
+  onSelectStop?: (id: string) => void
 }
 
 /** Le départ au dépôt garde sa teinte propre, quelle que soit la tournée. */
@@ -69,10 +78,15 @@ export function PlanningMap({
   orders,
   tours,
   onPlanOrder,
+  onPlanOrders,
   routeTrace,
   routeTourId,
   focus,
   className,
+  fitTour = false,
+  estimate,
+  routeLoading = false,
+  onSelectStop,
 }: PlanningMapProps) {
   const { t } = useTranslation()
 
@@ -85,9 +99,17 @@ export function PlanningMap({
 
   // Le premier point connu fait le centre : commencer au milieu de l'ocean
   // obligerait a chercher ou sont les commandes.
-  const anchor = waiting[0] ?? routes.flatMap((route) => route.stops)[0]
+  const allStops = routes.flatMap((route) => route.stops)
+  const depot = estimate?.start
+  const depotPoint: [number, number] | null = depot?.lat != null && depot.lng != null ? [depot.lat, depot.lng] : null
+  const stopsToFit = allStops.length ? allStops : waiting
+  const bounds: [number, number][] = [
+    ...(depotPoint ? [depotPoint] : []),
+    ...stopsToFit.map(({ latitude, longitude }): [number, number] => [latitude, longitude]),
+  ]
+  const anchor = (fitTour ? allStops[0] : waiting[0]) ?? allStops[0] ?? waiting[0]
 
-  if (anchor === undefined) {
+  if (anchor === undefined && depotPoint === null) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
         <p className="font-medium">{t('planning.mapEmpty')}</p>
@@ -99,13 +121,17 @@ export function PlanningMap({
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <MapContainer
-        center={[anchor.latitude, anchor.longitude]}
+        center={anchor ? [anchor.latitude, anchor.longitude] : depotPoint!}
         zoom={11}
         scrollWheelZoom
         className={className ?? 'h-[28rem] w-full rounded-lg border'}
       >
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
+        {fitTour && <MapOverview points={routeTrace?.length ? routeTrace : bounds} />}
         <MapFocus target={focus ?? null} />
+        {fitTour && depotPoint && <Marker position={depotPoint} icon={pinIcon('text-emerald-700')}>
+          <Popup><strong>{depot?.name ?? 'Dépôt'}</strong><br />Départ · {formatDateTime(estimate?.summary?.departureAt) || '—'}</Popup>
+        </Marker>}
 
         {routes.map(({ tour, stops, color }) => (
           <div key={tour.id}>
@@ -114,70 +140,49 @@ export function PlanningMap({
                 dit la verite. */}
             {tour.id === routeTourId && (routeTrace ?? []).length > 1 ? (
               <Polyline positions={routeTrace ?? []} pathOptions={{ color, weight: 4 }} />
-            ) : stops.length > 1 ? (
+            ) : !fitTour && stops.length > 1 ? (
               <Polyline
                 positions={stops.map((stop) => [stop.latitude, stop.longitude])}
                 pathOptions={{ color, dashArray: '6 8', weight: 3 }}
               />
             ) : null}
 
-            {stops.map((stop) => (
+            {stops.map((stop) => {
+              const arrival = estimate?.stops.find((entry) => entry.stopId === stop.id)?.arrivalAt
+              const alerts = estimate?.alerts.filter((alert) => alert.stopId === stop.id).map((alert) => alert.code) ?? []
+              const warning = alerts.length > 0
+              return (
               <Marker
                 key={stop.id}
                 position={[stop.latitude, stop.longitude]}
-                icon={sequenceIcon(stop.sequence, isDeparture(tour, stop) ? DEPARTURE_COLOR : color)}
+                title={fitTour ? `Arrêt ${stop.sequence} · ${stop.addressLabel ?? stop.addressId}` : undefined}
+                icon={sequenceIcon(stop.sequence, warning ? '#a16207' : !fitTour && isDeparture(tour, stop) ? DEPARTURE_COLOR : color, warning ? '!' : '')}
+                eventHandlers={{ click: () => onSelectStop?.(stop.id) }}
               >
-                <Popup>
-                  <span className="block font-medium">{tour.tourNumber}</span>
-                  <span className="block">
-                    {isDeparture(tour, stop)
-                      ? t('planning.departure')
-                      : (stop.addressLabel ?? stop.addressId)}
-                  </span>
-                  <span className="mt-1 block">
-                    {t('tours.serviceCount', { count: stop.serviceCount ?? 0 })}
-                  </span>
-
-                  <ul className="mt-1 flex flex-col gap-0.5">
-                    {(stop.orders ?? []).map((order) => (
-                      <li key={order.id}>
-                        <Link to={`/orders/${order.id}`} className="underline">
-                          {order.orderNumber ?? order.id}
-                        </Link>
-                        {order.customerName === null ? null : ` · ${order.customerName}`}
-                      </li>
-                    ))}
-                  </ul>
-                </Popup>
+                {fitTour ? (
+                  <Popup maxWidth={320}>
+                    <PlannedStopPopup stop={stop} tourNumber={tour.tourNumber} arrival={arrival} alerts={alerts} />
+                  </Popup>
+                ) : <Popup>
+                  <TourStopSummary tour={tour} stop={stop} arrival={arrival} warning={warning} />
+                </Popup>}
               </Marker>
-            ))}
+              )
+            })}
           </div>
         ))}
 
         {waiting.map((point) => (
-          <PoolMarker key={point.key} point={point} onPlanOrder={onPlanOrder} />
+          <PoolMarker key={point.key} point={point} orders={fitTour ? orders : undefined} focus={fitTour ? focus : undefined}
+            besideStop={fitTour && allStops.some((stop) =>
+              stop.addressId === point.key || (stop.latitude === point.latitude && stop.longitude === point.longitude),
+            )}
+            onPlanOrder={onPlanOrder} onPlanOrders={onPlanOrders} />
         ))}
       </MapContainer>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        {routes.map(({ tour, stops, color }) => (
-          <span key={tour.id} className="flex items-center gap-1.5">
-            <span aria-hidden className="h-0.5 w-5" style={{ backgroundColor: color }} />
-            <span className="font-medium">{tour.tourNumber}</span>
-            <span className="text-muted-foreground">
-              {t('planning.stopCount', { count: stops.length })}
-            </span>
-          </span>
-        ))}
-
-        <span className="text-muted-foreground">
-          {(routeTrace ?? []).length > 1 ? t('planning.realRoute') : t('planning.straightLines')}
-        </span>
-
-        {missing > 0 ? (
-          <span className="text-muted-foreground">{t('planning.notGeocoded', { count: missing })}</span>
-        ) : null}
-      </div>
+      <PlanningMapLegend routes={routes} hasRouteTrace={(routeTrace ?? []).length > 1} fitTour={fitTour}
+        routeLoading={routeLoading} missing={missing} />
     </div>
   )
 }

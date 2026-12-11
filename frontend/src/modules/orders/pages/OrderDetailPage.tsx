@@ -128,6 +128,7 @@ export function OrderDetailPage() {
             services={order.services ?? []}
             packages={order.packages ?? []}
             editable={order.allowsContentChanges}
+            currencyCode={order.currencyCode}
           />
         </TabsContent>
 

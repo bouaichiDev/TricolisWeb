@@ -135,7 +135,7 @@ it('cache aux colonnes ce qui n’est pas confirmé', function (): void {
     ($this->plan)(['orderIds' => [($this->order)()->id]])->assertOk();
 
     $response = $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
-        ->getJson('/api/v1/tours?withStops=1')->assertOk();
+        ->getJson('/api/v1/tours?withStops=1&withStopLoads=1')->assertOk();
 
     expect($response->json('data.0.stops'))->toBe([])
         ->and($response->json('data.0.pendingChanges'))->toBe(1);
@@ -157,9 +157,11 @@ it('montre tout une fois la tournée rendue', function (): void {
         ->postJson("/api/v1/tours/{$this->tour->id}/release")->assertNoContent();
 
     $response = $this->actingAs($this->user, 'sanctum')->withHeaders($this->headers)
-        ->getJson('/api/v1/tours?withStops=1')->assertOk();
+        ->getJson('/api/v1/tours?withStops=1&withStopLoads=1')->assertOk();
 
     expect($response->json('data.0.stops'))->toHaveCount(1)
+        ->and($response->json('data.0.stops.0.handledLoad'))->toHaveKeys(['packageCount', 'weightKg', 'volumeM3'])
+        ->and($response->json('data.0.stops.0.truckLoad'))->toHaveKeys(['weightExceeded', 'volumeExceeded'])
         ->and($response->json('data.0.pendingChanges'))->toBe(0)
         // Les totaux sont repris au moment où la tournée est rendue.
         ->and($this->tour->fresh()->total_customers)->toBe(1);

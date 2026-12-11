@@ -21,6 +21,17 @@ enum OrganizationStatus: string
         };
     }
 
+    /**
+     * Suspendue ou fermée : plus personne n'y travaille, ni le back-office, ni les portails, ni l'application.
+     * `pending` (organisation en cours d'ouverture) reste ouverte.
+     *
+     * @return list<string>
+     */
+    public static function closedValues(): array
+    {
+        return [self::SUSPENDED->value, self::CLOSED->value];
+    }
+
     public function allowsLogin(): bool
     {
         return $this === self::ACTIVE;

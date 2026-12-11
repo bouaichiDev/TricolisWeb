@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Modules\CustomerPortal\Actions\ProvisionCustomerPortalRoles;
 use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RolePermission;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Models\UserRole;
 use App\Modules\Identity\Services\PlatformAccess;
+use App\Modules\Mobile\Actions\ProvisionMobileRoles;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
+use App\Modules\Organizations\Support\OrganizationClock;
+use App\Modules\ProviderPortal\Actions\ProvisionProviderPortalRoles;
+use App\Modules\Resources\Actions\SeedSystemResourceReferentials;
+use App\Modules\Resources\Actions\SeedUnavailabilityReasons;
 use App\Modules\Types\Actions\SeedSystemTypes;
 use App\Shared\Enums\OrganizationStatus;
 use App\Shared\Enums\RoleScope;
@@ -65,7 +71,7 @@ final readonly class ProvisionOrganization
                 'email' => $organizationData['email'] ?? $data['email'],
                 'phone' => $organizationData['phone'] ?? ($data['phone'] ?? null),
                 'preferred_language' => $organizationData['preferredLanguage'] ?? ($data['preferredLanguage'] ?? 'fr'),
-                'timezone' => $organizationData['timezone'] ?? 'Africa/Casablanca',
+                'timezone' => $organizationData['timezone'] ?? OrganizationClock::defaultTimezone(),
                 'currency_code' => $organizationData['currencyCode'] ?? 'MAD',
                 'status' => OrganizationStatus::ACTIVE,
                 'settings' => [],
@@ -86,6 +92,16 @@ final readonly class ProvisionOrganization
             // sans ses sources structurelles, l'organisation ne pourrait ni
             // creer un vehicule ni classer un colis.
             app(SeedSystemTypes::class)->execute($organization->id);
+            app(SeedSystemResourceReferentials::class)->execute($organization->id);
+            app(SeedUnavailabilityReasons::class)->execute($organization->id);
+
+            // Les rôles du portail client : sans eux, le premier client
+            // invité n'aurait aucun rôle à recevoir.
+            app(ProvisionCustomerPortalRoles::class)->execute($organization->id);
+            // Et ceux du portail fournisseur, pour la même raison.
+            app(ProvisionProviderPortalRoles::class)->execute($organization->id);
+            // Et ceux de l'application mobile : sans eux, aucun compte n'y entre.
+            app(ProvisionMobileRoles::class)->execute($organization->id);
 
             return ['user' => $user, 'organization' => $organization];
         });
@@ -106,7 +122,9 @@ final readonly class ProvisionOrganization
         // retrait, toute inscription au formulaire public produisait un compte
         // capable de créer et de supprimer des organisations : il suffisait de
         // s'inscrire pour administrer Tricolis.
-        $organizationalPermissions = Permission::whereNotIn('code', PlatformAccess::PLATFORM_PERMISSIONS)->pluck('id');
+        $organizationalPermissions = Permission::internal()
+            ->whereNotIn('code', PlatformAccess::PLATFORM_PERMISSIONS)
+            ->pluck('id');
 
         foreach ($organizationalPermissions as $permissionId) {
             RolePermission::create([

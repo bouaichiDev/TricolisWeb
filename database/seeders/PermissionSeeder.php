@@ -130,6 +130,13 @@ class PermissionSeeder extends Seeder
         ['code' => 'packages.create', 'name' => 'Créer un colis', 'module' => 'packages', 'action' => 'create'],
         ['code' => 'packages.update', 'name' => 'Modifier un colis', 'module' => 'packages', 'action' => 'update'],
         ['code' => 'packages.delete', 'name' => 'Supprimer un colis', 'module' => 'packages', 'action' => 'delete'],
+        ['code' => 'packages.store', 'name' => 'Ranger un colis à un emplacement du dépôt', 'module' => 'packages', 'action' => 'store'],
+        // Colis introuvables et anomalies. Régulariser est à part : c'est une décision qui peut
+        // corriger le stock, distincte de l'enquête ; l'approbation reste à `stock_adjustment_requests.review`.
+        ['code' => 'packages.view_anomalies', 'name' => 'Voir les anomalies de colis et leur historique', 'module' => 'packages', 'action' => 'view_anomalies'],
+        ['code' => 'packages.manage_anomalies', 'name' => 'Ouvrir et instruire une anomalie, confirmer un colis retrouvé', 'module' => 'packages', 'action' => 'manage_anomalies'],
+        ['code' => 'packages.regularize_anomalies', 'name' => 'Régulariser une anomalie de colis', 'module' => 'packages', 'action' => 'regularize_anomalies'],
+        ['code' => 'packages.reintegrate_anomalies', 'name' => 'Réintégrer au stock un colis retrouvé après régularisation', 'module' => 'packages', 'action' => 'reintegrate_anomalies'],
 
         ['code' => 'services.view', 'name' => 'Voir les services', 'module' => 'services', 'action' => 'view'],
         ['code' => 'services.create', 'name' => 'Créer un service', 'module' => 'services', 'action' => 'create'],
@@ -152,6 +159,20 @@ class PermissionSeeder extends Seeder
         ['code' => 'drivers.update', 'name' => 'Modifier un chauffeur', 'module' => 'drivers', 'action' => 'update'],
         ['code' => 'drivers.delete', 'name' => 'Supprimer un chauffeur', 'module' => 'drivers', 'action' => 'delete'],
 
+        ['code' => 'measurement_units.manage', 'name' => 'Gérer les unités de mesure', 'module' => 'measurement_units', 'action' => 'manage'],
+        ['code' => 'resources.capacities.manage', 'name' => 'Gérer les capacités des ressources', 'module' => 'resources', 'action' => 'capacities.manage'],
+        ['code' => 'resources.availability.view', 'name' => 'Voir les disponibilités des ressources', 'module' => 'resources', 'action' => 'availability.view'],
+        ['code' => 'resources.availability.manage', 'name' => 'Gérer les disponibilités des ressources', 'module' => 'resources', 'action' => 'availability.manage'],
+        ['code' => 'resources.costs.view', 'name' => 'Voir les coûts des ressources', 'module' => 'resources', 'action' => 'costs.view'],
+        ['code' => 'resources.costs.manage', 'name' => 'Gérer les coûts des ressources', 'module' => 'resources', 'action' => 'costs.manage'],
+        ['code' => 'qualifications.manage', 'name' => 'Gérer les aptitudes', 'module' => 'qualifications', 'action' => 'manage'],
+        ['code' => 'resources.qualifications.grant', 'name' => 'Attribuer les aptitudes aux ressources', 'module' => 'resources', 'action' => 'qualifications.grant'],
+        ['code' => 'teams.view', 'name' => 'Voir les équipes', 'module' => 'teams', 'action' => 'view'],
+        ['code' => 'teams.create', 'name' => 'Créer une équipe', 'module' => 'teams', 'action' => 'create'],
+        ['code' => 'teams.update', 'name' => 'Modifier une équipe', 'module' => 'teams', 'action' => 'update'],
+        ['code' => 'teams.delete', 'name' => 'Supprimer une équipe', 'module' => 'teams', 'action' => 'delete'],
+        ['code' => 'drivers.correct_activities', 'name' => 'Corriger les temps des chauffeurs', 'module' => 'drivers', 'action' => 'correct_activities'],
+
         // Un seul module pour tous les référentiels de type : un référentiel
         // ajouté par l'organisme serait sinon inaccessible jusqu'à ce qu'on lui
         // écrive sa permission.
@@ -164,11 +185,21 @@ class PermissionSeeder extends Seeder
         ['code' => 'vehicles.create', 'name' => 'Créer un véhicule', 'module' => 'vehicles', 'action' => 'create'],
         ['code' => 'vehicles.update', 'name' => 'Modifier un véhicule', 'module' => 'vehicles', 'action' => 'update'],
         ['code' => 'vehicles.delete', 'name' => 'Supprimer un véhicule', 'module' => 'vehicles', 'action' => 'delete'],
+        ['code' => 'trailers.view', 'name' => 'Voir les remorques', 'module' => 'trailers', 'action' => 'view'],
+        ['code' => 'trailers.create', 'name' => 'Créer une remorque', 'module' => 'trailers', 'action' => 'create'],
+        ['code' => 'trailers.update', 'name' => 'Modifier une remorque', 'module' => 'trailers', 'action' => 'update'],
+        ['code' => 'trailers.delete', 'name' => 'Supprimer une remorque', 'module' => 'trailers', 'action' => 'delete'],
+        ['code' => 'handling_equipment.view', 'name' => 'Voir les engins de manutention', 'module' => 'handling_equipment', 'action' => 'view'],
+        ['code' => 'handling_equipment.create', 'name' => 'Créer un engin de manutention', 'module' => 'handling_equipment', 'action' => 'create'],
+        ['code' => 'handling_equipment.update', 'name' => 'Modifier un engin de manutention', 'module' => 'handling_equipment', 'action' => 'update'],
+        ['code' => 'handling_equipment.delete', 'name' => 'Supprimer un engin de manutention', 'module' => 'handling_equipment', 'action' => 'delete'],
 
         ['code' => 'tours.view', 'name' => 'Voir les tournées', 'module' => 'tours', 'action' => 'view'],
         ['code' => 'tours.create', 'name' => 'Créer une tournée', 'module' => 'tours', 'action' => 'create'],
         ['code' => 'tours.update', 'name' => 'Modifier une tournée', 'module' => 'tours', 'action' => 'update'],
         ['code' => 'tours.delete', 'name' => 'Supprimer une tournée', 'module' => 'tours', 'action' => 'delete'],
+        ['code' => 'tours.prepare', 'name' => 'Préparer les colis d’une tournée au dépôt', 'module' => 'tours', 'action' => 'prepare'],
+        ['code' => 'tours.receive_returns', 'name' => 'Réceptionner les retours de tournée au dépôt', 'module' => 'tours', 'action' => 'receive_returns'],
 
         ['code' => 'tour_stops.view', 'name' => 'Voir les arrêts', 'module' => 'tour_stops', 'action' => 'view'],
         ['code' => 'tour_stops.create', 'name' => 'Créer un arrêt', 'module' => 'tour_stops', 'action' => 'create'],
@@ -223,6 +254,12 @@ class PermissionSeeder extends Seeder
         ['code' => 'claims.update', 'name' => 'Modifier une réclamation', 'module' => 'claims', 'action' => 'update'],
         ['code' => 'claims.delete', 'name' => 'Supprimer une réclamation', 'module' => 'claims', 'action' => 'delete'],
 
+        // Encaissements sur un service : le chauffeur déclare depuis l’application, le back-office pose l’attendu et tranche.
+        ['code' => 'collections.view', 'name' => 'Voir les encaissements', 'module' => 'collections', 'action' => 'view'],
+        ['code' => 'collections.manage', 'name' => 'Fixer le montant à encaisser sur un service', 'module' => 'collections', 'action' => 'manage'],
+        ['code' => 'collections.validate', 'name' => 'Valider ou refuser une déclaration d’encaissement', 'module' => 'collections', 'action' => 'validate'],
+        ['code' => 'collections.declare', 'name' => 'Déclarer un encaissement (chauffeur)', 'module' => 'collections', 'action' => 'declare'],
+
         ['code' => 'invoices.view', 'name' => 'Voir les factures', 'module' => 'invoices', 'action' => 'view'],
         ['code' => 'invoices.create', 'name' => 'Créer une facture', 'module' => 'invoices', 'action' => 'create'],
         ['code' => 'invoices.update', 'name' => 'Modifier une facture', 'module' => 'invoices', 'action' => 'update'],
@@ -247,6 +284,44 @@ class PermissionSeeder extends Seeder
         ['code' => 'provider_settlement_lines.update', 'name' => 'Modifier une ligne de décompte', 'module' => 'provider_settlement_lines', 'action' => 'update'],
         ['code' => 'provider_settlement_lines.delete', 'name' => 'Supprimer une ligne de décompte', 'module' => 'provider_settlement_lines', 'action' => 'delete'],
 
+        // Réceptions (conception mobile) : le constat est séparé de la clôture,
+        // qui fige la réception ; le rattachement des agents se gère à part.
+        ['code' => 'receptions.view', 'name' => 'Voir les réceptions', 'module' => 'receptions', 'action' => 'view'],
+        ['code' => 'receptions.check', 'name' => 'Constater les colis d’une réception', 'module' => 'receptions', 'action' => 'check'],
+        // Refuser un colis présenté (non accepté, il repart) : motif obligatoire, droit distinct du constat.
+        ['code' => 'receptions.refuse', 'name' => 'Refuser un colis présenté en réception', 'module' => 'receptions', 'action' => 'refuse'],
+        ['code' => 'receptions.close', 'name' => 'Clôturer ou rouvrir une réception', 'module' => 'receptions', 'action' => 'close'],
+        // Clôture exceptionnelle (colis non constatés) : motivée et signée, droit distinct de la clôture normale.
+        ['code' => 'receptions.close_partial', 'name' => 'Clôturer partiellement une réception', 'module' => 'receptions', 'action' => 'close_partial'],
+        ['code' => 'receptions.resolve_exceptions', 'name' => 'Traiter les colis inconnus signalés en réception', 'module' => 'receptions', 'action' => 'resolve_exceptions'],
+        // Créations exceptionnelles (écart 4) : hors import, motivées et auditées, chacune son droit.
+        ['code' => 'receptions.create_exceptional', 'name' => 'Créer une réception exceptionnelle (transport non annoncé)', 'module' => 'receptions', 'action' => 'create_exceptional'],
+        ['code' => 'packages.create_exceptional', 'name' => 'Créer un colis exceptionnel (colis physique sans fiche)', 'module' => 'packages', 'action' => 'create_exceptional'],
+        // Rapprocher un colis sans fiche d'un colis déclaré, ou le créer (objectif 3).
+        ['code' => 'packages.reconcile_provisional', 'name' => 'Rapprocher un colis sans fiche', 'module' => 'packages', 'action' => 'reconcile_provisional'],
+        ['code' => 'packages.link_order_exceptional', 'name' => 'Associer exceptionnellement un colis à une réception', 'module' => 'packages', 'action' => 'link_order_exceptional'],
+        ['code' => 'depot_users.manage', 'name' => 'Rattacher des agents aux dépôts', 'module' => 'depot_users', 'action' => 'manage'],
+        // Quais de dépôt (écart 9) : où une tournée préparée attend son chargement.
+        // Palettes physiques du dépôt : créer, charger, placer, démonter.
+        // Codes-barres alternatifs (code externe d'un colis) : associer, désactiver.
+        ['code' => 'package_barcodes.manage', 'name' => 'Associer ou désactiver un code-barres alternatif de colis', 'module' => 'package_barcodes', 'action' => 'manage'],
+        ['code' => 'pallets.manage', 'name' => 'Gérer les palettes du dépôt', 'module' => 'pallets', 'action' => 'manage'],
+        // Retrait client au dépôt (objectif 4) : remettre au bénéficiaire, consulter l'historique.
+        ['code' => 'depot_pickups.handover', 'name' => 'Remettre un retrait client au dépôt', 'module' => 'depot_pickups', 'action' => 'handover'],
+        ['code' => 'depot_pickups.view', 'name' => 'Voir les retraits client', 'module' => 'depot_pickups', 'action' => 'view'],
+        // Transferts entre dépôts (objectif 5) : préparer et expédier au départ, consulter.
+        ['code' => 'depot_transfers.manage', 'name' => 'Préparer et expédier un transfert entre dépôts', 'module' => 'depot_transfers', 'action' => 'manage'],
+        ['code' => 'depot_transfers.view', 'name' => 'Voir les transferts entre dépôts', 'module' => 'depot_transfers', 'action' => 'view'],
+        // Inventaire des colis (objectif 6) : compter, consulter, valider ou rejeter les écarts (sans effet sur le stock).
+        ['code' => 'inventory.count', 'name' => 'Inventorier les colis d’un dépôt', 'module' => 'inventory', 'action' => 'count'],
+        ['code' => 'inventory.view', 'name' => 'Voir les inventaires de colis', 'module' => 'inventory', 'action' => 'view'],
+        ['code' => 'inventory.validate', 'name' => 'Valider ou rejeter les écarts d’inventaire', 'module' => 'inventory', 'action' => 'validate'],
+        ['code' => 'depot_docks.manage', 'name' => 'Gérer les quais des dépôts', 'module' => 'depot_docks', 'action' => 'manage'],
+        // Application mobile : chaque permission ouvre un espace.
+        ['code' => 'mobile.depot.access', 'name' => 'Utiliser l’application mobile (dépôt)', 'module' => 'mobile', 'action' => 'depot_access'],
+        ['code' => 'mobile.driver.access', 'name' => 'Utiliser l’application mobile (chauffeur)', 'module' => 'mobile', 'action' => 'driver_access'],
+        ['code' => 'mobile_devices.manage', 'name' => 'Voir et révoquer les appareils mobiles', 'module' => 'mobile_devices', 'action' => 'manage'],
+
         ['code' => 'stock_items.view', 'name' => 'Voir les articles de stock', 'module' => 'stock_items', 'action' => 'view'],
         ['code' => 'stock_items.create', 'name' => 'Créer un article de stock', 'module' => 'stock_items', 'action' => 'create'],
         ['code' => 'stock_items.update', 'name' => 'Modifier un article de stock', 'module' => 'stock_items', 'action' => 'update'],
@@ -266,6 +341,12 @@ class PermissionSeeder extends Seeder
         ['code' => 'stock_reservations.create', 'name' => 'Créer une réservation de stock', 'module' => 'stock_reservations', 'action' => 'create'],
         ['code' => 'stock_reservations.update', 'name' => 'Modifier une réservation de stock', 'module' => 'stock_reservations', 'action' => 'update'],
         ['code' => 'stock_reservations.release', 'name' => 'Libérer une réservation de stock', 'module' => 'stock_reservations', 'action' => 'release'],
+
+        // Demandes de correction déposées au portail client (Phase 5b). Pas de
+        // `create` interne : une demande naît chez le client. `review` accepte
+        // ou refuse — accepter écrit un mouvement de stock.
+        ['code' => 'stock_adjustment_requests.view', 'name' => 'Voir les demandes de correction', 'module' => 'stock_adjustment_requests', 'action' => 'view'],
+        ['code' => 'stock_adjustment_requests.review', 'name' => 'Accepter ou refuser une demande', 'module' => 'stock_adjustment_requests', 'action' => 'review'],
 
         ['code' => 'customer_import_configurations.view', 'name' => 'Voir les configurations d\'import', 'module' => 'customer_import_configurations', 'action' => 'view'],
         ['code' => 'customer_import_configurations.create', 'name' => 'Créer une configuration d\'import', 'module' => 'customer_import_configurations', 'action' => 'create'],

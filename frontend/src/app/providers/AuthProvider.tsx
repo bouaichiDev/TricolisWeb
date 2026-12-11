@@ -5,6 +5,7 @@ import { authApi } from '@/modules/auth/api/auth.api'
 import { ApiError } from '@/shared/api/client'
 import { session } from '@/shared/api/session'
 import type { AuthContextValue, AuthMembership } from '@/shared/types/auth'
+import { setDisplayTimeZone } from '@/shared/utils/timeZone'
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -71,6 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (membership && membership.id !== session.getOrganizationId()) {
     session.setOrganizationId(membership.id)
   }
+  // Le fuseau suit l'appartenance retenue, posé avant que les écrans ne formatent la moindre date.
+  setDisplayTimeZone(membership?.timezone)
 
   const switchOrganization = useCallback(
     (nextId: string) => {

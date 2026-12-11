@@ -15,6 +15,7 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Packages\Models\Package;
 use App\Modules\Packages\Services\PackageRelationResolver;
 use App\Modules\Packages\Services\PackageTreeBuilder;
+use App\Modules\Receptions\Models\ReceptionPackage;
 use App\Shared\Http\Requests\ListRequest;
 use App\Shared\Http\Responses\ApiResponse;
 use App\Shared\Support\InputMapper;
@@ -114,7 +115,7 @@ class PackageController extends Controller
     /**
      * Consulter un colis.
      *
-     * Permission requise : `packages.view`.
+     * Permission requise : `packages.view`. Dit s'il est en anomalie, ou retenu par une régularisation (`inAnomaly`, `anomaly`).
      */
     public function show(Request $request, Order $order, Package $package): JsonResponse
     {
@@ -122,7 +123,7 @@ class PackageController extends Controller
         $this->guardBelongsToOrder($order, $package, 'Colis');
         $this->authorize('managePackages', [$order, 'view']);
 
-        return ApiResponse::ok(new PackageResource($package->load(['packageType', 'groupingType', 'packageOrderLines'])));
+        return ApiResponse::ok(new PackageResource($package->load(['packageType', 'groupingType', 'packageOrderLines', 'currentAnomaly', 'regularizedHold'])));
     }
 
     /**
@@ -174,6 +175,12 @@ class PackageController extends Controller
         if ($package->children()->exists()) {
             return ApiResponse::error('Impossible de supprimer un colis contenant d’autres colis.', 409);
         }
+
+        // Un colis attendu en réception emporterait son lien (et son constat).
+        if (ReceptionPackage::where('package_id', $package->id)->exists()) {
+            return ApiResponse::error('Ce colis est attendu dans une réception : il ne se supprime pas.', 409);
+        }
+        abort_if($package->anomalies()->exists(), 409, 'Ce colis a une anomalie : il ne se supprime pas.');
 
         $this->audit($request, $organizationId, 'deleted', $package, $package->toArray(), null);
         $package->delete();

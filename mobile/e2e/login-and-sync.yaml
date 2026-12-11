@@ -1,0 +1,30 @@
+# Connexion d'un agent de dépôt, arrivée dans l'espace Dépôt, synchronisation
+# manuelle, déconnexion. Préalables et ordre : docs/mobile/tests-terrain.md.
+# Écrit, jamais exécuté sur appareil : ni Maestro ni appareil n'étaient disponibles.
+appId: com.tricolis.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Connexion"
+- tapOn:
+    id: "login-email"
+- inputText: "depot.agent@demo.test"
+- tapOn:
+    id: "login-password"
+- inputText: "password"
+- tapOn:
+    id: "login-submit"
+- assertVisible: "Dépôt"
+- tapOn:
+    id: "open-sync"
+- assertVisible: "Synchronisation"
+- tapOn:
+    id: "sync-now"
+- extendedWaitUntil:
+    visible: "Dernière synchronisation.*"
+    timeout: 60000
+- assertVisible: "En attente"
+- back
+- tapOn:
+    id: "logout"
+- assertVisible: "Connexion"

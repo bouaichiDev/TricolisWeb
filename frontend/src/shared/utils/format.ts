@@ -1,28 +1,24 @@
 import i18n from '@/app/i18n'
 
+import { formatMoment, formatWallClock } from './timeZone'
+
 /**
  * Dates.
  *
- * L'API renvoie de l'ISO 8601 en UTC ; l'affichage suit la locale active, pas
- * celle du navigateur, pour que changer de langue change aussi le format.
+ * L'API renvoie de l'ISO 8601 en UTC ; l'affichage suit la locale active et le fuseau de
+ * l'organisation (`timeZone.ts`), pas ceux du navigateur. Une date pure ne se décale jamais.
  */
 export function formatDateTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-
-  return new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(date)
+  return formatMoment(value, i18n.language, { dateStyle: 'short', timeStyle: 'short' }) ?? ''
 }
 
 export function formatDate(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+  return formatMoment(value, i18n.language, { dateStyle: 'medium' }) ?? ''
+}
 
-  return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(date)
+/** Une heure planifiée, stockée comme heure du lieu : montrée telle quelle (`formatWallClock`). */
+export function formatPlannedDateTime(value: string | null | undefined): string {
+  return formatWallClock(value, i18n.language, { dateStyle: 'short', timeStyle: 'short' }) ?? ''
 }
 
 /**
@@ -56,6 +52,25 @@ export function formatMoney(value: string | number, currency?: string | null): s
     currency && /^[A-Za-z]{3}$/.test(currency)
       ? { style: 'currency', currency: currency.toUpperCase() }
       : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+
+  return new Intl.NumberFormat(i18n.language, options).format(amount)
+}
+
+/**
+ * Montant d'un taux, de deux à quatre décimales.
+ *
+ * Le serveur garde quatre décimales sur les coûts de ressource : `formatMoney`
+ * arrondirait un `0.0125` en `0,01 €` et ferait perdre le taux saisi.
+ */
+export function formatRate(value: string | number, currency?: string | null): string {
+  const amount = typeof value === 'number' ? value : Number.parseFloat(value)
+  if (Number.isNaN(amount)) return ''
+
+  const options: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 4 }
+  if (currency && /^[A-Za-z]{3}$/.test(currency)) {
+    options.style = 'currency'
+    options.currency = currency.toUpperCase()
+  }
 
   return new Intl.NumberFormat(i18n.language, options).format(amount)
 }

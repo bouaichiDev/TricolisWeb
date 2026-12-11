@@ -22,6 +22,7 @@ interface OrderServicesTabProps {
   services: OrderService[]
   packages: OrderPackage[]
   editable: boolean
+  currencyCode?: string | null
 }
 
 /**
@@ -40,6 +41,7 @@ export function OrderServicesTab({
   services,
   packages,
   editable,
+  currencyCode = null,
 }: OrderServicesTabProps) {
   const { t } = useTranslation()
   const remove = useDeleteOrderService(orderId)
@@ -98,6 +100,7 @@ export function OrderServicesTab({
         service={open}
         packages={packages}
         editable={editable}
+        currencyCode={currencyCode}
         onClose={() => setOpenId(null)}
         onEdit={() => {
           setEditing(open)

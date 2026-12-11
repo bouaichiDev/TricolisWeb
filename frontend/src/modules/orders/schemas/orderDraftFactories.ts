@@ -1,3 +1,5 @@
+import { organizationDay } from '@/shared/utils/timeZone'
+
 import type {
   LineDraft,
   OrderDraft,
@@ -101,7 +103,7 @@ export function emptyDraft(): OrderDraft {
     customerReference: '',
     orderType: '',
     groupCode: '',
-    orderDate: new Date().toISOString().slice(0, 10),
+    orderDate: organizationDay(),
     // `CreateFullOrder` retient `MAD` quand rien n'est envoyé : le formulaire
     // propose la même valeur plutôt qu'une devise concurrente.
     currencyCode: 'MAD',

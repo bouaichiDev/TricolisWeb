@@ -69,7 +69,7 @@ class PlanningServiceProvider extends ServiceProvider
         });
 
         Vehicle::updated(static function (Vehicle $vehicle): void {
-            if ($vehicle->wasChanged(['payload_capacity', 'volume_capacity'])) {
+            if ($vehicle->wasChanged(['payload_capacity', 'volume_capacity', 'end_depot_id'])) {
                 Invalidate::vehicle($vehicle->id);
             }
         });

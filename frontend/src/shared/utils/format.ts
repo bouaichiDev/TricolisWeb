@@ -55,3 +55,22 @@ export function formatMoney(value: string | number, currency?: string | null): s
 
   return new Intl.NumberFormat(i18n.language, options).format(amount)
 }
+
+/**
+ * Montant d'un taux, de deux à quatre décimales.
+ *
+ * Le serveur garde quatre décimales sur les coûts de ressource : `formatMoney`
+ * arrondirait un `0.0125` en `0,01 €` et ferait perdre le taux saisi.
+ */
+export function formatRate(value: string | number, currency?: string | null): string {
+  const amount = typeof value === 'number' ? value : Number.parseFloat(value)
+  if (Number.isNaN(amount)) return ''
+
+  const options: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 4 }
+  if (currency && /^[A-Za-z]{3}$/.test(currency)) {
+    options.style = 'currency'
+    options.currency = currency.toUpperCase()
+  }
+
+  return new Intl.NumberFormat(i18n.language, options).format(amount)
+}

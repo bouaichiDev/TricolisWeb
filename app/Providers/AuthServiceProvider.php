@@ -26,6 +26,9 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Drivers\Models\Driver;
 use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
+use App\Modules\Drivers\Models\Team;
+use App\Modules\Fleet\Models\Trailer;
+use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleDashboardConfiguration;
@@ -89,6 +92,7 @@ use App\Policies\DriverPolicy;
 use App\Policies\EntityAddressPolicy;
 use App\Policies\EntityContactPolicy;
 use App\Policies\ExportJobPolicy;
+use App\Policies\HandlingEquipmentPolicy;
 use App\Policies\InvoiceLinePolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\MobileDevicePolicy;
@@ -127,8 +131,26 @@ use App\Policies\TourStopServicePolicy;
 use App\Policies\TrackingEventDefinitionPolicy;
 use App\Policies\TrackingEventPolicy;
 use App\Policies\TypeItemPolicy;
+use App\Modules\Resources\Models\MeasurementUnit;
+use App\Modules\Resources\Models\Qualification;
+use App\Modules\Resources\Models\ResourceCapacity;
+use App\Modules\Resources\Models\ResourceCharacteristicVersion;
+use App\Modules\Resources\Models\ResourceCost;
+use App\Modules\Resources\Models\ResourceUnavailability;
+use App\Modules\Resources\Models\ResourceWorkSchedule;
+use App\Modules\Resources\Models\ResourceQualification;
+use App\Policies\MeasurementUnitPolicy;
+use App\Policies\QualificationPolicy;
+use App\Policies\ResourceCapacityPolicy;
+use App\Policies\ResourceCostPolicy;
+use App\Policies\ResourceHistoryPolicy;
+use App\Policies\ResourceUnavailabilityPolicy;
+use App\Policies\ResourceWorkSchedulePolicy;
+use App\Policies\ResourceQualificationPolicy;
 use App\Policies\TypePolicy;
 use App\Policies\UserPolicy;
+use App\Policies\TeamPolicy;
+use App\Policies\TrailerPolicy;
 use App\Policies\VehiclePolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -159,8 +181,19 @@ class AuthServiceProvider extends ServiceProvider
         Provider::class => ProviderPolicy::class,
         Driver::class => DriverPolicy::class,
         Type::class => TypePolicy::class,
+        MeasurementUnit::class => MeasurementUnitPolicy::class,
+        ResourceCapacity::class => ResourceCapacityPolicy::class,
+        ResourceCost::class => ResourceCostPolicy::class,
+        ResourceCharacteristicVersion::class => ResourceHistoryPolicy::class,
+        ResourceUnavailability::class => ResourceUnavailabilityPolicy::class,
+        ResourceWorkSchedule::class => ResourceWorkSchedulePolicy::class,
+        Qualification::class => QualificationPolicy::class,
+        ResourceQualification::class => ResourceQualificationPolicy::class,
         TypeItem::class => TypeItemPolicy::class,
         Vehicle::class => VehiclePolicy::class,
+        Trailer::class => TrailerPolicy::class,
+        HandlingEquipment::class => HandlingEquipmentPolicy::class,
+        Team::class => TeamPolicy::class,
         Tour::class => TourPolicy::class,
         TourStop::class => TourStopPolicy::class,
         TourStopService::class => TourStopServicePolicy::class,

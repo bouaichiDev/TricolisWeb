@@ -6,6 +6,7 @@ use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Models\TourResourceSnapshot;
 use App\Modules\Tours\Models\TourStop;
 use Database\Seeders\DemoProviderPortalSeeder;
 use Tests\Support\ProviderPortal;
@@ -117,4 +118,12 @@ it('ne termine pas une tournée réservée par un planificateur', function (): v
 
     ($this->post)('complete')->assertUnprocessable()->assertJsonValidationErrors('status');
     $this->withHeaders($this->admin)->getJson("/api/v1/provider/tours/{$this->tour->id}")->assertJsonPath('data.actions.canComplete', false);
+});
+
+it('fige les ressources au démarrage depuis le portail, une seule fois', function (): void {
+    ($this->post)('start')->assertOk();
+    ($this->post)('start')->assertOk();
+
+    expect(TourResourceSnapshot::where('tour_id', $this->tour->id)->pluck('role', 'resource_id')->all())
+        ->toEqual([$this->tour->driver_id => 'driver', $this->tour->vehicle_id => 'vehicle']);
 });

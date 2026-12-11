@@ -16,7 +16,7 @@ final readonly class ScheduleInput
 {
     /**
      * @param  list<ScheduleStop>  $stops  dans l'ordre de passage
-     * @param  array{weightKg: ?float, volumeM3: ?float}  $capacity
+     * @param  array{weightKg: ?string, volumeM3: ?string}  $capacity  capacité réelle, 4 décimales (bcmath)
      * @param  array{weightKg: ?float, volumeM3: ?float}  $load
      */
     public function __construct(
@@ -58,7 +58,8 @@ final readonly class ScheduleInput
             'end' => $point($this->end),
             'vehicle' => $this->vehicleId,
             'vehicleParameters' => $this->vehicleParameters,
-            'capacity' => $this->capacity,
+            // En nombres, comme avant le passage aux chaînes : les estimés déjà calculés restent valides.
+            'capacity' => array_map(static fn (?string $value): ?float => $value === null ? null : (float) $value, $this->capacity),
             'load' => $this->load,
             'break' => [$this->breakAfterSeconds, $this->breakSeconds],
             'stops' => array_map(static fn (ScheduleStop $stop): array => [

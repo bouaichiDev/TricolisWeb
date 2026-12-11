@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Services;
 
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Models\TourCrewMember;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Contrôle les six références d'une tournée, création comme modification.
@@ -43,6 +45,15 @@ final readonly class TourReferenceResolver
         $driverId = $this->resolve($attributes, 'driver_id', $existing);
         if ($driverId !== null && $this->touches($attributes, ['driver_id', 'provider_id'])) {
             $this->guard->driver($driverId, $providerId, $organizationId);
+        }
+
+        // Une personne de l'équipage ne peut pas devenir en plus le chauffeur
+        // principal de la même tournée (la création n'a pas encore d'équipage).
+        if ($driverId !== null && $existing !== null && array_key_exists('driver_id', $attributes)
+            && TourCrewMember::where('tour_id', $existing->id)->where('driver_id', $driverId)->exists()) {
+            throw ValidationException::withMessages([
+                'driverId' => ['Cette personne fait déjà partie de l’équipage de la tournée.'],
+            ]);
         }
 
         $vehicleId = $this->resolve($attributes, 'vehicle_id', $existing);

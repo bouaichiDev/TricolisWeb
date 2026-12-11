@@ -6,12 +6,12 @@ namespace App\Modules\Planning\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Orders\Enums\OrderServiceStatus;
-use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderService;
-use App\Modules\Organizations\Models\Organization;
 use App\Modules\Planning\Jobs\RecalculateTourRouteJob;
-use App\Modules\Planning\Services\DepotAddress;
+use App\Modules\Planning\Services\DepotLoadingFirst;
 use App\Modules\Planning\Services\PlanningEligibility;
+use App\Modules\Planning\Services\PlanningLoadings;
+use App\Modules\Planning\Services\RequirementScreening;
 use App\Modules\Planning\Services\StopGrouping;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStopService;
@@ -37,6 +37,10 @@ use Illuminate\Support\Facades\DB;
  * **Les chargements au dépôt ouvrent la tournée.** Un arrêt à l'adresse du
  * dépôt qui ne porte que des chargements passe en tête, quel que soit l'ordre
  * dans lequel on a glissé les commandes : on charge avant de partir.
+ *
+ * **Les exigences des prestations sont tenues.** Un service dont la tournée ne
+ * réunit pas les aptitudes (motif `missing_qualification`, avec `missing`)
+ * n'entre pas ; le reste est planifié.
  */
 final readonly class PlanOrderServices
 {
@@ -45,13 +49,14 @@ final readonly class PlanOrderServices
         private StopGrouping $grouping,
         private TourTotals $totals,
         private WriteAuditLog $audit,
-        private EnsureLoadingService $loading,
-        private DepotAddress $depot,
+        private PlanningLoadings $loadings,
+        private DepotLoadingFirst $depotFirst,
+        private RequirementScreening $requirements,
     ) {}
 
     /**
      * @param  list<string>  $orderServiceIds
-     * @return array{planned: list<string>, rejected: list<array{orderServiceId: string, reason: string}>}
+     * @return array{planned: list<string>, rejected: list<array{orderServiceId: string, reason: string, missing?: list<array<string, string>>}>}
      */
     public function execute(Tour $tour, array $orderServiceIds, AuditContext $context): array
     {
@@ -60,6 +65,11 @@ final readonly class PlanOrderServices
         }
 
         return DB::transaction(function () use ($tour, $orderServiceIds, $context): array {
+            // La tournee d'abord, les services ensuite : ses porteurs (vehicule,
+            // remorques, equipage) ne changent pas pendant le controle des
+            // exigences. Meme ordre que les autres gestes sur la tournee.
+            Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+
             // Verrouillees ensemble : entre le controle d'eligibilite et
             // l'ecriture, un autre planificateur pourrait prendre le meme
             // service.
@@ -92,10 +102,14 @@ final readonly class PlanOrderServices
                 $eligible[] = $service;
             }
 
+            // Les exigences des prestations (hayon, habilitation…) : un service
+            // que la tournee ne peut pas rendre est refuse avec ce qui manque.
+            [$eligible, $rejected] = $this->requirements->screen($tour, $eligible, $rejected);
+
             // Les chargements manquants **avant** d'ecrire : une commande dont
             // le chargement ne peut pas etre cree est refusee entiere, plutot
             // que de laisser sa livraison seule dans la tournee.
-            [$eligible, $rejected] = $this->withLoadings($tour, $eligible, $rejected);
+            [$eligible, $rejected] = $this->loadings->complete($tour, $eligible, $rejected);
 
             foreach ($eligible as $service) {
                 $this->assign($tour, $service);
@@ -103,7 +117,7 @@ final readonly class PlanOrderServices
             }
 
             if ($planned !== []) {
-                $this->promoteDepotLoading($tour);
+                $this->depotFirst->promote($tour);
                 $this->totals->recalculate($tour);
 
                 $this->audit->execute(
@@ -127,76 +141,6 @@ final readonly class PlanOrderServices
         });
     }
 
-    /**
-     * Ajoute les chargements manquants, ou refuse les commandes qui n'en
-     * peuvent pas avoir.
-     *
-     * L'option est par organisation : celle qui ne l'active pas garde le
-     * comportement d'avant, où une livraison se planifie seule.
-     *
-     * Le refus porte sur **toute la commande**, pas sur le seul chargement
-     * absent : planifier la livraison en annonçant que le chargement a échoué
-     * laisserait une tournée qu'on croit complète et qui ne l'est pas.
-     *
-     * @param  list<OrderService>  $eligible
-     * @param  list<array{orderServiceId: string, reason: string}>  $rejected
-     * @return array{0: list<OrderService>, 1: list<array{orderServiceId: string, reason: string}>}
-     */
-    private function withLoadings(Tour $tour, array $eligible, array $rejected): array
-    {
-        if ($eligible === []) {
-            return [$eligible, $rejected];
-        }
-
-        $organization = Organization::find($tour->organization_id);
-
-        if ($organization === null || ! $this->loading->isEnabled($organization)) {
-            return [$eligible, $rejected];
-        }
-
-        $orders = Order::whereIn('id', array_unique(array_map(
-            static fn (OrderService $service): string => $service->order_id,
-            $eligible,
-        )))->with('packages')->get();
-
-        // Une seule fois pour toute la fournee : le motif ne depend que de la
-        // tournee et de l'organisation, pas de la commande.
-        $refusal = $this->loading->refusalFor($tour, $organization);
-        $refused = [];
-
-        foreach ($orders as $order) {
-            if ($this->loading->alreadyCarried($order, $organization)) {
-                continue;
-            }
-
-            if ($refusal !== null) {
-                $refused[] = $order->id;
-
-                continue;
-            }
-
-            $eligible[] = $this->loading->create($tour, $order, $organization);
-        }
-
-        if ($refused === []) {
-            return [$eligible, $rejected];
-        }
-
-        foreach ($eligible as $service) {
-            if (in_array($service->order_id, $refused, true)) {
-                $rejected[] = ['orderServiceId' => $service->id, 'reason' => (string) $refusal];
-            }
-        }
-
-        return [
-            array_values(array_filter(
-                $eligible,
-                static fn (OrderService $service): bool => ! in_array($service->order_id, $refused, true),
-            )),
-            $rejected,
-        ];
-    }
-
     /** Pose le service sur son arrêt, et le marque planifié. */
     private function assign(Tour $tour, OrderService $service): void
     {
@@ -217,43 +161,5 @@ final readonly class PlanOrderServices
         ]);
 
         $service->forceFill(['status' => OrderServiceStatus::PLANNED->value])->save();
-    }
-
-    /**
-     * Remonte en tête l'arrêt de chargement au dépôt.
-     *
-     * L'arrêt existe même s'il partage l'adresse du départ : c'est lui qui
-     * porte les services de chargement, et le supprimer les laisserait sans
-     * attache. Les autres arrêts se décalent, leur ordre relatif conservé.
-     */
-    private function promoteDepotLoading(Tour $tour): void
-    {
-        $depotAddressId = $this->depot->for($tour);
-
-        if ($depotAddressId === null) {
-            return;
-        }
-
-        $stops = $tour->stops()->orderBy('sequence')->get();
-        $first = $stops->firstWhere('address_id', $depotAddressId);
-
-        if ($first === null || $first->sequence === 1) {
-            return;
-        }
-
-        $ordered = $stops->reject(fn ($stop): bool => $stop->id === $first->id)->values()->prepend($first);
-
-        // Deux temps : `unique(tour_id, sequence)` refuse qu'un rang soit pris
-        // deux fois, meme une fraction de transaction. Les rangs partent donc
-        // au-dela du dernier avant de revenir a leur place.
-        $offset = (int) $stops->max('sequence') + 1;
-
-        foreach ($ordered as $index => $stop) {
-            $stop->forceFill(['sequence' => $offset + $index])->save();
-        }
-
-        foreach ($ordered as $index => $stop) {
-            $stop->forceFill(['sequence' => $index + 1])->save();
-        }
     }
 }

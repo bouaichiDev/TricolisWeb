@@ -1,6 +1,6 @@
 import { api } from '@/shared/api/client'
 import type { ApiCollection, ApiResource } from '@/shared/api/types'
-import type { Service, ServiceFilters } from '../types/service'
+import type { Service, ServiceFilters, ServiceRequirement } from '../types/service'
 
 /**
  * Charge utile relevée sur `StoreServiceRequest`.
@@ -34,4 +34,15 @@ export const servicesApi = {
     api.patch<ApiResource<Service>>(`/services/${id}`, payload).then((response) => response.data),
 
   remove: (id: string) => api.delete<void>(`/services/${id}`),
+
+  /** Remplace l'ensemble des exigences ; une liste vide les retire toutes. */
+  putRequirements: (id: string, requirements: RequirementPayload[]) =>
+    api
+      .put<ApiResource<Service>>(`/services/${id}/requirements`, { requirements })
+      .then((response) => response.data),
+}
+
+export type RequirementPayload = Pick<ServiceRequirement, 'qualificationId'> & {
+  minLevel: number | null
+  minValue: number | null
 }

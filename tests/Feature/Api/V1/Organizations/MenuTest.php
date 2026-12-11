@@ -107,7 +107,7 @@ it('drops a group left without any visible child', function (): void {
     // Tous les enfants du groupe, pas seulement les deux premiers : depuis la
     // Phase 4, « Ressources » porte aussi fournisseurs, chauffeurs et
     // véhicules, et en laisser un visible garderait le groupe.
-    foreach (['agencies', 'depots', 'providers', 'drivers', 'driver-times', 'vehicles'] as $code) {
+    foreach (['agencies', 'depots', 'providers', 'drivers', 'driver-times', 'vehicles', 'teams', 'trailers', 'handling-equipment', 'qualifications', 'measurement-units'] as $code) {
         RoleMenuItem::create([
             'role_id' => $this->role->id,
             'code' => $code,

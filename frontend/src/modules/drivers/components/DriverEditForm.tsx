@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { HomeDepotFields } from '@/modules/resources/components/HomeDepotFields'
+import { homeDepotValue, NO_HOME_DEPOT } from '@/modules/resources/utils/homeDepot'
 import { useProviderOptions } from '@/modules/providers/hooks/useProviders'
 import { ReferentialStatusSelect } from '@/modules/statuses/components/ReferentialStatusSelect'
 import { AsyncSelect } from '@/shared/components/form/AsyncSelect'
@@ -13,14 +15,18 @@ import { Button } from '@/shared/components/ui/button'
 import { useApiFormError } from '@/shared/hooks/useApiForm'
 
 import type { Driver, DriverUpdatePayload } from '../types/driver'
+import { DriverKindSelect } from './DriverKindSelect'
 
 const NONE = 'none'
 
 export const driverEditSchema = z.object({
   providerId: z.string(),
+  kind: z.enum(['driver', 'helper']),
   code: z.string().min(1, 'validation.required').max(64, 'validation.max'),
   name: z.string().min(1, 'validation.required').max(255, 'validation.max'),
   status: z.string().min(1, 'validation.required'),
+  startDepotId: z.string(),
+  endDepotId: z.string(),
 })
 
 export type DriverEditValues = z.infer<typeof driverEditSchema>
@@ -48,9 +54,12 @@ export function DriverEditForm({ driver, isPending, onSubmit, onCancel }: Driver
     resolver: zodResolver(driverEditSchema),
     defaultValues: {
       providerId: driver.providerId ?? NONE,
+      kind: driver.kind ?? 'driver',
       code: driver.code,
       name: driver.name,
       status: driver.status,
+      startDepotId: driver.startDepotId ?? NO_HOME_DEPOT,
+      endDepotId: driver.endDepotId ?? NO_HOME_DEPOT,
     },
   })
 
@@ -62,6 +71,8 @@ export function DriverEditForm({ driver, isPending, onSubmit, onCancel }: Driver
       await onSubmit({
         ...values,
         providerId: values.providerId === NONE ? null : values.providerId,
+        startDepotId: homeDepotValue(values.startDepotId),
+        endDepotId: homeDepotValue(values.endDepotId),
       })
     } catch (error) {
       handleError(error)
@@ -85,11 +96,31 @@ export function DriverEditForm({ driver, isPending, onSubmit, onCancel }: Driver
             isLoading={providers.isLoading}
           />
 
+          <DriverKindSelect
+            value={form.watch('kind')}
+            onChange={(value) => form.setValue('kind', value, { shouldDirty: true })}
+            error={form.formState.errors.kind?.message}
+          />
+
           <ReferentialStatusSelect
             form={form}
             name="status"
             label={t('drivers.fields.status')}
             source="driver"
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard title={t('resources.depots.title')} description={t('resources.depots.hint')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <HomeDepotFields
+            startDepotId={form.watch('startDepotId')}
+            endDepotId={form.watch('endDepotId')}
+            onChange={(name, value) => form.setValue(name, value, { shouldDirty: true })}
+            errors={{
+              startDepotId: form.formState.errors.startDepotId?.message,
+              endDepotId: form.formState.errors.endDepotId?.message,
+            }}
           />
         </div>
       </SectionCard>

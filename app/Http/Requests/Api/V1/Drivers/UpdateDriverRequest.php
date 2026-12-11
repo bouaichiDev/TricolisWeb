@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Drivers;
 
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Contacts\Models\Contact;
 use App\Modules\Providers\Models\Provider;
@@ -30,6 +31,10 @@ class UpdateDriverRequest extends FormRequest
         $providerId = $this->input('providerId', $driver?->provider_id);
 
         return [
+            // Dépôts de rattachement ; la fin nulle = retour au départ. L'appartenance
+            // à l'organisation est contrôlée par l'Action (DepotScopeGuard).
+            'startDepotId' => ['nullable', 'ulid'],
+            'endDepotId' => ['nullable', 'ulid'],
             // Facultatif : un transporteur emploie ses propres chauffeurs.
             'providerId' => [
                 'sometimes', 'nullable', 'ulid',
@@ -48,6 +53,7 @@ class UpdateDriverRequest extends FormRequest
                 Rule::unique('drivers', 'code')->where('organization_id', $driver?->organization_id)->ignore($driver?->id),
             ],
             'name' => ['sometimes', 'string', 'max:255'],
+            'kind' => ['sometimes', Rule::enum(DriverKind::class)],
             'status' => ['sometimes', 'string', 'max:32', new ExistsInStatusReferential('driver')],
         ];
     }

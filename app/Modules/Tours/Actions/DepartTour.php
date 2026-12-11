@@ -26,7 +26,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (`undeclared`), jamais refusé. Audit `tour.departed` (partiel, motif, colis
  * non chargés). Une tournée déjà partie ne réécrit rien ; une tournée qui
  * n'est plus à ce chauffeur (relue sous verrou), ou dont l'état ne permet pas
- * la transition vers « en cours » au référentiel, ne part pas.
+ * la transition vers « en cours » au référentiel, ne part pas. Au premier
+ * départ, `UpdateTourAction` fige les ressources (`CaptureTourResources`, sans
+ * verrou de ressource : la tournée est déjà verrouillée).
  */
 final readonly class DepartTour
 {

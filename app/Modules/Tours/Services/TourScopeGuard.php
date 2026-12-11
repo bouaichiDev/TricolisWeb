@@ -6,7 +6,9 @@ namespace App\Modules\Tours\Services;
 
 use App\Modules\Agencies\Models\Agency;
 use App\Modules\Agencies\Models\Depot;
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Orders\Models\OrderService;
 use App\Modules\Packages\Models\Package;
@@ -50,9 +52,25 @@ final readonly class TourScopeGuard
 
     /**
      * Sans fournisseur sur la tournée, le chauffeur est simplement vérifié dans
-     * l'organisation ; avec fournisseur, il doit lui appartenir.
+     * l'organisation ; avec fournisseur, il doit lui appartenir. Un
+     * aide-chauffeur ne peut pas être le chauffeur principal.
      */
     public function driver(string $driverId, ?string $providerId, string $organizationId): Driver
+    {
+        $driver = $this->crewMember($driverId, $providerId, $organizationId);
+
+        if ($driver->kind === DriverKind::Helper) {
+            $this->fail('driverId', 'Un aide-chauffeur ne peut pas être le chauffeur principal d’une tournée.');
+        }
+
+        return $driver;
+    }
+
+    /**
+     * Mêmes contrôles d'organisation et de fournisseur que {@see driver()},
+     * sans refuser l'aide-chauffeur : il peut faire partie de l'équipage.
+     */
+    public function crewMember(string $driverId, ?string $providerId, string $organizationId): Driver
     {
         $driver = Driver::where('organization_id', $organizationId)->whereKey($driverId)->first();
 
@@ -80,6 +98,21 @@ final readonly class TourScopeGuard
         }
 
         return $vehicle;
+    }
+
+    public function trailer(string $trailerId, ?string $providerId, string $organizationId): Trailer
+    {
+        $trailer = Trailer::inOrganization($organizationId)->whereKey($trailerId)->first();
+
+        if ($trailer === null) {
+            $this->fail('trailerId', 'Cette remorque n’appartient pas à l’organisation active.');
+        }
+
+        if ($providerId !== null && $trailer->provider_id !== $providerId) {
+            $this->fail('trailerId', 'Cette remorque n’appartient pas au fournisseur de la tournée.');
+        }
+
+        return $trailer;
     }
 
     /**

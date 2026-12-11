@@ -9,8 +9,11 @@ import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate } from '@/shared/utils/format'
+import { formatDate, formatDateTime } from '@/shared/utils/format'
 
+import { TourCombinationPanel } from '../components/TourCombinationPanel'
+import { TourCostCard } from '../components/TourCostCard'
+import { TourCrewPanel } from '../components/TourCrewPanel'
 import { TourRoutePlanning } from '../components/TourRoutePlanning'
 import { useChangeTourStatus, useTour } from '../hooks/useTours'
 import { atLeast } from '../types/tour'
@@ -67,6 +70,12 @@ export function TourDetailPage() {
           </PermissionGuard>
         }
       />
+
+      {tour.resourcesCapturedAt ? (
+        <p role="note" className="rounded-lg border bg-muted/40 p-2 text-sm">
+          {t('tours.resourcesCapturedAt', { date: formatDateTime(tour.resourcesCapturedAt) })}
+        </p>
+      ) : null}
 
       <SectionCard title={t('tours.sections.summary')}>
         <dl className="grid gap-4 sm:grid-cols-3">
@@ -145,6 +154,9 @@ export function TourDetailPage() {
           )}
         </dl>
       </SectionCard>
+      <TourCombinationPanel key={tour.id} tour={tour} />
+      <TourCrewPanel key={tour.id} tour={tour} />
+      <TourCostCard key={tour.id} tourId={tour.id} />
       <TourRoutePlanning key={tour.id} tour={tour} />
     </div>
   )

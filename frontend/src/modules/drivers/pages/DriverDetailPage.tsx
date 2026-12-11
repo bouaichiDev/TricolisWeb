@@ -11,16 +11,24 @@ import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
 import { PageHeader } from '@/shared/components/layout/PageHeader'
 import { SectionCard } from '@/shared/components/layout/SectionCard'
 import { Button } from '@/shared/components/ui/button'
+import { usePermission } from '@/shared/hooks/usePermission'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
+
+import { ResourceCostsTab } from '@/modules/resources/components/ResourceCostsTab'
+import { ResourceHistoryTab } from '@/modules/resources/components/ResourceHistoryTab'
+import { ResourceAvailabilityTab } from '@/modules/resources/components/ResourceAvailabilityTab'
+import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
 
 import { DriverActivityReport } from '../components/DriverActivityReport'
 import { useDriver } from '../hooks/useDrivers'
 
-/** Fiche d'un chauffeur. Disponibilités et compétences relèvent d'autres phases. */
+/** Fiche d'un chauffeur : identité, aptitudes (permis, habilitations) et rapport d'activité. */
 export function DriverDetailPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const [tab, setTab] = useState('information')
+  const canViewAvailability = usePermission('resources.availability.view')
+  const canViewCosts = usePermission('resources.costs.view')
 
   const { data: driver, isPending, error, refetch } = useDriver(id)
 
@@ -48,8 +56,28 @@ export function DriverDetailPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="information">{t('drivers.tabs.information')}</TabsTrigger>
+          <TabsTrigger value="qualifications">{t('drivers.tabs.qualifications')}</TabsTrigger>
+          {canViewAvailability ? <TabsTrigger value="availability">{t('drivers.tabs.availability')}</TabsTrigger> : null}
+          {canViewCosts ? <TabsTrigger value="costs">{t('drivers.tabs.costs')}</TabsTrigger> : null}
+          <TabsTrigger value="history">{t('drivers.tabs.history')}</TabsTrigger>
           <TabsTrigger value="report">{t('drivers.tabs.report')}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="qualifications" className="mt-6">
+          <ResourceQualificationsTab resourceType="driver" resourceId={driver.id} />
+        </TabsContent>
+
+        <TabsContent value="availability" className="mt-6">
+          <ResourceAvailabilityTab resourceType="driver" resourceId={driver.id} />
+        </TabsContent>
+
+        <TabsContent value="costs" className="mt-6">
+          <ResourceCostsTab resourceType="driver" resourceId={driver.id} />
+        </TabsContent>
+
+        <TabsContent value="history" className="mt-6">
+          <ResourceHistoryTab resourceType="driver" resourceId={driver.id} />
+        </TabsContent>
 
         <TabsContent value="report" className="mt-6">
           <DriverActivityReport driverId={driver.id} />

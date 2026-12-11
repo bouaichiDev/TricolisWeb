@@ -22,6 +22,7 @@ use App\Modules\Tours\DTOs\CreateTourData;
 use App\Modules\Tours\DTOs\UpdateTourData;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Queries\TourListQuery;
+use App\Modules\Tours\Services\TourCapacity;
 use App\Modules\Tours\Services\TourLoad;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -56,6 +57,7 @@ class TourController extends Controller
         $planners = app(DraftOwnership::class)->namedFor($paginator->items());
         $holders = app(TourReservation::class)->holdersOf($paginator->items());
         $loads = app(TourLoad::class)->forTours(collect($paginator->items()));
+        $capacities = app(TourCapacity::class)->many($paginator->items());
 
         $confirmed = app(ConfirmedContent::class);
         $wanted = $request->boolean('includePending');
@@ -84,6 +86,7 @@ class TourController extends Controller
                 $reveals($t),
                 $loads,
                 $stopLoads[$t->id] ?? [],
+                $capacities,
             ),
         ), $meta);
     }
@@ -119,7 +122,7 @@ class TourController extends Controller
         $this->guardTour($tour);
         $this->authorize('view', $tour);
 
-        $tour->load(['provider', 'driver', 'vehicle', 'preparation.dock'])->loadCount(['stops', 'periods']);
+        $tour->load(['provider', 'driver', 'vehicle', 'trailers', 'handlingEquipment', 'crewMembers.driver', 'preparation.dock'])->loadCount(['stops', 'periods'])->loadMin('resourceSnapshots', 'captured_at');
         $showPending = app(ConfirmedContent::class)->revealsTo($tour, $request->user()?->id, true);
         $tour->load(['stops' => static function ($stops) use ($tour, $showPending): void {
             $stops->with('address')->orderBy('sequence');

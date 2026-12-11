@@ -11,6 +11,7 @@ use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Providers\Models\Provider;
 use App\Modules\Tours\Enums\TourStatus;
+use App\Modules\Tours\Models\Concerns\HasTourResources;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,6 +60,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Tour extends Model
 {
     use HasFactory;
+    use HasTourResources;
     use HasUlid;
 
     public $timestamps = false;

@@ -2,11 +2,14 @@
 
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Drivers\Models\Driver;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Types\Models\TypeItem;
 use Database\Seeders\DemoProviderPortalSeeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\ProviderPortal;
 
 /**
@@ -28,6 +31,7 @@ beforeEach(function (): void {
     ]);
     $this->driver = Driver::factory()->forProvider($this->alpha)->create();
     $this->vehicle = $vehicle($this->alpha);
+    $this->makeVehicle = $vehicle;
     $this->busyDriver = Driver::factory()->forProvider($this->alpha)->create();
     $this->busyVehicle = $vehicle($this->alpha);
     $this->smallVehicle = $vehicle($this->alpha, ['payload_capacity' => 500]);
@@ -84,4 +88,21 @@ it('répond 404 pour la tournée d’un autre fournisseur, 403 sans la permissio
     ($this->assign)(['driverId' => $this->driver->id, 'status' => 'completed'])->assertUnprocessable()->assertJsonValidationErrors('status');
     $this->withHeaders(ProviderPortal::headers('viewer@transports-alpha.test'))
         ->patchJson("/api/v1/provider/tours/{$this->tour->id}/resources", ['driverId' => $this->driver->id])->assertForbidden();
+});
+
+it('refuse un véhicule qui ne peut pas tracter les remorques attelées', function (): void {
+    $this->tour->update(['vehicle_id' => ($this->makeVehicle)($this->alpha, ['coupling_type' => 'fifth_wheel'])->id]);
+    $trailer = Trailer::factory()->forProvider($this->alpha)->create(['coupling_type' => 'fifth_wheel']);
+    DB::table('tour_trailers')->insert(['id' => (string) Str::ulid(), 'tour_id' => $this->tour->id, 'trailer_id' => $trailer->id, 'position' => 1]);
+
+    ($this->assign)(['vehicleId' => ($this->makeVehicle)($this->alpha, ['coupling_type' => 'ball'])->id])->assertUnprocessable()
+        ->assertJsonValidationErrors(['vehicleId' => 'Cette remorque ne peut pas être tractée par ce véhicule.']);
+});
+
+it('juge la capacité sur l’ensemble roulant : la remorque attelée complète un tracteur trop petit', function (): void {
+    $trailer = Trailer::factory()->forProvider($this->alpha)->create(['coupling_type' => 'fifth_wheel', 'payload_capacity' => 400, 'volume_capacity' => 5]);
+    DB::table('tour_trailers')->insert(['id' => (string) Str::ulid(), 'tour_id' => $this->tour->id, 'trailer_id' => $trailer->id, 'position' => 1]);
+    $tractor = ($this->makeVehicle)($this->alpha, ['coupling_type' => 'fifth_wheel', 'payload_capacity' => 500, 'volume_capacity' => 5]);
+
+    ($this->assign)(['vehicleId' => $tractor->id])->assertOk()->assertJsonPath('data.vehicle.id', $tractor->id);
 });

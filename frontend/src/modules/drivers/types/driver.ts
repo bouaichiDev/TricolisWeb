@@ -6,6 +6,8 @@
  * un contact, comme le fournisseur. Écart consigné dans
  * `docs/frontend/phase-4-analysis.md`.
  */
+export type DriverKind = 'driver' | 'helper'
+
 export interface Driver {
   id: string
   organizationId: string
@@ -15,9 +17,15 @@ export interface Driver {
   contactId: string | null
   code: string
   name: string
+  /** Chauffeur ou aide-chauffeur ; seul un chauffeur peut conduire ou diriger une équipe. */
+  kind: DriverKind
   status: string
   providerName?: string
   userEmail?: string
+  startDepotId?: string | null
+  endDepotId?: string | null
+  startDepot?: { id: string; code: string; name: string } | null
+  endDepot?: { id: string; code: string; name: string } | null
   /** Chargé par `GET /drivers/{id}` ; absent de la liste. */
   user?: { id: string; firstName: string; lastName: string; email: string } | null
   /**
@@ -39,6 +47,7 @@ export interface Driver {
 export interface DriverPayload {
   code: string
   status: string
+  kind?: DriverKind
   firstName: string
   lastName: string
   email: string
@@ -46,16 +55,21 @@ export interface DriverPayload {
   providerId?: string | null
   addressId?: string | null
   contactId?: string | null
+  startDepotId?: string | null
+  endDepotId?: string | null
 }
 
 /** Modification — l'identité du compte se change depuis la fiche utilisateur. */
 export interface DriverUpdatePayload {
   code?: string
   name?: string
+  kind?: DriverKind
   status?: string
   providerId?: string | null
   addressId?: string | null
   contactId?: string | null
+  startDepotId?: string | null
+  endDepotId?: string | null
 }
 
 export interface DriverFilters {

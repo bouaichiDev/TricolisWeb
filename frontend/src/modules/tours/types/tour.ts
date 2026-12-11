@@ -31,6 +31,8 @@ export interface Tour {
   status: string
   /** Fin de préparation au dépôt et quai (écart 9), sur la fiche seulement. */
   preparation?: { finishedAt: string | null; remaining: number; dock: { code: string; name: string } | null } | null
+  /** Premier départ, qui fige les ressources ; nul avant. Sur la fiche seulement. */
+  resourcesCapturedAt?: string | null
   stopCount?: number
   /** Rendus par la liste : la colonne montre qui conduit, avec quoi. */
   driverName?: string | null
@@ -64,6 +66,47 @@ export interface Tour {
   legs?: TourLeg[]
   /** Charge (`TourLoad`, même calcul que `total*`) ; complétude `null` si la tournée est figée. */
   load?: TourLoad
+  /** Ensemble roulant (véhicule + remorques) ; rendu sur la fiche seulement, `null` sans véhicule. */
+  combination?: TourCombination | null
+  /** Capacité nette par code d'unité (4 décimales), engins embarqués déduits ; sur la fiche seulement. */
+  capacities?: Record<string, string>
+  /** Engins de manutention embarqués ; sur la fiche seulement. */
+  handlingEquipment?: TourEquipment[]
+  /** Équipage hors chauffeur principal (`TourCrewMemberResource`), sur la fiche seulement. */
+  crew?: TourCrewMember[]
+}
+
+/** Engin embarqué : la place qu'il occupe se retire de la capacité. */
+export interface TourEquipment {
+  id: string
+  code: string
+  name: string
+  weightKg: number
+  occupiedVolumeM3: number | string
+  occupiedFloorM: number | string
+}
+
+/** Personne de l'équipage ; `teamId` renseigné quand elle y est venue avec une équipe. */
+export interface TourCrewMember {
+  driverId: string
+  name: string | null
+  role: 'driver' | 'helper'
+  teamId: string | null
+}
+
+/** Capacités et dimensions de l'ensemble roulant d'une tournée (`CombinationPayload`). */
+export interface TourCombination {
+  /** Remorques attelées, dans l'ordre de l'ensemble. */
+  trailers: { id: string; code: string; registrationNumber: string; position: number }[]
+  payloadKg: number | string
+  volumeM3: number | string
+  pallets: number
+  floorLengthM: number | string | null
+  grossWeightKg: number | null
+  axleWeightKg: number | null
+  lengthM: number | string | null
+  widthM: number | string | null
+  heightM: number | string | null
 }
 
 /** Charge d'une tournée : `…Complete` à `false`, un colis sans mesure, le total est un minimum. */

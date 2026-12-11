@@ -58,7 +58,9 @@ export interface PoolFilters {
 /** Motifs de refus rendus par la planification, en codes que l'écran traduit. */
 export type PlanningRejection = {
   orderServiceId: string
-  reason: 'already_assigned' | 'status' | 'no_address' | 'not_found' | 'not_planned'
+  reason: 'already_assigned' | 'status' | 'no_address' | 'not_found' | 'not_planned' | 'missing_qualification'
+  /** Aptitudes manquantes, pour `missing_qualification`. */
+  missing?: { qualificationCode: string; name: string; reason: 'absent' | 'level' | 'value' | 'expired' }[]
 }
 
 export interface PlanningResult {

@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
+import { ResourceCostsTab } from '@/modules/resources/components/ResourceCostsTab'
+import { ResourceHistoryTab } from '@/modules/resources/components/ResourceHistoryTab'
+import { ResourceAvailabilityTab } from '@/modules/resources/components/ResourceAvailabilityTab'
+import { ResourceCapacitiesTab } from '@/modules/resources/components/ResourceCapacitiesTab'
+import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
 import { StatusBadge } from '@/shared/components/data/StatusBadge'
 import { ErrorState } from '@/shared/components/feedback/ErrorState'
 import { DetailSkeleton } from '@/shared/components/feedback/LoadingSkeleton'
@@ -74,6 +79,12 @@ export function VehicleDetailPage() {
       </SectionCard>
 
       <VehicleCapacitySummary vehicle={vehicle} />
+
+      <ResourceQualificationsTab resourceType="vehicle" resourceId={vehicle.id} />
+      <ResourceCapacitiesTab resourceType="vehicle" resourceId={vehicle.id} />
+      <ResourceAvailabilityTab resourceType="vehicle" resourceId={vehicle.id} />
+      <ResourceCostsTab resourceType="vehicle" resourceId={vehicle.id} />
+      <ResourceHistoryTab resourceType="vehicle" resourceId={vehicle.id} />
     </div>
   )
 }

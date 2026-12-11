@@ -37,6 +37,8 @@ use App\Modules\Drivers\Models\Driver;
 use App\Modules\Drivers\Models\DriverActivity;
 use App\Modules\Exports\Models\CustomerExportConfiguration;
 use App\Modules\Exports\Models\ExportJob;
+use App\Modules\Drivers\Models\Team;
+use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
@@ -66,6 +68,11 @@ use App\Modules\Providers\Models\Provider;
 use App\Modules\ProviderSettlements\Models\ProviderSettlement;
 use App\Modules\ProviderSettlements\Models\ProviderSettlementLine;
 use App\Modules\Receptions\Models\DepotUser;
+use App\Modules\Resources\Models\HandlingEquipment;
+use App\Modules\Resources\Models\MeasurementUnit;
+use App\Modules\Resources\Models\Qualification;
+use App\Modules\Resources\Models\ResourceCapacity;
+use App\Modules\Resources\Models\ResourceQualification;
 use App\Modules\Receptions\Models\ExceptionalCreation;
 use App\Modules\Receptions\Models\ProvisionalPackage;
 use App\Modules\Receptions\Models\Reception;
@@ -161,6 +168,12 @@ final class MorphMap
     public const string DRIVER_ACTIVITY = 'driver_activity';
 
     public const string VEHICLE = 'vehicle';
+
+    public const string TRAILER = 'trailer';
+
+    public const string HANDLING_EQUIPMENT = 'handling_equipment';
+
+    public const string TEAM = 'team';
 
     public const string ENTITY_ADDRESS = 'entity_address';
 
@@ -276,6 +289,14 @@ final class MorphMap
 
     public const string COLLECTION_DECLARATION = 'collection_declaration';
 
+    public const string MEASUREMENT_UNIT = 'measurement_unit';
+
+    public const string RESOURCE_CAPACITY = 'resource_capacity';
+
+    public const string QUALIFICATION = 'qualification';
+
+    public const string RESOURCE_QUALIFICATION = 'resource_qualification';
+
     /**
      * Enregistre la morph map auprÃ¨s d'Eloquent.
      *
@@ -316,6 +337,9 @@ final class MorphMap
             self::DRIVER => Driver::class,
             self::DRIVER_ACTIVITY => DriverActivity::class,
             self::VEHICLE => Vehicle::class,
+            self::TRAILER => Trailer::class,
+            self::HANDLING_EQUIPMENT => HandlingEquipment::class,
+            self::TEAM => Team::class,
             self::ENTITY_ADDRESS => EntityAddress::class,
             self::ENTITY_CONTACT => EntityContact::class,
             self::ADDRESS_CONTACT => AddressContact::class,
@@ -373,6 +397,10 @@ final class MorphMap
             self::STOCK_REINTEGRATION => PackageAnomalyReintegration::class,
             self::ORDER_SERVICE_COLLECTION => OrderServiceCollection::class,
             self::COLLECTION_DECLARATION => CollectionDeclaration::class,
+            self::MEASUREMENT_UNIT => MeasurementUnit::class,
+            self::RESOURCE_CAPACITY => ResourceCapacity::class,
+            self::QUALIFICATION => Qualification::class,
+            self::RESOURCE_QUALIFICATION => ResourceQualification::class,
         ]);
     }
 

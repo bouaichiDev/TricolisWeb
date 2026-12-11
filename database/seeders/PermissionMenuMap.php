@@ -40,8 +40,14 @@ final class PermissionMenuMap
         'agencies' => MenuSection::RESOURCES,
         'depots' => MenuSection::RESOURCES,
         'vehicles' => MenuSection::RESOURCES,
+        'trailers' => MenuSection::RESOURCES,
+        'handling_equipment' => MenuSection::RESOURCES,
         'types' => MenuSection::RESOURCES,
         'drivers' => MenuSection::RESOURCES,
+        'measurement_units' => MenuSection::RESOURCES,
+        'qualifications' => MenuSection::RESOURCES,
+        'resources' => MenuSection::RESOURCES,
+        'teams' => MenuSection::RESOURCES,
         'providers' => MenuSection::RESOURCES,
 
         // De la commande à la preuve de livraison.

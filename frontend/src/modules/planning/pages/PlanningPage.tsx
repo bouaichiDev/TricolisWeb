@@ -12,9 +12,11 @@ import { Label } from '@/shared/components/ui/label'
 import { PlanningMapScreen } from '../components/map/PlanningMapScreen'
 import { PlanningModeSwitcher, type PlanningMode } from '../components/PlanningModeSwitcher'
 import { PlanningPanels } from '../components/PlanningPanels'
+import { ResourceAvailabilityStrip } from '../components/ResourceAvailabilityStrip'
 import { planPayloadOf, type PlanningDragPayload } from '../dnd'
 import { usePlanIntoTour, usePlanningPool, useUnplanFromTour } from '../hooks/usePlanning'
 import type { PlanningRejection, PoolFilters } from '../types/pool'
+import { rejectionMessage } from '../utils/rejectionMessage'
 
 /**
  * L'écran de planification.
@@ -77,7 +79,7 @@ export function PlanningPage() {
     }
 
     for (const refusal of rejected) {
-      toast.warning(t(`planning.rejected.${refusal.reason}`, { defaultValue: refusal.reason }))
+      toast.warning(rejectionMessage(t, refusal))
     }
   }
 
@@ -120,6 +122,8 @@ export function PlanningPage() {
 
         <SearchInput value={search} onChange={setSearch} />
       </div>
+
+      <ResourceAvailabilityStrip date={date} />
 
       {mode === 'map' ? (
         <PlanningMapScreen

@@ -6,10 +6,12 @@ namespace App\Modules\Drivers\Models;
 
 use App\Modules\Addresses\Models\Address;
 use App\Modules\Contacts\Models\Contact;
+use App\Modules\Drivers\Enums\DriverKind;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
 use App\Modules\Providers\Models\Provider;
+use App\Modules\Agencies\Models\Depot;
 use App\Shared\Database\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Chauffeur d'un fournisseur (`Provider 1 — 0..* Driver`).
+ * Chauffeur d'un fournisseur (`Provider 1 — 0..* Driver`), ou chauffeur / aide du transporteur lui-même
+ * (fournisseur absent). `kind` distingue le chauffeur de l'aide-chauffeur.
  *
  * Le diagramme porte `organizationId` sur la classe : l'isolation se lit sur la
  * ligne, sans jointure. Les Actions garantissent que cette organisation reste
@@ -38,6 +41,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'code',
     'name',
     'status',
+    'kind',
+    'start_depot_id',
+    'end_depot_id',
 ])]
 class Driver extends Model
 {
@@ -52,12 +58,35 @@ class Driver extends Model
 
     public $incrementing = false;
 
+    protected function casts(): array
+    {
+        return ['kind' => DriverKind::class];
+    }
+
     /**
      * @return BelongsTo<Organization, $this>
      */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id');
+    }
+
+    /**
+     * @return BelongsTo<Depot, $this>
+     */
+    public function startDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'start_depot_id');
+    }
+
+    /**
+     * Dépôt de retour ; nul = retour au dépôt de départ.
+     *
+     * @return BelongsTo<Depot, $this>
+     */
+    public function endDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'end_depot_id');
     }
 
     /**

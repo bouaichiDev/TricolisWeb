@@ -157,9 +157,11 @@
     "types": "Types",
     "providers": "Fournisseurs",
     "drivers": "Chauffeurs",
+    "teams": "Équipes",
     "driverTimes": "Temps des chauffeurs",
     "packageAnomalies": "Colis en anomalie",
     "vehicles": "Véhicules",
+    "trailers": "Remorques",
     "transport": "Transport",
     "planning": "Planification",
     "tours": "Tournées",
@@ -190,7 +192,10 @@
     "invoiceTemplates": "Modèles de facture",
     "mailConfiguration": "Messagerie d’envoi",
     "configuration": "Configuration",
-    "depotOperations": "Opérations dépôt"
+    "depotOperations": "Opérations dépôt",
+    "handlingEquipment": "Engins de manutention",
+    "qualifications": "Aptitudes",
+    "measurementUnits": "Unités de mesure"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -722,7 +727,8 @@
     "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
     "integer": "Nombre entier attendu.",
     "positive": "Une valeur strictement positive est attendue.",
-    "positiveNumber": "Indiquez un nombre positif."
+    "positiveNumber": "Indiquez un nombre positif.",
+    "dimension": "Indiquez un nombre positif dans les bornes autorisées."
   },
   "toast": {
     "created": "Création effectuée.",
@@ -876,6 +882,18 @@
       "requiresAddress": "Exige une adresse",
       "requiresContact": "Exige un contact",
       "status": "Statut"
+    },
+    "requirements": {
+      "title": "Aptitudes exigées",
+      "hint": "Ce que la tournée doit réunir (véhicule, chauffeur, engin) pour rendre ce service. Une tournée qui ne les a pas ne peut pas le prendre.",
+      "empty": "Ce service n’exige aucune aptitude.",
+      "qualification": "Aptitude exigée",
+      "add": "Ajouter",
+      "remove": "Retirer l’exigence",
+      "minLevel": "Niveau minimal (max {{max}})",
+      "minValue": "Valeur minimale ({{unit}})",
+      "levelFrom": "niveau {{level}} au moins",
+      "valueFrom": "{{value}} au moins"
     }
   },
   "packages": {
@@ -2482,7 +2500,12 @@
       "lastName": "Nom",
       "email": "Adresse e-mail",
       "phone": "Téléphone",
-      "account": "Compte"
+      "account": "Compte",
+      "kind": "Rôle"
+    },
+    "kinds": {
+      "driver": "Chauffeur",
+      "helper": "Aide-chauffeur"
     },
     "identityHint": "Ces informations créent aussi le compte du chauffeur, avec le rôle chauffeur.",
     "assignment": "Rattachement",
@@ -2491,7 +2514,11 @@
     "noAccount": "Aucun compte rattaché.",
     "tabs": {
       "information": "Informations",
-      "report": "Rapport"
+      "report": "Rapport",
+      "qualifications": "Aptitudes",
+      "availability": "Disponibilités",
+      "costs": "Coûts",
+      "history": "Historique"
     },
     "report": {
       "title": "Activité du chauffeur",
@@ -2521,7 +2548,49 @@
       "volumeCapacity": "Volume",
       "palletCapacity": "Palettes"
     },
-    "ownVehicle": "Aucun — véhicule du transporteur"
+    "ownVehicle": "Aucun — véhicule du transporteur",
+    "transport": "Permis et attelage"
+  },
+  "fleet": {
+    "notSet": "Non renseigné",
+    "dimensions": "Poids et dimensions",
+    "dimensionsHint": "Facultatifs. Poids en kilogrammes, dimensions en mètres.",
+    "fields": {
+      "licenseCategory": "Catégorie de permis",
+      "couplingType": "Attelage",
+      "grossWeightKg": "Poids total",
+      "axleWeightKg": "Poids sur essieu",
+      "lengthM": "Longueur",
+      "widthM": "Largeur",
+      "heightM": "Hauteur",
+      "floorLengthM": "Longueur de plancher"
+    },
+    "coupling": {
+      "ball": "Boule",
+      "fifth_wheel": "Sellette",
+      "pin": "Anneau"
+    }
+  },
+  "trailers": {
+    "title": "Remorques",
+    "subtitle": "Les remorques et semi-remorques de votre flotte",
+    "create": "Ajouter une remorque",
+    "createTitle": "Nouvelle remorque",
+    "editTitle": "Modifier la remorque",
+    "empty": "Aucune remorque.",
+    "identity": "Identité",
+    "capacities": "Capacités",
+    "ownTrailer": "Aucun — remorque du transporteur",
+    "fields": {
+      "code": "Code",
+      "registrationNumber": "Immatriculation",
+      "status": "Statut",
+      "provider": "Fournisseur",
+      "trailerType": "Type de remorque",
+      "payloadCapacity": "Charge utile",
+      "volumeCapacity": "Volume",
+      "palletCapacity": "Palettes"
+    }
   },
   "planning": {
     "loadingServices": "Services de chargement",
@@ -2562,7 +2631,8 @@
       "not_found": "Service introuvable.",
       "not_planned": "Ce service n’est pas planifié dans cette tournée.",
       "tour_without_depot": "Tournée sans dépôt : le chargement à créer n’a pas de lieu. Affectez un dépôt à la tournée.",
-      "no_loading_service": "Aucun service n’est déclaré comme chargement. Réglez-le dans votre organisation."
+      "no_loading_service": "Aucun service n’est déclaré comme chargement. Réglez-le dans votre organisation.",
+      "missing_qualification": "Service non planifié : la tournée n’a pas l’aptitude que sa prestation exige (hayon, habilitation…)."
     },
     "poolEmptyFiltered": "Aucun service ne correspond à vos filtres. Effacez la date ou la recherche pour voir tout ce qui attend.",
     "dateHint": "Laissez vide pour voir tout ce qui attend",
@@ -2624,9 +2694,85 @@
     "autoLoading": "Créer le chargement manquant",
     "autoLoadingSaveError": "Impossible d’enregistrer le réglage du chargement automatique.",
     "autoLoadingHint": "À la planification, une commande qui n’a pas de chargement en reçoit un, posé à l’adresse du dépôt de la tournée.",
-    "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser."
+    "autoLoadingDepotHint": "Une tournée sans dépôt refuse alors la commande entière : le chargement n’aurait pas de lieu où se poser.",
+    "missing": {
+      "absent": "absente",
+      "level": "niveau insuffisant",
+      "value": "valeur insuffisante",
+      "expired": "expirée",
+      "list": "Manque : {{names}}."
+    }
+  },
+  "teams": {
+    "title": "Équipes",
+    "subtitle": "Les équipes de chauffeurs et d’aides, affectables à une tournée en un geste",
+    "create": "Ajouter une équipe",
+    "createTitle": "Nouvelle équipe",
+    "editTitle": "Modifier l’équipe",
+    "empty": "Aucune équipe.",
+    "identity": "Identité",
+    "members": "Membres",
+    "membersHint": "Un seul responsable, obligatoirement chauffeur. Une personne ne figure qu’une fois.",
+    "leadHint": "Seuls les chauffeurs peuvent diriger une équipe.",
+    "noLead": "Aucun responsable",
+    "noMember": "Aucun équipier.",
+    "pickMember": "Choisir une personne",
+    "removeMember": "Retirer",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "status": "Statut",
+      "lead": "Responsable",
+      "addMember": "Ajouter un équipier"
+    }
   },
   "tours": {
+    "cost": {
+      "title": "Coût et marge",
+      "hint": "Estimation à partir des coûts des ressources et du chiffre d’affaires des commandes.",
+      "total": "Coût total",
+      "revenue": "Chiffre d’affaires",
+      "margin": "Marge",
+      "resource": "Ressource",
+      "costType": "Type de coût",
+      "quantity": "Quantité",
+      "rate": "Taux",
+      "amount": "Montant",
+      "resourceTypes": {
+        "driver": "Chauffeur",
+        "vehicle": "Véhicule",
+        "trailer": "Remorque",
+        "handling_equipment": "Équipement de manutention"
+      }
+    },
+    "crew": {
+      "title": "Équipage",
+      "hint": "Le chauffeur principal et les personnes qui l’accompagnent, une à une ou par équipe.",
+      "mainDriver": "Chauffeur principal",
+      "noDriver": "Aucun chauffeur affecté",
+      "empty": "Aucun équipier.",
+      "viaTeam": "via équipe",
+      "remove": "Retirer",
+      "person": "Personne à ajouter",
+      "add": "Ajouter",
+      "team": "Équipe à affecter",
+      "assignTeam": "Affecter l’équipe"
+    },
+    "combination": {
+      "title": "Ensemble roulant",
+      "hint": "Capacités et dimensions du véhicule et de ses remorques attelées.",
+      "noVehicle": "Affectez un véhicule à la tournée pour composer l’ensemble.",
+      "noTrailer": "Aucune remorque attelée.",
+      "trailer": "Remorque à atteler",
+      "attach": "Atteler",
+      "detach": "Dételer",
+      "payload": "Charge utile",
+      "volume": "Volume",
+      "pallets": "Palettes",
+      "palletCount_one": "{{count}} palette",
+      "palletCount_other": "{{count}} palettes",
+      "netCapacity": "Capacité nette"
+    },
     "title": "Tournées",
     "subtitle": "Les tournées de votre organisation, de la préparation à leur achèvement",
     "empty": "Aucune tournée.",
@@ -2670,6 +2816,7 @@
     },
     "overCapacity": "dépasse la capacité du véhicule ({{capacity}})",
     "loadSummary": "{{packages}} colis · {{customers}} clients",
+    "resourcesCapturedAt": "Ressources figées au départ le {{date}}",
     "minutes": "{{count}} min",
     "sections": {
       "summary": "Résumé"
@@ -2749,6 +2896,14 @@
       "cumulative": "Cumul depuis le départ",
       "cumulativeHint": "Temps de route et distance additionnés depuis le premier arrêt, ce trajet compris.",
       "notComputed": "Trajet non calculé"
+    },
+    "equipment": {
+      "title": "Engins de manutention",
+      "empty": "Aucun engin embarqué.",
+      "footprint": "{{weight}} kg · {{volume}} m³ · {{floor}} m de plancher",
+      "unload": "Débarquer",
+      "load": "Embarquer",
+      "select": "Engin à embarquer"
     }
   },
   "billing": {
@@ -4552,6 +4707,238 @@
         "status": "État",
         "scans": "Scans",
         "startedAt": "Ouvert le"
+      }
+    }
+  },
+  "measurementUnits": {
+    "title": "Unités de mesure",
+    "subtitle": "Les unités dans lesquelles s’expriment les capacités et les valeurs des aptitudes",
+    "create": "Ajouter une unité",
+    "createTitle": "Nouvelle unité de mesure",
+    "editTitle": "Unité de mesure",
+    "empty": "Aucune unité de mesure.",
+    "identity": "Identité",
+    "systemHint": "Unité du système : elle se consulte, mais ne se modifie pas.",
+    "system": "Système",
+    "custom": "Personnalisée",
+    "codeFormat": "Minuscules, chiffres et tirets bas uniquement.",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "symbol": "Symbole",
+      "dimension": "Dimension",
+      "status": "Statut",
+      "origin": "Origine"
+    },
+    "dimensions": {
+      "weight": "Poids",
+      "volume": "Volume",
+      "length": "Longueur",
+      "count": "Quantité",
+      "time": "Durée"
+    }
+  },
+  "qualifications": {
+    "title": "Aptitudes",
+    "subtitle": "Permis, habilitations et équipements que les chauffeurs, véhicules, remorques et engins peuvent porter",
+    "create": "Ajouter une aptitude",
+    "createTitle": "Nouvelle aptitude",
+    "editTitle": "Modifier l’aptitude",
+    "empty": "Aucune aptitude.",
+    "identity": "Identité",
+    "system": "Système",
+    "systemHint": "Aptitude du système : elle peut être renommée ou désactivée, mais pas supprimée, et son code, sa nature et sa cible sont figés.",
+    "maxLevelHint": "Vide : on l’a ou on ne l’a pas, sans niveau.",
+    "valueUnitHint": "Sans unité, l’aptitude ne porte pas de valeur.",
+    "noUnit": "Aucune",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "kind": "Nature",
+      "target": "Cible",
+      "maxLevel": "Niveau maximal",
+      "valueUnit": "Unité de la valeur",
+      "status": "Statut"
+    },
+    "kinds": {
+      "skill": "Compétence",
+      "equipment": "Équipement"
+    },
+    "targets": {
+      "person": "Personne",
+      "transport": "Transport"
+    }
+  },
+  "handlingEquipment": {
+    "title": "Engins de manutention",
+    "subtitle": "Transpalettes, diables et autres engins embarquables sur une tournée",
+    "create": "Ajouter un engin",
+    "createTitle": "Nouvel engin de manutention",
+    "editTitle": "Modifier l’engin",
+    "empty": "Aucun engin de manutention.",
+    "identity": "Identité",
+    "footprint": "Place occupée",
+    "footprintHint": "Une fois embarqué, l’engin retire cette place de la capacité de la tournée.",
+    "none": "Aucun",
+    "agencyHint": "Sert seulement à choisir le dépôt.",
+    "currentDepot": "Dépôt actuel",
+    "fields": {
+      "code": "Code",
+      "name": "Nom",
+      "handlingType": "Type d’engin",
+      "serialNumber": "Numéro de série",
+      "agency": "Agence",
+      "depot": "Dépôt d’attache",
+      "status": "Statut",
+      "weightKg": "Poids (kg)",
+      "occupiedVolumeM3": "Volume occupé (m³)",
+      "occupiedFloorM": "Plancher occupé (m)"
+    }
+  },
+  "resources": {
+    "validFrom": "depuis le {{date}}",
+    "validTo": "jusqu’au {{date}}",
+    "unlimited": "sans limite",
+    "levelValue": "niveau {{level}}",
+    "grant": "Attribuer",
+    "addCapacity": "Ajouter la capacité",
+    "fields": {
+      "validFrom": "Début de validité",
+      "validTo": "Fin de validité",
+      "qualification": "Aptitude",
+      "level": "Niveau (max {{max}})",
+      "valueWithUnit": "Valeur ({{unit}})",
+      "value": "Valeur",
+      "unit": "Unité"
+    },
+    "history": {
+      "title": "Historique",
+      "tab": "Historique",
+      "hint": "La ressource telle qu’elle était, ou sera, à la date choisie : caractéristiques, aptitudes, capacités et coûts valables ce jour-là.",
+      "date": "Date consultée",
+      "characteristics": "Caractéristiques",
+      "versions": "Versions connues",
+      "beforeFirst": "Cette date précède la première version connue ({{date}}) : les caractéristiques affichées sont celles de cette première version.",
+      "unversioned": "Aucun historique des caractéristiques : les valeurs affichées sont les valeurs actuelles.",
+      "fields": {
+        "kind": "Nature",
+        "licenseCategory": "Catégorie de permis",
+        "axleWeightKg": "Poids par essieu (kg)",
+        "payloadCapacity": "Charge utile (kg)",
+        "volumeCapacity": "Volume (m³)",
+        "palletCapacity": "Palettes",
+        "floorLengthM": "Longueur de plancher (m)",
+        "grossWeightKg": "Poids total (kg)",
+        "lengthM": "Longueur (m)",
+        "widthM": "Largeur (m)",
+        "heightM": "Hauteur (m)",
+        "couplingType": "Type d’attelage",
+        "code": "Code",
+        "name": "Nom"
+      },
+      "units": {
+        "kg": "Charge utile (kg)",
+        "m3": "Volume (m³)",
+        "pallet": "Palettes",
+        "floor_m": "Plancher (m)"
+      }
+    },
+    "qualifications": {
+      "title": "Aptitudes",
+      "hint": "Permis, habilitations et équipements de cette ressource, avec leur période de validité.",
+      "empty": "Aucune aptitude attribuée."
+    },
+    "capacities": {
+      "title": "Capacités",
+      "hint": "Ce que cette ressource peut porter ou accueillir, par unité et par période.",
+      "empty": "Aucune capacité renseignée."
+    },
+    "depots": {
+      "start": "Dépôt de départ",
+      "end": "Dépôt de retour",
+      "endHint": "Vide : retour au dépôt de départ.",
+      "none": "Aucun",
+      "title": "Dépôts de rattachement",
+      "hint": "Là où la ressource démarre et finit ses tournées."
+    },
+    "costs": {
+      "title": "Coûts",
+      "tab": "Coûts",
+      "hint": "Ce que coûte cette ressource, par type et par période. Les montants se saisissent dans la devise de l’organisation.",
+      "empty": "Aucun coût renseigné.",
+      "add": "Ajouter le coût",
+      "fields": {
+        "costType": "Type de coût",
+        "amount": "Montant"
+      },
+      "types": {
+        "per_day": "Par jour",
+        "per_tour": "Par tournée",
+        "per_km": "Par km",
+        "per_hour": "Par heure",
+        "per_stop": "Par arrêt"
+      }
+    },
+    "availability": {
+      "tab": "Disponibilités",
+      "cancelled": "Indisponibilité annulée.",
+      "weekdays": {
+        "1": "lundi",
+        "2": "mardi",
+        "3": "mercredi",
+        "4": "jeudi",
+        "5": "vendredi",
+        "6": "samedi",
+        "7": "dimanche"
+      },
+      "schedule": {
+        "title": "Horaires de travail",
+        "hint": "Plages par jour de la semaine, à l’heure de l’organisation. Une plage qui finit avant son début passe minuit. Sans horaire, la ressource n’a pas de contrainte.",
+        "empty": "Aucun horaire : la ressource est disponible à toute heure.",
+        "newPeriod": "Nouvelle période",
+        "period": "Période du {{from}} au {{to}}",
+        "openPeriod": "toute l’année",
+        "addSlot": "Ajouter une plage le {{day}}",
+        "removeSlot": "Retirer la plage {{n}} du {{day}}",
+        "start": "Début, {{day}}, plage {{n}}",
+        "end": "Fin, {{day}}, plage {{n}}",
+        "overlap": "Les plages du {{day}} se chevauchent.",
+        "same": "Une plage du {{day}} ne peut pas commencer et finir à la même heure.",
+        "noSlot": "Aucune plage",
+        "periodHint": "Enregistrer une période vide supprime son horaire."
+      },
+      "unavailability": {
+        "title": "Indisponibilités",
+        "hint": "Congé, maladie, entretien, panne : la ressource n’est pas proposée sur ces dates.",
+        "empty": "Aucune indisponibilité.",
+        "declare": "Déclarer une indisponibilité",
+        "submit": "Déclarer",
+        "edit": "Modifier l’indisponibilité",
+        "reason": "Motif",
+        "from": "Début",
+        "to": "Fin",
+        "comment": "Commentaire",
+        "cancel": "Annuler l’indisponibilité",
+        "cancelledTag": "annulée",
+        "range": "du {{from}} au {{to}}",
+        "noTour": "Aucune tournée n’est touchée.",
+        "affected_one": "1 tournée est touchée par cette indisponibilité :",
+        "affected_other": "{{count}} tournées sont touchées par cette indisponibilité :"
+      },
+      "strip": {
+        "title": "Disponibilité du jour",
+        "type": "Type de ressource",
+        "empty": "Aucune ressource de ce type.",
+        "unavailable": "indisponible",
+        "work": "Plage de travail",
+        "off": "Indisponibilité",
+        "tour": "Tournée",
+        "types": {
+          "driver": "Chauffeurs",
+          "vehicle": "Véhicules",
+          "trailer": "Remorques",
+          "handling_equipment": "Engins"
+        }
       }
     }
   }

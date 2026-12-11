@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 
+import { ServiceRequirementsEditor } from '../components/ServiceRequirementsEditor'
 import { useDeleteService, useService } from '../hooks/useServices'
 import { ConfirmDialog } from '@/shared/components/feedback/ConfirmDialog'
 import { ErrorState } from '@/shared/components/feedback/ErrorState'
@@ -69,6 +70,9 @@ export function ServiceDetailPage() {
           </DetailField>
         </dl>
       </SectionCard>
+
+      {/* `key` : le brouillon repart de la fiche rendue par le serveur après chaque enregistrement. */}
+      <ServiceRequirementsEditor key={JSON.stringify(service.requirements)} service={service} />
 
       <ConfirmDialog
         open={confirmDelete}

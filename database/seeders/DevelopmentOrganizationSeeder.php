@@ -7,6 +7,8 @@ namespace Database\Seeders;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organizations\Models\Organization;
 use App\Modules\Organizations\Models\OrganizationUser;
+use App\Modules\Resources\Actions\SeedSystemResourceReferentials;
+use App\Modules\Resources\Actions\SeedUnavailabilityReasons;
 use App\Modules\Types\Actions\SeedSystemTypes;
 use App\Shared\Enums\OrganizationStatus;
 use App\Shared\Enums\UserStatus;
@@ -48,6 +50,8 @@ class DevelopmentOrganizationSeeder extends Seeder
         // Memes sources que pour une organisation creee par l'API : sans elles,
         // ni vehicule ni colis ne pourrait etre classe.
         app(SeedSystemTypes::class)->execute($organization->id);
+        app(SeedSystemResourceReferentials::class)->execute($organization->id);
+        app(SeedUnavailabilityReasons::class)->execute($organization->id);
 
         $user = User::firstOrCreate(
             ['email' => self::ADMIN_EMAIL],

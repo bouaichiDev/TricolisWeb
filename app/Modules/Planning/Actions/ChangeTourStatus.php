@@ -6,7 +6,11 @@ namespace App\Modules\Planning\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Statuses\Services\StatusMachine;
+use App\Modules\Tours\Actions\CaptureTourResources;
+use App\Modules\Tours\Enums\TourStatus;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\TourResourceAvailability;
+use App\Modules\Tours\Services\TourResourceLocks;
 use App\Shared\Database\MorphMap;
 use App\Shared\Support\AuditContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,6 +33,10 @@ use Illuminate\Validation\ValidationException;
  * **Tout se joue dans une transaction, la tournée verrouillée.** Deux
  * validations simultanées produiraient deux fois les mêmes effets, ou une
  * tournée à demi validée si la seconde échouait au milieu.
+ *
+ * **Rouvrir une tournée annulée rejuge ses ressources**, comme la modification
+ * (`TourResourceAvailability::assertChanges`) : le référentiel des transitions
+ * est administrable, une sortie de `cancelled` peut y être ajoutée.
  */
 final readonly class ChangeTourStatus
 {
@@ -36,6 +44,9 @@ final readonly class ChangeTourStatus
         private StatusMachine $machine,
         private WriteAuditLog $audit,
         private TourTotals $totals,
+        private CaptureTourResources $capture,
+        private TourResourceLocks $locks,
+        private TourResourceAvailability $availability,
     ) {}
 
     /**
@@ -44,6 +55,9 @@ final readonly class ChangeTourStatus
     public function execute(Tour $tour, string $target, AuditContext $context): Tour
     {
         return DB::transaction(function () use ($tour, $target, $context): Tour {
+            // Une réouverture (sortie de `cancelled`) rejuge toutes les ressources : elles sont verrouillées
+            // d'abord, la tournée ensuite (ordre global) ; sinon rien n'est verrouillé ici.
+            $this->locks->forUpdate($tour, ['status' => $target]);
             /** @var Tour|null $locked */
             $locked = Tour::whereKey($tour->id)->lockForUpdate()->first();
 
@@ -69,9 +83,16 @@ final readonly class ChangeTourStatus
                 ]);
             }
 
+            // Même contrôle de réouverture que la modification (R4, Ruling 11b) : 422 sur `tourDate`.
+            if ($from === TourStatus::CANCELLED->value) {
+                $this->availability->assertChanges($locked, ['status' => $target]);
+            }
+
             $before = $locked->only(['status', 'total_packages', 'total_customers', 'distance_meters']);
 
             $locked->forceFill(['status' => $target])->save();
+            // Première entrée dans le statut de départ : ressources figées (sans verrou de ressource).
+            $this->capture->onStatusChange($from, $locked);
 
             // Les totaux sont refaits a la sortie du brouillon : ce qui a ete
             // planifie fait foi, et des compteurs restes a zero donneraient une
@@ -92,7 +113,7 @@ final readonly class ChangeTourStatus
             );
 
             return $locked->fresh();
-        });
+        }, TourResourceLocks::DEADLOCK_ATTEMPTS);
     }
 
     /** Libellé du référentiel, ou le code lorsqu'il n'y en a pas. */

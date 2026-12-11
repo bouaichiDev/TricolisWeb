@@ -6,6 +6,7 @@ namespace App\Modules\Planning\Actions;
 
 use App\Modules\Audit\Actions\WriteAuditLog;
 use App\Modules\Statuses\Services\StatusMachine;
+use App\Modules\Tours\Actions\CaptureTourResources;
 use App\Modules\Tours\Models\Tour;
 use App\Shared\Database\MorphMap;
 use App\Shared\Support\AuditContext;
@@ -36,6 +37,7 @@ final readonly class ChangeTourStatus
         private StatusMachine $machine,
         private WriteAuditLog $audit,
         private TourTotals $totals,
+        private CaptureTourResources $capture,
     ) {}
 
     /**
@@ -72,6 +74,8 @@ final readonly class ChangeTourStatus
             $before = $locked->only(['status', 'total_packages', 'total_customers', 'distance_meters']);
 
             $locked->forceFill(['status' => $target])->save();
+            // Première entrée dans le statut de départ : ressources figées (sans verrou de ressource).
+            $this->capture->onStatusChange($from, $locked);
 
             // Les totaux sont refaits a la sortie du brouillon : ce qui a ete
             // planifie fait foi, et des compteurs restes a zero donneraient une

@@ -18,7 +18,12 @@ use Illuminate\Support\Facades\Log;
  * ressource (`TourResourceRoles`), la ressource lue à l’instant du départ
  * (`actual_start_at`), coûts toujours compris quel que soit l’auteur du départ.
  *
- * Appelée dans la transaction de `DepartTour`, tournée déjà verrouillée. Aucun
+ * Prise à la première entrée dans le statut de départ, quel que soit le chemin
+ * (`onStatusChange`, appelé par `UpdateTourAction` — départ mobile, modification,
+ * portail fournisseur — et par `ChangeTourStatus`). Le statut de départ est
+ * celui de la configuration (`mobile.driver.depart_status`), comme pour `DepartTour`.
+ *
+ * Appelée dans la transaction de l’appelant, tournée déjà verrouillée. Aucun
  * verrou de ressource ici, lectures simples : l’ordre ressource → tournée tient.
  * Idempotente : si la tournée a déjà un instantané, rien n’est réécrit (la clé
  * unique tour × ressource reste le filet).
@@ -29,6 +34,21 @@ use Illuminate\Support\Facades\Log;
 final readonly class CaptureTourResources
 {
     public function __construct(private ResourceHistory $history) {}
+
+    /** Statut « parti » (configuration, référentiel `tour`). */
+    public static function departedStatus(): string
+    {
+        return (string) config('mobile.driver.depart_status');
+    }
+
+    /** Fige les ressources si la tournée vient d’entrer dans le statut de départ (`$from` : statut avant). */
+    public function onStatusChange(?string $from, Tour $tour): void
+    {
+        $departed = self::departedStatus();
+        if ($from !== $departed && $tour->status?->value === $departed) {
+            $this->execute($tour);
+        }
+    }
 
     public function execute(Tour $tour): void
     {

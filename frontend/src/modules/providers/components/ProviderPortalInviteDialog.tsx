@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { ApiError } from '@/shared/api/errors'
 import { FormErrorSummary } from '@/shared/components/form/FormErrorSummary'
 import { SelectField } from '@/shared/components/form/SelectField'
 import { TextField } from '@/shared/components/form/TextField'
@@ -44,7 +45,7 @@ interface Props {
 export function ProviderPortalInviteDialog({ open, onOpenChange, roles, onSubmit }: Props) {
   const { t } = useTranslation()
   const form = useForm<ProviderPortalInvitePayload>({ resolver: zodResolver(schema), defaultValues: DEFAULTS })
-  const { formError, handleError, clearError } = useApiFormError(form)
+  const { formError, handleError, setFormError, clearError } = useApiFormError(form)
   const defaultRoleId = (roles.find((role) => role.code === 'PROVIDER_ADMIN') ?? roles[0])?.id ?? ''
 
   useEffect(() => {
@@ -58,7 +59,9 @@ export function ProviderPortalInviteDialog({ open, onOpenChange, roles, onSubmit
       form.reset({ ...DEFAULTS, roleId: defaultRoleId })
       onOpenChange(false)
     } catch (error) {
-      handleError(error)
+      const mailError = error instanceof ApiError ? error.errors.mail?.[0] : undefined
+      if (mailError) setFormError(mailError)
+      else handleError(error)
     }
   })
 

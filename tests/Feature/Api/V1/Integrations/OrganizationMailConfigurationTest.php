@@ -5,6 +5,7 @@ use App\Modules\Integrations\Models\OrganizationMailConfiguration;
 use App\Modules\Integrations\Services\OrganizationMailer;
 use App\Modules\Organizations\Models\OrganizationUser;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Validation\ValidationException;
 
 /**
  * La boîte d'envoi de l'organisation.
@@ -78,6 +79,14 @@ describe('réglage', function (): void {
 });
 
 describe('le mot de passe', function (): void {
+    it('demande une nouvelle saisie si le mot de passe SMTP ne peut plus être déchiffré', function (): void {
+        ($this->put)(($this->payload)())->assertOk();
+        OrganizationMailConfiguration::firstOrFail()->forceFill(['encrypted_password' => 'ancien-chiffrement'])->save();
+
+        expect(fn () => app(OrganizationMailer::class)->forInvitation($this->organization->id))
+            ->toThrow(ValidationException::class, 'Le mot de passe SMTP enregistré est illisible.');
+    });
+
     /**
      * Le pire défaut possible ici : un secret SMTP qui traverse une réponse
      * JSON finit dans un journal de requêtes, puis dans une capture d'écran.

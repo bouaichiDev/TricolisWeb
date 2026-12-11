@@ -32,6 +32,42 @@ CORS_ALLOWED_ORIGINS=https://tricolis.bouaichibadr.com,https://tricolis-client.b
 Après le déploiement, vérifier les pages de connexion en HTTPS, puis la
 connexion avec un compte de chaque portail et les liens d'invitation.
 
+### Versions Android
+
+Le menu « Application mobile » du back-office et du portail fournisseur lit
+`GET /api/v1/mobile-app/releases`. Le workflow
+`.github/workflows/publish-mobile-apk.yml` tourne uniquement lors d'un push sur
+`main` qui modifie `mobile/**`. Sur le runner GitHub, Expo génère le projet
+Android à partir de la configuration versionnée et Gradle compile l'APK.
+Le workflow signe et vérifie l'APK avant de le publier sur le VPS.
+
+Configurer les secrets GitHub Actions `ANDROID_KEYSTORE_BASE64` (keystore
+encodé en Base64), `ANDROID_KEYSTORE_PASSWORD` et `ANDROID_KEY_ALIAS`. Si la
+clé a son propre mot de passe, ajouter `ANDROID_KEY_PASSWORD`. Le workflow
+réutilise les secrets SSH du déploiement VPS. Conserver la même clé de
+signature pour permettre les mises à jour sur Android. Si une version est
+déjà distribuée, régler `ANDROID_VERSION_CODE_BASE` sur son `versionCode`
+pour que les numéros générés par GitHub soient supérieurs.
+
+Le manifeste `/var/www/tricolisba/storage/app/private/mobile-app/releases.json`
+est conservé entre les déploiements. Il peut aussi référencer des APK signés
+déjà publiés. Exemple de structure :
+
+```json
+[
+  {
+    "version": "1.0.0",
+    "releasedAt": "2026-12-11",
+    "url": "https://telechargements.example/tricolis-1.0.0.apk"
+  }
+]
+```
+
+Les APK signés peuvent être hébergés dans
+`/var/www/tricolisba/storage/app/public/mobile-app/` et servis via
+`https://tricolisba.bouaichibadr.com/storage/mobile-app/`. Les deux interfaces
+affichent les quatre versions les plus récentes du manifeste.
+
 ## 1. Préparer MySQL
 
 Générer un mot de passe fort :

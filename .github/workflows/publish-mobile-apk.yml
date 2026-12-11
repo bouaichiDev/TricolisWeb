@@ -1,0 +1,116 @@
+name: Publish Tricolis Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tricolis-android-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Check mobile application
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run test -- --ci --runInBand
+
+      - name: Check Android signing configuration
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" ]]; then
+            echo "::error::Les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_ALIAS sont requis."
+            exit 1
+          fi
+
+      - name: Build production APK on GitHub
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: https://tricolisba.bouaichibadr.com
+          TRICOLIS_ANDROID_RUN_NUMBER: ${{ github.run_number }}
+          TRICOLIS_ANDROID_VERSION_CODE_BASE: ${{ vars.ANDROID_VERSION_CODE_BASE || '0' }}
+        run: |
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          bash ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Sign and verify APK
+        id: apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -n "$signer"
+          tools=$(dirname "$signer")
+          unsigned=$(find mobile/android/app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print)
+          [[ -f "$unsigned" ]]
+          metadata=$("$tools/aapt" dump badging "$unsigned" | sed -n '1p')
+          version=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$metadata")
+          number=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$metadata")
+          [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$ && "$number" =~ ^[0-9]+$ ]]
+          name="tricolis-$version-$number.apk"
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/tricolis-keystore.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          "$signer" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/$name" "$unsigned"
+          "$signer" verify "$RUNNER_TEMP/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to the Tricolis VPS
+        env:
+          APK_NAME: ${{ steps.apk.outputs.name }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_NUMBER: ${{ steps.apk.outputs.number }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$VPS_SSH_KEY"
+          test -n "$VPS_KNOWN_HOSTS"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          remote="$VPS_USER@$VPS_HOST"
+          staging=$(ssh -o BatchMode=yes -p "$VPS_PORT" "$remote" 'mktemp -d')
+          [[ "$staging" =~ ^/tmp/tmp\.[a-zA-Z0-9]+$ ]]
+          trap 'ssh -o BatchMode=yes -p "$VPS_PORT" "$remote" "rm -f $staging/$APK_NAME; rmdir $staging"' EXIT
+          scp -o BatchMode=yes -P "$VPS_PORT" "$RUNNER_TEMP/$APK_NAME" "$remote:$staging/"
+          ssh -o BatchMode=yes -p "$VPS_PORT" "$remote" \
+            "python3 - '$staging/$APK_NAME' '$APK_VERSION' '$APK_NUMBER'" < .github/scripts/publish-mobile-apk.py
+          curl --fail --silent --show-error --head \
+            "https://tricolisba.bouaichibadr.com/storage/mobile-app/$APK_NAME" > /dev/null

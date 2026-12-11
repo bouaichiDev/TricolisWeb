@@ -43,7 +43,7 @@ final readonly class TourCostEstimate
                 $lines[] = [
                     'resourceType' => $resource['type'], 'resourceId' => $resource['id'], 'costType' => $type->value,
                     'quantity' => $quantity === null ? null : CostMoney::render($quantity),
-                    'rate' => CostMoney::render($rate),
+                    'rate' => CostMoney::rate($rate),
                     'amount' => $amount === null ? null : CostMoney::render($amount),
                 ];
             }

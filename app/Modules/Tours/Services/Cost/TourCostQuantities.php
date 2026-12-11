@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Tours\Services\Cost;
 
 use App\Modules\Resources\Enums\CostType;
+use App\Modules\Resources\Services\TourWindow;
 use App\Modules\Tours\Models\Tour;
 
 /**
  * Quantité facturable d’une tournée pour chaque type de coût, ou null quand elle est inconnue :
  * distance 0 (itinéraire non calculé) ou durée introuvable (ni temps de travail, ni heures prévues).
+ * Les heures prévues se lisent comme la fenêtre de la tournée ({@see TourWindow}) : une tournée de nuit
+ * (fin ≤ début) passe minuit.
  */
 final readonly class TourCostQuantities
 {
@@ -53,11 +56,11 @@ final readonly class TourCostQuantities
             return bcdiv((string) $minutes, '60', CostMoney::SCALE);
         }
 
-        $start = $this->tour->planned_start_at;
-        $end = $this->tour->planned_end_at;
-        if ($start === null || $end === null) {
+        if ($this->tour->planned_start_at === null || $this->tour->planned_end_at === null) {
             return null;
         }
+        // La fenêtre de la tournée, avec sa règle de nuit (fin ≤ début : le lendemain), comme la disponibilité.
+        [$start, $end] = TourWindow::of($this->tour);
         $seconds = $end->getTimestamp() - $start->getTimestamp();
 
         return $seconds > 0 ? bcdiv((string) $seconds, '3600', CostMoney::SCALE) : null;

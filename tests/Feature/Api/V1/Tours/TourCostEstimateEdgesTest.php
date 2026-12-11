@@ -26,7 +26,7 @@ it('excludes a per-km line and warns once when the distance is unknown', functio
         ->assertJsonPath('data.total', '120.00')
         ->assertJsonPath('data.warnings', ['Distance inconnue : calculez l’itinéraire de la tournée.']);
     $km = collect($response->json('data.lines'))->firstWhere('costType', 'per_km');
-    expect($km['quantity'])->toBeNull()->and($km['amount'])->toBeNull()->and($km['rate'])->toBe('0.85');
+    expect($km['quantity'])->toBeNull()->and($km['amount'])->toBeNull()->and($km['rate'])->toBe('0.8500');
 });
 
 it('falls back to planned hours for per-hour, and warns when duration is unknown', function (): void {
@@ -51,12 +51,21 @@ it('excludes foreign-currency services from revenue and warns', function (): voi
         ->assertJsonPath('data.warnings', ['Prestations en devise étrangère exclues du chiffre d’affaires.']);
 });
 
-it('rounds half up to two decimals', function (): void {
+it('rounds amounts half up to two decimals, and keeps the four decimals of the rate', function (): void {
     $tour = costTour($this, ['vehicle_id' => $this->vehicle->id, 'distance_meters' => 1000]);
     costOn($this, 'vehicle', $this->vehicle->id, 'per_km', '0.1250');
 
     estimate($this, $tour)->assertOk()->assertJsonPath('data.total', '0.13')
-        ->assertJsonPath('data.lines.0.rate', '0.13');
+        ->assertJsonPath('data.lines.0.rate', '0.1250')->assertJsonPath('data.lines.0.amount', '0.13');
+});
+
+it('counts the planned hours of a night tour across midnight, as its window does', function (): void {
+    costOn($this, 'driver', $this->driver->id, 'per_hour', '20');
+    $night = costTour($this, ['driver_id' => $this->driver->id, 'working_time_minutes' => 0,
+        'planned_start_at' => '2026-03-15 22:00:00', 'planned_end_at' => '2026-03-15 06:00:00']);
+
+    estimate($this, $night)->assertOk()->assertJsonPath('data.total', '160.00')
+        ->assertJsonPath('data.lines.0.quantity', '8.00')->assertJsonPath('data.warnings', []);
 });
 
 it('requires resources.costs.view and the tour view permission', function (): void {

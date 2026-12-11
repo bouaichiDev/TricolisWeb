@@ -17,4 +17,10 @@ final class CostMoney
 
         return $rounded === '-0.00' ? '0.00' : $rounded;
     }
+
+    /** Taux d’une ligne, à 4 décimales comme le coût saisi : arrondi à 2, quantité × taux ≠ montant. */
+    public static function rate(string $value): string
+    {
+        return bcadd($value, '0', self::SCALE);
+    }
 }

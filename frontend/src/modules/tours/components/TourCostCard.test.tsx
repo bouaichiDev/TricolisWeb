@@ -46,6 +46,17 @@ describe('carte coût et marge d’une tournée', () => {
     expect(row?.textContent?.match(/—/g)).toHaveLength(2)
   })
 
+  it('montre le taux d’une ligne avec ses quatre décimales, comme le coût saisi', async () => {
+    render({
+      ...estimate,
+      lines: [{ resourceType: 'vehicle', resourceId: 'v1', costType: 'per_km', quantity: '8.00', rate: '0.1250', amount: '1.00' }],
+    })
+
+    await screen.findByTestId('tour-margin')
+    const row = screen.getByText('Par km').closest('tr')
+    expect(row?.textContent).toMatch(/0,125\s€/)
+  })
+
   it('montre un tiret quand le chiffre d’affaires est inconnu', async () => {
     render({ ...estimate, revenue: null, margin: null, warnings: [] })
 

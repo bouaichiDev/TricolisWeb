@@ -30,9 +30,9 @@ it('totals vehicle per-km and per-day and driver per-hour costs with exact lines
         ->assertJsonPath('data.margin', null)
         ->assertJsonPath('data.warnings', [])
         ->assertJsonPath('data.lines', [
-            ['resourceType' => 'driver', 'resourceId' => $this->driver->id, 'costType' => 'per_hour', 'quantity' => '8.00', 'rate' => '25.00', 'amount' => '200.00'],
-            ['resourceType' => 'vehicle', 'resourceId' => $this->vehicle->id, 'costType' => 'per_day', 'quantity' => '1.00', 'rate' => '120.00', 'amount' => '120.00'],
-            ['resourceType' => 'vehicle', 'resourceId' => $this->vehicle->id, 'costType' => 'per_km', 'quantity' => '142.00', 'rate' => '0.85', 'amount' => '120.70'],
+            ['resourceType' => 'driver', 'resourceId' => $this->driver->id, 'costType' => 'per_hour', 'quantity' => '8.00', 'rate' => '25.0000', 'amount' => '200.00'],
+            ['resourceType' => 'vehicle', 'resourceId' => $this->vehicle->id, 'costType' => 'per_day', 'quantity' => '1.00', 'rate' => '120.0000', 'amount' => '120.00'],
+            ['resourceType' => 'vehicle', 'resourceId' => $this->vehicle->id, 'costType' => 'per_km', 'quantity' => '142.00', 'rate' => '0.8500', 'amount' => '120.70'],
         ]);
 });
 
@@ -86,5 +86,5 @@ it('counts per-stop quantity without cancelled and skipped stops', function (): 
     }
 
     $line = collect(estimate($this, $this->tour)->json('data.lines'))->firstWhere('costType', 'per_stop');
-    expect($line)->toMatchArray(['quantity' => '2.00', 'rate' => '5.00', 'amount' => '10.00']);
+    expect($line)->toMatchArray(['quantity' => '2.00', 'rate' => '5.0000', 'amount' => '10.00']);
 });

@@ -77,7 +77,7 @@ it('estimates a departed tour with the per-km rate captured at departure', funct
     ResourceCost::where('resource_id', $this->vehicle->id)->update(['amount' => '1.50']);
 
     estimate($this, $this->tour)->assertOk()->assertJsonPath('data.total', '120.70')
-        ->assertJsonPath('data.lines.0.rate', '0.85');
+        ->assertJsonPath('data.lines.0.rate', '0.8500');
 });
 
 it('writes nothing more on a second departure (mobile resend)', function (): void {
@@ -118,7 +118,7 @@ it('prices a tour departing the day before with the rate valid on the tour date,
     ($this->departTour)('2026-03-14T20:30:00+00:00');
     ResourceCost::where('resource_id', $this->vehicle->id)->where('valid_from', '2026-03-15')->update(['amount' => '2.00']);
 
-    estimate($this, $this->tour)->assertOk()->assertJsonPath('data.total', '156.20')->assertJsonPath('data.lines.0.rate', '1.10');
+    estimate($this, $this->tour)->assertOk()->assertJsonPath('data.total', '156.20')->assertJsonPath('data.lines.0.rate', '1.1000');
 });
 
 it('charges a vehicle swapped in after departure at current rates, and not the one removed', function (): void {
@@ -129,4 +129,14 @@ it('charges a vehicle swapped in after departure at current rates, and not the o
 
     $lines = estimate($this, $this->tour)->assertOk()->assertJsonPath('data.total', '142.00')->json('data.lines');
     expect(collect($lines)->pluck('resourceId')->all())->toBe([$other->id]);
+});
+
+it('falls back to the current rate when a departed tour moves to a day its snapshot has no rate for', function (): void {
+    ResourceCost::where('resource_id', $this->vehicle->id)->update(['valid_to' => '2026-03-20']);
+    costOn($this, 'vehicle', $this->vehicle->id, 'per_km', '1.00', '2026-03-21');
+    ($this->departTour)();
+    $this->tour->newQuery()->whereKey($this->tour->id)->update(['tour_date' => '2026-03-22']);
+
+    estimate($this, $this->tour->fresh())->assertOk()->assertJsonPath('data.total', '142.00')
+        ->assertJsonPath('data.lines.0.costType', 'per_km')->assertJsonPath('data.lines.0.rate', '1.0000');
 });

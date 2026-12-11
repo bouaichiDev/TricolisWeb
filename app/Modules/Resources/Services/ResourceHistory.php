@@ -15,6 +15,7 @@ use App\Modules\Resources\Support\TrackedCharacteristics;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 
 /**
@@ -34,7 +35,7 @@ final class ResourceHistory
     /**
      * @param  bool  $withCosts  faux : `costs` reste vide, sans même lire les coûts
      *
-     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException ressource absente ou d’une autre organisation
+     * @throws ModelNotFoundException ressource absente ou d’une autre organisation
      */
     public function at(ResourceType $type, string $resourceId, string $organizationId, CarbonImmutable $at, bool $withCosts = true): ResourceSnapshot
     {
@@ -51,7 +52,7 @@ final class ResourceHistory
             qualifications: $this->qualifications($type, $resourceId, $organizationId, $day),
             capacities: $this->capacities->of($dated, $local),
             workSlots: $this->workSlots($type, $resourceId, $organizationId, $day),
-            costs: $withCosts ? $this->costs($type, $resourceId, $organizationId, $day) : [],
+            costs: $withCosts ? $this->costsOn($type, $resourceId, $organizationId, $day) : [],
             at: $local->toIso8601String(),
             versioned: $version !== null,
         );
@@ -116,8 +117,12 @@ final class ResourceHistory
             ])->values()->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function costs(ResourceType $type, string $resourceId, string $organizationId, string $day): array
+    /**
+     * Coûts valides le jour local `$day` (YYYY-MM-DD), bornes incluses.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function costsOn(ResourceType $type, string $resourceId, string $organizationId, string $day): array
     {
         return $this->validOn(ResourceCost::inOrganization($organizationId), $type, $resourceId, $day)
             ->orderBy('cost_type')->get()

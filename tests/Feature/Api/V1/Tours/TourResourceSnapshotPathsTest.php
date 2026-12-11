@@ -53,3 +53,18 @@ it('never duplicates nor rewrites the snapshot when the tour goes back and forth
 
     expect(TourResourceSnapshot::where('tour_id', $this->tour->id)->orderBy('id')->pluck('id')->all())->toBe($first)->toHaveCount(2);
 });
+
+it('captures when a tour goes straight from planned to completed, once', function (): void {
+    ($this->api)()->patchJson("/api/v1/tours/{$this->tour->id}", ['status' => 'completed'])->assertOk();
+
+    expect(($this->roles)())->toEqual([$this->driver->id => 'driver', $this->vehicle->id => 'vehicle']);
+});
+
+it('captures nothing more when an in-progress tour completes', function (): void {
+    ($this->api)()->patchJson("/api/v1/tours/{$this->tour->id}", ['status' => 'in_progress'])->assertOk();
+    $first = TourResourceSnapshot::where('tour_id', $this->tour->id)->orderBy('id')->pluck('id')->all();
+
+    ($this->api)()->patchJson("/api/v1/tours/{$this->tour->id}", ['status' => 'completed'])->assertOk();
+
+    expect(TourResourceSnapshot::where('tour_id', $this->tour->id)->orderBy('id')->pluck('id')->all())->toBe($first)->toHaveCount(2);
+});

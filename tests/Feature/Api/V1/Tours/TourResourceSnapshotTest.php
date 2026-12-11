@@ -111,3 +111,22 @@ it('never shows snapshot costs in the tour detail, even without resources.costs.
     expect($response->getContent())->not->toContain('costType')->not->toContain('0.8500')
         ->and($response->json('data'))->not->toHaveKey('costs');
 });
+
+it('prices a tour departing the day before with the rate valid on the tour date, frozen', function (): void {
+    ResourceCost::where('resource_id', $this->vehicle->id)->update(['valid_to' => '2026-03-14']);
+    costOn($this, 'vehicle', $this->vehicle->id, 'per_km', '1.10', '2026-03-15');
+    ($this->departTour)('2026-03-14T20:30:00+00:00');
+    ResourceCost::where('resource_id', $this->vehicle->id)->where('valid_from', '2026-03-15')->update(['amount' => '2.00']);
+
+    estimate($this, $this->tour)->assertOk()->assertJsonPath('data.total', '156.20')->assertJsonPath('data.lines.0.rate', '1.10');
+});
+
+it('charges a vehicle swapped in after departure at current rates, and not the one removed', function (): void {
+    ($this->departTour)();
+    $other = Vehicle::factory()->forOrganization($this->organization)->create();
+    costOn($this, 'vehicle', $other->id, 'per_km', '1.00');
+    $this->tour->newQuery()->whereKey($this->tour->id)->update(['vehicle_id' => $other->id]);
+
+    $lines = estimate($this, $this->tour)->assertOk()->assertJsonPath('data.total', '142.00')->json('data.lines');
+    expect(collect($lines)->pluck('resourceId')->all())->toBe([$other->id]);
+});

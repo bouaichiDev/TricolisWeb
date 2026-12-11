@@ -95,9 +95,10 @@ it('fige chauffeur et véhicule au premier départ, à l’heure de l’appareil
     $operation = ($this->depart)(['partial' => true, 'reason' => 'B-2 absent']);
 
     ($this->push)([$operation]);
-    ($this->push)([($this->depart)(['partial' => true, 'reason' => 'renvoi'])]);
+    [$again] = ($this->push)([($this->depart)(['partial' => true, 'reason' => 'renvoi'])]);
 
     $rows = TourResourceSnapshot::where('tour_id', $this->s->tour->id)->get();
-    expect($rows->pluck('role', 'resource_id')->all())->toEqual([$this->s->driver->id => 'driver', $vehicle->id => 'vehicle'])
+    expect($again['result'])->toBe('accepted')->and($rows)->toHaveCount(2)
+        ->and($rows->pluck('role', 'resource_id')->all())->toEqual([$this->s->driver->id => 'driver', $vehicle->id => 'vehicle'])
         ->and($rows->first()->captured_at->toIso8601String())->toBe('2026-10-31T06:42:00+00:00');
 });

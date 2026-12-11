@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { PermissionGuard } from '@/app/guards/PermissionGuard'
 import { ResourceCostsTab } from '@/modules/resources/components/ResourceCostsTab'
+import { ResourceHistoryTab } from '@/modules/resources/components/ResourceHistoryTab'
 import { ResourceAvailabilityTab } from '@/modules/resources/components/ResourceAvailabilityTab'
 import { ResourceCapacitiesTab } from '@/modules/resources/components/ResourceCapacitiesTab'
 import { ResourceQualificationsTab } from '@/modules/resources/components/ResourceQualificationsTab'
@@ -83,6 +84,7 @@ export function VehicleDetailPage() {
       <ResourceCapacitiesTab resourceType="vehicle" resourceId={vehicle.id} />
       <ResourceAvailabilityTab resourceType="vehicle" resourceId={vehicle.id} />
       <ResourceCostsTab resourceType="vehicle" resourceId={vehicle.id} />
+      <ResourceHistoryTab resourceType="vehicle" resourceId={vehicle.id} />
     </div>
   )
 }

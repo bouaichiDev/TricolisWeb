@@ -2517,7 +2517,8 @@
       "report": "Rapport",
       "qualifications": "Aptitudes",
       "availability": "Disponibilités",
-      "costs": "Coûts"
+      "costs": "Coûts",
+      "history": "Historique"
     },
     "report": {
       "title": "Activité du chauffeur",
@@ -2815,6 +2816,7 @@
     },
     "overCapacity": "dépasse la capacité du véhicule ({{capacity}})",
     "loadSummary": "{{packages}} colis · {{customers}} clients",
+    "resourcesCapturedAt": "Ressources figées au départ le {{date}}",
     "minutes": "{{count}} min",
     "sections": {
       "summary": "Résumé"
@@ -4808,6 +4810,38 @@
       "valueWithUnit": "Valeur ({{unit}})",
       "value": "Valeur",
       "unit": "Unité"
+    },
+    "history": {
+      "title": "Historique",
+      "tab": "Historique",
+      "hint": "La ressource telle qu’elle était, ou sera, à la date choisie : caractéristiques, aptitudes, capacités et coûts valables ce jour-là.",
+      "date": "Date consultée",
+      "characteristics": "Caractéristiques",
+      "versions": "Versions connues",
+      "beforeFirst": "Cette date précède la première version connue ({{date}}) : les caractéristiques affichées sont celles de cette première version.",
+      "unversioned": "Aucun historique des caractéristiques : les valeurs affichées sont les valeurs actuelles.",
+      "fields": {
+        "kind": "Nature",
+        "licenseCategory": "Catégorie de permis",
+        "axleWeightKg": "Poids par essieu (kg)",
+        "payloadCapacity": "Charge utile (kg)",
+        "volumeCapacity": "Volume (m³)",
+        "palletCapacity": "Palettes",
+        "floorLengthM": "Longueur de plancher (m)",
+        "grossWeightKg": "Poids total (kg)",
+        "lengthM": "Longueur (m)",
+        "widthM": "Largeur (m)",
+        "heightM": "Hauteur (m)",
+        "couplingType": "Type d’attelage",
+        "code": "Code",
+        "name": "Nom"
+      },
+      "units": {
+        "kg": "Charge utile (kg)",
+        "m3": "Volume (m³)",
+        "pallet": "Palettes",
+        "floor_m": "Plancher (m)"
+      }
     },
     "qualifications": {
       "title": "Aptitudes",

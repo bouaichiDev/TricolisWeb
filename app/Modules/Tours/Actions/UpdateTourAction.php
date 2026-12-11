@@ -13,6 +13,7 @@ use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\TourReferenceResolver;
 use App\Modules\Tours\Services\TourResourceAvailability;
 use App\Modules\Tours\Services\TourResourceLocks;
+use App\Modules\Tours\Services\TrailerCoupling;
 use App\Shared\Support\AuditContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,9 @@ use Illuminate\Support\Facades\DB;
  * quitte l'état annulé, toutes ses ressources le sont à nouveau (422 sur le
  * champ modifié, `tourDate` pour une réouverture).
  *
+ * Changer ou retirer le véhicule d'une tournée attelée rejuge l'attelage
+ * ({@see TrailerCoupling}, 422 `vehicleId`).
+ *
  * À la première entrée dans le statut de départ, les ressources sont figées
  * (`CaptureTourResources`, idempotent, sans verrou de ressource).
  */
@@ -45,6 +49,7 @@ final readonly class UpdateTourAction
         private TourResourceLocks $locks,
         private TourResourceAvailability $availability,
         private CaptureTourResources $capture,
+        private TrailerCoupling $coupling,
     ) {}
 
     public function execute(Tour $tour, UpdateTourData $data, AuditContext $context): Tour
@@ -67,6 +72,7 @@ final readonly class UpdateTourAction
             // après les verrous. La tournée verrouillée fige porteurs et prestations.
             $this->locks->forUpdate($tour, $attributes);
             $locked = Tour::whereKey($tour->id)->lockForUpdate()->firstOrFail();
+            $this->coupling->assertVehicleChange($locked, $attributes);
             $this->assertEligible($locked, $attributes);
             $this->availability->assertChanges($locked, $attributes);
 

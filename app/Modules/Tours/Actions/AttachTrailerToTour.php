@@ -14,6 +14,7 @@ use App\Modules\Tours\Models\TourTrailer;
 use App\Modules\Tours\Services\TourResourceAvailability;
 use App\Modules\Tours\Services\TourResourceLocks;
 use App\Modules\Tours\Services\TourScopeGuard;
+use App\Modules\Tours\Services\TrailerCoupling;
 use App\Shared\Support\AuditContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +36,7 @@ final readonly class AttachTrailerToTour
         private TourScopeGuard $guard,
         private TourResourceLocks $locks,
         private TourResourceAvailability $availability,
+        private TrailerCoupling $coupling,
     ) {}
 
     public function execute(Tour $tour, string $trailerId, AuditContext $context): TourTrailer
@@ -95,8 +97,8 @@ final readonly class AttachTrailerToTour
             $this->fail('Affectez d’abord un véhicule à la tournée.');
         }
 
-        if ($vehicle->coupling_type === null || $vehicle->coupling_type !== $trailer->coupling_type) {
-            $this->fail('Cette remorque ne peut pas être tractée par ce véhicule.');
+        if (! $this->coupling->compatible($vehicle, $trailer)) {
+            $this->fail(TrailerCoupling::INCOMPATIBLE);
         }
     }
 

@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\DB;
  * Chauffeur et véhicule doivent être disponibles sur la fenêtre de la tournée
  * (422 sur `driverId` ou `vehicleId`) : ils sont verrouillés d'abord, comme
  * partout ailleurs, puis contrôlés avant toute écriture.
+ *
+ * Une tournée créée directement dans un statut « parti » a ses ressources
+ * figées tout de suite (`CaptureTourResources`).
  */
 final readonly class CreateTourAction
 {
@@ -43,6 +46,7 @@ final readonly class CreateTourAction
         private TourResourceLocks $locks,
         private TourResourceAvailability $availability,
         private HomeDepotResolver $homeDepots,
+        private CaptureTourResources $capture,
     ) {}
 
     public function execute(CreateTourData $data, AuditContext $context): Tour
@@ -66,6 +70,8 @@ final readonly class CreateTourAction
             // Les sept totaux sont posés par défaut en base : sans relecture,
             // le modèle en mémoire les ignore et la réponse les rendrait nuls.
             $tour = Tour::create($attributes)->refresh();
+            // Créée directement dans un statut « parti » : ressources figées comme à tout départ (Ruling 10).
+            $this->capture->onStatusChange(null, $tour);
 
             $this->audit->execute(
                 $context->organizationId,

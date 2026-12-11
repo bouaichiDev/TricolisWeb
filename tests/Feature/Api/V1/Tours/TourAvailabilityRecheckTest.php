@@ -3,6 +3,9 @@
 use App\Modules\Drivers\Enums\TeamRole;
 use App\Modules\Drivers\Models\Team;
 use App\Modules\Drivers\Models\TeamMember;
+use App\Modules\Statuses\Models\Status;
+use App\Modules\Statuses\Models\StatusTransition;
+use App\Modules\Statuses\Services\StatusMachine;
 use App\Modules\Tours\Enums\TourStatus;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +87,22 @@ it('refuses reopening a cancelled tour whose driver is now busy, on tourDate', f
     ($this->api)('PATCH', "tours/{$this->tour->id}", ['status' => TourStatus::DRAFT->value])->assertStatus(422)
         ->assertJsonValidationErrors(['tourDate' => "{$driver->name} n’est pas disponible : affecté à la tournée {$other->tour_number} (15/12/2026 09:00–10:00)."]);
     expect($this->tour->fresh()->status)->toBe(TourStatus::CANCELLED);
+});
+
+it('refuses reopening a cancelled tour through a status transition when its driver is now busy', function (): void {
+    $status = fn (string $code): Status => Status::where('source', 'tour')->where('code', $code)->sole();
+    StatusTransition::create(['from_status_id' => $status('cancelled')->id, 'to_status_id' => $status('draft')->id, 'is_manual' => true]);
+    app(StatusMachine::class)->flush();
+    $driver = F::person($this->organization);
+    $this->tour->update(['driver_id' => $driver->id, 'status' => TourStatus::CANCELLED]);
+    $other = F::tour($this->organization, ['driver_id' => $driver->id, ...($this->hours)('09:00', '11:00')]);
+
+    ($this->api)('POST', "tours/{$this->tour->id}/status", ['status' => 'draft'])->assertStatus(422)
+        ->assertJsonValidationErrors(['tourDate' => "{$driver->name} n’est pas disponible : affecté à la tournée {$other->tour_number} (15/12/2026 09:00–10:00)."]);
+    expect($this->tour->fresh()->status)->toBe(TourStatus::CANCELLED);
+
+    $other->update(['status' => TourStatus::CANCELLED]);
+    ($this->api)('POST', "tours/{$this->tour->id}/status", ['status' => 'draft'])->assertOk();
 });
 
 it('reopens a cancelled tour whose resources are free, and ignores other status changes', function (): void {

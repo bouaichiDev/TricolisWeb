@@ -68,3 +68,23 @@ it('captures nothing more when an in-progress tour completes', function (): void
 
     expect(TourResourceSnapshot::where('tour_id', $this->tour->id)->orderBy('id')->pluck('id')->all())->toBe($first)->toHaveCount(2);
 });
+
+it('captures when a tour is created directly in the departed status', function (): void {
+    $driver = Driver::factory()->forOrganization($this->organization)->create();
+    $vehicle = Vehicle::factory()->forOrganization($this->organization)->create();
+
+    $id = ($this->api)()->postJson('/api/v1/tours', [
+        'tourDate' => now()->toDateString(), 'agencyId' => $this->tour->agency_id, 'status' => 'in_progress',
+        'driverId' => $driver->id, 'vehicleId' => $vehicle->id,
+    ])->assertCreated()->json('data.id');
+
+    expect(TourResourceSnapshot::where('tour_id', $id)->orderBy('id')->pluck('role', 'resource_id')->all())
+        ->toEqual([$driver->id => 'driver', $vehicle->id => 'vehicle']);
+});
+
+it('captures nothing when a tour is created as a draft', function (): void {
+    $id = ($this->api)()->postJson('/api/v1/tours', ['tourDate' => now()->toDateString(), 'agencyId' => $this->tour->agency_id, 'status' => 'draft'])
+        ->assertCreated()->json('data.id');
+
+    expect(TourResourceSnapshot::where('tour_id', $id)->exists())->toBeFalse();
+});

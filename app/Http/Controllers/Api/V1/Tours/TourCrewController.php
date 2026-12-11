@@ -32,8 +32,10 @@ class TourCrewController extends Controller
      * Ajouter une personne à l'équipage.
      *
      * Permission requise : `tours.update`. Refusée en 422 si la personne est
-     * déjà le chauffeur ou dans l'équipage, si elle est sur une autre tournée
-     * non annulée le même jour ou si la tournée est clôturée.
+     * déjà le chauffeur ou dans l'équipage, si la tournée est clôturée, ou si
+     * elle n'est pas disponible sur la fenêtre de la tournée : hors de ses
+     * horaires de travail, en indisponibilité (congé, maladie…) ou prise par une
+     * autre tournée non annulée (terminées comprises) dont la fenêtre chevauche.
      */
     public function store(AddTourCrewMemberRequest $request, Tour $tour, AddTourCrewMember $action): JsonResponse
     {

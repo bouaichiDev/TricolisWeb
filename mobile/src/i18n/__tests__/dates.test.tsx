@@ -8,25 +8,25 @@ describe('affichage dans le fuseau de l’organisation', () => {
   describe('à l’approche de minuit à Casablanca', () => {
     beforeEach(() => setDisplayTimeZone(CASABLANCA))
 
-    it('23 h 30 UTC un 3 novembre (UTC+1 hors ramadan) : déjà le 4 à Casablanca, 00:30', () => {
-      const instant = '2026-11-03T23:30:00.000Z'
+    it('23 h 30 UTC un 3 juillet (UTC+1) : déjà le 4 à Casablanca, 00:30', () => {
+      const instant = '2026-07-03T23:30:00.000Z'
       expect(formatTime(instant)).toBe('00:30')
-      expect(formatDate(instant)).toBe('04/11/2026')
-      expect(formatDateTime(instant)).toContain('04/11/2026')
+      expect(formatDate(instant)).toBe('04/07/2026')
+      expect(formatDateTime(instant)).toContain('04/07/2026')
       expect(formatDateTime(instant)).toContain('00:30')
-      expect(dayOf(new Date(instant))).toBe('2026-11-04')
+      expect(dayOf(new Date(instant))).toBe('2026-07-04')
     })
 
     it('22 h 59 UTC : encore le 3, une minute avant minuit', () => {
-      const instant = '2026-11-03T22:59:00.000Z'
+      const instant = '2026-07-03T22:59:00.000Z'
       expect(formatTime(instant)).toBe('23:59')
-      expect(formatDate(instant)).toBe('03/11/2026')
-      expect(dayOf(new Date(instant))).toBe('2026-11-03')
+      expect(formatDate(instant)).toBe('03/07/2026')
+      expect(dayOf(new Date(instant))).toBe('2026-07-03')
     })
 
     it('le début du jour à Casablanca, et la veille', () => {
-      expect(startOfZoneDay(new Date('2026-11-03T23:30:00.000Z')).toISOString()).toBe('2026-11-03T23:00:00.000Z')
-      expect(startOfZoneDay(new Date('2026-11-03T23:30:00.000Z'), -1).toISOString()).toBe('2026-11-02T23:00:00.000Z')
+      expect(startOfZoneDay(new Date('2026-07-03T23:30:00.000Z')).toISOString()).toBe('2026-07-03T23:00:00.000Z')
+      expect(startOfZoneDay(new Date('2026-07-03T23:30:00.000Z'), -1).toISOString()).toBe('2026-07-02T23:00:00.000Z')
     })
   })
 

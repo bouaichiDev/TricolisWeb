@@ -23,6 +23,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
       - name: Check mobile application
         working-directory: mobile
@@ -32,28 +36,53 @@ jobs:
           npm run typecheck
           npm run test -- --ci --runInBand
 
-      - name: Build signed production APK
-        working-directory: mobile
+      - name: Check Android signing configuration
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          if [[ -z "$EXPO_TOKEN" ]]; then
-            echo "::error::Configurez le secret EXPO_TOKEN du dépôt."
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" ]]; then
+            echo "::error::Les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_ALIAS sont requis."
             exit 1
           fi
-          npx --yes eas-cli@28.3.0 build --platform android --profile apk-production --non-interactive --json > "$RUNNER_TEMP/mobile-build.json"
 
-      - name: Download and verify APK
-        id: apk
+      - name: Build production APK on GitHub
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: https://tricolisba.bouaichibadr.com
+          TRICOLIS_ANDROID_RUN_NUMBER: ${{ github.run_number }}
+          TRICOLIS_ANDROID_VERSION_CODE_BASE: ${{ vars.ANDROID_VERSION_CODE_BASE || '0' }}
         run: |
-          build="$RUNNER_TEMP/mobile-build.json"
-          version=$(jq -er '.[0].appVersion | select(test("^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"))' "$build")
-          number=$(jq -er '.[0].appBuildVersion | tostring | select(test("^[0-9]+$"))' "$build")
-          url=$(jq -er '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl | select(startswith("https://"))' "$build")
-          name="tricolis-$version-$number.apk"
-          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$url" --output "$RUNNER_TEMP/$name"
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          bash ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Sign and verify APK
+        id: apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           test -n "$signer"
+          tools=$(dirname "$signer")
+          unsigned=$(find mobile/android/app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print)
+          [[ -f "$unsigned" ]]
+          metadata=$("$tools/aapt" dump badging "$unsigned" | sed -n '1p')
+          version=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$metadata")
+          number=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$metadata")
+          [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$ && "$number" =~ ^[0-9]+$ ]]
+          name="tricolis-$version-$number.apk"
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/tricolis-keystore.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          "$signer" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$RUNNER_TEMP/$name" "$unsigned"
           "$signer" verify "$RUNNER_TEMP/$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"

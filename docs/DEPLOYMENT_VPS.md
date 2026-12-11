@@ -37,15 +37,17 @@ connexion avec un compte de chaque portail et les liens d'invitation.
 Le menu « Application mobile » du back-office et du portail fournisseur lit
 `GET /api/v1/mobile-app/releases`. Le workflow
 `.github/workflows/publish-mobile-apk.yml` tourne uniquement lors d'un push sur
-`main` qui modifie `mobile/**`. Après les contrôles mobiles, Expo Build produit
-un APK Android signé avec le profil `apk-production`. Le workflow vérifie sa
-signature et l'ajoute au manifeste sur le VPS.
+`main` qui modifie `mobile/**`. Sur le runner GitHub, Expo génère le projet
+Android à partir de la configuration versionnée et Gradle compile l'APK.
+Le workflow signe et vérifie l'APK avant de le publier sur le VPS.
 
-Pour activer le workflow, lier l'application au projet Expo, configurer sa clé
-Android une fois dans Expo Build et inscrire un jeton Expo dans le secret
-GitHub Actions `EXPO_TOKEN`. Le workflow réutilise les quatre secrets SSH du
-déploiement VPS. La clé Android doit rester la même pour les mises à jour des
-installations existantes. Expo incrémente le numéro de build de chaque APK.
+Configurer les secrets GitHub Actions `ANDROID_KEYSTORE_BASE64` (keystore
+encodé en Base64), `ANDROID_KEYSTORE_PASSWORD` et `ANDROID_KEY_ALIAS`. Si la
+clé a son propre mot de passe, ajouter `ANDROID_KEY_PASSWORD`. Le workflow
+réutilise les secrets SSH du déploiement VPS. Conserver la même clé de
+signature pour permettre les mises à jour sur Android. Si une version est
+déjà distribuée, régler `ANDROID_VERSION_CODE_BASE` sur son `versionCode`
+pour que les numéros générés par GitHub soient supérieurs.
 
 Le manifeste `/var/www/tricolisba/storage/app/private/mobile-app/releases.json`
 est conservé entre les déploiements. Il peut aussi référencer des APK signés

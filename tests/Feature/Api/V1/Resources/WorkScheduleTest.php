@@ -125,7 +125,7 @@ it('answers 404 for a resource of another organization or an unknown type', func
         ->getJson("/api/v1/resources/spaceship/{$this->vehicle->id}/work-schedule")->assertNotFound();
 });
 
-it('requires both availability and resource view permissions to read, and manage to write', function (): void {
+it('requires both availability and resource view permissions to read, and manage with the resource view to write', function (): void {
     $count = 0;
     $make = function (array $codes) use (&$count) {
         $m = OrganizationUser::factory()->forOrganization($this->organization)->create(['is_owner' => false]);
@@ -144,5 +144,7 @@ it('requires both availability and resource view permissions to read, and manage
     $reader = $make(['resources.availability.view', 'vehicles.view']);
     $this->actingAs($reader, 'sanctum')->withHeaders($this->headers)->putJson($this->url, ['slots' => []])->assertForbidden();
     $this->actingAs($make(['resources.availability.manage']), 'sanctum')->withHeaders($this->headers)
+        ->putJson($this->url, ['slots' => []])->assertForbidden();
+    $this->actingAs($make(['resources.availability.manage', 'vehicles.view']), 'sanctum')->withHeaders($this->headers)
         ->putJson($this->url, ['slots' => []])->assertOk();
 });

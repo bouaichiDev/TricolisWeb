@@ -39,7 +39,7 @@ class WorkScheduleController extends Controller
     }
 
     /**
-     * Remplacer l'horaire d'une période. Permission requise : `resources.availability.manage`.
+     * Remplacer l'horaire d'une période. Permission requise : `resources.availability.manage` et la lecture du type.
      *
      * Les heures sont murales (fuseau de l'organisation) ; une plage dont la fin
      * est inférieure ou égale au début passe minuit. Une période identique remplace
@@ -50,7 +50,7 @@ class WorkScheduleController extends Controller
     {
         $organizationId = $this->requireOrganizationId();
         $type = $this->typeOrFail($resourceType);
-        $this->authorize('manage', [ResourceWorkSchedule::class, $organizationId]);
+        $this->authorize('manageFor', [ResourceWorkSchedule::class, $type, $organizationId]);
         $resolver->find($type, $resourceId, $organizationId);
 
         $period = ValidityPeriod::fromNullable($request->validated('validFrom'), $request->validated('validTo'));

@@ -7,6 +7,7 @@ namespace App\Policies;
 use App\Modules\Identity\Models\User;
 use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Resources\Models\ResourceCost;
+use App\Policies\Concerns\SeesResourceType;
 
 /**
  * Coûts des ressources : la lecture et l’écriture demandent `resources.costs.view`
@@ -14,6 +15,8 @@ use App\Modules\Resources\Models\ResourceCost;
  */
 class ResourceCostPolicy extends BaseOrganizationPolicy
 {
+    use SeesResourceType;
+
     public function viewFor(User $user, ResourceType $type, ?string $organizationId = null): bool
     {
         return $this->hasPermission($user, $organizationId, 'resources.costs.view')
@@ -40,15 +43,5 @@ class ResourceCostPolicy extends BaseOrganizationPolicy
     public function delete(User $user, ResourceCost $cost): bool
     {
         return $this->update($user, $cost);
-    }
-
-    private function canSeeType(User $user, ResourceType $type, ?string $organizationId): bool
-    {
-        return $this->hasPermission($user, $organizationId, match ($type) {
-            ResourceType::Driver => 'drivers.view',
-            ResourceType::Vehicle => 'vehicles.view',
-            ResourceType::Trailer => 'trailers.view',
-            ResourceType::HandlingEquipment => 'handling_equipment.view',
-        });
     }
 }

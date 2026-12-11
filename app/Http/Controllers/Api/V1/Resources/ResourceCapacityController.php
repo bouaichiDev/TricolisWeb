@@ -46,7 +46,7 @@ class ResourceCapacityController extends Controller
     }
 
     /**
-     * Poser une capacité. Permission requise : `resources.capacities.manage`.
+     * Poser une capacité. Permission requise : `resources.capacities.manage` et la lecture du type.
      *
      * Refusé en 422 pour `kg`, `m3`, `pallet` et `floor_m` sur un véhicule ou
      * une remorque (fiche), et en cas de chevauchement avec une autre période.
@@ -55,7 +55,7 @@ class ResourceCapacityController extends Controller
     {
         $organizationId = $this->requireOrganizationId();
         $type = $this->typeOrFail($resourceType);
-        $this->authorize('manage', [ResourceCapacity::class, $organizationId]);
+        $this->authorize('manageFor', [ResourceCapacity::class, $type, $organizationId]);
         $resource = $resolver->find($type, $resourceId, $organizationId);
 
         $capacity = $action->execute($type, $resource, $request->validated(), $this->auditContext($request, $organizationId));
@@ -63,7 +63,7 @@ class ResourceCapacityController extends Controller
         return ApiResponse::created(new ResourceCapacityResource($capacity->load('unit')));
     }
 
-    /** Modifier une capacité. Permission requise : `resources.capacities.manage`. */
+    /** Modifier une capacité. Permission requise : `resources.capacities.manage` et la lecture du type. */
     public function update(UpdateResourceCapacityRequest $request, ResourceCapacity $resourceCapacity, UpdateResourceCapacity $action): JsonResponse
     {
         $organizationId = $this->guardScope($resourceCapacity);
@@ -75,7 +75,7 @@ class ResourceCapacityController extends Controller
     }
 
     /**
-     * Retirer une capacité. Permission requise : `resources.capacities.manage`.
+     * Retirer une capacité. Permission requise : `resources.capacities.manage` et la lecture du type.
      *
      * @response 204
      */

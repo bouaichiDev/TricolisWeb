@@ -45,7 +45,7 @@ class UnavailabilityController extends Controller
     }
 
     /**
-     * Déclarer une indisponibilité. Permission requise : `resources.availability.manage`.
+     * Déclarer une indisponibilité. Permission requise : `resources.availability.manage` et la lecture du type.
      *
      * Acceptée même si la ressource est sur une tournée : `meta.affectedTours` liste celles qui sont touchées.
      * 422 si la fin n'est pas après le début, si le motif n'est pas de l'organisation ou en cas de chevauchement.
@@ -54,7 +54,7 @@ class UnavailabilityController extends Controller
     {
         $organizationId = $this->requireOrganizationId();
         $type = $this->typeOrFail($resourceType);
-        $this->authorize('manage', [ResourceUnavailability::class, $organizationId]);
+        $this->authorize('manageFor', [ResourceUnavailability::class, $type, $organizationId]);
         $resolver->find($type, $resourceId, $organizationId);
 
         $outcome = $action->execute($type, $resourceId, UnavailabilityData::fromValidated($request->validated()), $this->auditContext($request, $organizationId));
@@ -62,22 +62,22 @@ class UnavailabilityController extends Controller
         return ApiResponse::created($this->present($outcome), ['affectedTours' => $outcome->affectedTours]);
     }
 
-    /** Modifier une indisponibilité non annulée. Permission requise : `resources.availability.manage`. */
+    /** Modifier une indisponibilité non annulée. Permission requise : `resources.availability.manage` et la lecture du type. */
     public function update(UpdateUnavailabilityRequest $request, ResourceUnavailability $resourceUnavailability, UpdateUnavailability $action): JsonResponse
     {
         $organizationId = $this->guardScope($resourceUnavailability);
-        $this->authorize('manage', [ResourceUnavailability::class, $organizationId]);
+        $this->authorize('manageFor', [ResourceUnavailability::class, ResourceType::from($resourceUnavailability->resource_type), $organizationId]);
 
         $outcome = $action->execute($resourceUnavailability, $request->validated(), $this->auditContext($request, $organizationId));
 
         return ApiResponse::ok($this->present($outcome), ['affectedTours' => $outcome->affectedTours]);
     }
 
-    /** Annuler (sans supprimer) une indisponibilité. Permission requise : `resources.availability.manage`. */
+    /** Annuler (sans supprimer) une indisponibilité. Permission requise : `resources.availability.manage` et la lecture du type. */
     public function cancel(Request $request, ResourceUnavailability $resourceUnavailability, CancelUnavailability $action): JsonResponse
     {
         $organizationId = $this->guardScope($resourceUnavailability);
-        $this->authorize('manage', [ResourceUnavailability::class, $organizationId]);
+        $this->authorize('manageFor', [ResourceUnavailability::class, ResourceType::from($resourceUnavailability->resource_type), $organizationId]);
 
         $cancelled = $action->execute($resourceUnavailability, $this->auditContext($request, $organizationId));
 

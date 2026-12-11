@@ -10,18 +10,22 @@ use App\Modules\Tours\DTOs\TourCost;
 use App\Modules\Tours\Enums\TourStopStatus;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourStop;
+use App\Modules\Tours\Services\DepartedResources;
 
 /**
  * Coût estimé d’une tournée : pour chaque ressource engagée et chaque type de coût ayant un taux valide
  * le jour de la tournée, quantité × taux. Une quantité inconnue exclut la ligne du total et ajoute un avertissement.
+ * Tournée partie : ressources et taux sont ceux de l’instantané du départ ; les quantités restent celles de la tournée.
  */
 final readonly class TourCostEstimate
 {
     public function for(Tour $tour): TourCost
     {
         $currency = (string) Organization::query()->whereKey($tour->organization_id)->value('currency_code');
-        $resources = TourCostResources::of($tour);
-        $rates = TourCostRates::load($tour, $resources);
+        $departed = DepartedResources::of($tour);
+        $resources = $departed === [] ? TourCostResources::of($tour)
+            : array_values(array_map(static fn ($s): array => ['type' => $s->resource_type, 'id' => $s->resource_id], $departed));
+        $rates = $departed === [] ? TourCostRates::load($tour, $resources) : TourCostRates::fromSnapshots($tour, $departed);
         $stops = TourStop::query()->where('tour_id', $tour->id)
             ->whereNotIn('status', [TourStopStatus::CANCELLED->value, TourStopStatus::SKIPPED->value])->count();
         $quantities = new TourCostQuantities($tour, $stops);

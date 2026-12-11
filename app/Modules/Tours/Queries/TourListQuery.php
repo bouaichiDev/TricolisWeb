@@ -61,6 +61,8 @@ final readonly class TourListQuery
                 // depasse.
                 'vehicle:id,code,registration_number,payload_capacity,volume_capacity,pallet_capacity',
                 'trailers',
+                // Une tournée partie montre la capacité figée au départ : une requête pour la page.
+                'resourceSnapshots',
             ])
             ->withCount(['stops', 'periods']);
 

@@ -1,7 +1,9 @@
 <?php
 
 use App\Modules\Audit\Models\AuditLog;
+use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Tours\Enums\TourStatus;
+use App\Modules\Tours\Models\TourResourceSnapshot;
 use Tests\Support\DriverLoading;
 use Tests\Support\MobileUsers;
 
@@ -85,4 +87,17 @@ it('suit le cycle de vie des tournées du référentiel : une tournée confirmé
     [$result] = ($this->push)([($this->depart)(['partial' => true, 'reason' => 'x'])]);
 
     expect($result['code'])->toBe('invalid')->and($this->s->tour->fresh()->status)->toBe(TourStatus::CONFIRMED);
+});
+
+it('fige chauffeur et véhicule au premier départ, à l’heure de l’appareil, sans doublon au renvoi', function (): void {
+    $vehicle = Vehicle::factory()->forOrganization($this->s->org)->create();
+    $this->s->tour->update(['vehicle_id' => $vehicle->id]);
+    $operation = ($this->depart)(['partial' => true, 'reason' => 'B-2 absent']);
+
+    ($this->push)([$operation]);
+    ($this->push)([($this->depart)(['partial' => true, 'reason' => 'renvoi'])]);
+
+    $rows = TourResourceSnapshot::where('tour_id', $this->s->tour->id)->get();
+    expect($rows->pluck('role', 'resource_id')->all())->toEqual([$this->s->driver->id => 'driver', $vehicle->id => 'vehicle'])
+        ->and($rows->first()->captured_at->toIso8601String())->toBe('2026-10-31T06:42:00+00:00');
 });

@@ -6,11 +6,13 @@ namespace App\Modules\Tours\Services\Cost;
 
 use App\Modules\Resources\Models\ResourceCost;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Models\TourResourceSnapshot;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Taux en vigueur le jour de la tournée, pour toutes ses ressources, en une seule requête.
  * Les périodes d’un même élément ne se chevauchent pas : au plus un taux par ressource et type de coût.
+ * Tournée partie : les taux figés au départ (`fromSnapshots`), jamais les lignes `resource_costs` actuelles.
  */
 final class TourCostRates
 {
@@ -42,6 +44,29 @@ final class TourCostRates
         $rates = [];
         foreach ($costs as $cost) {
             $rates["{$cost->resource_type}|{$cost->resource_id}|{$cost->cost_type}"] = (string) $cost->amount;
+        }
+
+        return $rates;
+    }
+
+    /**
+     * Taux figés dans l’instantané du départ, toujours filtrés sur le jour de la tournée.
+     *
+     * @param  iterable<TourResourceSnapshot>  $snapshots
+     * @return array<string, string> montant, clé « type|id|coût »
+     */
+    public static function fromSnapshots(Tour $tour, iterable $snapshots): array
+    {
+        $day = $tour->tour_date->toDateString();
+        $rates = [];
+        foreach ($snapshots as $snapshot) {
+            foreach ((array) ($snapshot->snapshot['costs'] ?? []) as $cost) {
+                $from = $cost['validFrom'] ?? null;
+                $to = $cost['validTo'] ?? null;
+                if (($from === null || $from <= $day) && ($to === null || $to >= $day)) {
+                    $rates["{$snapshot->resource_type}|{$snapshot->resource_id}|{$cost['costType']}"] = (string) $cost['amount'];
+                }
+            }
         }
 
         return $rates;

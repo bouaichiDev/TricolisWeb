@@ -7,17 +7,27 @@ namespace App\Http\Resources\Api\V1\Tours;
 use App\Modules\Fleet\DTOs\CombinationSpec;
 use App\Modules\Fleet\Services\RollingCombination;
 use App\Modules\Tours\Models\Tour;
+use App\Modules\Tours\Services\DepartedResources;
 
 /**
  * Capacités et dimensions de l'ensemble roulant d'une tournée, en JSON.
  *
- * Le véhicule et les remorques doivent être chargés : rien n'est interrogé ici.
+ * Le véhicule et les remorques doivent être chargés. Une tournée partie se
+ * calcule sur les caractéristiques figées au départ ({@see DepartedResources},
+ * instantanés lus en une requête s'ils ne sont pas préchargés) : un changement
+ * ultérieur de la fiche du véhicule ne la modifie pas.
  */
 final class CombinationPayload
 {
     public static function spec(Tour $tour): ?CombinationSpec
     {
-        return $tour->vehicle === null ? null : RollingCombination::of($tour->vehicle, $tour->trailers);
+        if ($tour->vehicle === null) {
+            return null;
+        }
+        $snapshots = DepartedResources::of($tour);
+
+        return RollingCombination::of(DepartedResources::overlay($tour->vehicle, $snapshots),
+            $tour->trailers->map(static fn ($trailer) => DepartedResources::overlay($trailer, $snapshots)));
     }
 
     /** @return array{weight: string, volume: string, pallets: int}|null */

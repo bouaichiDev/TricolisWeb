@@ -13,7 +13,8 @@ use App\Modules\Tours\Models\Tour;
  * On part de la somme des capacités du véhicule et des remorques à la date de
  * la tournée, puis on retire ce que les engins embarqués occupent (poids,
  * volume, plancher). Un engin n'apporte aucune capacité. Jamais négatif ;
- * calcul en bcmath, sans flottant.
+ * calcul en bcmath, sans flottant. Une tournée partie se calcule sur les
+ * capacités et caractéristiques figées au départ ({@see DepartedResources}).
  */
 final readonly class TourCapacity
 {
@@ -31,10 +32,12 @@ final readonly class TourCapacity
     {
         $tour->loadMissing(['vehicle', 'trailers', 'handlingEquipment']);
         $date = $tour->tour_date;
+        $snapshots = DepartedResources::of($tour);
+        $equipment = $tour->handlingEquipment->map(static fn ($e) => DepartedResources::overlay($e, $snapshots));
         $total = [];
 
         foreach (array_filter([$tour->vehicle, ...$tour->trailers->all()]) as $element) {
-            foreach ($this->capacities->of($element, $date) as $unit => $value) {
+            foreach (DepartedResources::capacities($element, $snapshots) ?? $this->capacities->of($element, $date) as $unit => $value) {
                 $total[$unit] = bcadd($total[$unit] ?? '0', $value, 4);
             }
         }
@@ -42,8 +45,8 @@ final readonly class TourCapacity
         foreach (self::OCCUPIED as $unit => $column) {
             $occupied = '0';
 
-            foreach ($tour->handlingEquipment as $equipment) {
-                $occupied = bcadd($occupied, (string) $equipment->{$column}, 4);
+            foreach ($equipment as $engine) {
+                $occupied = bcadd($occupied, (string) $engine->{$column}, 4);
             }
 
             if (isset($total[$unit]) || bccomp($occupied, '0', 4) > 0) {

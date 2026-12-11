@@ -26,6 +26,30 @@ final readonly class ResourceSnapshot
         public bool $versioned,
     ) {}
 
+    /**
+     * Forme enregistrée (colonne JSON) : les noms des propriétés.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return get_object_vars($this);
+    }
+
+    /** @param  array<string, mixed>  $stored  forme rendue par `toArray()` */
+    public static function fromArray(array $stored): self
+    {
+        return new self(
+            characteristics: (array) ($stored['characteristics'] ?? []),
+            qualifications: array_values((array) ($stored['qualifications'] ?? [])),
+            capacities: (array) ($stored['capacities'] ?? []),
+            workSlots: array_values((array) ($stored['workSlots'] ?? [])),
+            costs: array_values((array) ($stored['costs'] ?? [])),
+            at: (string) ($stored['at'] ?? ''),
+            versioned: (bool) ($stored['versioned'] ?? false),
+        );
+    }
+
     /** Même instantané sans les coûts (appelant sans `resources.costs.view`). */
     public function withoutCosts(): self
     {

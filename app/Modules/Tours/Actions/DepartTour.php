@@ -26,11 +26,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (`undeclared`), jamais refusé. Audit `tour.departed` (partiel, motif, colis
  * non chargés). Une tournée déjà partie ne réécrit rien ; une tournée qui
  * n'est plus à ce chauffeur (relue sous verrou), ou dont l'état ne permet pas
- * la transition vers « en cours » au référentiel, ne part pas.
+ * la transition vers « en cours » au référentiel, ne part pas. Au premier
+ * départ, les ressources sont figées (`CaptureTourResources`, sans verrou de
+ * ressource : la tournée est déjà verrouillée, l'ordre ressource → tournée tient).
  */
 final readonly class DepartTour
 {
-    public function __construct(private UpdateTourAction $update, private WriteAuditLog $audit, private StatusMachine $machine) {}
+    public function __construct(private UpdateTourAction $update, private WriteAuditLog $audit, private StatusMachine $machine, private CaptureTourResources $capture) {}
 
     /**
      * @param  string  $target  le statut « parti » (configuration, référentiel `tour`)
@@ -65,6 +67,8 @@ final readonly class DepartTour
                 ['partial' => $partial || $notLoaded > 0, 'undeclared' => ! $partial && $notLoaded > 0, 'reason' => $partial ? trim((string) $reason) : null, 'notLoaded' => $notLoaded,
                     'notLoadedPackages' => $missing->map(static fn (OrderServicePackage $line): ?string => $line->package?->barcode)->filter()->sort()->values()->all()],
                 null, $context->ipAddress);
+            // Premier départ seulement (le renvoi est sorti plus haut) : les ressources telles qu'elles partent.
+            $this->capture->execute($started);
 
             return $started;
         });

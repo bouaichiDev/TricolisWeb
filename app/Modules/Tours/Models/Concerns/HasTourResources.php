@@ -8,6 +8,7 @@ use App\Modules\Fleet\Models\Trailer;
 use App\Modules\Resources\Models\HandlingEquipment;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Models\TourCrewMember;
+use App\Modules\Tours\Models\TourResourceSnapshot;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -49,5 +50,16 @@ trait HasTourResources
     {
         return $this->belongsToMany(HandlingEquipment::class, 'tour_handling_equipment', 'tour_id', 'handling_equipment_id')
             ->orderBy('handling_equipment.code');
+    }
+
+    /**
+     * Ressources figées au premier départ ; vide pour une tournée pas encore partie
+     * (ou partie avant que l’instantané n’existe) : on lit alors les données courantes.
+     *
+     * @return HasMany<TourResourceSnapshot, $this>
+     */
+    public function resourceSnapshots(): HasMany
+    {
+        return $this->hasMany(TourResourceSnapshot::class, 'tour_id')->orderBy('id');
     }
 }

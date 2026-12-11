@@ -7,10 +7,12 @@ namespace App\Http\Resources\Api\V1\Tours;
 use App\Http\Resources\Api\V1\Drivers\DriverCompactResource;
 use App\Http\Resources\Api\V1\Fleet\VehicleCompactResource;
 use App\Http\Resources\Api\V1\Providers\ProviderCompactResource;
+use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Tours\Models\Tour;
 use App\Modules\Tours\Services\DepartedResources;
 use App\Modules\Tours\Services\TourCapacity;
 use App\Modules\Tours\Services\TourLoad;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -80,6 +82,13 @@ class TourDetailResource extends JsonResource
                 'finishedAt' => $this->preparation->finished_at?->toIso8601String(), 'remaining' => $this->preparation->remaining_count,
                 'dock' => $this->preparation->dock === null ? null : ['code' => $this->preparation->dock->code, 'name' => $this->preparation->dock->name],
             ]),
+            // Premier départ : seulement sur la fiche (`loadMin`), jamais sur une liste.
+            'resourcesCapturedAt' => $this->when(
+                array_key_exists('resource_snapshots_min_captured_at', $this->getAttributes()),
+                fn (): ?string => $this->resource_snapshots_min_captured_at === null ? null
+                    : CarbonImmutable::parse($this->resource_snapshots_min_captured_at, 'UTC')
+                        ->setTimezone(OrganizationClock::timezone($this->organization_id))->toIso8601String(),
+            ),
             'stopCount' => $this->whenCounted('stops'),
             'periodCount' => $this->whenCounted('periods'),
         ];

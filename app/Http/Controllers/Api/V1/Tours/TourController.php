@@ -119,7 +119,7 @@ class TourController extends Controller
         $this->guardTour($tour);
         $this->authorize('view', $tour);
 
-        $tour->load(['provider', 'driver', 'vehicle', 'trailers', 'handlingEquipment', 'crewMembers.driver', 'preparation.dock'])->loadCount(['stops', 'periods']);
+        $tour->load(['provider', 'driver', 'vehicle', 'trailers', 'handlingEquipment', 'crewMembers.driver', 'preparation.dock'])->loadCount(['stops', 'periods'])->loadMin('resourceSnapshots', 'captured_at');
         $showPending = app(ConfirmedContent::class)->revealsTo($tour, $request->user()?->id, true);
         $tour->load(['stops' => static function ($stops) use ($tour, $showPending): void {
             $stops->with('address')->orderBy('sequence');

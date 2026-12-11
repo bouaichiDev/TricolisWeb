@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Resources\Models\ResourceCharacteristicVersion;
 use App\Modules\Resources\Support\TrackedCharacteristics;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
@@ -96,5 +97,20 @@ final class CharacteristicVersions
             ?? $base()->orderBy('valid_from')->orderBy('id')->first();
 
         return $version?->characteristics;
+    }
+
+    /**
+     * Dates d’effet des versions, de la plus ancienne à la plus récente
+     * (instants UTC ; l’appelant les convertit au fuseau de l’organisation).
+     *
+     * @return list<CarbonImmutable>
+     */
+    public function validFromDates(ResourceType $type, string $organizationId, string $resourceId): array
+    {
+        return ResourceCharacteristicVersion::query()
+            ->where('organization_id', $organizationId)
+            ->where('resource_type', $type->value)->where('resource_id', $resourceId)
+            ->orderBy('valid_from')->orderBy('id')->pluck('valid_from')
+            ->map(fn ($date) => CarbonImmutable::parse($date, 'UTC'))->all();
     }
 }

@@ -10,6 +10,7 @@ use App\Modules\Organizations\Support\OrganizationClock;
 use App\Modules\Resources\Enums\ResourceType;
 use App\Modules\Resources\Models\ResourceCharacteristicVersion;
 use App\Modules\Resources\Models\ResourceCost;
+use App\Modules\Resources\Services\CharacteristicVersions;
 use App\Modules\Resources\Services\ResourceHistory;
 use App\Shared\Http\Responses\ApiResponse;
 use Carbon\CarbonImmutable;
@@ -29,10 +30,13 @@ class ResourceHistoryController extends Controller
      *
      * `at` (obligatoire) se lit dans le fuseau de l’organisation : `YYYY-MM-DD`
      * est la fin de ce jour, `YYYY-MM-DDTHH:MM` cet instant. Format invalide : 422.
+     * `versions` liste les dates d’effet des versions (vide hors historique) ;
+     * `beforeFirstVersion` vaut vrai quand `at` précède la première : les
+     * caractéristiques rendues sont alors celles de cette première version.
      * `versioned` est faux pour un engin de manutention ou une ressource sans
      * historique : les caractéristiques sont alors les colonnes actuelles.
      */
-    public function show(Request $request, string $resourceType, string $resourceId, ResourceHistory $history): JsonResponse
+    public function show(Request $request, string $resourceType, string $resourceId, ResourceHistory $history, CharacteristicVersions $versions): JsonResponse
     {
         $organizationId = $this->requireOrganizationId();
         $type = ResourceType::tryFrom($resourceType) ?? abort(404, 'Type de ressource introuvable.');
@@ -40,9 +44,17 @@ class ResourceHistoryController extends Controller
         $request->validate(['at' => ['required', 'string', 'date_format:Y-m-d,Y-m-d\TH:i']]);
 
         $withCosts = $request->user()->can('viewFor', [ResourceCost::class, $type, $organizationId]);
-        $snapshot = $history->at($type, $resourceId, $organizationId, $this->instant((string) $request->query('at'), $organizationId), $withCosts);
+        $at = $this->instant((string) $request->query('at'), $organizationId);
+        $snapshot = $history->at($type, $resourceId, $organizationId, $at, $withCosts);
 
-        return ApiResponse::ok(new ResourceSnapshotResource($snapshot));
+        $dates = $snapshot->versioned ? $versions->validFromDates($type, $organizationId, $resourceId) : [];
+        $timezone = OrganizationClock::timezone($organizationId);
+
+        return ApiResponse::ok([
+            ...(new ResourceSnapshotResource($snapshot))->resolve($request),
+            'versions' => array_map(fn (CarbonImmutable $d) => ['validFrom' => $d->setTimezone($timezone)->toIso8601String()], $dates),
+            'beforeFirstVersion' => $dates !== [] && $at->lt($dates[0]),
+        ]);
     }
 
     /** Date seule : dernière microseconde du jour ; sinon l’instant local demandé. */

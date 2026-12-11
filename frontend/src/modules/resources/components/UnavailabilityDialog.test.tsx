@@ -22,7 +22,7 @@ function render(affectedTours: unknown[]) {
 
       return HttpResponse.json(
         {
-          data: { id: '01JQZ0000000000000UNAV01', startsAt: '2026-12-15T10:00:00+01:00', endsAt: '2026-12-15T18:00:00+01:00', reasonId: reason.id, comment: null, cancelledAt: null },
+          data: { id: '01JQZ0000000000000UNAV01', startsAt: '2026-07-15T10:00:00+01:00', endsAt: '2026-07-15T18:00:00+01:00', reasonId: reason.id, comment: null, cancelledAt: null },
           meta: { affectedTours },
         },
         { status: 201 },
@@ -40,8 +40,8 @@ function render(affectedTours: unknown[]) {
 async function declare() {
   await userEvent.click(await screen.findByRole('combobox', { name: /Motif/ }))
   await userEvent.click(await screen.findByRole('option', { name: /Panne/ }))
-  fireEvent.change(screen.getByLabelText('Début'), { target: { value: '2026-12-15T10:00' } })
-  fireEvent.change(screen.getByLabelText('Fin'), { target: { value: '2026-12-15T18:00' } })
+  fireEvent.change(screen.getByLabelText('Début'), { target: { value: '2026-07-15T10:00' } })
+  fireEvent.change(screen.getByLabelText('Fin'), { target: { value: '2026-07-15T18:00' } })
   await userEvent.click(screen.getByRole('button', { name: 'Déclarer' }))
 }
 
@@ -58,7 +58,7 @@ describe('déclaration d’une indisponibilité', () => {
     expect(screen.getByText('T-0043')).toBeInTheDocument()
     expect(screen.getByText(/2 tournées sont touchées/)).toBeInTheDocument()
     // Les bornes partent en UTC : 10 h à Casablanca (UTC+1) est 09 h UTC.
-    expect(sent).toEqual([{ startsAt: '2026-12-15T09:00:00.000Z', endsAt: '2026-12-15T17:00:00.000Z', reasonId: reason.id, comment: null }])
+    expect(sent).toEqual([{ startsAt: '2026-07-15T09:00:00.000Z', endsAt: '2026-07-15T17:00:00.000Z', reasonId: reason.id, comment: null }])
   })
 
   it('confirme simplement quand aucune tournée n’est touchée', async () => {

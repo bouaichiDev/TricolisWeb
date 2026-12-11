@@ -17,7 +17,7 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }))
 
 async function stuck() {
-  const clock = { now: new Date('2026-11-03T22:30:00.000Z') }
+  const clock = { now: new Date('2026-07-03T22:30:00.000Z') }
   const context = await engineFixture(() => clock.now)
   const id = await context.outbox.enqueue(undefined, { type: 'tour.stop.proof', target: { type: 'tour', id: 'T1' }, payload: { tourId: 'T1' } })
   await context.media.add(undefined, { sha256: SHA(1), path: 'file:///p1.jpg', operationId: id })
@@ -46,7 +46,7 @@ describe('une photo qui ne part pas, à l’écran', () => {
     expect(screen.getByTestId(`issue-files-${id}`)).toHaveTextContent('1 fichier conservé sur l’appareil')
     expect(screen.getByTestId(`issue-view-${id}-0`)).toBeOnTheScreen()
     // Le cinquième échec, le 4 à 03:30 UTC ; 16 × 30 s plus tard, à Casablanca (UTC+1).
-    expect(screen.getByTestId(`issue-next-try-${id}`)).toHaveTextContent('Prochain essai : 04/11/2026 04:38')
+    expect(screen.getByTestId(`issue-next-try-${id}`)).toHaveTextContent('Prochain essai : 04/07/2026 04:38')
     expect(screen.queryByTestId(`issue-keep-${id}`)).toBeNull()
   })
 
